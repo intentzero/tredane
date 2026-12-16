@@ -160,6 +160,6 @@ Respostas do Paulo a 15/12/2026, uma por uma, pelo AskUserQuestion.
 | 3 | Identidade (F4) | «Fazer já, depois da F3». A recomendação do agente era esperar por um segundo canal | **Confirmado** |
 | 4 | Canal sem botões tocáveis | «Recusar a intenção»: esse canal não envia mensagens com ações de resposta; o link sai como texto com URL. A DEC-202 e a DEC-234 ficam intactas. Rever quando existir um canal assim | **Confirmado** |
 | 5 | Cópia do painel | «Nome vindo do adaptador» (fase F5). A recomendação do agente era manter «WhatsApp» | **Confirmado** |
-| 6 | Segundo canal | «Continua em aberto». Nenhum canal fica registado; a escolha vem numa DEC própria | **Em aberto** |
+| 6 | Segundo canal | «Continua em aberto». Nenhum canal fica registado; a escolha vem numa DEC própria. A comparação está na [DEC-346](../product/decisions.md#dec-346--segundo-canal-da-porta-do-canal-proposto) (16/12/2026): recomendação **Proposta** de Instagram Direct, alcance **Confirmado** de um adaptador só em staging | **Em aberto** |
 
 **O que continua Proposto:** os nomes das operações da porta (3.1), a lista fechada de propósitos (3.2) e a forma dos dados de capacidades (3.3). Fecham-se no PR de cada fase.

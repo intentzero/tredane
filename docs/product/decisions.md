@@ -409,6 +409,77 @@ Enquanto essas decisões não estiverem fechadas, é possível demonstrar a jorn
 | DEC-343 | **Direção Confirmada** (Paulo, 15/12/2026, America/Sao_Paulo; registada primeiro como DEC-337 e depois DEC-341, renumerada no mesmo dia por colisão com a DEC-337, a DEC-340, a DEC-341 e a DEC-342 da `main` — no canvas «Melhorias de UI/UX do painel no celular», proposta 6, respondeu «vamos executar tudo, prompt e desig» e, à pergunta «Que propostas do canvas implemento já?», «Só as de baixo risco»). A escolha das letras e o interruptor são **Propostos** | Atalhos de teclado nas Conversas do desktop | Quem atende no computador volta à lista com o rato para passar à conversa seguinte e abre o ⋮ para transferir; cada mudança de mão é um corte de atenção. Classe: no desktop as ações mais repetidas da conversa só se alcançam com o ponteiro. **Decisão:** a partir de 1024 px (lista · conversa), teclas de uma letra encurtam ações que já têm botão, sem ação nova: ↑ ↓ (e K J) passam à conversa anterior ou seguinte pela ordem da lista e o foco segue a linha; A assume (só quando o botão «Assumir» está à vista); R vai ao campo de escrever e Esc sai dele; N abre e fecha o Agendar ao lado; T abre «Transferir»; ? abre a folha «Atalhos de teclado», que também se abre pelo ⋮ e pela área vazia. As teclas não valem a escrever, com uma folha ou menu aberto, com modificadores (⌘K continua da busca), nem com o foco na ficha do contato ou no Agendar. A folha tem um interruptor para desligar as teclas de uma letra (WCAG 2.1.4), guardado no navegador. É a parte «Em Conversas» da regra única de atalhos que a DEC-271 deixou por fazer, com as letras do mock **Proposto** `desktop/BuscaComandos` (J K, A, N); G fica livre para «Ir para» e Encerrar (E) não entra. Nada muda no celular nem no tablet estreito; não muda DEC-074, DEC-161 nem DEC-306. Código: `src/client/panel/screens/inbox/shortcuts.tsx`. | Paulo, 15/12/2026. A rever com uso real: se as letras colidem com o hábito da equipe e se o interruptor deve ir para a conta (D1 `member_preferences`) em vez do navegador. |
 | DEC-344 | **Confirmado** (Paulo, 15/12/2026, America/Sao_Paulo — sobre o Agendar aberto numa conversa no desktop, que tapava o campo de escrever: «na conversa em desktop empurra o elemento da conversa para o atendente poder responder e agendar em simultâneo») | Agendar das Conversas ao lado da conversa (desktop) | O painel Agendar da DEC-074 entrava por cima da conversa, do topo ao fundo da janela, e tapava o fim das mensagens e o Enviar; clicar na conversa fechava-o. Quem atende não conseguia responder à cliente enquanto marcava. | (1) A partir de 1024 px o Agendar é uma **coluna de 420 px** à direita da conversa, que recua e continua inteira à vista (no layout de cartões, ≥ 1280 px, é o terceiro cartão). (2) Enquanto está aberto, a **lista de conversas sai** e volta ao fechar: a 1280–1440 px, com o menu lateral, lista, conversa legível (≥ 400 px) e Agendar não cabem juntos; trocar de conversa já fechava o Agendar (DEC-074). (3) **Tocar na conversa ou escrever não fecha** o Agendar; Esc só o fecha com o foco no painel. Fecham-no ×, Voltar à conversa, o botão Agendar do cabeçalho e trocar de conversa. | **Revê** a DEC-074 só no formato (por cima → ao lado) e fecha, para o Agendar das Conversas, a divergência registada na DEC-069 (a coluna de leitura volta a recuar, como a DEC-069 e a DEC-074 pediam). Os outros painéis laterais não mudam. Celular sem mudança nesta decisão (folha da DEC-162). O botão visível para enviar «Abrir agenda» e a UX do celular para atender, enviar o link e marcar ao mesmo tempo, que ficavam **Em aberto**, foram decididos na **DEC-345**. Código: `ConversasArea.tsx` (sem fecho por clique fora), bloco «DEC-344» de `src/client/ui/panel.css`; guardas em `useOutsideClose.test.tsx` e `ConversasThreeCol.test.tsx`. Não muda requisito, jornada nem o recorte do [MVP](../MVP.md). |
 | DEC-345 | **Confirmado** (Paulo, 15/12/2026, America/Sao_Paulo — «A + C», sobre o canvas privado [Atender, enviar a agenda e marcar ao mesmo tempo](https://claude.ai/artifact/CMEvxuBcNPAsHAS4t2fSB2), com as opções A, B e C para o celular) | «Enviar agenda» no compositor e Agendar recolhido no celular | O link da agenda estava a três toques (⋮ › Agenda do contato › Enviar «Abrir agenda», DEC-274) ou no fim do próprio Agendar («Tudo certo?»), e quem atendia não o via. No celular, a folha do Agendar (DEC-162) tapava a conversa: para responder à cliente era preciso fechá-la e perder o que já estava escolhido. | Opções: (A) botão «Enviar agenda» no compositor; (B) Agendar em meia folha com as últimas mensagens à vista; (C) Agendar que recolhe numa barra por cima do compositor, sem perder o que foi escolhido. Escolhidas **A e C**. (1) **A, celular e desktop:** com a janela de 24 h aberta e o contato não bloqueado, a linha por cima do compositor tem **Enviar agenda** ao lado da faixa «Próximo» / «Sem horários marcados», que encolhe para lhe dar lugar. Abre direto o envio de «Abrir agenda» da agenda do contato (propósito, horário quando é remarcar ou cancelar, prévia e «Enviar para …»), o mesmo da DEC-274; «‹» leva à lista da agenda do contato. Com a janela fechada o botão não aparece, porque o link não sairia. (2) **C, só no celular:** cada passo do Agendar aberto da conversa tem **Recolher** (⌄) no canto do topo. Recolher fecha a folha e mostra, por cima do compositor, a barra **A marcar: {dia}, {hora}** com o serviço e a profissional (ou «Agendar em andamento» antes de haver serviço), **Continuar**, que volta ao mesmo passo com o mesmo serviço e horário, e **×**, que descarta. Tocar fora da folha recolhe se já há serviço escolhido e fecha se não há. O × do Agendar, trocar de conversa e marcar ou enviar o link fecham e descartam como antes. No desktop o Agendar já fica ao lado da conversa (DEC-344) e não tem Recolher. | **Revê** a DEC-231, que deixava o «Enviar link da agenda» no compositor **Proposto**, e a DEC-162(5) só no fecho da folha. Mantém a DEC-202 (quem marca pelo chat é a cliente na página; a equipe envia o link ou marca no Agendar), a DEC-274 (o envio é o mesmo, com o mesmo conteúdo) e a DEC-324: a folha continua a abrir e fechar pelo React Aria. Para não perder o que foi escolhido, o fluxo vive num nó estável que passa da folha para um esconderijo enquanto está recolhido. Código: `InboxThread.tsx` (`.inbox-send-agenda`, `.inbox-agendar-min`), `MobileThread` em `ConversasArea.tsx`, `AgendarMinimizeContext` em `AgendarSteps.tsx` e `onDraftChange` em `AgendarScreen.tsx`; provas em `ConversasMobileAgendar.test.tsx`, `InboxThread.contactAgenda.test.tsx` e `AgendarScreen.test.tsx`. (3) Com o Agendar recolhido, a faixa «Sem horários marcados» sai enquanto há barra, para não empilhar três blocos por cima do compositor; a faixa «Próximo: …» de um horário marcado fica, porque diz algo que a barra não diz (Paulo, 15/12/2026, «esconde a faixa sem horários quando há barra»; era o ponto **Em aberto** desta decisão). Não muda requisito, jornada nem o recorte do [MVP](../MVP.md). |
+| DEC-346 | **Proposto** (comparação do agente, 16/12/2026; nada decidido sobre o canal). **Confirmado** só o alcance do primeiro passo (Paulo, 16/12/2026, America/Sao_Paulo — em «implementa o segundo canal», às perguntas do AskUserQuestion respondeu «Só desenhar a DEC» e, sobre o alcance, «Adaptador só em staging») | Segundo canal da porta do canal | O ADR-0024 (DEC-335) deixou o segundo canal **Em aberto** (decisão 6). A porta está implementada nas fases F0 a F5, mas o único adaptador além do WhatsApp é o laboratório, que imita o WhatsApp; a abstração ainda não foi posta à prova por um canal com regras diferentes. | Compara Instagram Direct, chat no site, Telegram e SMS (detalhe na secção [DEC-346](#dec-346--segundo-canal-da-porta-do-canal-proposto) abaixo). **Proposto** (recomendação do agente): Instagram Direct, porque é onde as clientes de estética já falam com a clínica e porque obriga a porta a lidar com o que o WhatsApp não tem: endereço por conta (IGSID), sem modelos pré-aprovados fora da janela e respostas rápidas em vez de botões. Alternativa: chat no site, a prova mais barata fora da Meta. **Confirmado** (alcance): quando o canal for escolhido, o primeiro passo é um adaptador **só em staging**, atrás de uma flag, com a bateria de contrato do ADR-0024 §4; a DEC-003 fica como está até haver prova. **Em aberto:** qual canal (Paulo; bloqueia a implementação), um contato com dois endereços, concordância do nome, revisão da DEC-003 para produção, custos e DPA. | Não muda DEC-003, DEC-202, DEC-234 nem DEC-239. Não muda requisito, jornada nem o recorte do [MVP](../MVP.md). |
+
+## DEC-346 — Segundo canal da porta do canal (Proposto)
+
+Origem: pedido do Paulo a 16/12/2026 («implementa o segundo canal»). O [ADR-0024](../adr/0024-porta-do-canal.md) diz, na decisão 6, que a escolha vem numa DEC própria, e a DEC-003 diz que o WhatsApp oficial é o único canal em produção. Às duas perguntas do agente o Paulo respondeu «Só desenhar a DEC» e «Adaptador só em staging». Esta secção é a comparação; **não há código**.
+
+### Problema
+
+A porta do canal (F0 a F5) separa o domínio do WhatsApp: o domínio envia uma intenção com propósito, pergunta `canSpeak` e acha o contato por `(canal, endereço)`. Até agora só dois adaptadores a cumprem: o WhatsApp e o laboratório (DEC-186), e o laboratório imita o WhatsApp. O risco que o ADR-0024 §6 já nomeia («abstração para um canal só») continua: sem um canal de regras diferentes, não se sabe se as capacidades, os propósitos e a regra de entrega estão bem modelados.
+
+### O que a porta pede a um canal
+
+| Ponto da porta | Pergunta para o canal |
+|---|---|
+| Endereço (F4) | Que identificador estável tem a cliente? Muda de clínica para clínica? |
+| `canSpeak` (F3) | Quando a clínica pode escrever primeiro? Há janela? Há mensagens pré-aprovadas fora dela? |
+| Capacidades (F2) | Tem botões de resposta? Botão com link? Quantos? Pela decisão 4 da DEC-335, intenção com ações num canal sem botões é **recusada**, não degradada |
+| Estados (F1) | O provedor diz enviado, entregue, lido e falhou? |
+| Nome (F5) | Como se chama no painel e que artigo pede («no», «na», «pelo») |
+
+### Opções
+
+| | Instagram Direct | Chat no site | Telegram | SMS |
+|---|---|---|---|---|
+| **Endereço** | IGSID: identificador da pessoa por conta da clínica (muda entre clínicas) | Identificador opaco da sessão do navegador; sem verificação de quem é | ID do utilizador no bot; estável | Número de telefone |
+| **Quem escreve primeiro** | Só a cliente. Janela de 24 h desde a última mensagem dela; fora dela, só a etiqueta de agente humano (até 7 dias) e nenhum modelo pré-aprovado | Só enquanto a página está aberta (ou com notificação push, se ela aceitar) | Só depois de a cliente iniciar o bot; depois, sem janela | A qualquer hora, com custo por mensagem e regras de consentimento |
+| **Botões** | Respostas rápidas e modelos com botões (a confirmar os limites atuais na documentação da Meta) | O que desenharmos | Teclado em linha com botões e links | Nenhum: a decisão 4 recusa `proposta`, `confirmar_presenca` e as outras intenções com ações |
+| **Estados** | Entregue e lido por webhook | Os que desenharmos | Enviado; sem recibo de leitura para bots | Entregue, conforme o provedor |
+| **Portas externas** | Conta profissional do Instagram, App Review da Meta para a permissão de mensagens, Tech Provider (como o GATE do WhatsApp) | Nenhuma | Nenhuma (token do BotFather) | Contrato com operador ou agregador, custo, DPA |
+| **Uso pelas clientes de clínicas no Brasil** | Alto: estética vende e responde pelo Instagram | Médio: depende do site da clínica | Baixo | Baixo para conversa |
+| **O que prova sobre a porta** | Endereço por conta, regra de entrega sem modelos (`canSpeak` `none` fora da janela), botões diferentes, segundo webhook da Meta | Um adaptador sem provedor externo; identidade fraca | Canal sem janela; botões com link | Canal sem botões (decisão 4) |
+| **Risco** | Mesmo fornecedor (Meta): prova pouca independência do provedor; App Review demora | Contato duplicado (a mesma pessoa no site e no WhatsApp); spam; não alcança quem saiu da página | Poucos utilizadores reais | Custo; quase todas as intenções com ações ficam recusadas |
+
+Os factos sobre Instagram, Telegram e SMS vêm do conhecimento do agente e **não** foram lidos na documentação dos provedores nesta data; confirmam-se antes de implementar.
+
+### Recomendação do agente (Proposto)
+
+**Instagram Direct**, só em staging. É o canal que as clínicas já usam ao lado do WhatsApp, e põe à prova as três partes mais frágeis da porta: endereço por conta, regra de entrega sem modelos pré-aprovados e capacidades de botões diferentes. Custo: depende do App Review da Meta, e partilhar o fornecedor prova menos independência do que um canal fora da Meta.
+
+Alternativa, se a prioridade for provar a porta depressa e sem portas externas: **chat no site**. Abre, antes de produção, a questão do contato duplicado e da identidade fraca. Se fosse dentro da página da cliente (ADR-0018), não poderia levar `tenant_id` nem `contact_id` nos pedidos.
+
+Telegram e SMS **não** se recomendam: o primeiro tem pouco uso entre as clientes; o segundo recusa a maior parte das intenções com ações pela decisão 4.
+
+### Alcance do primeiro passo (Confirmado)
+
+Paulo, 16/12/2026: «Adaptador só em staging». Quando o canal for escolhido, o primeiro PR traz:
+- o adaptador e a sua entrada (webhook ou equivalente);
+- as capacidades declaradas e a regra de `canSpeak`;
+- o nome do canal (F5);
+- a bateria de contrato do ADR-0024 §4 a correr contra ele;
+- tudo ligado só em staging, atrás de uma flag e com a clínica demo.
+
+A DEC-003 não muda até haver prova em staging.
+
+### Em aberto
+
+| # | Pergunta | Quem decide | Quando bloqueia |
+|---|---|---|---|
+| 1 | Que canal | Paulo | Bloqueia a implementação |
+| 2 | A mesma pessoa no WhatsApp e no novo canal: dois contatos, ou fundir (manual pela equipe ou sugerido)? | Paulo | Não bloqueia staging; bloqueia produção |
+| 3 | Concordância do nome no painel (F5 deixou «no / pelo» **Proposto**) | Paulo | Bloqueia a cópia do painel com o canal ligado |
+| 4 | Revisão da DEC-003 (mais de um canal em produção) e quem liga a conta (a responsável, como no Embedded Signup da DEC-009?) | Paulo | Bloqueia produção |
+| 5 | Custos, DPA do provedor e retenção das mensagens desse canal | Paulo, com o parecer jurídico pendente | Bloqueia produção |
+| 6 | Uma clínica com dois canais: em qual sai uma mensagem que o domínio cria sem conversa (aviso, confirmação de presença)? | Paulo | Bloqueia produção; em staging, a conversa do contato decide |
+
+### O que não muda
+
+- DEC-202: o chat não marca, em canal nenhum.
+- DEC-239: o modelo só conversa.
+- DEC-234: a confirmação de presença só sai onde há botões.
+- A IA não recebe o nome do canal como facto novo.
 
 ## DEC-311 — Submissão dos modelos de WhatsApp e casos em aberto dos rascunhos (Confirmado)
 
