@@ -9,6 +9,7 @@ import {
   type PanelApi,
   type ScheduleHold,
 } from '../../api'
+import { AGENDA_DEFAULT_TZ, agendaMonthQuery, agendaOpeningDate, agendaRangeQuery } from '../../areaQueries'
 import { errorDetail, friendlyError } from '../../copy/errors'
 import { useDetailEntry } from '../../../ui/stepMotion'
 import { useOutsideClose } from '../../ui/useOutsideClose'
@@ -94,7 +95,7 @@ type Props = {
 /** A última vista (Dia ou Semana) antes de abrir o Agendar ao lado; a rota do Agendar não a diz. */
 let lastAgendaView: 'day' | 'week' = 'day'
 
-const DEFAULT_TZ = 'America/Sao_Paulo'
+const DEFAULT_TZ = AGENDA_DEFAULT_TZ
 
 function shiftCivil(date: string, delta: number): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -159,7 +160,7 @@ export function AgendaDayWeek({
   const [date, setDate] = useState(
     () =>
       (isCivilDateParam(focusDate) ? focusDate : null) ??
-      upcomingCivilDates(DEFAULT_TZ, Date.now(), 1)[0]!,
+      agendaOpeningDate(Date.now()),
   )
   const [data, setData] = useState<AgendaViewResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -379,13 +380,8 @@ export function AgendaDayWeek({
     try {
       const res = await api.queryAgenda(
         tenantId,
-        // DEC-260: a Semana começa no dia escolhido; o Dia mantém a faixa de segunda a domingo.
-        // DEC-316: no Dia do celular a janela é de sete dias em torno do dia (três antes, três
-        // depois): o dia ao lado, que espreita no deslize, já tem dados em qualquer dia da semana
-        // (na fronteira entre semanas ele chegava depois e aparecia primeiro como esqueleto).
-        narrow && view === 'day'
-          ? { date: shiftCivil(date, -3), view: 'week', weekStart: 'date' }
-          : { date, view: 'week', weekStart: view === 'week' ? 'date' : 'monday' },
+        // DEC-260 / DEC-316: a faixa do Dia ou da Semana (`areaQueries.ts`).
+        agendaRangeQuery(date, view, narrow),
         { generation, expectGeneration: () => generation },
       )
       // DEC-261: ao rolar a semana, só a resposta do último dia pedido conta.
@@ -420,7 +416,7 @@ export function AgendaDayWeek({
     try {
       const res = await api.queryAgenda(
         tenantId,
-        { date: `${visibleMonth}-01`, view: 'month' },
+        agendaMonthQuery(visibleMonth),
         { generation, expectGeneration: () => generation },
       )
       if (req === monthReq.current) setMonthData(res)

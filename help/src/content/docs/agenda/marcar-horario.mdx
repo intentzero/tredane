@@ -5,7 +5,7 @@ papel: [equipe, responsavel]
 telas: [TEL-04, TEL-05]
 jornadas: [JRN-03]
 estado: confirmado
-revisado: 2026-12-14
+revisado: 2026-12-15
 sidebar:
   order: 1
 ---
@@ -18,11 +18,11 @@ import capAgendaAgendar from '../../../assets/capturas/agenda-agendar.png'
 
 Quando a equipe quer marcar por conta própria, por exemplo depois de combinar pelo telefone. Para o cliente escolher sozinho, a IA já envia o botão «Abrir agenda» no WhatsApp.
 
-O Agendar faz uma pergunta de cada vez. No celular abre numa ficha com quatro linhas: **Cliente**, **Serviço**, **Quando** e **Revisar**. Cada linha abre a sua tela e volta preenchida, e dá para tocar numa linha já respondida para mudar.
+O Agendar faz uma pergunta de cada vez. No celular e no tablet abre numa ficha com quatro linhas: **Cliente**, **Serviço**, **Quando** e **Revisar**. Cada linha abre a sua tela e volta preenchida, e dá para tocar numa linha já respondida para mudar.
 
 <Steps>
 
-1. Na Agenda, toque em <span class="ui">Agendar</span> (no celular, o botão diz «Agendar hoje» ou «Marcar com» e o nome da profissional) ou num horário livre. Na conversa, toque em <span class="ui">Agendar</span> no cabeçalho.
+1. No celular, toque em <span class="ui">Agendar</span> no centro da barra de baixo. No Dia da Agenda, o botão diz <span class="ui">Agendar hoje</span> (ou o dia) ou <span class="ui">Marcar com</span> e o nome da profissional; na Semana, <span class="ui">Agendar</span> fica no topo. No tablet e no computador, toque em <span class="ui">Agendar</span> ou num espaço livre da agenda. Na conversa, toque em <span class="ui">Agendar</span> no cabeçalho.
 2. **Cliente.** Se começou pela Agenda, busque o cliente pelo nome ou telefone. A partir da conversa ele já vem preenchido, com <span class="ui">Alterar</span>, e o Agendar começa no serviço.
 3. **Serviço.** Busque pelo nome ou escolha em <span class="ui">Já fez antes</span>, que mostra os serviços que o cliente já fez. Se o serviço tem variantes para os dois públicos, escolha <span class="ui">Para quem</span> (Feminino ou Masculino) e depois as variantes; toque em <span class="ui">Continuar</span>.
 4. Se o serviço tiver combos, um toque em <span class="ui">Atalho de pacote</span> marca todas as variantes do combo. O preço do combo aparece como «Combo aplicado», com a economia.
@@ -39,10 +39,12 @@ A partir de 1024 px, o Agendar abre num painel à direita e a agenda continua à
 
 ## Marcar já ou deixar o cliente escolher
 
-Em «Tudo certo?», com conversa, aparecem duas opções:
+Em «Tudo certo?», com conversa e sem sinal, aparecem duas opções:
 
 - **Marcar já:** a equipe marca agora e o horário fica ocupado na agenda.
 - **Enviar link de agenda:** o cliente escolhe o dia e a hora na página e confirma lá. Nada fica reservado antes.
+
+Com sinal, só o link: o horário fica reservado quando o Pix for pago.
 
 Sem conversa ligada, o horário é marcado direto e o cliente não recebe aviso pelo WhatsApp.
 

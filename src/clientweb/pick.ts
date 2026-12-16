@@ -13,7 +13,7 @@ import { addCivilDays, localHHMM } from '../clinic/ai/slot-offer'
 import { clinicDayBounds, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import { prepareAvailabilityShared, queryAvailability, type AvailabilityShared } from '../clinic/scheduling/query'
 import { listDayAttractors } from '../clinic/scheduling/attractors'
-import { pickSlots, type PickCandidate } from '../clinic/scheduling/pick-slots'
+import { PICK_PAGE_SIZE, pickSlots, type PickCandidate } from '../clinic/scheduling/pick-slots'
 import type { ClinicDb } from '../clinic/store'
 import { emptyDaysForRange } from './empty-day-reason'
 import { readRrLastProfessional } from './round-robin'
@@ -26,6 +26,7 @@ import {
   type ClientWebSlot,
 } from './booking'
 import { isSignalRequired } from '../clinic/pix/booking-signal'
+import { listOwnDayVisits, nextToOwnVisit, overlapsOwnVisit, type NextTo, type NextToHit } from './own-visits'
 import { bookingLeadForService } from '../clinic/pix/signal-deadline'
 
 export type ClientWebDayPart = 'manha' | 'tarde' | 'noite'
@@ -52,12 +53,15 @@ export const RAIL_PER_PART = 4
 /** Afastamento mínimo entre horas da fila, para a fila não parecer uma grade. */
 export const RAIL_MIN_GAP_MINUTES = 45
 
+/** Hora sugerida; `nextTo` quando fica colada a uma visita da própria cliente (DEC-336 (B)). */
+export type ClientWebPickSlot = ClientWebSlot & { nextTo?: NextTo }
+
 export type ClientWebPickResult =
   | {
       ok: true
       /** Dia civil pedido. */
       date: string
-      slots: ClientWebSlot[]
+      slots: ClientWebPickSlot[]
       /** Fila curada do dia (inclui as sugeridas), em ordem de hora. Nunca é a lista completa. */
       rail: ClientWebSlot[]
       /** Só com `askTime`: a hora pedida se livre, senão a mais próxima do dia; null se o dia não tem vaga. */
@@ -85,6 +89,11 @@ export type PickContext = {
   today: string
   /** DEC-287: a marcação leva sinal para esta cliente; omitido, vale o espelho do serviço. */
   signalRequired?: boolean
+  /**
+   * DEC-336 (B): a cliente da sessão. As visitas dela no dia tiram as horas que se sobrepõem e põem
+   * primeiro as coladas. Omitido (testes, laboratório), nada muda.
+   */
+  contactId?: string | null
 }
 
 export type PickRequest = {
@@ -187,7 +196,39 @@ function dayCandidates(
       else byStart.set(s.startsAt, { startsAt: s.startsAt, occupiesUntil: s.occupiesUntil, professionalIds: [proId] })
     }
   }
-  return [...byStart.values()].sort((a, b) => a.startsAt - b.startsAt)
+  const own = ctx.contactId
+    ? listOwnDayVisits(db, tenantId, ctx.contactId, clinicDayBounds(ctx.timezone, date), now, ctx.excludeAppointmentId)
+    : []
+  return [...byStart.values()]
+    .filter((c) => !overlapsOwnVisit(c.startsAt, ctx.durationMinutes, own))
+    .sort((a, b) => a.startsAt - b.startsAt)
+}
+
+/**
+ * DEC-336 (B): de cada lado de cada visita da cliente, a hora livre mais colada (até
+ * `OWN_NEXT_TO_MAX_GAP_MINUTES`); primeiro as de «depois», no máximo `limit`.
+ */
+function ownNextToPicks(
+  cands: readonly PickCandidate[],
+  durationMinutes: number,
+  own: ReturnType<typeof listOwnDayVisits>,
+  limit: number,
+): Map<number, NextToHit> {
+  const best = new Map<string, { startsAt: number; hit: NextToHit }>()
+  for (const c of cands) {
+    const hit = nextToOwnVisit(c.startsAt, durationMinutes, own)
+    if (!hit) continue
+    const key = `${hit.visitIndex}:${hit.side}`
+    const cur = best.get(key)
+    if (!cur || hit.gapMinutes < cur.hit.gapMinutes) best.set(key, { startsAt: c.startsAt, hit })
+  }
+  const ordered = [...best.values()].sort(
+    (a, b) =>
+      (a.hit.side === 'after' ? 0 : 1) - (b.hit.side === 'after' ? 0 : 1) ||
+      a.hit.gapMinutes - b.hit.gapMinutes ||
+      a.startsAt - b.startsAt,
+  )
+  return new Map(ordered.slice(0, Math.max(0, limit)).map((x) => [x.startsAt, x.hit]))
 }
 
 function hhmmMs(t: string): number {
@@ -275,11 +316,24 @@ export function pickWebSlots(
       ? dayHourMs(ctx.timezone, win.date, 0) +
         (Number(req.requestedTime.slice(0, 2)) * 60 + Number(req.requestedTime.slice(3))) * 60_000
       : null
-  const picked = pickSlots(inWindow, attractors, {
-    anchorMs: Math.max(win.fromMs, now),
-    requestedStartMs: requested,
-  }).slots
-  const slots = picked.map((s) => toSlot(ctx.timezone, win.date, s.startsAt))
+  // DEC-336 (B): as horas coladas a uma visita dela vêm primeiro; a hora pedida guarda sempre um lugar.
+  const own = ctx.contactId ? listOwnDayVisits(db, tenantId, ctx.contactId, day, now, ctx.excludeAppointmentId) : []
+  const nextTo = ownNextToPicks(inWindow, ctx.durationMinutes, own, requested != null ? PICK_PAGE_SIZE - 1 : PICK_PAGE_SIZE)
+  const rest = PICK_PAGE_SIZE - nextTo.size
+  const others =
+    rest > 0
+      ? pickSlots(
+          inWindow.filter((c) => !nextTo.has(c.startsAt)),
+          attractors,
+          { anchorMs: Math.max(win.fromMs, now), requestedStartMs: requested, limit: rest },
+        ).slots
+      : []
+  const picked = [...[...nextTo.keys()].map((startsAt) => ({ startsAt })), ...others].sort((a, b) => a.startsAt - b.startsAt)
+  const slots: ClientWebPickSlot[] = picked.map((s) => {
+    const slot = toSlot(ctx.timezone, win.date, s.startsAt)
+    const hit = nextTo.get(s.startsAt) ?? nextToOwnVisit(s.startsAt, ctx.durationMinutes, own)
+    return hit ? { ...slot, nextTo: { side: hit.side, gapMinutes: hit.gapMinutes, serviceName: hit.serviceName } } : slot
+  })
   const rail = curatedRail(ctx.timezone, win.date, all, attractors, now, picked.map((s) => s.startsAt))
   const ask = req.askTime && TIME.test(req.askTime) ? nearestTo(ctx.timezone, win.date, all, req.askTime) : null
 
@@ -373,7 +427,10 @@ export function pickClientWebSlots(
       timezone: catalog.timezone,
       today: catalog.today,
       ...(input.contactId
-        ? { signalRequired: isSignalRequired(db, tenantId, { contactId: input.contactId, service }, clock) }
+        ? {
+            signalRequired: isSignalRequired(db, tenantId, { contactId: input.contactId, service }, clock),
+            contactId: input.contactId,
+          }
         : {}),
     },
     input,

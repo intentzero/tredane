@@ -218,3 +218,13 @@ export function civilDayLabel(date: string): { weekday: string; short: string; d
   const mm = String(m).padStart(2, '0')
   return { weekday, short: dd, dayMonth: `${dd}/${mm}` }
 }
+
+/**
+ * DEC-336 (B): rótulo da hora colada a uma visita da cliente. À vista só «logo depois» (cabe na
+ * hora, em três colunas no celular); o leitor de ecrã ouve também o serviço («… da sua Depilação»).
+ */
+export function nextToLabel(n: NonNullable<import('./api').Slot['nextTo']>): { short: string; rest: string } {
+  const where = n.side === 'after' ? 'depois' : 'antes'
+  const lead = n.gapMinutes === 0 ? 'logo' : `${n.gapMinutes} min`
+  return { short: `${lead} ${where}`, rest: ` da sua ${n.serviceName}` }
+}
