@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 
@@ -17,6 +17,7 @@ vi.mock('./CompromissoScreen', () => ({
 }))
 
 import { AgendaDayWeek } from './AgendaDayWeek'
+import { useAgendarContext } from './agendarContext'
 import { buildDayEntries } from './dayList'
 import { buildLane, laneTicks } from './lanes'
 
@@ -178,19 +179,6 @@ describe('DEC-250 — dia no celular', () => {
     expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ area: 'conversas', conversationId: 'c_ju' }))
   })
 
-  it('Agendar encolhe ao rolar o dia (DEC-316: a rolagem é a do painel do dia)', async () => {
-    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
-    const fab = await screen.findByRole('button', { name: 'Agendar qua 28' })
-    expect(fab.className).not.toContain('agenda-fab--compact')
-    const panel = document.querySelector('.agenda-pager-panel[data-day="2026-10-28"]') as HTMLElement
-    panel.scrollTop = 40
-    fireEvent.scroll(panel)
-    expect(fab.className).toContain('agenda-fab--compact')
-    panel.scrollTop = 0
-    fireEvent.scroll(panel)
-    expect(fab.className).not.toContain('agenda-fab--compact')
-  })
-
   it('com um horário na rota, abre em folha por cima do dia e fechar volta ao dia', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a2" />)
     const sheet = await screen.findByRole('dialog', { name: 'Compromisso' })
@@ -203,7 +191,7 @@ describe('DEC-250 — dia no celular', () => {
 })
 
 describe('DEC-316 — semana no celular', () => {
-  it('três dias à vista; ‹ › andam três dias; régua dos 7 dias e «Agendar» à vista (DEC-329)', async () => {
+  it('três dias à vista; ‹ › andam três dias; régua dos 7 dias e sem «Agendar» na tela (DEC-329, DEC-341)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
     expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
     expect(screen.queryByText('Deslize para ver mais dias')).toBeNull()
@@ -212,9 +200,10 @@ describe('DEC-316 — semana no celular', () => {
     expect(within(ruler).getByRole('button', { name: /28 de outubro, hoje/ }).getAttribute('aria-current')).toBe('date')
     // Os três dias à vista ficam dentro da janela da régua.
     expect(ruler.querySelectorAll('.agenda-ruler-day--on')).toHaveLength(3)
-    fireEvent.click(screen.getByRole('button', { name: 'Agendar' }))
-    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'agendar', date: '2026-10-28', fromWeek: true }))
-    navigatePanel.mockClear()
+    // DEC-341: o «Agendar» é o da barra de baixo, que leva o primeiro dia e a volta à Semana.
+    expect(screen.queryByRole('button', { name: 'Agendar' })).toBeNull()
+    const { result } = renderHook(() => useAgendarContext('t'))
+    expect(result.current).toEqual({ tenantId: 't', date: '2026-10-28', fromWeek: true })
     fireEvent.click(within(ruler).getByRole('button', { name: /^Sexta, 30 de outubro$/ }))
     expect(await screen.findByRole('heading', { level: 2, name: '30 out – 1 nov' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Voltar a hoje' }))
