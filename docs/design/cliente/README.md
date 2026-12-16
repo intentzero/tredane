@@ -1,4 +1,4 @@
-# Página web do cliente — mocks C-01 a C-53
+# Página web do cliente — mocks C-01 a C-57
 
 **Estado:** **Proposto** (17/11/2026). A direção está **Confirmada** (DEC-196 a DEC-200, Paulo); estes mocks ainda não foram revistos por ele. Desenho técnico em [ADR-0018](../../adr/0018-pagina-web-cliente.md); spec de UX em [ux-ui.md](../../product/ux-ui.md) (secção «Página web do cliente»).
 
@@ -7,6 +7,8 @@ Mobile first (390×844), com o **layout compacto Confirmado** (Paulo, 17/11/2026
 Os mocks **C-14 a C-21** (05/12/2026) vêm do canvas «Tredane cliente — melhorias de UI/UX» e são propostas de melhoria sobre os anteriores; o estado de cada parte está na tabela e na [DEC-232](../../product/decisions.md). Não substituem C-01 a C-13 enquanto não forem implementados.
 
 Os mocks **C-37 a C-47** (14/12/2026) vêm do canvas privado «Fluxo de agendamento no celular» e são a referência de Início, agendar, remarcar e cancelar (**Confirmado**, [DEC-321](../../product/decisions.md), Paulo; **implementado** a 14/12/2026, ainda não publicado). Substituem os C-28 a C-36 da DEC-268, que saíram do repositório (ficam no histórico do git). C-01 a C-27 continuam a referência dos estados que estes não cobrem. Os **C-48 a C-53** ([DEC-322](../../product/decisions.md), Paulo, 14/12/2026; **implementado** a 14/12/2026) prevalecem sobre C-37 a C-42 no Início vazio, no «Para quem é?», nas zonas sem escolha e no pedido com sinal pela equipe.
+
+Os mocks **C-54 a C-57** (16/12/2026) vêm do canvas privado «Foto e aniversário no perfil da cliente»: aniversário opcional, seletor de aniversário e «Seus dados» (direção **Confirmada**, [DEC-349](../../product/decisions.md), Paulo; mocks **Propostos**, nada implementado).
 
 | ID | Arquivo | Tela | Jornada · requisito |
 | --- | --- | --- | --- |
@@ -50,5 +52,9 @@ Os mocks **C-37 a C-47** (14/12/2026) vêm do canvas privado «Fluxo de agendame
 | C-51 | `C-51-QuandoPedido.html` | «Quando prefere?» com sinal pela equipe: aviso «Aqui você pede o horário» no topo (DEC-322) | JRN-21 · REQ-112 |
 | C-52 | `C-52-PecaHorario.html` | Revisão «Peça este horário»: o que acontece a seguir em três passos e «Pedir este horário» (DEC-322) | JRN-21 · REQ-112 |
 | C-53 | `C-53-PedidoEnviado.html` | «Pedido enviado» com o andamento, «Abrir o WhatsApp» e «Foi fácil pedir?» (DEC-322) | JRN-21 · REQ-122 |
+| C-54 | `C-54-AniversarioConfirmacao.html` | Horário marcado com o cartão opcional «Quando é o seu aniversário?», campo único «Escolher dia e mês», caixa de ofertas desmarcada e separada, Salvar e «Agora não» (DEC-349) | JRN-21 · REQ-135 |
+| C-55 | `C-55-SeletorAniversario.html` | Seletor de aniversário em folha: data grande, Mês · Dia, grade dos 12 meses e depois os dias desse mês (sem dia da semana), «Incluir o ano» desligado, Limpar e Salvar; o preview mostra o passo do dia com 14 de março (DEC-349) | JRN-21 · REQ-135 |
+| C-56 | `C-56-InicioSeusDados.html` | Início com o botão «Seus dados» no topo e o cartão «Conte quando é o seu aniversário» por baixo das marcações enquanto não há data (DEC-349) | JRN-20 · REQ-136 |
+| C-57 | `C-57-SeusDados.html` | «Seus dados»: foto com Trocar foto e Remover, nome do cadastro e WhatsApp só leitura, «Como quer ser chamada», aniversário, «Ofertas pelo WhatsApp» com a data do «sim», «Pedir para apagar meus dados» (DEC-349) | JRN-20 · REQ-134, REQ-135, REQ-136 |
 
 Estados que a UI real ainda precisa (não desenhados): carregando, erro de rede, sessão expirada, página pausada pela owner, lista vazia em C-01, pesquisa a carregar. Sem horários na conveniência e vaga perdida ao confirmar estão desenhados em C-16 (**Proposto**); «Pedir à equipe» com sinal pago está em C-20 (**Confirmado**, DEC-232).

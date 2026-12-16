@@ -1117,6 +1117,38 @@
       "h": 920,
       "title": "M-129 WhatsApp · sem cartão (DEC-332, Em aberto)",
       "radius": 32
+    },
+    "ConversasIdentidade.dc.html": {
+      "x": 0,
+      "y": 31286,
+      "w": 390,
+      "h": 844,
+      "title": "M-130 Conversas · quem é quem (DEC-349, Proposto)",
+      "radius": 32
+    },
+    "ConversaIdentidade.dc.html": {
+      "x": 470,
+      "y": 31286,
+      "w": 390,
+      "h": 844,
+      "title": "M-131 Conversa · «Para <nome>» (DEC-349, Proposto)",
+      "radius": 32
+    },
+    "FichaFotoAniversario.dc.html": {
+      "x": 940,
+      "y": 31286,
+      "w": 390,
+      "h": 844,
+      "title": "M-132 Ficha · foto e aniversário (DEC-349, Proposto)",
+      "radius": 32
+    },
+    "FichaFotoTelaCheia.dc.html": {
+      "x": 1410,
+      "y": 31286,
+      "w": 390,
+      "h": 844,
+      "title": "M-133 Ficha · foto em tela cheia (DEC-349, Proposto)",
+      "radius": 32
     }
   },
   "order": [
@@ -1245,7 +1277,11 @@
     "WhatsappMensagensMes.dc.html",
     "WhatsappMensagensPerto.dc.html",
     "WhatsappMensagensAcima.dc.html",
-    "WhatsappMensagensSemCartao.dc.html"
+    "WhatsappMensagensSemCartao.dc.html",
+    "ConversasIdentidade.dc.html",
+    "ConversaIdentidade.dc.html",
+    "FichaFotoAniversario.dc.html",
+    "FichaFotoTelaCheia.dc.html"
   ],
   "notes": {
     "row1": {
