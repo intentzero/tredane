@@ -1,5 +1,11 @@
 # Histórico do design
 
+## 16/12/2026 — Folha de trabalho, tokens v0.19.0 (DEC-351)
+
+- `tokens.json` ganha `color.surface.sheet`: `#FBF9FE` no claro (1,09:1 contra o chão, 1,05:1 contra o cartão) e `#170F27` no escuro, entre o chão e o cartão.
+- No painel, o menu e o cabeçalho ficam no chão e o trabalho assenta na folha (desktop: a coluna toda com cantos de 32 px do lado do menu; tablet e celular: a área de conteúdo). Anel `line.border` e `--elevation-e1` na borda.
+- Os mocks `.dc.html` não mudam; a referência visual é o canvas citado na DEC. `check_contrast.py` passa (290 pares).
+
 ## 15/12/2026 — Acentos da clínica, tokens v0.18.0 (DEC-340)
 
 - `tokens.json` ganha `accents` (Violeta, Índigo, Petróleo, Ameixa) e `accentPairs`. Cada acento muda só `primary.*` e `field.focusBorder`/`focusHalo`, em claro e escuro; `build_tokens.py` gera-os sob `[data-accent="…"]` e o resto dos tokens não muda. Só a página da cliente põe `data-accent`; o painel continua violeta.
