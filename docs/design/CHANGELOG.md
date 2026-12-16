@@ -1,5 +1,11 @@
 # Histórico do design
 
+## 15/12/2026 — Acentos da clínica, tokens v0.18.0 (DEC-340)
+
+- `tokens.json` ganha `accents` (Violeta, Índigo, Petróleo, Ameixa) e `accentPairs`. Cada acento muda só `primary.*` e `field.focusBorder`/`focusHalo`, em claro e escuro; `build_tokens.py` gera-os sob `[data-accent="…"]` e o resto dos tokens não muda. Só a página da cliente põe `data-accent`; o painel continua violeta.
+- `check_contrast.py` e `src/client/ui/accents.test.ts` recusam um acento a quem falte uma chave ou que fique abaixo de um par que toca `primary` ou o foco do campo (mais ação e texto do acento sobre o chão e o afundado), nos dois temas.
+- **Confirmado (DEC-340, revisão aceite pelo Paulo a 15/12/2026, «Aceito os tons»):** no escuro, o `fill` de Índigo, Petróleo e Ameixa passa a `#425DCC`, `#107274` e `#AA3893` (os do canvas, `#3653C9`, `#0F6E70` e `#93307F`, ficavam abaixo de 3:1 contra o cartão `#1B1430`, par «Limite do botão primário» da DEC-164).
+
 ## 15/12/2026 — «Para quem é?» com as cápsulas dos dias (DEC-337)
 
 - `cliente/C-49-ServicoParaQuem.html`: o segmentado sobre a calha afundada dá lugar a duas cápsulas brancas com contorno `line.border`, iguais às dos dias no passo da hora; a escolhida fica violeta cheia (`primary.fill`) com `--elevation-e2`.
