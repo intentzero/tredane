@@ -201,7 +201,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
           {homeQueue === 1 ? '1 precisa de você' : `${homeQueue} precisam de você`}
         </a>
       ) : null}
-      {/* Desktop ≥ 1280: sino + conta no fundo do menu; a busca passa para o cabeçalho (DEC-284). */}
+      {/* Desktop ≥ 1280: a conta no fundo do menu, com os Avisos dentro (DEC-338 (5)); a busca passa para o cabeçalho (DEC-284). */}
       <ShellActions
         className="panel-nav-actions"
         tenantId={tenantId}

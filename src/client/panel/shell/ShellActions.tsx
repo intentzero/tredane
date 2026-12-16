@@ -1,6 +1,4 @@
-import { Bell, BellOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Button } from 'react-aria-components'
 import { useAuthSession } from '../auth/AuthContext'
 import { AccountControl } from '../auth/ClerkBridge'
 import { PUSH_SUBSCRIPTION_CHANGED_EVENT } from '../pwa'
@@ -18,19 +16,13 @@ type Props = {
   showSearch?: boolean
   /** DEC-271(f): a busca mostra as telas da Clínica só à responsável. */
   isOwner?: boolean
-  /**
-   * DEC-338 (5): «Avisos» no menu da conta em vez do sino (cabeçalho do celular e do tablet);
-   * com o push desligado, o avatar leva o ponto âmbar. O menu lateral do desktop mantém o sino
-   * (Proposto levá-lo também).
-   */
-  avisosInMenu?: boolean
 }
 
 /** null = a carregar / indeterminado; true = push entregável; false = não chega aviso. */
 type PushActive = boolean | null
 
 /**
- * DEC-248(1): o sino mostra se o aviso chega mesmo (servidor com push real,
+ * DEC-248(1): o ponto do avatar mostra se o aviso chega mesmo (servidor com push real,
  * permissão, subscrição conhecida pelo servidor), não só se há subscrição local.
  */
 function useDevicePushActive(tenantId: string): PushActive {
@@ -62,14 +54,12 @@ function useDevicePushActive(tenantId: string): PushActive {
 }
 
 /**
- * Sino de avisos (só no menu lateral do desktop) + avatar da conta; no cabeçalho os Avisos
- * vivem no menu da conta (DEC-338 (5)).
- * No celular fica no cabeçalho; no desktop (≥ 1280 px) no fundo do menu lateral
- * (mock ConversasDesktopProposta / DEC-068). CSS esconde uma das duas instâncias.
+ * Busca + avatar da conta. No celular e no tablet fica no cabeçalho; no desktop (≥ 1280 px) no
+ * fundo do menu lateral (DEC-068). CSS esconde uma das duas instâncias.
  *
- * Estado visual do sino (Confirmado Paulo / mock notif-estado-sino):
- * ligado = Bell + success-ink; desligado = BellOff + danger-ink;
- * indeterminado = Bell + text-primary. O clique continua a abrir Avisos.
+ * DEC-338 (5): não há sino. «Avisos» é um item do menu da conta e, quando o push não chega a este
+ * aparelho (estado reconciliado da DEC-248(1)), o avatar leva um ponto âmbar. A carregar ou com
+ * erro na verificação não há ponto.
  */
 export function ShellActions({
   tenantId,
@@ -77,41 +67,16 @@ export function ShellActions({
   accountPlacement,
   showSearch = false,
   isOwner = false,
-  avisosInMenu = false,
 }: Props) {
   const pushActive = useDevicePushActive(tenantId)
-  const openAvisos = () => navigatePanel({ kind: 'area', area: 'avisos', tenantId })
-
-  const avisosClass =
-    pushActive === true
-      ? 'panel-icon-btn panel-icon-btn--avisos-on'
-      : pushActive === false
-        ? 'panel-icon-btn panel-icon-btn--avisos-off'
-        : 'panel-icon-btn'
-
-  const avisosLabel =
-    pushActive === true
-      ? 'Avisos ligados — abrir Avisos'
-      : pushActive === false
-        ? 'Avisos desligados — abrir Avisos'
-        : 'Avisos no celular'
 
   return (
     <div className={className}>
       {showSearch ? <PeopleSearchButton tenantId={tenantId} isOwner={isOwner} /> : null}
-      {avisosInMenu ? null : (
-        <Button className={avisosClass} aria-label={avisosLabel} onPress={openAvisos}>
-          {pushActive === false ? (
-            <BellOff aria-hidden="true" size={20} strokeWidth={2} />
-          ) : (
-            <Bell aria-hidden="true" size={20} strokeWidth={2} />
-          )}
-        </Button>
-      )}
       <AccountControl
         placement={accountPlacement}
-        onOpenAvisos={avisosInMenu ? openAvisos : undefined}
-        avisosOff={avisosInMenu && pushActive === false}
+        onOpenAvisos={() => navigatePanel({ kind: 'area', area: 'avisos', tenantId })}
+        avisosOff={pushActive === false}
         onOpenClinic={isOwner ? () => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'hub' }) : undefined}
       />
     </div>

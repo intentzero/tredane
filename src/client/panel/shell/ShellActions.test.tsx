@@ -54,107 +54,48 @@ describe('ShellActions', () => {
     navigatePanel.mockReset()
   })
 
-  it('abre avisos e expõe a conta com a placement pedida', async () => {
+  const conta = () => screen.getByRole('button', { name: 'Conta' })
+  const dot = () => conta().getAttribute('data-avisos-off')
+
+  it('DEC-338 (5): não há sino; a conta tem a placement pedida e o menu abre os Avisos', async () => {
     const user = userEvent.setup()
-    render(
-      <ShellActions
-        className="panel-nav-actions"
-        tenantId="clinic-a"
-        accountPlacement="top"
-      />,
-    )
-    expect(screen.getByRole('button', { name: 'Conta' }).getAttribute('data-placement')).toBe(
-      'top',
-    )
-    // Enquanto carrega: label indeterminado; depois OFF (sem subscrição).
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Avisos desligados — abrir Avisos' })).toBeTruthy(),
-    )
-    await user.click(screen.getByRole('button', { name: 'Avisos desligados — abrir Avisos' }))
-    expect(navigatePanel).toHaveBeenCalledWith({
-      kind: 'area',
-      area: 'avisos',
-      tenantId: 'clinic-a',
-    })
-  })
-
-  it('mostra BellOff vermelho quando não há subscrição push', async () => {
-    getDevicePushState.mockResolvedValue('off')
-    const { container } = render(
-      <ShellActions className="panel-nav-actions" tenantId="clinic-a" />,
-    )
-    const btn = await screen.findByRole('button', {
-      name: 'Avisos desligados — abrir Avisos',
-    })
-    expect(btn.className).toContain('panel-icon-btn--avisos-off')
-    expect(container.querySelector('svg.lucide-bell-off')).toBeTruthy()
-  })
-
-  it('mostra Bell verde quando há subscrição push', async () => {
-    getDevicePushState.mockResolvedValue('active')
-    const { container } = render(
-      <ShellActions className="panel-nav-actions" tenantId="clinic-a" />,
-    )
-    const btn = await screen.findByRole('button', {
-      name: 'Avisos ligados — abrir Avisos',
-    })
-    expect(btn.className).toContain('panel-icon-btn--avisos-on')
-    expect(container.querySelector('svg.lucide-bell-off')).toBeNull()
-    expect(container.querySelector('svg.lucide-bell')).toBeTruthy()
-  })
-
-  it('atualiza o sino quando a subscrição muda', async () => {
-    getDevicePushState.mockResolvedValue('off')
-    render(<ShellActions className="panel-nav-actions" tenantId="clinic-a" />)
-    await screen.findByRole('button', { name: 'Avisos desligados — abrir Avisos' })
-
-    getDevicePushState.mockResolvedValue('active')
-    window.dispatchEvent(new Event('tredane:push-subscription-changed'))
-
-    expect(
-      await screen.findByRole('button', { name: 'Avisos ligados — abrir Avisos' }),
-    ).toBeTruthy()
-  })
-
-  it('subscrição local sem push real no servidor fica desligado, não verde', async () => {
-    getDevicePushState.mockResolvedValue('server_unavailable')
-    render(<ShellActions className="panel-nav-actions" tenantId="clinic-a" />)
-    expect(
-      await screen.findByRole('button', { name: 'Avisos desligados — abrir Avisos' }),
-    ).toBeTruthy()
-  })
-
-  it('falha ao verificar fica indeterminado', async () => {
-    getDevicePushState.mockResolvedValue('error')
-    render(<ShellActions className="panel-nav-actions" tenantId="clinic-a" />)
-    await waitFor(() => expect(getDevicePushState).toHaveBeenCalled())
-    expect(screen.getByRole('button', { name: 'Avisos no celular' })).toBeTruthy()
-  })
-
-  it('mudança de subscrição força nova verificação', async () => {
-    render(<ShellActions className="panel-nav-actions" tenantId="clinic-a" />)
-    await screen.findByRole('button', { name: 'Avisos desligados — abrir Avisos' })
-    window.dispatchEvent(new Event('tredane:push-subscription-changed'))
-    await waitFor(() =>
-      expect(getDevicePushState).toHaveBeenLastCalledWith({}, 'clinic-a', { force: true }),
-    )
-  })
-
-  it('DEC-338 (5): no cabeçalho os Avisos vão para o menu da conta, com o ponto se o push não chega', async () => {
-    const user = userEvent.setup()
-    render(<ShellActions className="panel-shell-actions" tenantId="clinic-a" avisosInMenu />)
-    const conta = screen.getByRole('button', { name: 'Conta' })
-    await waitFor(() => expect(conta.getAttribute('data-avisos-off')).toBe('true'))
+    render(<ShellActions className="panel-nav-actions" tenantId="clinic-a" accountPlacement="top" />)
+    expect(conta().getAttribute('data-placement')).toBe('top')
+    await waitFor(() => expect(dot()).toBe('true'))
     expect(screen.queryByRole('button', { name: /Avisos/ })).toBeNull()
-    await user.click(conta)
+    expect(document.querySelector('svg.lucide-bell, svg.lucide-bell-off')).toBeNull()
+    await user.click(conta())
     expect(navigatePanel).toHaveBeenCalledWith({ kind: 'area', area: 'avisos', tenantId: 'clinic-a' })
   })
 
-  it('DEC-338 (5): com o push a chegar o avatar não leva ponto', async () => {
+  it('com o push a chegar o avatar não leva ponto', async () => {
     getDevicePushState.mockResolvedValue('active')
-    render(<ShellActions className="panel-shell-actions" tenantId="clinic-a" avisosInMenu />)
+    render(<ShellActions className="panel-shell-actions" tenantId="clinic-a" />)
     await waitFor(() => expect(getDevicePushState).toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 0))
-    expect(screen.getByRole('button', { name: 'Conta' }).getAttribute('data-avisos-off')).toBe('false')
+    expect(dot()).toBe('false')
+  })
+
+  it('o ponto acompanha a subscrição quando ela muda (verificação forçada)', async () => {
+    render(<ShellActions className="panel-shell-actions" tenantId="clinic-a" />)
+    await waitFor(() => expect(dot()).toBe('true'))
+    getDevicePushState.mockResolvedValue('active')
+    window.dispatchEvent(new Event('tredane:push-subscription-changed'))
+    await waitFor(() => expect(dot()).toBe('false'))
+    expect(getDevicePushState).toHaveBeenCalledWith({}, 'clinic-a', { force: true })
+  })
+
+  it('subscrição local sem push real no servidor conta como desligado (DEC-248(1))', async () => {
+    getDevicePushState.mockResolvedValue('server_unavailable')
+    render(<ShellActions className="panel-shell-actions" tenantId="clinic-a" />)
+    await waitFor(() => expect(dot()).toBe('true'))
+  })
+
+  it('falha ao verificar não acende o ponto', async () => {
+    getDevicePushState.mockResolvedValue('error')
+    render(<ShellActions className="panel-shell-actions" tenantId="clinic-a" />)
+    await waitFor(() => expect(getDevicePushState).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(dot()).toBe('false')
   })
 })

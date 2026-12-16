@@ -34,10 +34,7 @@ export type AccountMenuProps = {
    * barra e o Início já não tem o atalho no cabeçalho (como no canvas).
    */
   onOpenClinic?: () => void
-  /**
-   * DEC-338 (5): «Avisos» vive no menu da conta (sai o sino do cabeçalho). Sem esta função o
-   * item não aparece (o menu lateral do desktop ainda tem o sino; Proposto mudá-lo também).
-   */
+  /** DEC-338 (5): «Avisos» vive no menu da conta (não há sino). Sem esta função o item não aparece. */
   onOpenAvisos?: () => void
   /** DEC-338 (5), DEC-248(1): o push não chega a este aparelho; o avatar leva o ponto âmbar. */
   avisosOff?: boolean
