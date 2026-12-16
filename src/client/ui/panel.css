@@ -1104,6 +1104,24 @@
   line-height: var(--line-height-message);
 }
 
+/* DEC-340: logotipo da clínica no lugar das iniciais, num selo claro nos dois temas (ilha clara). */
+.clinic-initials--logo,
+.panel-clinic-avatar--logo {
+  background: var(--color-surface-card);
+  box-shadow: inset 0 0 0 1px var(--color-line-divider);
+  padding: 3px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.clinic-initials--logo img,
+.panel-clinic-avatar--logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .clinic-initials[data-tone='care'] {
   background: var(--color-care-tint);
   color: var(--color-care-ink);
@@ -9389,21 +9407,36 @@ button.panel-auth-inline-link {
   color: var(--color-text-on-primary);
 }
 
-/* DEC-074: o Agendar entra da direita por cima do contato (420 px), até ao topo. */
+/* DEC-344 (revê DEC-074 no formato): o Agendar é uma coluna de 420 px ao lado da conversa, que
+ * recua para lhe dar lugar; nada fica por baixo, e o campo de escrever continua à vista para
+ * responder e marcar ao mesmo tempo. A lista sai enquanto o Agendar está aberto (a 1280–1440 px
+ * não cabem lista, conversa legível e Agendar) e volta ao fechar. */
+.conversas-3col[data-agendar='open'],
+.conversas-3col:not(.conversas-3col--drawer)[data-agendar='open'] {
+  grid-template-columns: minmax(var(--conversas-thread-min), 1fr) 420px;
+}
+
+.conversas-3col[data-agendar='open'] > .conversas-3col-list {
+  display: none;
+}
+
+.conversas-3col[data-agendar='open'] > .conversas-3col-thread {
+  grid-column: 1;
+  grid-row: 1;
+}
+
 .conversas-3col > .conversas-3col-agendar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 420px;
-  max-width: 100%;
-  z-index: calc(var(--layer-overlay) + 2);
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   border-left: var(--size-border-width) solid var(--color-line-border);
-  box-shadow: var(--elevation-e2);
   background: var(--color-surface-app);
+  overflow: hidden;
   outline: none;
   animation: conversas-agendar-in var(--motion-duration-base) var(--motion-easing-standard);
 }
@@ -9415,7 +9448,8 @@ button.panel-auth-inline-link {
 
 @keyframes conversas-agendar-in {
   from {
-    transform: translateX(104%);
+    transform: translateX(var(--space-6));
+    opacity: 0;
   }
   to {
     transform: translateX(0);
@@ -11947,6 +11981,124 @@ button.panel-auth-inline-link {
 .inbox-dock-pills > .inbox-next-appt[data-disabled] {
   opacity: 0.6;
   cursor: default;
+}
+
+/* DEC-345 (A): «Enviar agenda» ao lado da faixa «Próximo»; a faixa encolhe para lhe dar lugar. */
+.inbox-dock-pills > .inbox-next-appt:has(+ .inbox-send-agenda) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.inbox-send-agenda {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-base);
+  color: var(--color-text-on-primary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inbox-send-agenda[data-pressed] {
+  background: var(--color-primary-ink);
+}
+
+.inbox-send-agenda[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.inbox-send-agenda[data-disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* DEC-345 (C): Agendar recolhido no celular — barra por cima do compositor, um toque continua. */
+.inbox-agendar-min {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inbox-agendar-min-resume {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: var(--size-border-width) solid var(--color-primary-base);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-tint);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inbox-agendar-min-resume > svg {
+  flex: none;
+  color: var(--color-primary-ink);
+}
+
+.inbox-agendar-min-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inbox-agendar-min-text > strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.inbox-agendar-min-text > span {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-agendar-min-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-base);
+  color: var(--color-text-on-primary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inbox-agendar-min-resume[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+/* O fluxo do Agendar vive num nó estável que entra na folha ou fica escondido (DEC-345). */
+.conversas-agendar-slot,
+.conversas-agendar-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .inbox-dock-pills > .inbox-window-banner--soon {
@@ -22407,6 +22559,7 @@ button.hub-tile:focus-visible {
   .conversas-3col > .conversas-3col-list,
   .conversas-3col > .conversas-3col-thread,
   .conversas-3col > .conversas-3col-contact,
+  .conversas-3col > .conversas-3col-agendar,
   .conversas-3col > .conversas-empty-pane {
     border: var(--size-border-width) solid var(--color-line-border);
     border-radius: var(--radius-xl);
@@ -22416,6 +22569,11 @@ button.hub-tile:focus-visible {
   }
 
   .conversas-3col > .conversas-3col-thread {
+    overflow: hidden;
+  }
+
+  /* DEC-344: o Agendar é o terceiro cartão; o fluxo rola por dentro, como o da Agenda. */
+  .conversas-3col > .conversas-3col-agendar {
     overflow: hidden;
   }
 
@@ -26391,6 +26549,240 @@ button.hub-tile:focus-visible {
   background: var(--color-attention-ink);
 }
 /* ====== AVISOS NO MENU DA CONTA: FIM ====== */
+
+/* ===== Configurações › Identidade da clínica (DEC-340) =====
+   Logotipo e cor de destaque. O painel continua violeta: só a pré-visualização da página da
+   cliente e as amostras dos acentos têm `data-accent`. Celular primeiro; ao lado a partir de 1024 px. */
+.identity-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.identity-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.identity-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.identity-card-title {
+  margin: 0;
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  font-weight: var(--font-weight-medium);
+}
+.identity-logo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+.identity-logo-copy {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.identity-logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.identity-logo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--color-surface-card);
+  box-shadow: inset 0 0 0 1px var(--color-line-divider);
+  border-radius: var(--radius-xl);
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-semibold);
+}
+.identity-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.identity-logo--lg {
+  width: 112px;
+  height: 112px;
+  padding: var(--space-2);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+}
+.identity-logo--sm {
+  width: 40px;
+  height: 40px;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+.identity-logo--empty {
+  background: var(--color-primary-tint);
+  box-shadow: none;
+}
+.identity-accents {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.identity-accent {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 112px;
+  padding: var(--space-3);
+  box-sizing: border-box;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: inset 0 0 0 2px var(--color-surface-sunken);
+  cursor: pointer;
+  transition: box-shadow var(--motion-duration-fast) var(--motion-easing-standard);
+}
+.identity-accent[data-selected] {
+  /* Cada opção desenha a seleção no seu próprio acento (o data-accent troca primary). */
+  box-shadow: inset 0 0 0 2px var(--color-primary-base);
+}
+.identity-accent[data-pressed] {
+  transform: scale(0.98);
+}
+.identity-accent[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+.identity-accent[data-disabled] {
+  cursor: default;
+}
+.identity-accent-swatches {
+  display: flex;
+  gap: var(--space-1);
+}
+.identity-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+}
+.identity-swatch--fill {
+  background: var(--color-primary-fill);
+}
+.identity-swatch--tint {
+  background: var(--color-primary-tint);
+  box-shadow: inset 0 0 0 1px var(--color-primary-border);
+}
+.identity-accent-name {
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  cursor: inherit;
+}
+.identity-accent-tag {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-primary);
+}
+.identity-accent-check {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  color: var(--color-primary-ink);
+}
+.identity-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.identity-aside-title {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+.identity-preview {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e2);
+}
+.identity-preview-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: var(--size-border-width) solid var(--color-line-divider);
+}
+.identity-preview-name {
+  font-weight: var(--font-weight-medium);
+}
+.identity-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  /* O chão continua lilás com qualquer acento (DEC-340 (ii)). */
+  background: var(--color-surface-app);
+}
+.identity-preview-title {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+}
+.identity-preview-option {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+.identity-preview-option--on {
+  background: var(--color-primary-tint);
+  box-shadow: inset 0 0 0 2px var(--color-primary-base);
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-medium);
+}
+.identity-preview-cta {
+  margin-top: var(--space-1);
+  padding: var(--space-3);
+  text-align: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+  font-weight: var(--font-weight-medium);
+}
+@media (min-width: 768px) {
+  .identity-accents {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .identity-layout {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .identity-main {
+    flex: 1;
+  }
+  .identity-aside {
+    flex: none;
+    width: 360px;
+  }
+}
 
 /* ====== ATALHOS DAS CONVERSAS (DEC-343, Paulo, 15/12/2026) ====== */
 .panel-kbd {

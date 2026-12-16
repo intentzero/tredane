@@ -1,4 +1,4 @@
-/* Gerado por tools/build_tokens.py a partir de tokens.json v0.17.1 (Confirmado). Não edite à mão. */
+/* Gerado por tools/build_tokens.py a partir de tokens.json v0.18.0 (Confirmado). Não edite à mão. */
 :root {
   --font-family: Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-family-display: Fraunces, Georgia, "Times New Roman", serif;
@@ -376,6 +376,138 @@
   --elevation-e2: 0 2px 4px rgba(76, 37, 158, 0.08), 0 12px 28px rgba(76, 37, 158, 0.12);
   --elevation-e3: 0 4px 8px rgba(76, 37, 158, 0.08), 0 24px 56px rgba(76, 37, 158, 0.20);
   color-scheme: light;
+}
+/* Acento Violeta (DEC-340) */
+[data-accent="violeta"] {
+  --color-primary-base: #5C32C9;
+  --color-primary-ink: #4C259E;
+  --color-primary-tint: #EEE8FB;
+  --color-primary-border: #CBB8FF;
+  --color-primary-fill: #4C259E;
+  --color-primary-on-fill: #FFFFFF;
+  --color-field-focus-border: #5C32C9;
+  --color-field-focus-halo: #EEE8FB;
+}
+:root[data-theme="dark"] [data-accent="violeta"], :root[data-theme="dark"][data-accent="violeta"] {
+  --color-primary-base: #A48EF7;
+  --color-primary-ink: #CBB8FF;
+  --color-primary-tint: #2D2150;
+  --color-primary-border: #6B4FC4;
+  --color-primary-fill: #7650E0;
+  --color-primary-on-fill: #FFFFFF;
+  --color-field-focus-border: #A48EF7;
+  --color-field-focus-halo: #2D2150;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-accent="violeta"], :root:not([data-theme="light"])[data-accent="violeta"] {
+    --color-primary-base: #A48EF7;
+    --color-primary-ink: #CBB8FF;
+    --color-primary-tint: #2D2150;
+    --color-primary-border: #6B4FC4;
+    --color-primary-fill: #7650E0;
+    --color-primary-on-fill: #FFFFFF;
+    --color-field-focus-border: #A48EF7;
+    --color-field-focus-halo: #2D2150;
+  }
+}
+/* Acento Índigo (DEC-340) */
+[data-accent="indigo"] {
+  --color-primary-base: #2F4FC0;
+  --color-primary-ink: #243C94;
+  --color-primary-tint: #E6EBFA;
+  --color-primary-border: #B5C4F5;
+  --color-primary-fill: #243C94;
+  --color-primary-on-fill: #FFFFFF;
+  --color-field-focus-border: #2F4FC0;
+  --color-field-focus-halo: #E6EBFA;
+}
+:root[data-theme="dark"] [data-accent="indigo"], :root[data-theme="dark"][data-accent="indigo"] {
+  --color-primary-base: #8FA6F5;
+  --color-primary-ink: #BFCDFF;
+  --color-primary-tint: #1E2A52;
+  --color-primary-border: #4A62C2;
+  --color-primary-fill: #425DCC;
+  --color-primary-on-fill: #FFFFFF;
+  --color-field-focus-border: #8FA6F5;
+  --color-field-focus-halo: #1E2A52;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-accent="indigo"], :root:not([data-theme="light"])[data-accent="indigo"] {
+    --color-primary-base: #8FA6F5;
+    --color-primary-ink: #BFCDFF;
+    --color-primary-tint: #1E2A52;
+    --color-primary-border: #4A62C2;
+    --color-primary-fill: #425DCC;
+    --color-primary-on-fill: #FFFFFF;
+    --color-field-focus-border: #8FA6F5;
+    --color-field-focus-halo: #1E2A52;
+  }
+}
+/* Acento Petróleo (DEC-340) */
+[data-accent="petroleo"] {
+  --color-primary-base: #0E6B6D;
+  --color-primary-ink: #0A5254;
+  --color-primary-tint: #E0F1F0;
+  --color-primary-border: #A7D6D3;
+  --color-primary-fill: #0E5A5C;
+  --color-primary-on-fill: #FFFFFF;
+  --color-field-focus-border: #0E6B6D;
+  --color-field-focus-halo: #E0F1F0;
+}
+:root[data-theme="dark"] [data-accent="petroleo"], :root[data-theme="dark"][data-accent="petroleo"] {
+  --color-primary-base: #5CC4BF;
+  --color-primary-ink: #A6E3DF;
+  --color-primary-tint: #12302F;
+  --color-primary-border: #2E7F7B;
+  --color-primary-fill: #107274;
+  --color-primary-on-fill: #FFFFFF;
+  --color-field-focus-border: #5CC4BF;
+  --color-field-focus-halo: #12302F;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-accent="petroleo"], :root:not([data-theme="light"])[data-accent="petroleo"] {
+    --color-primary-base: #5CC4BF;
+    --color-primary-ink: #A6E3DF;
+    --color-primary-tint: #12302F;
+    --color-primary-border: #2E7F7B;
+    --color-primary-fill: #107274;
+    --color-primary-on-fill: #FFFFFF;
+    --color-field-focus-border: #5CC4BF;
+    --color-field-focus-halo: #12302F;
+  }
+}
+/* Acento Ameixa (DEC-340) */
+[data-accent="ameixa"] {
+  --color-primary-base: #8A2F78;
+  --color-primary-ink: #6E215F;
+  --color-primary-tint: #F6E4F1;
+  --color-primary-border: #E2B5D7;
+  --color-primary-fill: #6E215F;
+  --color-primary-on-fill: #FFFFFF;
+  --color-field-focus-border: #8A2F78;
+  --color-field-focus-halo: #F6E4F1;
+}
+:root[data-theme="dark"] [data-accent="ameixa"], :root[data-theme="dark"][data-accent="ameixa"] {
+  --color-primary-base: #E08BCB;
+  --color-primary-ink: #F2BFE5;
+  --color-primary-tint: #3A1A33;
+  --color-primary-border: #9A4A86;
+  --color-primary-fill: #AA3893;
+  --color-primary-on-fill: #FFFFFF;
+  --color-field-focus-border: #E08BCB;
+  --color-field-focus-halo: #3A1A33;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-accent="ameixa"], :root:not([data-theme="light"])[data-accent="ameixa"] {
+    --color-primary-base: #E08BCB;
+    --color-primary-ink: #F2BFE5;
+    --color-primary-tint: #3A1A33;
+    --color-primary-border: #9A4A86;
+    --color-primary-fill: #AA3893;
+    --color-primary-on-fill: #FFFFFF;
+    --color-field-focus-border: #E08BCB;
+    --color-field-focus-halo: #3A1A33;
+  }
 }
 /* Densidade de toque (Confirmado, DEC-168) */
 @media (pointer: coarse) {

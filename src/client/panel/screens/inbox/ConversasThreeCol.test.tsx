@@ -170,6 +170,14 @@ describe('ConversasThreeCol', () => {
     expect(frame()?.getAttribute('data-contact')).toBe('closed')
     expect(screen.getByRole('button', { name: 'Agendar horário' }).getAttribute('aria-pressed')).toBe('true')
 
+    // DEC-344: o Agendar fica ao lado da conversa; tocar na conversa ou Esc fora do painel não o fecham.
+    fireEvent.pointerDown(container.querySelector('.conversas-3col-thread')!)
+    const headerAgendar = screen.getByRole('button', { name: 'Agendar horário' })
+    headerAgendar.focus()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(frame()?.getAttribute('data-agendar')).toBe('open')
+
+    screen.getByRole('complementary', { name: 'Agendar horário' }).focus()
     fireEvent.keyDown(window, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Agendar horário' })).toBeNull())
     expect(frame()?.getAttribute('data-agendar')).toBeNull()

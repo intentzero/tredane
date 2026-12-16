@@ -24,6 +24,7 @@ import { ServiceWords } from './ServiceWords'
 import { useClinicConfig } from './useClinicConfig'
 import { WhatsappScreen } from './whatsapp/WhatsappScreen'
 import { RecebimentoScreen } from './pix/RecebimentoScreen'
+import { IdentidadeScreen } from './identity/IdentidadeScreen'
 import { KnowledgeScreen } from './KnowledgeScreen'
 import { WhatsappDevSyncScreen } from './whatsapp/WhatsappDevSyncScreen'
 import { EquipeScreen } from './EquipeScreen'
@@ -152,6 +153,14 @@ function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
         title: 'Recebimento de sinais',
         description:
           'O Pix do sinal cai na conta da clínica, pela Woovi. O Tredane cria a cobrança e não recebe nem repassa o dinheiro.',
+        shape: 'form',
+        header: true,
+        mobileSub: true,
+      }
+    case 'identidade':
+      return {
+        title: 'Identidade da clínica',
+        description: 'O logotipo e a cor de destaque que a cliente vê na página de agendar.',
         shape: 'form',
         header: true,
         mobileSub: true,
@@ -326,6 +335,20 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
 
   if (section === 'recebimento') {
     return frame(page(<RecebimentoScreen tenantId={tenantId} api={api} generation={generation} />))
+  }
+
+  if (section === 'identidade') {
+    return frame(
+      page(
+        <IdentidadeScreen
+          tenantId={tenantId}
+          api={api}
+          generation={generation}
+          clinicName={clinicName}
+          isOwner={isOwner}
+        />,
+      ),
+    )
   }
 
   const assistantSub =

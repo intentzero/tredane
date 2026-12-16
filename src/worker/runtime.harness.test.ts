@@ -290,6 +290,7 @@ describe('Cloudflare runtime harness — F0', () => {
           role: 'owner',
           status: 'active',
           test: false,
+          logoUrl: null,
         },
         {
           tenantId: 'clinic-demo-b',
@@ -297,6 +298,7 @@ describe('Cloudflare runtime harness — F0', () => {
           role: 'attendant',
           status: 'active',
           test: false,
+          logoUrl: null,
         },
       ],
     })
