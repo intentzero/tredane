@@ -17909,10 +17909,6 @@ button.panel-auth-inline-link {
  * DEC-329: régua dos dias da Semana — um trilho afundado com uma casa por dia e a janela branca
  * (cartão com e1) sobre os dias à vista; acompanha o deslize da grade e leva-a ao dia tocado.
  */
-.agenda-ruler-row {
-  margin: 0 var(--space-4) var(--space-3);
-}
-
 .agenda-ruler {
   /* Casas na régua, primeira casa à vista e casas à vista: o componente escreve-as em linha. */
   --ruler-len: 7;
@@ -26281,10 +26277,6 @@ button.hub-tile:focus-visible {
   .agenda-day:has(.agenda-wgrid-strip) .agenda-wsum {
     min-height: 28px;
     margin-bottom: var(--space-1);
-  }
-
-  .agenda-day:has(.agenda-wgrid-strip) .agenda-ruler-row {
-    margin-bottom: var(--space-2);
   }
 }
 
