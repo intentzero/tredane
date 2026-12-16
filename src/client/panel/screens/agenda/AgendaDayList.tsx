@@ -186,7 +186,7 @@ export function AgendaDayList({
         </section>
       ) : null}
 
-      {/* Dia vazio: sem cartão «Livre» nem faixa «Agendar horário» — o FAB cobre (Paulo). Sem livres (DEC-328). */}
+      {/* Dia vazio: sem cartão «Livre» nem faixa «Agendar horário» — o «Agendar» da barra cobre (Paulo, DEC-341). Sem livres (DEC-328). */}
       {entries.length === 0 ? null : (
         <ol className="agenda-rows" aria-label="Horários do dia">
           {foldable ? (
