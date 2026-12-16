@@ -282,6 +282,21 @@ export function BookFlow({
           onExit={onExit}
           serviceId={service?.id ?? null}
           appointmentId={bookedAppointmentId}
+          onBookAnother={() => {
+            // DEC-336 (B): outro serviço no mesmo dia; as horas coladas a esta visita vêm primeiro.
+            const date = slot?.date ?? null;
+            setOutcome(null);
+            setService(null);
+            setZoneIds([]);
+            setSlot(null);
+            setSlotNotice(null);
+            setPreferredProfessionalId(null);
+            setBookedProfessionalName(null);
+            setBookedAppointmentId(null);
+            setBookedTimes(null);
+            setInitialWhen(date ? { date } : null);
+            setStep("service");
+          }}
           onPickAnother={() => {
             setOutcome(null);
             setSlot(null);
@@ -542,12 +557,13 @@ function ServiceList({
     <main className="cw-main cw-flush">
       {needsLine && (
         // DEC-322 (2): «Para quem é?» em cima, pré-escolhido pelo sexo sugerido; trocar é um toque.
+        // DEC-337: as opções são as cápsulas dos dias (`cw-wchip`), nunca uma calha afundada.
         <div className="cw-margin cw-forwho">
           <p className="cw-pref-label" id="cw-forwho-label">
             Para quem é?
           </p>
           <div
-            className="cw-seg"
+            className="cw-forwho-row"
             role="radiogroup"
             aria-labelledby="cw-forwho-label"
           >
@@ -557,7 +573,7 @@ function ServiceList({
                 type="button"
                 role="radio"
                 aria-checked={line === l}
-                className={`cw-seg-btn${line === l ? " is-on" : ""}`}
+                className={`cw-wchip cw-forwho-btn${line === l ? " is-on" : ""}`}
                 onClick={() => onLine(l)}
               >
                 {l === "feminino" ? "Feminino" : "Masculino"}
@@ -1175,6 +1191,7 @@ function Done({
   serviceId,
   appointmentId,
   onPickAnother,
+  onBookAnother,
 }: {
   outcome: Outcome;
   slot: Slot | null;
@@ -1189,6 +1206,8 @@ function Done({
   serviceId: string | null;
   appointmentId: string | null;
   onPickAnother: () => void;
+  /** DEC-336 (B): «Marcar outro serviço» no mesmo dia. */
+  onBookAnother: () => void;
 }) {
   const label = slot ? civilDayLabel(slot.date) : null;
   // DEC-323 (1): a hora-limite vem do estado da página (o Pix acabado de criar é o de prazo mais tardio).
@@ -1256,6 +1275,17 @@ function Done({
   const c = copy[outcome];
   const team =
     outcome === "signal_team" || outcome === "signal_team_after_hours";
+  // DEC-336 (B): juntar outro serviço à visita; a saída passa a texto, como em «Horário cancelado».
+  const doneBar = (
+    <>
+      <button type="button" className="cw-btn cw-btn-primary" onClick={onBookAnother}>
+        Marcar outro serviço
+      </button>
+      <button type="button" className="cw-btn cw-btn-text" onClick={onExit}>
+        Ver minha agenda
+      </button>
+    </>
+  );
   // Mesmo cartão de «Horário mudado» (C-44): o horário em destaque, «Como chegar» e «Pôr no calendário».
   if (outcome === "booked" && bookedTimes) {
     const booked = {
@@ -1278,7 +1308,7 @@ function Done({
         icon={<DoneIcon />}
         title="Horário marcado"
         onExit={onExit}
-        exitLabel="Ver minha agenda"
+        bar={doneBar}
         after={
           <FeedbackCard
             purpose="book"
@@ -1321,7 +1351,7 @@ function Done({
         tone="ok"
         title={c.title}
         onExit={onExit}
-        exitLabel="Ver minha agenda"
+        bar={doneBar}
         after={
           <FeedbackCard
             purpose="book"

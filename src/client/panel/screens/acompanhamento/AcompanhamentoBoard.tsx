@@ -8,6 +8,7 @@ import type {
   PipelineOpportunity,
   PipelineStageCount,
 } from '../../api'
+import { BOARD_FIRST_STAGE, boardStageQuery } from '../../areaQueries'
 import { useClinicTimezone } from '../../clinicTimezone'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { EmptyState, ErrorState } from '../../states/StatusScreens'
@@ -49,7 +50,7 @@ type Props = {
 
 export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) {
   const staffName = useStaffLabel()
-  const [stage, setStage] = useState<OpportunityStage>('em_atendimento')
+  const [stage, setStage] = useState<OpportunityStage>(BOARD_FIRST_STAGE)
   const [items, setItems] = useState<PipelineOpportunity[] | null>(null)
   const [counts, setCounts] = useState<PipelineStageCount[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -115,8 +116,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
     try {
       const res = await api.listPipelineOpportunities(
         tenantId,
-        // Concluído e Perdido são etapas finais (oportunidade «closed»): sem isto vêm sempre vazias.
-        { stage, limit: 100, includeClosed: stage === 'concluido' || stage === 'perdido' },
+        boardStageQuery(stage),
         { generation, expectGeneration: () => generation },
       )
       setItems(res.opportunities)

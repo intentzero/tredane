@@ -222,6 +222,38 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(calls.some((c) => JSON.stringify(c.body ?? {}).match(/tenant|contact/i))).toBe(false)
   })
 
+  it('DEC-336 (B): «Marcar outro serviço» volta à lista no mesmo dia e mostra a hora colada com o rótulo', async () => {
+    const calls = mockApi({
+      pick: (body) => {
+        const page = defaultPick(body)
+        if (typeof body.when !== 'object') return page
+        return {
+          ...page,
+          slots: [
+            { id: '2026-11-17T15:00', date: '2026-11-17', time: '15:00', nextTo: { side: 'after', gapMinutes: 0, serviceName: 'Limpeza de pele' } },
+            { id: '2026-11-17T16:30', date: '2026-11-17', time: '16:30' },
+          ],
+        }
+      },
+    })
+    const user = await openBooking()
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
+    await user.click(await screen.findByRole('button', { name: '14:15' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByRole('heading', { name: 'Horário marcado' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ver minha agenda' })).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Marcar outro serviço' }))
+    expect(await screen.findByRole('heading', { name: 'O que vai fazer?' })).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
+    expect(await screen.findByRole('button', { name: '15:00, logo depois da sua Limpeza de pele' })).toBeTruthy()
+    const picks = calls.filter((c) => c.url.endsWith('/api/c/availability') && c.body && 'when' in c.body)
+    expect(picks.at(-1)!.body!.when).toEqual({ date: '2026-11-17' })
+    // O pedido continua sem contato nem clínica: a página só manda o serviço e o dia.
+    expect(calls.some((c) => JSON.stringify(c.body ?? {}).match(/tenant|contact/i))).toBe(false)
+  })
+
   it('DEC-218: Quem prefere? filtra horas e envia professionalId; Feito mostra o nome', async () => {
     const calls = mockApi()
     const user = await openBooking()
