@@ -22,7 +22,7 @@ import { upsertContact } from '../contacts'
 import { queueCaller, workerCaller } from '../index'
 import { conversationNeedsPerson, createConversation } from '../inbox/conversations'
 import { insertMessage } from '../inbox/messages'
-import { clinicInbox } from '../index'
+import { clinicInbox, clinicWhatsapp } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import {
@@ -68,7 +68,7 @@ function seed(tenantId = 'clinic-demo-s4-a') {
     },
     clock,
   )
-  clinicInbox.seedSyntheticWhatsappTemplates(db, tenantId, clock)
+  clinicWhatsapp.seedSyntheticWhatsappTemplates(db, tenantId, clock)
   const room = upsertResourceOp(db, caller, { kind: 'room', name: 'Sala 1' }, clock)
   const pro = upsertResourceOp(
     db,

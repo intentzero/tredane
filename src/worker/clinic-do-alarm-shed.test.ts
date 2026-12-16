@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createControllableClock } from '../db/clock'
 import { upsertContact } from '../clinic/contacts'
 import { createConversation } from '../clinic/inbox/conversations'
-import { seedSyntheticWhatsappTemplates } from '../clinic/inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../clinic/whatsapp/templates'
 import { bootClinicDb } from '../clinic/test-db'
 import { syncWhatsappChannel } from '../clinic/whatsapp/channel'
 import {

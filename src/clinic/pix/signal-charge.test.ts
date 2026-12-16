@@ -16,7 +16,7 @@ import {
 import { upsertContact } from '../contacts'
 import { createConversation } from '../inbox/conversations'
 import { insertMessage } from '../inbox/messages'
-import { SYNTHETIC_WHATSAPP_TEMPLATES, seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { SYNTHETIC_WHATSAPP_TEMPLATES, seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import {
   ensureOpenOpportunity,
   listOpportunitiesOp,
@@ -37,10 +37,13 @@ import {
 } from './index'
 import { createWooviSandboxFixture } from '../../pix'
 import {
-  SIGNAL_TEMPLATE_POLICY_FALLBACK,
   chargeMessageSendInput,
-  signalTemplatePolicy,
 } from './signal-charge'
+import {
+  renderWhatsappIntent,
+  SIGNAL_TEMPLATE_POLICY_FALLBACK,
+  signalTemplatePolicy,
+} from '../whatsapp/render'
 
 const TZ = 'America/Sao_Paulo'
 const MONDAY = '2024-01-08'
@@ -706,7 +709,6 @@ describe('Lembrar a cobrança da fila do Início (DEC-271(a))', () => {
 
 describe('modelo do sinal fora da janela (DEC-311)', () => {
   const base = {
-    windowOpen: false,
     conversationId: 'conv_1',
     clientRequestId: 'req_1',
     contactName: 'Ana',
@@ -721,8 +723,9 @@ describe('modelo do sinal fora da janela (DEC-311)', () => {
   }
   const paramsOf = (input: Partial<Parameters<typeof chargeMessageSendInput>[0]>) => {
     const out = chargeMessageSendInput({ ...base, clinicName: null, policy: '', ...input })
-    if (!('template' in out) || !out.template) throw new Error('esperava modelo')
-    return out.template.params as Record<string, string>
+    const rendered = renderWhatsappIntent(out.intent, { windowOpen: false })
+    if (!rendered.template) throw new Error('esperava modelo')
+    return rendered.template.params
   }
 
   it('leva o nome da clínica, não a palavra genérica', () => {
@@ -733,11 +736,10 @@ describe('modelo do sinal fora da janela (DEC-311)', () => {
   it('o texto livre também leva o nome da clínica', () => {
     const out = chargeMessageSendInput({
       ...base,
-      windowOpen: true,
       clinicName: 'Clínica Aurora',
       policy: '',
     })
-    expect('body' in out && out.body).toContain('na Clínica Aurora')
+    expect(renderWhatsappIntent(out.intent, { windowOpen: true }).body).toContain('na Clínica Aurora')
   })
 
   it('a política vai numa linha, sem pontuação final', () => {

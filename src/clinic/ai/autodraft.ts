@@ -13,6 +13,7 @@
  *   Injeção e assunto fora do agendamento pausam a IA (DEC-083). Modelo falhou / saída
  *   rejeitada → frase DEC-107 + alerta à equipe, sem pausar a IA (#404 / #489).
  */
+import { intentWithChoices, toActions } from '../channel/intent'
 import { isStopRequested, markStopRequested } from '../feedback/client-feedback'
 import { conversationHasUpcomingVisit } from './upcoming'
 import { closeAttendance } from '../inbox/close-attendance'
@@ -812,13 +813,12 @@ export async function runDueAutoDrafts(
           caller,
           {
             conversationId: job.conversationId,
-            body: REVIEW_FLAG_CLIENT_ACK,
+            intent: intentWithChoices('resposta', REVIEW_FLAG_CLIENT_ACK, {
+              actions: toActions(reviewFlagAckInteractiveButtons(job.conversationId)),
+            }),
             clientRequestId: `ai-review-flag:${job.messageId}`,
             authorClerkUserId: AUTODRAFT_ACTOR_ID,
             authorDisplayName: AUTODRAFT_ACTOR_NAME,
-            interactive: {
-              buttons: reviewFlagAckInteractiveButtons(job.conversationId),
-            },
           },
           clock,
         )
@@ -856,11 +856,9 @@ export async function runDueAutoDrafts(
             caller,
             {
               conversationId: job.conversationId,
-              body: MEDIA_ASK_TEXT,
-              interactive: (() => {
-                const buttons = humanTeamOfferButtons(db, tenantId, clock)
-                return buttons.length > 0 ? { buttons } : undefined
-              })(),
+              intent: intentWithChoices('resposta', MEDIA_ASK_TEXT, {
+                actions: toActions(humanTeamOfferButtons(db, tenantId, clock)),
+              }),
               clientRequestId: `ai-media-ask:${job.messageId}`,
               authorClerkUserId: AUTODRAFT_ACTOR_ID,
               authorDisplayName: AUTODRAFT_ACTOR_NAME,

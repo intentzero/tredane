@@ -14,7 +14,6 @@ import {
 } from '../auth/middleware'
 import { isAuthError } from '../auth/errors'
 import {
-  clinicInbox,
   clinicWhatsapp,
   workerCaller,
   type ClinicDb,
@@ -393,13 +392,13 @@ export function createWhatsappRoutes(opts: WhatsappRouteOptions = {}) {
       requireClinicPermission(ctx, 'clinic.inbox.reply')
       const tenantId = c.req.param('tenantId')
       const approvedOnly = c.req.query('approvedOnly') !== '0'
-      let templates: ReturnType<typeof clinicInbox.listWhatsappTemplates> = []
+      let templates: ReturnType<typeof clinicWhatsapp.listWhatsappTemplates> = []
       const mem = opts.clinicDbFactory?.(tenantId)
       if (mem) {
-        if (clinicInbox.listWhatsappTemplates(mem.db, tenantId).length === 0) {
-          clinicInbox.seedSyntheticWhatsappTemplates(mem.db, tenantId, mem.clock)
+        if (clinicWhatsapp.listWhatsappTemplates(mem.db, tenantId).length === 0) {
+          clinicWhatsapp.seedSyntheticWhatsappTemplates(mem.db, tenantId, mem.clock)
         }
-        templates = clinicInbox.listWhatsappTemplates(mem.db, tenantId, {
+        templates = clinicWhatsapp.listWhatsappTemplates(mem.db, tenantId, {
           approvedOnly,
         })
       } else if (c.env.CLINIC) {
@@ -527,7 +526,7 @@ export function createMemoryWhatsappChannelSync(
       const { db, clock } = getDb(tenantId)
       clinicWhatsapp.syncWhatsappChannel(db, tenantId, input, clock)
       if (input.status === 'connected') {
-        clinicInbox.seedSyntheticWhatsappTemplates(db, tenantId, clock)
+        clinicWhatsapp.seedSyntheticWhatsappTemplates(db, tenantId, clock)
       }
     },
   }

@@ -7,7 +7,7 @@
  * Sem URL https: replies Abrir mapa · Abrir agenda · Equipe (legado / lab; toque Abrir mapa → cta).
  */
 import type { Clock } from '../../db/clock'
-import type { SendOutboundInteractiveInput } from '../inbox/types'
+import { toActions, type OutboundChoices, type OutboundLink } from '../channel/intent'
 import type { ClinicDb } from '../store'
 import { HUMAN_HANDOFF_BUTTON_ID, HUMAN_HANDOFF_BUTTON_TITLE } from './human-handoff'
 import { sayAct } from './dialogue-acts'
@@ -70,7 +70,7 @@ export function locationMapOfferBody(conversationId: string, mapsUrl: string): s
 /**
  * Reply buttons sem URL https (legado / lab): Abrir mapa · Falar com a equipe.
  * Sem «Abrir agenda» reply (preferência Paulo 21/11/2026). Com URL, preferir
- * `locationMapOfferInteractive` (`cta_url` Abrir mapa).
+ * `locationMapOfferChoices` (link Abrir mapa).
  */
 export function locationMapOfferButtons(
   db: ClinicDb,
@@ -88,25 +88,26 @@ export function locationMapOfferButtons(
   ]
 }
 
-export function locationMapCtaInteractive(url: string): SendOutboundInteractiveInput {
-  return { ctaUrl: { displayText: OPEN_MAP_CTA_TEXT, url } }
+/** «Abrir mapa» como link (ADR-0024 F2): o canal decide a forma. */
+export function locationMapLink(url: string): OutboundLink {
+  return { label: OPEN_MAP_CTA_TEXT, url }
 }
 
 /**
- * Interactivo da 1.ª bolha de localização.
- * URL https → só `cta_url` «Abrir mapa» (um toque).
- * Sem URL → replies Abrir mapa · Equipe (toque Abrir mapa → cta).
+ * Escolhas da 1.ª bolha de localização.
+ * URL https → só o link «Abrir mapa» (um toque).
+ * Sem URL → respostas Abrir mapa · Equipe (o toque em Abrir mapa manda o link).
  */
-export function locationMapOfferInteractive(
+export function locationMapOfferChoices(
   mapsUrl: string,
   db: ClinicDb,
   tenantId: string,
   clock: Clock,
   opts?: { serviceId?: string | null },
-): SendOutboundInteractiveInput {
+): OutboundChoices {
   const url = mapsUrl.trim()
   if (/^https:\/\//i.test(url)) {
-    return locationMapCtaInteractive(url)
+    return { link: locationMapLink(url) }
   }
-  return { buttons: locationMapOfferButtons(db, tenantId, clock, opts) }
+  return { actions: toActions(locationMapOfferButtons(db, tenantId, clock, opts)) }
 }

@@ -9,7 +9,7 @@ import {
   type AuthServices,
 } from '../auth'
 import { bootClinicDb } from '../clinic/test-db'
-import { clinicInbox, clinicWhatsapp } from '../clinic'
+import { clinicWhatsapp } from '../clinic'
 import { createMemoryInboxRegistry } from './gateway'
 
 function ensureClinic(
@@ -42,7 +42,7 @@ function connectWhatsappForSend(
     },
     clock,
   )
-  clinicInbox.seedSyntheticWhatsappTemplates(db, tenantId, clock)
+  clinicWhatsapp.seedSyntheticWhatsappTemplates(db, tenantId, clock)
 }
 
 function testInboxApp() {

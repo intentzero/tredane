@@ -93,6 +93,18 @@ O adaptador declara, em dados: número máximo de ações por mensagem, tamanho 
 
 Os limites que hoje estão em comentários («≤3», «≤20») passam a ser valores conferidos por teste sobre todas as intenções do catálogo.
 
+**Implementado na F2** (15/12/2026):
+
+- **Intenção:** `src/clinic/channel/intent.ts` define `OutboundIntent` (propósito, texto, `actions`, `link` e `preApproved` com os factos e as respostas da mensagem pré-aprovada) e a lista fechada de propósitos: `resposta`, `encaminhar_agenda`, `proposta`, `seguimento`, `troca_de_maos`, `confirmar_presenca`, `aviso_remarcar`, `aviso_falar`, `aviso_cancelado`, `aviso_alterado` e `cobrar_sinal`. Os avisos têm um propósito por tipo porque cada um tem a sua mensagem pré-aprovada.
+- **Capacidades:** `ChannelCapabilities` em `src/clinic/channel/port.ts`; os valores do WhatsApp (3 botões de 20, lista de 10 linhas de 24, link de 20, texto de 1024 com escolhas e 4000 sem) vivem em `src/clinic/whatsapp/render.ts`. Acima de três respostas o adaptador usa a lista; acima da lista recusa. Sem botão de link, o link sai como texto com o URL (7(4)). `src/clinic/whatsapp/render.test.ts` confere todas as respostas e links fixos do catálogo contra estes valores.
+- **Renderizar:** `renderWhatsappIntent` devolve a mesma forma que o envio gravava antes (texto, `interactive` ou modelo), por isso nada muda no que a cliente recebe nem no que fica gravado. Corre dentro de `sendOutboundMessageOp`, que aceita `intent` em vez de `body`, `template` e `interactive` (as duas formas no mesmo pedido são recusadas).
+- **Mensagens pré-aprovadas:** o propósito escolhe o modelo (`WHATSAPP_PRE_APPROVED`) quando a janela está fechada. O catálogo de modelos passou de `src/clinic/inbox/templates.ts` para `src/clinic/whatsapp/templates.ts`, e a política do sinal que cabe no corpo do modelo (DEC-311(3)) passou para o adaptador.
+- **«Falar com a equipe»** (DEC-216) junta-se à intenção (`augmentIntentWithHumanTeam`), não à forma, com o lugar livre tirado das capacidades.
+- **Quem deixou de montar a forma:** handlers da IA, rascunho automático, reserva do modelo, ofertas de equipe, proposta e o seu resultado, seguimento depois de marcar, presença, avisos sobre um horário, cobrança e lembrete do sinal, avisos de troca de mãos e os envios do «Abrir agenda» e do mapa no Clinic DO. O «Abrir agenda» e o «Abrir mapa» são agora `OutboundLink` (`clientWebOfferLink`, `locationMapLink`).
+- **Junção única:** o domínio só chega ao adaptador por `src/clinic/inbox/operations.ts`, que já o importava e continua com uma só importação (`renderIntentForSend`, `outboundPreApprovedReady`, `outboundPreApprovedActionLabels`). A cerca desceu de 1269 para 810 ocorrências (`template` 314 → 123, `interactive` 376 → 319, `whatsapp` 212 → 88), em 58 ficheiros.
+
+**O que a F2 deixou de fora:** a janela ainda é lida pelo domínio para escolher a mensagem pré-aprovada e para recusar (F3, `podeFalar`); os tipos da forma (`SendOutboundInteractiveInput` e companhia) continuam em `src/clinic/inbox/types.ts` porque a forma fica gravada e o painel a lê; o envio pelo painel continua a mandar `template` por nome; os ajudantes de botões fixos ainda devolvem `{ id, title }`, convertidos por `toActions`; e as avaliações L1 continuam a ler a forma gravada.
+
 ### 3.4 Política de entrega
 
 O domínio deixa de ler a janela. Pergunta `podeFalar(contato, propósito, agora)`:
@@ -148,7 +160,7 @@ Cada fase entrega sozinha e não muda o que a cliente recebe no WhatsApp.
 | --- | --- | --- |
 | F0 | Cerca com a contagem do que existe hoje. **Implementada** (15/12/2026) | Não |
 | F1 | Interface da porta; outbox `canal.enviar` (o consumidor aceita o tipo antigo enquanto houver eventos em curso); estados e erros normalizados; laboratório como adaptador. **Implementada** (15/12/2026; detalhe em 3.1) | Não |
-| F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template` | Não |
+| F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template`. **Implementada** (15/12/2026; detalhe em 3.3) | Não |
 | F3 | `podeFalar` no lugar da leitura da janela | Não |
 | F4 | Endereços do contato e canal na conversa | Sim, por Clinic DO |
 | F5 | O painel lê o nome do canal do adaptador em vez de escrever «WhatsApp» (7(5)) | Não |

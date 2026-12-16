@@ -5,7 +5,7 @@
  * em vez do CTA do Flow. Texto **Proposto** (o do Flow é Confirmado; este ainda não foi revisto).
  */
 import { serviceNameInProse } from '../clinic/catalog/prose-name'
-import type { SendOutboundInteractiveInput } from '../clinic/inbox/types'
+import type { OutboundLink } from '../clinic/channel/intent'
 import type { ClinicDb } from '../clinic/store'
 
 export const CLIENT_WEB_CTA_TEXT = 'Abrir agenda'
@@ -59,8 +59,9 @@ export function clientWebUrl(baseUrl: string, token: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/c/${token}`
 }
 
-export function clientWebOfferInteractive(url: string): SendOutboundInteractiveInput {
-  return { ctaUrl: { displayText: CLIENT_WEB_CTA_TEXT, url } }
+/** O link «Abrir agenda» como intenção (ADR-0024 F2): o canal decide a forma. */
+export function clientWebOfferLink(url: string): OutboundLink {
+  return { label: CLIENT_WEB_CTA_TEXT, url }
 }
 
 /** A página só vai por https; em desenvolvimento (http://localhost) não há envio real. */
@@ -174,7 +175,7 @@ export type PrepareClientWebOfferInput = {
  */
 export type PrepareClientWebOffer = (
   input: PrepareClientWebOfferInput,
-) => Promise<SendOutboundInteractiveInput | null>
+) => Promise<OutboundLink | null>
 
 /** Limite de links enviados pelo chat por conversa e janela (DEC-202): trava quem repete «quero marcar» sem parar. */
 export const CLIENT_WEB_LINKS_PER_CONVERSATION = 5

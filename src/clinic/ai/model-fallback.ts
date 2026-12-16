@@ -2,6 +2,7 @@
  * Frase de fallback quando o modelo falha e não há caminho determinístico (#404, CF-14, DEC-107).
  * Não pausa a IA. Abre alerta à equipe. Idempotente por messageId.
  */
+import { intentWithChoices, toActions } from '../channel/intent'
 import type { Clock } from '../../db/clock'
 import { workerCaller } from '../envelopes'
 import { ClinicError } from '../errors'
@@ -125,11 +126,9 @@ export function notifyModelFallback(
       workerCaller(tenantId, AI_ASSIGNEE),
       {
         conversationId: input.conversationId,
-        body: MODEL_FALLBACK_TEXT,
-        interactive: (() => {
-          const buttons = humanTeamOfferButtons(db, tenantId, clock)
-          return buttons.length > 0 ? { buttons } : undefined
-        })(),
+        intent: intentWithChoices('resposta', MODEL_FALLBACK_TEXT, {
+          actions: toActions(humanTeamOfferButtons(db, tenantId, clock)),
+        }),
         clientRequestId,
         authorClerkUserId: AI_ASSIGNEE,
         authorDisplayName: 'IA',

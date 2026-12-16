@@ -73,3 +73,30 @@ export interface ChannelAdapter {
   /** Recibo de leitura ou indicador de digitação. Best-effort: nunca lança. */
   markRead(request: ChannelOutboxRequest, opts: { typingIndicator: boolean }): Promise<void>
 }
+
+/**
+ * O que um canal sabe fazer, em dados (ADR-0024 §3.3, F2). O domínio não lê estes números
+ * para escolher a forma: o adaptador degrada a partir deles e um teste confere todas as
+ * intenções fixas do catálogo contra eles. A forma é **Proposta**.
+ */
+export type ChannelCapabilities = {
+  /** Respostas de um toque numa mensagem; acima disto o adaptador usa uma lista. */
+  readonly maxActions: number
+  /** Tamanho máximo do rótulo de uma resposta de um toque. */
+  readonly maxActionLabel: number
+  /** Linhas numa lista de escolhas; 0 = o canal não tem lista. */
+  readonly maxListRows: number
+  /** Tamanho máximo do rótulo de uma linha da lista. */
+  readonly maxListLabel: number
+  /** Botão que abre um endereço; sem ele, o link sai como texto com o URL (DEC-335 (4)). */
+  readonly link: boolean
+  readonly maxLinkLabel: number
+  /** Tamanho máximo do texto de uma mensagem com respostas ou link. */
+  readonly maxTextWithActions: number
+  readonly maxText: number
+  /** Mensagens pré-aprovadas para quando a conversa não está aberta. */
+  readonly preApproved: boolean
+  readonly typingIndicator: boolean
+  readonly readReceipts: boolean
+  readonly outgoingMedia: boolean
+}

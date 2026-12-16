@@ -56,7 +56,7 @@ async function seed() {
     },
     clock,
   )
-  clinicInbox.seedSyntheticWhatsappTemplates(db, tenantId, clock)
+  clinicWhatsapp.seedSyntheticWhatsappTemplates(db, tenantId, clock)
   setClinicAiAssistEnabled(db, tenantId, true, clock)
   const room = upsertResourceOp(
     db,

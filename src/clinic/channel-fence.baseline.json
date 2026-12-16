@@ -1,6 +1,6 @@
 {
   "src/clinic/ai/autodraft.ts": {
-    "interactive": 12
+    "interactive": 10
   },
   "src/clinic/ai/context.ts": {
     "wa_id": 3
@@ -8,11 +8,8 @@
   "src/clinic/ai/debounce.ts": {
     "interactive": 4
   },
-  "src/clinic/ai/evals/dialogs/clientweb-driver.ts": {
-    "interactive": 2
-  },
   "src/clinic/ai/evals/dialogs/gu-cases.ts": {
-    "cta_url": 52,
+    "cta_url": 49,
     "interactive": 50,
     "meta": 2,
     "template": 3
@@ -38,30 +35,18 @@
   },
   "src/clinic/ai/human-handoff.ts": {
     "cta_url": 2,
-    "interactive": 51,
+    "interactive": 47,
     "meta": 5
   },
   "src/clinic/ai/index.ts": {
     "interactive": 1,
     "wamid": 1
   },
-  "src/clinic/ai/location-map-offer.ts": {
-    "cta_url": 1,
-    "interactive": 6
-  },
   "src/clinic/ai/media-ask-text.ts": {
     "whatsapp": 2
   },
-  "src/clinic/ai/model-fallback.ts": {
-    "interactive": 1
-  },
-  "src/clinic/ai/redactor-reply.ts": {
-    "cta_url": 1,
-    "interactive": 8
-  },
   "src/clinic/ai/turn-handlers.ts": {
-    "cta_url": 2,
-    "interactive": 23
+    "interactive": 2
   },
   "src/clinic/ai/typing-indicator.ts": {
     "wamid": 6
@@ -87,12 +72,11 @@
     "whatsapp": 2
   },
   "src/clinic/followup/post-booking.ts": {
-    "interactive": 7
+    "interactive": 1
   },
   "src/clinic/followup/presence.ts": {
-    "interactive": 1,
-    "template": 24,
-    "whatsapp": 7
+    "template": 8,
+    "whatsapp": 1
   },
   "src/clinic/home/summary.ts": {
     "wa_id": 11,
@@ -113,14 +97,12 @@
   },
   "src/clinic/inbox/index.ts": {
     "interactive": 3,
-    "meta": 6,
-    "template": 19,
-    "whatsapp": 11
+    "template": 1
   },
   "src/clinic/inbox/operations.ts": {
     "cta_url": 13,
     "importa-adaptador": 1,
-    "interactive": 67,
+    "interactive": 66,
     "meta": 4,
     "template": 41,
     "wa_id": 2,
@@ -141,11 +123,6 @@
   },
   "src/clinic/inbox/seed.ts": {
     "wa_id": 4
-  },
-  "src/clinic/inbox/templates.ts": {
-    "meta": 74,
-    "template": 127,
-    "whatsapp": 101
   },
   "src/clinic/inbox/types.ts": {
     "cta_url": 3,
@@ -183,9 +160,8 @@
     "wa_id": 1
   },
   "src/clinic/pix/signal-charge.ts": {
-    "template": 14,
     "wa_id": 2,
-    "whatsapp": 22
+    "whatsapp": 20
   },
   "src/clinic/pix/types.ts": {
     "whatsapp": 2
@@ -200,11 +176,10 @@
     "interactive": 6
   },
   "src/clinic/proposals/results.ts": {
-    "interactive": 3,
     "whatsapp": 1
   },
   "src/clinic/proposals/send.ts": {
-    "interactive": 9,
+    "interactive": 8,
     "meta": 2
   },
   "src/clinic/retention/contact-delete.ts": {
@@ -228,13 +203,10 @@
     "wa_id": 1
   },
   "src/clinic/scheduling/appointment-notice-view.ts": {
-    "template": 9,
-    "whatsapp": 2
+    "template": 2
   },
   "src/clinic/scheduling/appointment-notice.ts": {
-    "interactive": 1,
-    "template": 24,
-    "whatsapp": 2
+    "template": 15
   },
   "src/clinic/scheduling/booking-types.ts": {
     "template": 2

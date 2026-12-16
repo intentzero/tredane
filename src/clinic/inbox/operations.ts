@@ -59,6 +59,7 @@ import {
 } from './human-prefix'
 import {
   augmentOutboundWithHumanTeam,
+  augmentIntentWithHumanTeam,
   HUMAN_HANDOFF_BUTTON_ID,
   HUMAN_HANDOFF_BUTTON_TITLE,
   pauseAiForStaffTakeover,
@@ -84,11 +85,18 @@ import {
   setOutboundOutboxEventId,
   type OutboundMessageRow,
 } from './outbound'
-import { validateTemplateSend } from './templates'
 import { messagingWindowForConversation } from './window'
+import { outboundIntent, type OutboundIntent, type OutboundPurpose } from '../channel/intent'
 import { contactHasPendingPix } from './pending-pix'
 import { isDemoTenantId } from '../demo/ids'
-import { getWhatsappChannel } from '../whatsapp/channel'
+import {
+  CHANNEL_CAPABILITIES,
+  channelPreApprovedActionLabels,
+  channelPreApprovedReady,
+  getWhatsappChannel,
+  applyOutboundIntent,
+  validateTemplateSend,
+} from '../whatsapp'
 import { advanceToInServiceIfNew } from '../pipeline/auto-stage'
 import { syncOpenOpportunityAssignee } from '../pipeline/appointment-stage'
 import { findOpenOpportunityForConversation } from '../pipeline/opportunities'
@@ -432,7 +440,9 @@ export function getContactDetailOp(
   const hasPendingPix = contactHasPendingPix(db, meta.tenantId, contactId, clock.nowMs())
   const appointments = listAppointmentsForContact(db, meta.tenantId, contactId, clock)
   const profile = readContactProfile(db, meta.tenantId, contactId, clock)!
-  const noticeTemplates = noticeTemplateApprovals(db, meta.tenantId)
+  const noticeTemplates = noticeTemplateApprovals((purpose) =>
+    channelPreApprovedReady(db, meta.tenantId, purpose),
+  )
   const clientWebRequests = listOpenRequests(db, meta.tenantId, contactId, clock)
   return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates, clientWebRequests }
 }
@@ -729,11 +739,13 @@ export function sendHandoverNoticeOp(
       caller,
       {
         conversationId: input.conversationId,
-        body,
-        interactive:
-          input.kind === 'returned_to_ai'
-            ? { buttons: [{ id: HUMAN_HANDOFF_BUTTON_ID, title: HUMAN_HANDOFF_BUTTON_TITLE }] }
-            : null,
+        // Devolver à IA leva «Falar com a equipe» (DEC-274).
+        intent: outboundIntent('troca_de_maos', body, {
+          actions:
+            input.kind === 'returned_to_ai'
+              ? [{ id: HUMAN_HANDOFF_BUTTON_ID, label: HUMAN_HANDOFF_BUTTON_TITLE }]
+              : null,
+        }),
         clientRequestId: `handover.${input.kind}:${input.conversationId}:${now}`,
         authorClerkUserId: HANDOVER_NOTICE_ACTOR,
         authorDisplayName: HANDOVER_NOTICE_DISPLAY,
@@ -1163,6 +1175,43 @@ export function closeConversationOp(
  * Idempotente por clientRequestId (outbound_messages). Janela 24 h no backend.
  * Não toca appointments (REQ-033).
  */
+/**
+ * A intenção vira a forma do canal (ADR-0024 F2). O «Falar com a equipe» (DEC-216) junta-se
+ * à intenção, não à forma; a janela decide se sai a mensagem pré-aprovada (a F3 troca esta
+ * leitura por `podeFalar`).
+ */
+function renderIntentForSend(
+  db: ClinicDb,
+  tenantId: string,
+  input: SendOutboundInput,
+  intent: OutboundIntent,
+  clock: Clock,
+): SendOutboundInput {
+  const postBooking = (intent.actions ?? []).some((a) => a.id.startsWith('fu:post:'))
+  const augmented =
+    postBooking || input.omitHumanTeamAugment
+      ? intent
+      : augmentIntentWithHumanTeam(intent, CHANNEL_CAPABILITIES)
+  const window = messagingWindowForConversation(db, tenantId, input.conversationId, clock.nowMs())
+  return applyOutboundIntent(input, augmented, { windowOpen: window.open })
+}
+
+/** O propósito tem mensagem pré-aprovada pronta nesta clínica (DEC-310). */
+export function outboundPreApprovedReady(
+  db: ClinicDb,
+  tenantId: string,
+  purpose: OutboundPurpose,
+): boolean {
+  return channelPreApprovedReady(db, tenantId, purpose)
+}
+
+/** Rótulos das respostas da mensagem pré-aprovada em cada versão que já saiu, pela posição. */
+export function outboundPreApprovedActionLabels(
+  purpose: OutboundPurpose,
+): ReadonlyArray<readonly string[]> {
+  return channelPreApprovedActionLabels(purpose)
+}
+
 export function sendOutboundMessageOp(
   db: ClinicDb,
   caller: ClinicCaller,
@@ -1181,10 +1230,15 @@ export function sendOutboundMessageOp(
   // Pós-agendamento DEC-086 (fu:post:…): Paulo 18/11/2026 — T3 «Abrir agenda»|«Terminar»
   // sem injectar «Falar com a equipe» (DEC-202: marcar só na página).
   // Ack de pedido de equipe: só «Abrir agenda» (Equipe seria redundante).
+  const intentRendered = Boolean(input.intent)
+  if (input.intent) {
+    input = renderIntentForSend(db, meta.tenantId, input, input.intent, clock)
+  }
   const isPostBookingFollowup = Boolean(
     input.interactive?.buttons?.some((b) => b.id.startsWith('fu:post:')),
   )
   if (
+    !intentRendered &&
     !isPostBookingFollowup &&
     !input.omitHumanTeamAugment &&
     (input.interactive?.buttons?.length || input.interactive?.list?.sections?.length)

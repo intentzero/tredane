@@ -20,9 +20,7 @@ import { newId } from '../ids'
 import { insertMessage } from '../inbox/messages'
 import { sendOutboundMessageOp } from '../inbox/operations'
 import { requireConversation } from '../inbox/conversations'
-import { messagingWindowForConversation } from '../inbox/window'
 import { touchConversationMessage } from '../inbox/conversations'
-import { SYNTHETIC_WHATSAPP_TEMPLATES } from '../inbox/templates'
 import { assertClinicSchemaReady } from '../migrations'
 import { insertOutboxEvent, type OutboxRow } from '../outbox'
 import { confirmAppointmentOp } from '../scheduling/booking'
@@ -65,38 +63,9 @@ export type SignalChargeAdapterDeps = {
   clinicName?: string | null
 }
 
-const SIGNAL_TEMPLATE_NAME = 'tredane_cobranca_sinal_pix'
-/** Limite da Meta para o corpo de um modelo já com as variáveis preenchidas. */
-const TEMPLATE_BODY_MAX_CHARS = 1024
-/**
- * Política no modelo do sinal quando a da clínica está vazia ou não cabe no corpo
- * (DEC-311(3); frase **Proposta**). A resposta abre a janela e a etiqueta `politica` responde.
- */
-export const SIGNAL_TEMPLATE_POLICY_FALLBACK = 'responda esta mensagem para ver a regra completa'
-
 /** Nome da clínica numa mensagem ao cliente; a palavra genérica só se a leitura falhou. */
 export function clinicLabel(clinicName: string | null | undefined): string {
   return clinicName?.trim() || 'clínica'
-}
-
-function renderSignalTemplate(params: Record<string, string>): string {
-  const tpl = SYNTHETIC_WHATSAPP_TEMPLATES.find((t) => t.name === SIGNAL_TEMPLATE_NAME)
-  return (tpl?.bodyPreview ?? '').replace(/\{\{([a-z_]+)\}\}/g, (_, k: string) => params[k] ?? '')
-}
-
-/**
- * A política da clínica como variável do modelo (DEC-311(3)): uma linha só (a Meta não aceita
- * quebras numa variável), sem pontuação final (o modelo fecha a frase) e a caber no limite do
- * corpo. Vazia ou longa demais, sai a frase de reserva; nunca se corta a regra a meio.
- */
-export function signalTemplatePolicy(
-  policy: string,
-  otherParams: Record<string, string>,
-): string {
-  const line = policy.replace(/\s+/g, ' ').trim().replace(/[.;:!\s]+$/u, '')
-  if (!line) return SIGNAL_TEMPLATE_POLICY_FALLBACK
-  const rendered = renderSignalTemplate({ ...otherParams, politica_cancelamento: line })
-  return rendered.length <= TEMPLATE_BODY_MAX_CHARS ? line : SIGNAL_TEMPLATE_POLICY_FALLBACK
 }
 
 function requireActor(caller: ClinicCaller, actorId: string): string {
@@ -201,11 +170,12 @@ function buildFreeTextBody(input: {
 }
 
 /**
- * A mensagem da cobrança, igual na criação e no lembrete (DEC-271(a)): texto livre com a
- * janela de 24 h aberta, modelo `tredane_cobranca_sinal_pix` com ela fechada.
+ * A mensagem da cobrança, igual na criação e no lembrete (DEC-271(a)): uma intenção com o
+ * texto livre e os factos da mensagem pré-aprovada. Com a conversa aberta sai o texto; fechada,
+ * o canal escolhe a mensagem pré-aprovada do sinal (ADR-0024 F2) e ajusta a política ao seu
+ * limite (DEC-311(3)).
  */
 export function chargeMessageSendInput(input: {
-  windowOpen: boolean
   conversationId: string
   clientRequestId: string
   contactName: string
@@ -226,23 +196,18 @@ export function chargeMessageSendInput(input: {
     authorClerkUserId: input.authorClerkUserId,
     authorDisplayName: input.authorDisplayName,
   }
-  if (input.windowOpen) {
-    return {
-      ...base,
-      body: buildFreeTextBody({
-        contactName: input.contactName,
-        clinicName: clinicLabel(input.clinicName),
-        serviceName: input.serviceName,
-        slotLabel: input.slotLabel,
-        amountLabel: input.amountLabel,
-        deadlineLabel: input.deadlineLabel,
-        policy: input.policy,
-        pixCopyPaste: input.pixCopyPaste,
-        totalLabel: input.totalLabel,
-      }),
-    }
-  }
-  const params: Record<string, string> = {
+  const text = buildFreeTextBody({
+    contactName: input.contactName,
+    clinicName: clinicLabel(input.clinicName),
+    serviceName: input.serviceName,
+    slotLabel: input.slotLabel,
+    amountLabel: input.amountLabel,
+    deadlineLabel: input.deadlineLabel,
+    policy: input.policy,
+    pixCopyPaste: input.pixCopyPaste,
+    totalLabel: input.totalLabel,
+  })
+  const facts: Record<string, string> = {
     nome_contato: input.contactName,
     nome_clinica: clinicLabel(input.clinicName),
     servico: input.totalLabel
@@ -252,14 +217,11 @@ export function chargeMessageSendInput(input: {
     valor_sinal: input.amountLabel,
     prazo_pagamento: input.deadlineLabel,
     link_ou_codigo_pix: input.pixCopyPaste,
+    politica_cancelamento: input.policy,
   }
   return {
     ...base,
-    template: {
-      name: SIGNAL_TEMPLATE_NAME,
-      language: 'pt_BR',
-      params: { ...params, politica_cancelamento: signalTemplatePolicy(input.policy, params) },
-    },
+    intent: { purpose: 'cobrar_sinal' as const, text, preApproved: { facts } },
   }
 }
 
@@ -720,12 +682,6 @@ export async function createSignalChargeAndSendOp(
     // WhatsApp — request id separado (falha ≠ duplicar cobrança)
     if (!charge.messageId) {
       const waRequestId = `${clientRequestId}:wa`
-      const window = messagingWindowForConversation(
-        db,
-        meta.tenantId,
-        prepared.intent.conversationId,
-        clock.nowMs(),
-      )
       const amountLabel = formatBrl(prepared.amountCents)
       const slotLabel = formatSlotLocal(prepared.intent.startsAt, prepared.timezone)
       const deadlineLabel = formatDeadlineLabel(
@@ -738,7 +694,6 @@ export async function createSignalChargeAndSendOp(
 
       try {
         const sendInput = chargeMessageSendInput({
-          windowOpen: window.open,
           conversationId: prepared.intent.conversationId,
           clientRequestId: waRequestId,
           contactName: prepared.contactName,

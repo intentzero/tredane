@@ -2,34 +2,35 @@
  * DEC-304 — leitura dos avisos da clínica sobre um horário (sem envio: a ficha do contato e
  * a agenda importam isto sem puxar o caminho de envio).
  */
-import { isWhatsappTemplateApproved } from '../inbox/templates'
+import type { OutboundPurpose } from '../channel/intent'
 import { allInChunks } from '../sql-in'
 import type { ClinicDb } from '../store'
 
 export type AppointmentNoticeKind = 'reschedule_request' | 'talk' | 'cancelled' | 'moved'
 export type NoticeChannel = 'text' | 'template'
 
-export const NOTICE_TEMPLATE_LANGUAGE = 'pt_BR'
-
-/** Modelo Meta de cada aviso, usado fora da janela de 24 h (TMPL-07 a TMPL-10). */
-export const NOTICE_TEMPLATES: Record<AppointmentNoticeKind, string> = {
-  reschedule_request: 'tredane_remarcar_horario',
-  talk: 'tredane_falar_sobre_horario',
-  cancelled: 'tredane_cancelamento_clinica',
-  moved: 'tredane_horario_alterado',
+/**
+ * O propósito de cada aviso (ADR-0024 F2). Fora da conversa aberta, o canal escolhe por ele
+ * a mensagem pré-aprovada (TMPL-07 a TMPL-10 no WhatsApp).
+ */
+export const NOTICE_PURPOSES: Record<AppointmentNoticeKind, OutboundPurpose> = {
+  reschedule_request: 'aviso_remarcar',
+  talk: 'aviso_falar',
+  cancelled: 'aviso_cancelado',
+  moved: 'aviso_alterado',
 }
 
 /**
- * DEC-310: o modelo de cada aviso está aprovado na conta Meta desta clínica? O painel só
- * oferece o envio fora da janela com o modelo aprovado; o servidor recusa na mesma regra.
+ * DEC-310: a mensagem pré-aprovada de cada aviso está pronta nesta clínica? O painel só
+ * oferece o envio fora da janela com ela pronta; o servidor recusa na mesma regra. Quem
+ * responde é o canal (`ready`), por isso esta leitura não puxa o caminho de envio.
  */
 export function noticeTemplateApprovals(
-  db: ClinicDb,
-  tenantId: string,
+  ready: (purpose: OutboundPurpose) => boolean,
 ): Record<AppointmentNoticeKind, boolean> {
   const out = {} as Record<AppointmentNoticeKind, boolean>
-  for (const kind of Object.keys(NOTICE_TEMPLATES) as AppointmentNoticeKind[]) {
-    out[kind] = isWhatsappTemplateApproved(db, tenantId, NOTICE_TEMPLATES[kind], NOTICE_TEMPLATE_LANGUAGE)
+  for (const kind of Object.keys(NOTICE_PURPOSES) as AppointmentNoticeKind[]) {
+    out[kind] = ready(NOTICE_PURPOSES[kind])
   }
   return out
 }

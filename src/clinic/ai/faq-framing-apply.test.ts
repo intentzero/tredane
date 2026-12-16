@@ -149,10 +149,7 @@ async function setup(opts: { body: string; framing?: boolean; classify?: boolean
       queued.push(m)
     },
     prepareClientWebOffer: async () =>
-      ({
-        buttons: [],
-        ctaUrl: { displayText: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' },
-      }) as never,
+      ({ label: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' }) as never,
   }
   const outcomes = await runDueAutoDrafts(db, caller, clock, deps, { limit: 1 })
   const job = getLlmJobByIdempotency(

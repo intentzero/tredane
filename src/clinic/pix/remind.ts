@@ -96,7 +96,6 @@ export function remindPixChargeOp(
   const window = messagingWindowForConversation(db, meta.tenantId, charge.conversationId, now)
 
   const sendInput = chargeMessageSendInput({
-    windowOpen: window.open,
     conversationId: charge.conversationId,
     // Um pedido por cobrança e janela de 10 min: repetir a chamada não duplica a mensagem.
     clientRequestId: `pix-remind:${charge.id}:${Math.floor(now / PIX_REMINDER_COOLDOWN_MS)}`,

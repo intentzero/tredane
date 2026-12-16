@@ -18,7 +18,7 @@ import {
   sendOutboundMessageOp,
 } from '../clinic/inbox/operations'
 import { canAdvanceDelivery } from '../clinic/inbox/outbound'
-import { seedSyntheticWhatsappTemplates } from '../clinic/inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../clinic/whatsapp/templates'
 import { WHATSAPP_MESSAGING_WINDOW_MS } from '../clinic/constants'
 import { createSyntheticMetaAdapter, SYNTHETIC_CODES } from './meta'
 import { handleInboundQueueBatch } from './queue-consumer'

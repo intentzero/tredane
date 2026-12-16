@@ -11,7 +11,7 @@ import {
 import { upsertContact } from '../clinic/contacts'
 import { createConversation } from '../clinic/inbox/conversations'
 import { insertMessage } from '../clinic/inbox/messages'
-import { seedSyntheticWhatsappTemplates } from '../clinic/inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../clinic/whatsapp/templates'
 import { clinicWhatsapp, workerCaller } from '../clinic'
 import { connectPixAccountOp, updatePixSignalSettingsOp } from '../clinic/pix'
 import { bootClinicDb } from '../clinic/test-db'

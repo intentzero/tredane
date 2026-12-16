@@ -34,7 +34,8 @@ import {
 import { readZoneSnapshots } from '../config/zones'
 import { readComboSnapshot } from '../config/combos'
 import { sendPostBookingFollowupOp } from '../followup/post-booking'
-import { locationMapCtaInteractive } from '../ai/location-map-offer'
+import { locationMapLink } from '../ai/location-map-offer'
+import { intentWithChoices } from '../channel/intent'
 import {
   proposalBookedMapUrl,
   proposalResultClientRequestId,
@@ -301,11 +302,10 @@ export function sendProposalResultMessageOp(
       caller.actorId ? caller : workerCaller(meta.tenantId, PROPOSAL_SEND_ACTOR),
       {
         conversationId: proposal.conversationId,
-        body,
+        intent: intentWithChoices('proposta', body, mapUrl ? { link: locationMapLink(mapUrl) } : null),
         clientRequestId,
         authorClerkUserId: PROPOSAL_SEND_ACTOR,
         authorDisplayName: PROPOSAL_SEND_ACTOR_DISPLAY,
-        ...(mapUrl ? { interactive: locationMapCtaInteractive(mapUrl) } : {}),
       },
       clock,
     )

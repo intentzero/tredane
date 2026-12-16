@@ -320,6 +320,12 @@ export type SendOutboundAfterPersistCtx = {
 
 export type SendOutboundInput = {
   conversationId: string
+  /**
+   * O que dizer, sem a forma do canal (ADR-0024 F2): o adaptador renderiza-a em texto,
+   * respostas, link ou mensagem pré-aprovada. Exclusiva com `body`, `template` e `interactive`,
+   * que ficam para o painel e para os testes da forma.
+   */
+  intent?: import('../channel/intent').OutboundIntent | null
   /** Texto livre — só permitido com janela 24 h aberta. */
   body?: string | null
   /** Modelo aprovado — obrigatório fora da janela. */

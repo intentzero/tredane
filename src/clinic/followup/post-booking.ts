@@ -14,7 +14,8 @@
 import { conversationHasUpcomingVisit } from '../ai/upcoming'
 import { closeAttendance } from '../inbox/close-attendance'
 import type { Clock } from '../../db/clock'
-import { clientWebOfferInteractive } from '../../clientweb/offer'
+import { clientWebOfferLink } from '../../clientweb/offer'
+import { outboundIntent } from '../channel/intent'
 import { writeOperationalAudit } from '../audit'
 import { clearBookingFrame } from '../ai/schedule-session'
 import { ensureClinicSettings } from '../config/settings'
@@ -23,7 +24,6 @@ import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
 import { clearConversationUnread } from '../inbox/conversations'
 import { sendOutboundMessageOp } from '../inbox/operations'
-import type { SendOutboundInteractiveInput } from '../inbox/types'
 import { messagingWindowForConversation } from '../inbox/window'
 import { assertClinicSchemaReady } from '../migrations'
 import { insertOutboxEvent, type OutboxRow } from '../outbox'
@@ -157,20 +157,21 @@ export function sendPostBookingFollowupOp(
   if (!window.open) return { status: 'skipped_closed_window' }
 
   const agendaUrl = input.agendaUrl?.trim() || null
-  const interactive: SendOutboundInteractiveInput = agendaUrl
-    ? clientWebOfferInteractive(agendaUrl)
-    : {
-        buttons: [
+  // Com a página: «Abrir agenda». Sem ela: «Marcar outro» e «Terminar» (DEC-086).
+  const intent = agendaUrl
+    ? outboundIntent('seguimento', POST_BOOKING_BODY, { link: clientWebOfferLink(agendaUrl) })
+    : outboundIntent('seguimento', POST_BOOKING_BODY, {
+        actions: [
           {
             id: postBookingButtonId(input.appointmentId, 'another'),
-            title: POST_BOOKING_BUTTONS.another.title,
+            label: POST_BOOKING_BUTTONS.another.title,
           },
           {
             id: postBookingButtonId(input.appointmentId, 'end'),
-            title: POST_BOOKING_BUTTONS.end.title,
+            label: POST_BOOKING_BUTTONS.end.title,
           },
         ],
-      }
+      })
 
   const sendCaller = caller.actorId
     ? caller
@@ -181,12 +182,11 @@ export function sendPostBookingFollowupOp(
     sendCaller,
     {
       conversationId: input.conversationId,
-      body: POST_BOOKING_BODY,
+      intent,
       clientRequestId:
         input.clientRequestId?.trim() || postBookingClientRequestId(input.appointmentId),
       authorClerkUserId: FOLLOWUP_ACTOR,
       authorDisplayName: FOLLOWUP_ACTOR_DISPLAY,
-      interactive,
     },
     clock,
   )
