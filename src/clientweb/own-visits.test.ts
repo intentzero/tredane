@@ -64,15 +64,11 @@ function seed() {
     clock,
   )
   db.run(`UPDATE clinic_settings SET booking_lead_minutes = 0 WHERE id = 1`)
-  for (const [id, wa] of [
-    ['ct_bruna', '5511900000001'],
-    ['ct_outra', '5511900000002'],
-  ] as const) {
+  for (const id of ['ct_bruna', 'ct_outra']) {
     db.run(
-      `INSERT INTO contacts (id, tenant_id, wa_id, display_name, created_at) VALUES (?, ?, ?, 'Contato fictício', ?)`,
+      `INSERT INTO contacts (id, tenant_id, display_name, created_at) VALUES (?, ?, 'Contato fictício', ?)`,
       id,
       TENANT,
-      wa,
       clock.nowMs(),
     )
   }
