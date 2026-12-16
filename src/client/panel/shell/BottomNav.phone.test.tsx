@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as routes from '../routes'
 import { ClientesViewSwitch } from '../screens/clientes/ClientesViewSwitch'
 import { resetClientesViews } from '../screens/clientes/clientesView'
 import { BottomNav } from './BottomNav'
+import { clearAgendarContext, setAgendarContext } from '../screens/agenda/agendarContext'
 
 vi.mock('../auth/AuthContext', () => ({ useAuthSession: () => ({ api: null }) }))
 vi.mock('../agendaNovelties', () => ({ useAgendaNovelties: () => [] }))
@@ -55,6 +56,25 @@ describe('barra do celular (DEC-334)', () => {
     const agendar = within(nav).getByRole('link', { name: 'Agendar' })
     expect(agendar.getAttribute('href')).toBe('/c/t/agenda/agendar')
     expect(agendar.getAttribute('aria-current')).toBeNull()
+  })
+
+  it('DEC-341: na Agenda o «Agendar» leva o dia à vista, a profissional e a volta à Semana', () => {
+    setWidth(390)
+    const ctx = { tenantId: 't', date: '2026-10-30', professionalId: 'p1', fromWeek: true as const }
+    act(() => setAgendarContext(ctx))
+    render(<BottomNav tenantId="t" active="agenda" showClinica={false} />)
+    const agendar = screen.getByRole('link', { name: 'Agendar' })
+    const href = agendar.getAttribute('href') ?? ''
+    expect(href).toContain('/c/t/agenda/agendar?')
+    expect(href).toContain('date=2026-10-30')
+    expect(href).toContain('p1')
+    // Sair da Agenda limpa o contexto: o «Agendar» volta a abrir sem data.
+    act(() => clearAgendarContext(ctx))
+    expect(agendar.getAttribute('href')).toBe('/c/t/agenda/agendar')
+    // O contexto de outra clínica não vale aqui.
+    act(() => setAgendarContext({ ...ctx, tenantId: 'outra' }))
+    expect(agendar.getAttribute('href')).toBe('/c/t/agenda/agendar')
+    act(() => setAgendarContext(null))
   })
 
   it('na vista «Em andamento» (rota do Acompanhar) a aba Clientes fica marcada', () => {
@@ -109,5 +129,67 @@ describe('«Em andamento · Todas» (DEC-334)', () => {
     expect(todas.getAttribute('href')).toBe('/c/t/clientes')
     await userEvent.setup().click(todas)
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ area: 'clientes', section: 'lista' }))
+  })
+})
+
+describe('toque repetido e Agendar marcado (DEC-338)', () => {
+  it('com o Agendar aberto no celular fica marcado o «Agendar» do centro, não a Agenda', () => {
+    setWidth(390)
+    render(
+      <BottomNav
+        tenantId="t"
+        active="agenda"
+        showClinica={false}
+        route={{ kind: 'area', area: 'agenda', tenantId: 't', section: 'agendar' }}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Agendar' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Agenda' }).getAttribute('aria-current')).toBeNull()
+  })
+
+  it('no tablet o Agendar aberto continua a marcar a Agenda', () => {
+    setWidth(900)
+    render(
+      <BottomNav
+        tenantId="t"
+        active="agenda"
+        showClinica={false}
+        route={{ kind: 'area', area: 'agenda', tenantId: 't', section: 'agendar' }}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Agenda' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('tocar na aba ativa com uma folha aberta volta à raiz sem acrescentar histórico', async () => {
+    setWidth(390)
+    const spy = vi.spyOn(routes, 'navigatePanel').mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    render(
+      <BottomNav
+        tenantId="t"
+        active="agenda"
+        showClinica={false}
+        route={{ kind: 'area', area: 'agenda', tenantId: 't', section: 'compromisso', appointmentId: 'a' }}
+      />,
+    )
+    await user.click(screen.getByRole('link', { name: 'Agenda' }))
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ area: 'agenda', section: 'dia' }), true)
+  })
+
+  it('tocar no «Agendar» já aberto não faz nada', async () => {
+    setWidth(390)
+    const spy = vi.spyOn(routes, 'navigatePanel').mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    render(
+      <BottomNav
+        tenantId="t"
+        active="agenda"
+        showClinica={false}
+        route={{ kind: 'area', area: 'agenda', tenantId: 't', section: 'agendar' }}
+      />,
+    )
+    await user.click(screen.getByRole('link', { name: 'Agendar' }))
+    expect(spy).not.toHaveBeenCalled()
   })
 })

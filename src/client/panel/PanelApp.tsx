@@ -192,6 +192,7 @@ function PanelRouter() {
       area={route.area}
       tenantId={route.tenantId}
       immersiveOnPhone={route.area === 'conversas' && route.section === 'thread'}
+      route={route}
     >
       <KeptAreas
         route={route}

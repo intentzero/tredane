@@ -108,7 +108,7 @@ type Props = {
     onToggle: () => void;
     /** DEC-274(3): «Remarcar» na agenda do contato abre a mesma folha em modo remarcar. */
     onReschedule?: (appointmentId: string) => void;
-    /** DEC-341: «Atalhos de teclado» no ⋮ (a folha vive na área, ao lado da lista). */
+    /** DEC-343: «Atalhos de teclado» no ⋮ (a folha vive na área, ao lado da lista). */
     onShowShortcuts?: () => void;
   };
 };
@@ -1224,7 +1224,7 @@ export function InboxThread({
           },
         ]
       : []),
-    // DEC-341: no desktop o ⋮ é a porta visível dos atalhos (o cabeçalho da lista some a 1280 px).
+    // DEC-343: no desktop o ⋮ é a porta visível dos atalhos (o cabeçalho da lista some a 1280 px).
     ...(agendarPanel?.onShowShortcuts
       ? [{ id: "shortcuts", label: "Atalhos de teclado", group: "ajuda" as const }]
       : []),
@@ -1391,7 +1391,7 @@ export function InboxThread({
 
   return (
     <div className="inbox-thread">
-      {/* DEC-341: só no desktop (lista · conversa), onde o Agendar abre ao lado. */}
+      {/* DEC-343: só no desktop (lista · conversa), onde o Agendar abre ao lado. */}
       {agendarPanel ? (
         <ConversasShortcuts
           assume={canAssume && !busy ? () => void assume() : null}
@@ -2102,7 +2102,7 @@ export function InboxThread({
                     onKeyDown={(e) => {
                       // Desktop: Enter envia; Shift+Enter nova linha (WhatsApp Web).
                       // Celular: Enter continua nova linha — envio pelo botão (#941/#944).
-                      // DEC-341: Esc sai do campo e devolve as teclas aos atalhos (antes de fechar
+                      // DEC-343: Esc sai do campo e devolve as teclas aos atalhos (antes de fechar
                       // a ficha do contato, que escuta o Esc na janela).
                       if (e.key === "Escape" && agendarPanel) {
                         e.stopPropagation();

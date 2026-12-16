@@ -28,7 +28,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('conversasShortcut (DEC-341)', () => {
+describe('conversasShortcut (DEC-343)', () => {
   it('liga cada tecla à sua ação, com maiúscula fixa também', () => {
     mount('<div class="conversas-3col-list"><button id="row">x</button></div>')
     const row = document.getElementById('row')

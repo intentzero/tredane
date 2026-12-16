@@ -240,7 +240,7 @@ describe('ConversasThreeCol', () => {
     expect(frame()?.getAttribute('data-contact')).toBe('closed')
   })
 
-  it('DEC-341: ↓ abre a conversa seguinte da lista e o foco segue a linha; ? abre os atalhos', () => {
+  it('DEC-343: ↓ abre a conversa seguinte da lista e o foco segue a linha; ? abre os atalhos', () => {
     localStorage.clear()
     stubMatchMedia(true)
     const { container } = render(

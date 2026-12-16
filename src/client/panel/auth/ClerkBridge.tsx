@@ -93,9 +93,12 @@ type AccountControlProps = {
   placement?: 'bottom end' | 'top' | 'top start' | 'top end'
   /** DEC-331: «Configurar a clínica» no menu da conta, só para a responsável. */
   onOpenClinic?: () => void
+  /** DEC-338 (5): «Avisos» no menu da conta e o ponto âmbar com o push desligado. */
+  onOpenAvisos?: () => void
+  avisosOff?: boolean
 }
 
-function ClerkAccountControl({ placement, onOpenClinic }: AccountControlProps) {
+function ClerkAccountControl({ placement, onOpenClinic, onOpenAvisos, avisosOff }: AccountControlProps) {
   const { signOut: clearLocal } = useAuthSession()
   const { signOut, openUserProfile } = useClerk()
   const { user } = useUser()
@@ -105,6 +108,8 @@ function ClerkAccountControl({ placement, onOpenClinic }: AccountControlProps) {
       email={user?.primaryEmailAddress?.emailAddress ?? null}
       placement={placement}
       onOpenClinic={onOpenClinic}
+      onOpenAvisos={onOpenAvisos}
+      avisosOff={avisosOff}
       onOpenProfile={() => openUserProfile({ appearance: clerkUserProfileAppearance })}
       onSignOut={() => {
         void (async () => {
@@ -116,12 +121,14 @@ function ClerkAccountControl({ placement, onOpenClinic }: AccountControlProps) {
   )
 }
 
-function SyntheticAccountControl({ placement, onOpenClinic }: AccountControlProps) {
+function SyntheticAccountControl({ placement, onOpenClinic, onOpenAvisos, avisosOff }: AccountControlProps) {
   const { signOut } = useAuthSession()
   return (
     <AccountMenu
       placement={placement}
       onOpenClinic={onOpenClinic}
+      onOpenAvisos={onOpenAvisos}
+      avisosOff={avisosOff}
       onSignOut={() => {
         void signOut().then(() => navigatePanel({ kind: 'entrar' }, true))
       }}
@@ -130,10 +137,10 @@ function SyntheticAccountControl({ placement, onOpenClinic }: AccountControlProp
 }
 
 /** Avatar com menu da conta (Sair dentro do menu). */
-export function AccountControl({ placement, onOpenClinic }: AccountControlProps = {}) {
+export function AccountControl(props: AccountControlProps = {}) {
   const { authMode } = useAuthSession()
-  if (authMode === 'clerk') return <ClerkAccountControl placement={placement} onOpenClinic={onOpenClinic} />
-  return <SyntheticAccountControl placement={placement} onOpenClinic={onOpenClinic} />
+  if (authMode === 'clerk') return <ClerkAccountControl {...props} />
+  return <SyntheticAccountControl {...props} />
 }
 
 type SignOutProps = {

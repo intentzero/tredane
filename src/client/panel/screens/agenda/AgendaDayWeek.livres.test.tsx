@@ -72,9 +72,10 @@ afterEach(() => {
 
 describe('Agenda — livres e ocupação do expediente', () => {
 
-  it('dia celular: sem cartões «Livre»; o FAB cobre Agendar (Confirmado Paulo)', async () => {
+  it('dia celular: sem cartões «Livre»; o «Agendar» da barra cobre (Confirmado Paulo, DEC-341)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
-    expect(await screen.findByRole('button', { name: 'Agendar qua 28' })).toBeTruthy()
+    expect((await screen.findAllByText('Nenhum horário neste dia.')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /^Agendar/ })).toBeNull()
     expect(screen.queryByRole('list', { name: 'Horários do dia' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Agendar \d\d:\d\d, / })).toBeNull()
     expect(screen.queryByText('Livre')).toBeNull()
