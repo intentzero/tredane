@@ -15,8 +15,17 @@
 // os tons (rosé, sálvia, âmbar) se separam pelo tom: o rosé sobre o cartão tem 1,24:1 de
 // luminância mas ΔE00 11,8, e o afundado sobre o chão 1,14:1 e ΔE00 5,8.
 //
+// Segunda verificação, da mesma família (DEC-339): o texto de um elemento tocável tem de se ler
+// sobre o seu próprio preenchimento, em qualquer estado (escolhido, premido, aberto incluídos).
+// Mede-se a razão de contraste WCAG entre a cor do texto e o preenchimento visto; abaixo de
+// MIN_INK (3:1, o mínimo da WCAG 1.4.11 para o que se toca) é violação. Caso que a fez nascer: o
+// «Agendar» da conversa aberto pintava o fundo escuro e deixava o texto escuro do lima (1:1).
+// Para chegar aos estados, a auditoria carrega nos botões de alternar (`aria-pressed="false"`) e,
+// nas Conversas, abre a primeira conversa.
+//
 // Uso: com `npm run dev` (AUTH_MODE=synthetic) a correr,
 //   node scripts/audit-tap-contrast.mjs [--base http://localhost:5173] [--json] [--self-test]
+// `AUDIT_ONLY=conversas` mede só essa tela.
 // Mede cada tela a 390 e a 1440 px, no tema claro e no escuro. Sai com código 1 se houver
 // violações ou se uma tela não carregar.
 import { chromium } from "playwright";
@@ -32,6 +41,8 @@ const tenant = process.env.AUDIT_TENANT ?? "tenant_dec0de000000000000000001";
 const persona = process.env.AUDIT_PERSONA ?? "user_synth_owner_a";
 /** Diferença perceptual mínima (CIEDE2000) entre o que se toca e o fundo. */
 const MIN_DE = 7;
+/** Contraste mínimo (WCAG) entre o texto de um elemento tocável e o seu preenchimento. */
+const MIN_INK = 3;
 
 const T = `/c/${tenant}`;
 const routes = [
@@ -52,9 +63,9 @@ const routes = [
   `${T}/clinica/conhecimento`,
   `${T}/clinica/recebimento`,
   `${T}/avisos`,
-];
+].filter((r) => !process.env.AUDIT_ONLY || r.endsWith(`/${process.env.AUDIT_ONLY}`));
 
-function measure(minDe) {
+function measure([minDe, minInk]) {
   const parse = (s) => {
     const m = s.match(/rgba?\(([^)]+)\)/);
     if (!m) return null;
@@ -141,12 +152,64 @@ function measure(minDe) {
       .some((s) => !/inset/.test(s) && !/\b0px 0px 0px\b/.test(s));
   const TAP =
     'button, a[href], [role="button"], [role="tab"], [role="radio"], [role="option"], [role="switch"], [role="checkbox"], [role="link"], [role="menuitem"]';
+  const lum = ({ r, g, b }) => {
+    const l = (v) => {
+      v /= 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * l(r) + 0.7152 * l(g) + 0.0722 * l(b);
+  };
+  const ratio = (a, b) => {
+    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  };
+  const hex = (c) =>
+    "#" + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
+  const label = (el) => (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40);
+  const className = (el) =>
+    (typeof el.className === "string" && el.className.split(/\s+/).filter(Boolean)[0]) || el.tagName.toLowerCase();
+  /** O pior contraste entre o texto do elemento (sem filhos pintados à parte) e o preenchimento visto. */
+  const inkOf = (el, seen) => {
+    let worst = null;
+    const walker = document.createTreeWalker(el, 4);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent.trim()) continue;
+      const host = n.parentElement;
+      let painted = false;
+      for (let a = host; a && a !== el; a = a.parentElement) {
+        const c = parse(getComputedStyle(a).backgroundColor);
+        if (c && c.a > 0.05) painted = true;
+      }
+      if (painted) continue;
+      const hs = getComputedStyle(host);
+      if (hs.visibility === "hidden" || Number(hs.opacity) < 0.5 || host.closest(".panel-sr-only")) continue;
+      const ink = parse(hs.color);
+      if (!ink) continue;
+      const k = ratio(over(ink, seen), seen);
+      if (worst === null || k < worst.k) worst = { k, ink: over(ink, seen) };
+    }
+    return worst;
+  };
   const out = [];
+  const ink = [];
   let checked = 0;
   for (const el of document.querySelectorAll(TAP)) {
     if (el.closest(".panel-shell-main") || el.closest(".panel-shell, .panel-app")) checked++;
     if (el.closest('.panel-area:not([data-active]), .panel-sr-only, [aria-hidden="true"], [inert]')) continue;
     if (el.matches(':disabled, [aria-disabled="true"], [data-disabled]')) continue;
+    {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const onScreen = r.width >= 8 && r.height >= 8 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+      if (onScreen && cs.visibility !== "hidden" && Number(cs.opacity) >= 0.5) {
+        const fill = parse(cs.backgroundColor);
+        const back = backdrop(el);
+        const seen = fill && fill.a > 0.05 ? over(fill, back) : back;
+        const w = inkOf(el, seen);
+        if (w && w.k < minInk)
+          ink.push({ el: className(el), text: label(el), ink: hex(w.ink), fill: hex(seen), k: Math.round(w.k * 100) / 100 });
+      }
+    }
     // Escolhido ou marcado: o estado é a diferença, e o par «escolhido / não escolhido» tem regra
     // própria (cartão branco no trilho afundado, DEC-313).
     if (el.matches('[aria-pressed="true"], [aria-selected="true"], [aria-current], [aria-checked="true"], [data-selected]')) continue;
@@ -168,21 +231,16 @@ function measure(minDe) {
       }
     }
     if (edge >= minDe) continue;
-    const name =
-      (typeof el.className === "string" && el.className.split(/\s+/).filter(Boolean)[0]) ||
-      el.tagName.toLowerCase();
-    const hex = (c) =>
-      "#" + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
     out.push({
-      el: name,
-      text: (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40),
+      el: className(el),
+      text: label(el),
       fill: hex(seen),
       back: hex(back),
       de: Math.round(fillDe * 10) / 10,
       edge: Math.round(edge * 10) / 10,
     });
   }
-  return { checked, violations: out };
+  return { checked, violations: out, ink };
 }
 
 const browser = await chromium.launch({ headless: true });
@@ -214,6 +272,7 @@ for (const [width, height, theme] of [
     await page.waitForSelector(".panel-shell-main", { timeout: 20000 }).catch(() => {});
     await page.waitForTimeout(2500);
     const seen = new Map();
+    const inkSeen = new Map();
     const add = (res) => {
       for (const v of res.violations) {
         const key = `${v.el}|${v.fill}|${v.back}`;
@@ -221,8 +280,15 @@ for (const [width, height, theme] of [
         g.n++;
         seen.set(key, g);
       }
+      for (const v of res.ink) {
+        const key = `${v.el}|${v.ink}|${v.fill}`;
+        const g = inkSeen.get(key) ?? { ...v, n: 0 };
+        g.n++;
+        inkSeen.set(key, g);
+      }
       return res.checked;
     };
+    const limits = [MIN_DE, MIN_INK];
     if (selfTest) {
       // Sobre o chão (fora de qualquer cartão): o botão recolhido «Manhã» do canvas.
       const caught = await page.evaluate((minDe) => {
@@ -236,15 +302,33 @@ for (const [width, height, theme] of [
         host.style.cssText = "background:var(--color-surface-app)";
         host.appendChild(b);
         main.appendChild(host);
+        // O «Agendar» aberto de antes da correção (no claro): texto da mesma cor que o fundo.
+        const p = document.createElement("button");
+        p.className = "audit-probe-ink";
+        p.setAttribute("aria-pressed", "true");
+        p.textContent = "Agendar";
+        p.style.cssText =
+          "position:fixed;top:200px;left:16px;width:120px;height:40px;border:0;box-shadow:none;background:var(--color-text-primary);color:var(--color-text-primary)";
+        main.appendChild(p);
         return minDe;
       }, MIN_DE);
-      const res = await page.evaluate(measure, caught);
+      const res = await page.evaluate(measure, [caught, MIN_INK]);
       const ok = res.violations.some((v) => v.el === "audit-probe");
+      const okInk = res.ink.some((v) => v.el === "audit-probe-ink");
       console.log(`${ok ? "ok" : "XX"} autoteste ${width} ${theme}: o afundado sobre o chão ${ok ? "é recusado" : "PASSOU"}`);
-      if (!ok) process.exitCode = 2;
+      console.log(`${okInk ? "ok" : "XX"} autoteste ${width} ${theme}: texto escuro sobre o Agendar aberto ${okInk ? "é recusado" : "PASSOU"}`);
+      if (!ok || !okInk) process.exitCode = 2;
       break;
     }
-    let checked = add(await page.evaluate(measure, MIN_DE));
+    // Nas Conversas, os estados da conversa (Agendar aberto) só existem com uma conversa aberta.
+    if (path.endsWith("/conversas")) {
+      const row = page.locator(".panel-shell-main .inbox-row").first();
+      if ((await row.count()) > 0) {
+        await row.click().catch(() => {});
+        await page.waitForTimeout(1200);
+      }
+    }
+    let checked = add(await page.evaluate(measure, limits));
     // O que só aparece aberto (secções recolhidas) também conta.
     const DISCLOSURE =
       '.panel-shell-main button[aria-expanded="false"][aria-controls]:not([aria-haspopup]):not([disabled])';
@@ -254,26 +338,46 @@ for (const [width, height, theme] of [
       if ((await t.count()) === 0) continue;
       await t.first().click().catch(() => {});
       await page.waitForTimeout(300);
-      checked += add(await page.evaluate(measure, MIN_DE));
+      checked += add(await page.evaluate(measure, limits));
     }
-    report.push({ at: `${width} ${theme}`, path: path.replace(T, ""), checked, groups: [...seen.values()] });
+    // Botões de alternar: mede-se o estado premido e volta-se ao de antes.
+    const TOGGLE = '.panel-shell-main button[aria-pressed="false"]:not([disabled])';
+    const toggles = (await page.locator(TOGGLE).count()) > 0 ? Math.min(6, await page.locator(TOGGLE).count()) : 0;
+    for (let i = 0; i < toggles; i++) {
+      const t = page.locator(TOGGLE).nth(i);
+      const tag = await t.evaluate((e) => e.outerHTML.slice(0, 200)).catch(() => null);
+      if (!tag) continue;
+      await t.click().catch(() => {});
+      await page.waitForTimeout(400);
+      checked += add(await page.evaluate(measure, limits));
+      const back = page.locator('.panel-shell-main button[aria-pressed="true"]').filter({ hasText: await t.textContent().catch(() => "") ?? "" });
+      if ((await back.count()) > 0) await back.first().click().catch(() => {});
+      await page.keyboard.press("Escape").catch(() => {});
+      await page.waitForTimeout(200);
+    }
+    report.push({ at: `${width} ${theme}`, path: path.replace(T, ""), checked, groups: [...seen.values()], inks: [...inkSeen.values()] });
   }
   await context.close();
 }
 await browser.close();
 if (selfTest) process.exit(process.exitCode ?? 0);
 
-const total = report.reduce((s, r) => s + r.groups.length, 0);
+const total = report.reduce((s, r) => s + r.groups.length + r.inks.length, 0);
 const empty = report.filter((r) => r.checked === 0).map((r) => `${r.at} ${r.path}`);
 if (asJson) console.log(JSON.stringify(report, null, 2));
 else {
   for (const r of report) {
-    if (!r.groups.length) continue;
+    if (!r.groups.length && !r.inks.length) continue;
     console.log(`XX ${r.at} ${r.path}`);
     for (const g of r.groups)
       console.log(`     ${g.n}× .${g.el} «${g.text}» ${g.fill} sobre ${g.back}: ΔE ${g.de}, contorno ${g.edge}`);
+    for (const g of r.inks)
+      console.log(`     ${g.n}× .${g.el} «${g.text}» texto ${g.ink} sobre ${g.fill}: ${g.k}:1`);
   }
-  console.log(`\n${total} elemento(s) tocável(is) que se confundem com o fundo (ΔE00 < ${MIN_DE}, sem sombra nem contorno).`);
+  const fills = report.reduce((s, r) => s + r.groups.length, 0);
+  const inks = report.reduce((s, r) => s + r.inks.length, 0);
+  console.log(`\n${fills} elemento(s) tocável(is) que se confundem com o fundo (ΔE00 < ${MIN_DE}, sem sombra nem contorno).`);
+  console.log(`${inks} com o texto ilegível sobre o próprio preenchimento (contraste < ${MIN_INK}:1).`);
 }
 if (empty.length) console.error(`\nTelas sem nenhum elemento medido (não carregaram?): ${empty.join(", ")}`);
 process.exit(total > 0 || empty.length ? 1 : 0);

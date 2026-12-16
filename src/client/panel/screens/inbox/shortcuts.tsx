@@ -89,7 +89,9 @@ export function conversasShortcut(e: KeyLike, active: Element | null, doc: Docum
   const el = active && active !== doc.body && active !== doc.documentElement ? active : null
   if (el) {
     if (isEditable(el)) return null
-    if (!el.closest(SCOPE)) return null
+    // Um contentor que tem a lista ou a conversa dentro (o `<main>` focado por um clique numa
+    // área vazia) conta como a página: o foco não saiu das Conversas.
+    if (!el.closest(SCOPE) && !el.querySelector(SCOPE)) return null
     if (arrow && el.closest(ARROW_OWNERS)) return null
   }
   return action
