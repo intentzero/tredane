@@ -462,6 +462,7 @@ export function listConversations(
       contact_display_name: string | null
       contact_created_at: number
       contact_blocked_at: number | null
+      contact_photo_id: string | null
       contact_blocked_by: string | null
       contact_blocked_reason: string | null
       needs_person: number
@@ -479,6 +480,7 @@ export function listConversations(
        ct.display_name AS contact_display_name,
        ct.created_at AS contact_created_at,
        ct.blocked_at AS contact_blocked_at,
+       ct.photo_id AS contact_photo_id,
        ct.blocked_by_display_name AS contact_blocked_by,
        ct.blocked_reason AS contact_blocked_reason
      FROM conversations c
@@ -515,6 +517,7 @@ export function listConversations(
       display_name: row.contact_display_name,
       created_at: row.contact_created_at,
       blocked_at: row.contact_blocked_at,
+      photo_id: row.contact_photo_id,
       blocked_by_display_name: row.contact_blocked_by,
       blocked_reason: row.contact_blocked_reason,
     }),
@@ -611,6 +614,7 @@ export function getConversationWithContact(
       contact_display_name: string | null
       contact_created_at: number
       contact_blocked_at: number | null
+      contact_photo_id: string | null
       contact_blocked_by: string | null
       contact_blocked_reason: string | null
       contact_signal_waived: number | null
@@ -632,6 +636,7 @@ export function getConversationWithContact(
        ct.display_name AS contact_display_name,
        ct.created_at AS contact_created_at,
        ct.blocked_at AS contact_blocked_at,
+       ct.photo_id AS contact_photo_id,
        ct.blocked_by_display_name AS contact_blocked_by,
        ct.blocked_reason AS contact_blocked_reason,
        ct.signal_waived AS contact_signal_waived,
@@ -656,6 +661,7 @@ export function getConversationWithContact(
       display_name: row.contact_display_name,
       created_at: row.contact_created_at,
       blocked_at: row.contact_blocked_at,
+      photo_id: row.contact_photo_id,
       blocked_by_display_name: row.contact_blocked_by,
       blocked_reason: row.contact_blocked_reason,
       signal_waived: row.contact_signal_waived,
@@ -720,10 +726,11 @@ export function loadContactSummary(
     signal_waive_reason: string | null
     signal_waived_by_display_name: string | null
     signal_waived_at: number | null
+    photo_id: string | null
   }>(
     `SELECT ct.id, ca.channel, ca.address, ct.display_name, ct.created_at, ct.blocked_at,
             ct.blocked_by_display_name, ct.blocked_reason, ct.signal_waived, ct.signal_waive_reason,
-            ct.signal_waived_by_display_name, ct.signal_waived_at
+            ct.signal_waived_by_display_name, ct.signal_waived_at, ct.photo_id
      FROM contacts ct
      ${primaryAddressJoin()}
      WHERE ct.tenant_id = ? AND ct.id = ?`,
@@ -799,9 +806,10 @@ export function listContactsDirectory(
     blocked_at: number | null
     blocked_by_display_name: string | null
     blocked_reason: string | null
+    photo_id: string | null
   }>(
     `SELECT ct.id, ca.channel, ca.address, ct.display_name, ct.created_at,
-            ct.blocked_at, ct.blocked_by_display_name, ct.blocked_reason
+            ct.blocked_at, ct.blocked_by_display_name, ct.blocked_reason, ct.photo_id
      FROM contacts ct
      ${primaryAddressJoin()}
      WHERE ct.tenant_id = ?

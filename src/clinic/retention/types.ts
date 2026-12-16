@@ -4,6 +4,8 @@ export type DeleteContactResult = {
   tombstoneAddress: string
   deletedMessageCount: number
   deletedAttachmentIds: string[]
+  /** DEC-349: foto do contato no R2 (o Worker apaga-a com os anexos); `null` sem foto. */
+  deletedPhotoId: string | null
   anonymizedAppointmentCount: number
   deletedConversationCount: number
   deletedOpportunityCount: number

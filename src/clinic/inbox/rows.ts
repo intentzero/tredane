@@ -87,6 +87,7 @@ export function mapContactSummary(row: {
   signal_waive_reason?: string | null
   signal_waived_by_display_name?: string | null
   signal_waived_at?: number | null
+  photo_id?: string | null
 }): ContactSummary {
   return {
     id: row.id,
@@ -101,6 +102,7 @@ export function mapContactSummary(row: {
     signalWaiveReason: row.signal_waive_reason ?? null,
     signalWaivedByDisplayName: row.signal_waived_by_display_name ?? null,
     signalWaivedAt: row.signal_waived_at ?? null,
+    photoId: row.photo_id ?? null,
   }
 }
 

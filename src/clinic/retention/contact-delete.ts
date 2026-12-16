@@ -3,6 +3,7 @@
  * TX SQLite: tombstone + cascata mensagens/anexos meta/schedule_sessions/
  * conversas/oportunidades; compromissos anonimizados. R2 fora da TX (caller).
  */
+import { contactPhotoId } from '../profile/contact-details'
 import type { Clock } from '../../db/clock'
 import { writeOperationalAudit } from '../audit'
 import { deleteContactAddresses, getContact } from '../contacts'
@@ -96,6 +97,7 @@ export function deleteContactOp(
     const conversationIds = listConversationIds(db, meta.tenantId, contactId)
     const messageIds = listMessageIds(db, meta.tenantId, conversationIds)
     const attachmentIds = listAttachmentIdsForMessages(db, meta.tenantId, messageIds)
+    const photoId = contactPhotoId(db, meta.tenantId, contactId)
     const now = clock.nowMs()
 
     // IA, sessões e assunto de catálogo ligados às conversas (S8 / #179, DEC-078, DEC-223):
@@ -289,6 +291,7 @@ export function deleteContactOp(
         tombstoneAddress: contact.address,
         deletedMessageCount: messageIds.length,
         deletedAttachmentIds: attachmentIds,
+        deletedPhotoId: photoId,
         anonymizedAppointmentCount,
         deletedConversationCount: conversationIds.length,
         deletedOpportunityCount,

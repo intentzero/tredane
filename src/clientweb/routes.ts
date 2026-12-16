@@ -7,6 +7,18 @@
  * `GET /c/:token` é a casca da SPA servida como asset: abrir o link não gasta o token.
  * A clínica e o contacto saem SÓ da sessão; o pedido nunca traz `tenant_id` nem `contact_id`.
  */
+import type { ClientDetailsPatch, ClientWebDetails } from '../clinic/profile/contact-details'
+import {
+  PHOTO_MAX_BYTES,
+  contactPhotoR2Key,
+  deleteContactPhoto,
+  imagesBindingPhotoRecoder,
+  newPhotoId,
+  photoRejectionStatus,
+  photoResponseHeaders,
+  preparePhoto,
+  type PhotoRecoder,
+} from '../contact-photo/photo'
 import { clinicAccentOf, logoPublicPath, type ClinicAccent } from '../clinic-brand/accents'
 import { copyCentralClientFeedback } from '../client-feedback/central'
 import type { AnswerClientFeedbackResult, OfferClientFeedbackResult } from '../clinic/feedback/client-feedback'
@@ -70,11 +82,26 @@ export type ClientWebState = {
   locationUrl?: string | null
   /** DEC-281: sexo a pré-escolher em «Para quem é?»; a troca continua à vista. */
   suggestedLine?: 'feminino' | 'masculino' | null
+  /** DEC-349: já há aniversário (o cartão opcional não aparece). */
+  birthdayKnown?: boolean
   appointments: ClientWebAppointment[]
   sessionExpiresAt: number
 }
 
+/** DEC-349 — «Seus dados»: o que a rota pede ao Clinic DO (os testes substituem). */
+export type ClientWebDetailsPort = {
+  read(): Promise<ClientWebDetails | null>
+  update(patch: ClientDetailsPatch): Promise<{ details: ClientWebDetails } | { error: string } | null>
+  setPhoto(photoId: string | null): Promise<{ details: ClientWebDetails; previousPhotoId: string | null } | null>
+  photoId(): Promise<string | null>
+  requestDeletion(): Promise<{ status: 'requested' | 'already' } | null>
+}
+
 export type ClientWebRouteOptions = {
+  /** Testes (DEC-349): substituem o Clinic DO, o R2 e o recodificador de «Seus dados». */
+  detailsPort?: (env: WorkerBindings, session: ClientWebSession) => ClientWebDetailsPort
+  photoBucketFactory?: (env: WorkerBindings) => R2Bucket
+  photoRecoderFactory?: (env: WorkerBindings) => PhotoRecoder | null
   /** Testes (DEC-252): substituem as chamadas ao Clinic DO da avaliação. */
   feedbackOfferLookup?: (
     env: WorkerBindings,
@@ -381,6 +408,116 @@ export function createClientWebRoutes(opts: ClientWebRouteOptions = {}) {
     }
     return { session }
   }
+
+  // ─── DEC-349: «Seus dados» ────────────────────────────────────────────────
+  const detailsOf = (env: WorkerBindings, session: ClientWebSession): ClientWebDetailsPort => {
+    if (opts.detailsPort) return opts.detailsPort(env, session)
+    const stub = clinicStub(env, session)
+    const who = { tenantId: session.tenantId, contactId: session.contactId, conversationId: session.conversationId }
+    return {
+      read: () => stub.clientWebDetails(who),
+      update: (patch) => stub.clientWebUpdateDetails({ ...who, patch }),
+      setPhoto: (photoId) => stub.clientWebSetPhoto({ ...who, photoId }),
+      photoId: () => stub.clientWebPhotoId(who),
+      requestDeletion: () => stub.clientWebRequestDataDeletion(who),
+    }
+  }
+  const photoBucketOf = (env: WorkerBindings) => opts.photoBucketFactory?.(env) ?? env.ATTACHMENTS
+  const photoRecoderOf = (env: WorkerBindings): PhotoRecoder | null =>
+    opts.photoRecoderFactory
+      ? opts.photoRecoderFactory(env)
+      : env.IMAGES
+        ? imagesBindingPhotoRecoder(env.IMAGES)
+        : null
+
+  app.get('/api/c/me', async (c) => {
+    const got = await requireSession(c, 'state', CLIENT_WEB_STATE_LIMIT)
+    if ('response' in got) return got.response
+    const details = await detailsOf(c.env, got.session).read()
+    return details ? c.json(details) : c.json({ error: 'session_required' }, 401)
+  })
+
+  app.patch('/api/c/me', async (c) => {
+    const got = await requireSession(c, 'book', 30)
+    if ('response' in got) return got.response
+    const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
+    if (!body || typeof body !== 'object') return c.json({ error: 'invalid_request' }, 400)
+    // Só estes três campos; nunca o nome do cadastro, o número ou a foto por aqui.
+    const patch: ClientDetailsPatch = {}
+    if ('preferredName' in body) patch.preferredName = body.preferredName
+    if ('birthday' in body) {
+      const b = body.birthday
+      if (b !== null && (typeof b !== 'object' || Array.isArray(b))) return c.json({ error: 'invalid_birthday' }, 400)
+      patch.birthday = b as ClientDetailsPatch['birthday']
+    }
+    if ('offers' in body) patch.offers = body.offers
+    if (Object.keys(patch).length === 0) return c.json({ error: 'invalid_request' }, 400)
+    const result = await detailsOf(c.env, got.session).update(patch)
+    if (!result) return c.json({ error: 'session_required' }, 401)
+    if ('error' in result) return c.json({ error: result.error }, 400)
+    log({ level: 'info', event: 'client_web.details_updated', detail: { fields: Object.keys(patch) } })
+    return c.json(result.details)
+  })
+
+  app.put('/api/c/me/photo', async (c) => {
+    const got = await requireSession(c, 'photo', 10)
+    if ('response' in got) return got.response
+    const declared = Number(c.req.header('content-length') ?? '0')
+    if (declared > PHOTO_MAX_BYTES) return c.json({ error: 'photo_too_large' }, 413)
+    const recoder = photoRecoderOf(c.env)
+    if (!recoder) return c.json({ error: 'photo_unavailable' }, 503)
+    const prepared = await preparePhoto(new Uint8Array(await c.req.arrayBuffer()), recoder)
+    if (!prepared.ok) {
+      log({ level: 'info', event: 'client_web.photo_refused', detail: { reason: prepared.reason } })
+      return c.json({ error: prepared.reason }, photoRejectionStatus(prepared.reason))
+    }
+    const { tenantId, contactId } = got.session
+    const photoId = newPhotoId()
+    const bucket = photoBucketOf(c.env)
+    await bucket.put(contactPhotoR2Key(tenantId, contactId, photoId), prepared.jpeg, {
+      httpMetadata: { contentType: 'image/jpeg' },
+    })
+    const result = await detailsOf(c.env, got.session).setPhoto(photoId)
+    if (!result) {
+      await deleteContactPhoto(bucket, tenantId, contactId, photoId)
+      return c.json({ error: 'session_required' }, 401)
+    }
+    await deleteContactPhoto(bucket, tenantId, contactId, result.previousPhotoId)
+    log({ level: 'info', event: 'client_web.photo_set', detail: {} })
+    return c.json(result.details)
+  })
+
+  app.delete('/api/c/me/photo', async (c) => {
+    const got = await requireSession(c, 'photo', 10)
+    if ('response' in got) return got.response
+    const result = await detailsOf(c.env, got.session).setPhoto(null)
+    if (!result) return c.json({ error: 'session_required' }, 401)
+    await deleteContactPhoto(photoBucketOf(c.env), got.session.tenantId, got.session.contactId, result.previousPhotoId)
+    log({ level: 'info', event: 'client_web.photo_removed', detail: {} })
+    return c.json(result.details)
+  })
+
+  app.get('/api/c/me/photo', async (c) => {
+    const got = await requireSession(c, 'state', CLIENT_WEB_STATE_LIMIT)
+    if ('response' in got) return got.response
+    const photoId = await detailsOf(c.env, got.session).photoId()
+    if (!photoId) return c.json({ error: 'photo_not_found' }, 404)
+    const obj = await photoBucketOf(c.env).get(contactPhotoR2Key(got.session.tenantId, got.session.contactId, photoId))
+    if (!obj) return c.json({ error: 'photo_not_found' }, 404)
+    const headers = photoResponseHeaders()
+    // A página pede `?v=<id>`; sem cache partilhada e sem guardar depois de sair da sessão.
+    headers['Cache-Control'] = 'private, no-store'
+    return new Response(obj.body, { headers })
+  })
+
+  app.post('/api/c/me/delete-request', async (c) => {
+    const got = await requireSession(c, 'book', 30)
+    if ('response' in got) return got.response
+    const result = await detailsOf(c.env, got.session).requestDeletion()
+    if (!result) return c.json({ error: 'session_required' }, 401)
+    log({ level: 'info', event: 'client_web.data_deletion_requested', detail: { status: result.status } })
+    return c.json(result)
+  })
 
   app.get('/api/c/catalog', async (c) => {
     const got = await requireSession(c, 'catalog', CLIENT_WEB_STATE_LIMIT)

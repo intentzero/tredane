@@ -1,3 +1,4 @@
+import { readContactDetails, type ContactDetails } from '../profile/contact-details'
 import type { Clock } from '../../db/clock'
 import { closeRequestByTeam, listOpenRequests, type ClientWebRequest } from '../../clientweb/requests'
 import {
@@ -427,6 +428,8 @@ export function getContactDetailOp(
   noticeTemplates: Record<AppointmentNoticeKind, boolean>
   /** DEC-323 (3): pedidos da página do cliente ainda abertos (marcação com sinal pela equipe ou cancelamento). */
   clientWebRequests: ClientWebRequest[]
+  /** DEC-349: aniversário, ofertas, nome de tratamento, foto e pedido de apagar. Não vai à IA. */
+  details: ContactDetails
 } {
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
@@ -448,7 +451,8 @@ export function getContactDetailOp(
     channelPreApprovedReady(db, meta.tenantId, purpose),
   )
   const clientWebRequests = listOpenRequests(db, meta.tenantId, contactId, clock)
-  return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates, clientWebRequests }
+  const details = readContactDetails(db, meta.tenantId, contactId)!
+  return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates, clientWebRequests, details }
 }
 
 /** DEC-323 (3): a equipe fecha um pedido da página (já tratado, recusado ou combinado de outra forma). */

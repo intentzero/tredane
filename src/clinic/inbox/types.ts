@@ -77,6 +77,8 @@ export type ContactSummary = {
   signalWaiveReason?: string | null
   signalWaivedByDisplayName?: string | null
   signalWaivedAt?: number | null
+  /** DEC-349: id opaco da foto (o ficheiro só sai pela rota autenticada); `null` sem foto. */
+  photoId?: string | null
 }
 
 /** Visita resumida para o directório Clientes (DEC-165): o que vem a seguir ou o que já houve. */
