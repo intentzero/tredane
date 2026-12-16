@@ -11,7 +11,7 @@ import { runReviewSamplesPurge } from '../review-samples'
 import { purgeExpiredClientWebRows } from '../clientweb/cleanup'
 import { purgeSupportRecords } from '../support/retention'
 import { systemClock } from '../db/clock'
-import { HEALTH_CRON, runCfWatchCron, runHealthRefresh, runSpendWatchCron } from '../ops/health-cron'
+import { HEALTH_CRON, runCfWatchCron, runErrorWatchCron, runHealthRefresh, runSpendWatchCron } from '../ops/health-cron'
 import type { WorkerBindings } from './bindings'
 import type { InboundQueueMessage } from '../whatsapp/queue-types'
 import { syncAllClinicTemplatesFromMeta } from '../whatsapp/template-sync'
@@ -55,6 +55,8 @@ const worker = {
         await runSpendWatchCron(env)
         // DEC-285 (fase 3): cada vigia tem o seu try; a Cloudflare corre mesmo se a IA falhar.
         await runCfWatchCron(env)
+        // DEC-355: erros do Worker de produção; o seu try próprio não deixa um vigia derrubar os outros.
+        await runErrorWatchCron(env)
       }
       return
     }

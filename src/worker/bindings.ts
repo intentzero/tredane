@@ -63,6 +63,16 @@ export type WorkerBindings = {
   /** US$ por dia acima do incluído no plano que dispara o aviso da Cloudflare (padrão 5, provisório). */
   CF_SPEND_PLATFORM_WARN_USD?: string
   /**
+   * DEC-355 (**Proposto**): token da Cloudflare só com leitura do Workers Observability, para o vigia
+   * dos erros do Worker (`src/ops/error-watch.ts`). Secret. Sem ele (ou sem `CF_ACCOUNT_ID` e
+   * `ERROR_WATCH_SERVICE`) o vigia não corre.
+   */
+  CF_OBSERVABILITY_TOKEN?: string
+  /** Nome do Worker a vigiar (produção: `tredane-dev-production`). Vazio = vigia desligado. */
+  ERROR_WATCH_SERVICE?: string
+  /** Erros na janela que disparam o aviso (inteiro, padrão 1). */
+  ERROR_WATCH_MIN?: string
+  /**
    * Binding Wrangler `send_email` nomeado `EMAIL` (Cloudflare Email Sending).
    * Ausente em development local — aí o transporte fica `simulated`.
    */

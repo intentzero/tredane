@@ -11,6 +11,7 @@ import { emitOpsLog, newCorrelationId } from './log'
 import { listCostAlertRecipients } from '../costs/alert-recipients'
 import { runSpendWatch, spendThresholdsFromEnv } from '../costs/spend-watch'
 import { cfWarnUsdFromEnv, fetchCfUsage, runCfWatch } from '../costs/cf-usage'
+import { errorMinFromEnv, fetchWorkerErrors, runErrorWatch } from './error-watch'
 import { resolveAppBaseUrlFromEnv, resolveEmailTransport } from '../email/resolve'
 
 /** Tem de coincidir com `triggers.crons` em `wrangler.jsonc`. */
@@ -133,6 +134,56 @@ export async function runCfWatchCron(
         invalidVar: invalid,
         emailed: result.emailed,
       },
+    })
+  } catch (err) {
+    emitOpsLog({ ...base, level: 'error', outcome: 'error', detail: { error: err instanceof Error ? err.message : 'erro' } })
+  }
+}
+
+/**
+ * DEC-355 (**Proposto**): erros do Worker de produção lidos no Workers Observability e avisados por
+ * e-mail. Só corre com `CF_ACCOUNT_ID`, `CF_OBSERVABILITY_TOKEN` e `ERROR_WATCH_SERVICE`; sem eles
+ * regista `skipped` e sai. Se a leitura falhar, regista `error` (nunca finge «zero erros»).
+ */
+export async function runErrorWatchCron(
+  env: WorkerBindings,
+  nowMs = Date.now(),
+  fetchImpl?: typeof fetch,
+): Promise<void> {
+  const correlationId = newCorrelationId('errwatch')
+  const accountId = env.CF_ACCOUNT_ID?.trim()
+  const token = env.CF_OBSERVABILITY_TOKEN?.trim()
+  const service = env.ERROR_WATCH_SERVICE?.trim()
+  const base = { channel: 'ops' as const, event: 'ops.error_watch', correlationId, operation: 'ops.error_watch' }
+  if (!accountId || !token || !service) {
+    const missing = !accountId ? 'CF_ACCOUNT_ID' : !token ? 'CF_OBSERVABILITY_TOKEN' : 'ERROR_WATCH_SERVICE'
+    emitOpsLog({ ...base, level: 'info', outcome: 'skipped', detail: { missing } })
+    return
+  }
+  try {
+    const { min, invalid } = errorMinFromEnv(env.ERROR_WATCH_MIN)
+    const db = fromD1(env.DB)
+    const toEmails = await listCostAlertRecipients(db)
+    const result = await runErrorWatch({
+      db,
+      nowMs,
+      service,
+      min,
+      fetchErrors: (fromMs, toMs) => fetchWorkerErrors({ accountId, token, service, fromMs, toMs, fetchImpl }),
+      email: toEmails.length > 0 ? resolveEmailTransport(env) : null,
+      toEmails,
+      appBaseUrl: resolveAppBaseUrlFromEnv(env),
+      newId: () => crypto.randomUUID(),
+    })
+    if (!result.ok) {
+      emitOpsLog({ ...base, level: 'warn', outcome: 'error', detail: { error: result.error } })
+      return
+    }
+    emitOpsLog({
+      ...base,
+      level: result.alerted || invalid ? 'warn' : 'info',
+      outcome: result.alerted ? (result.migration ? 'alerted_migration' : 'alerted') : 'ok',
+      detail: { service, total: result.total, min, invalidVar: invalid, emailed: result.emailed, recipients: toEmails.length },
     })
   } catch (err) {
     emitOpsLog({ ...base, level: 'error', outcome: 'error', detail: { error: err instanceof Error ? err.message : 'erro' } })

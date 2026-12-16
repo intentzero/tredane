@@ -28,6 +28,9 @@ export function createFailClosedEmailTransport(reason: string): EmailTransport {
     sendSpendAlert() {
       return fail()
     },
+    sendErrorAlert() {
+      return fail()
+    },
   }
 }
 

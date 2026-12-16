@@ -9,6 +9,7 @@ import {
 } from './simulated'
 import type {
   SpendAlertEmailPayload,
+  ErrorAlertEmailPayload,
   InvitationEmailPayload,
   SupportAccessRequestEmailPayload,
   SupportSessionStartedEmailPayload,
@@ -179,6 +180,35 @@ export function renderSpendAlertEmail(payload: SpendAlertEmailPayload): Rendered
       .join('')}</ul>`,
     htmlParagraphs(lines[lines.length - 3] ?? ''),
     `<p><a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`,
+  ].join('')
+  return { subject, text, html }
+}
+
+/** DEC-355: aviso de erros do Worker de produção ao superadmin. */
+export function renderErrorAlertEmail(payload: ErrorAlertEmailPayload): RenderedEmail {
+  const service = sanitizeEmailSubjectPart(payload.service) || 'worker'
+  const head = payload.migration
+    ? `Erro de esquema ou migração em ${service}`
+    : `Erros em ${service}`
+  const subject = sanitizeEmailSubjectPart(`Tredane — ${head}`)
+  const lines = [
+    `${head}.`,
+    '',
+    `- ${payload.total} erro(s) nos últimos ${payload.windowMinutes} minutos`,
+    ...payload.top.map((t) => `- ${t.count}× ${sanitizeEmailSubjectPart(t.message)}`),
+    '',
+    payload.migration
+      ? 'Um Clinic DO que falha a migração recusa os pedidos da clínica. Veja o Workers Logs (filtro $metadata.error) e o clinic_schema_state da clínica afetada antes de mais um deploy.'
+      : 'Veja o Workers Logs do Worker (filtro $metadata.error). Este aviso repete no máximo uma vez por hora para o mesmo erro.',
+  ]
+  const text = lines.join('\n')
+  const html = [
+    htmlParagraphs(`${head}.`),
+    `<ul>${lines
+      .filter((l) => l.startsWith('- '))
+      .map((l) => `<li>${escapeHtml(l.slice(2))}</li>`)
+      .join('')}</ul>`,
+    htmlParagraphs(lines[lines.length - 1] ?? ''),
   ].join('')
   return { subject, text, html }
 }

@@ -72,6 +72,24 @@ export type SpendAlertEmailPayload = {
   appBaseUrl: string
 }
 
+/**
+ * Aviso de erros do Worker de produção (DEC-355). Só contagens e texto de erro já passado por
+ * `scrubLogDetail`: sem conversa, contato nem dados da clínica.
+ */
+export type ErrorAlertEmailPayload = {
+  toEmail: string
+  /** Nome do Worker (ex.: `tredane-dev-production`). */
+  service: string
+  /** Janela consultada, em minutos. */
+  windowMinutes: number
+  total: number
+  /** Textos de erro mais frequentes, já limpos. */
+  top: Array<{ message: string; count: number }>
+  /** Algum erro fala de esquema ou migração: o aviso sai à parte e com o assunto marcado. */
+  migration: boolean
+  appBaseUrl: string
+}
+
 export type EmailSendResult =
   | { ok: true; providerMessageId: string }
   | { ok: false; error: string; retryable: boolean }
@@ -87,6 +105,8 @@ export type EmailTransport = {
   ): Promise<EmailSendResult>
   /** DEC-285: aviso de gasto de IA ao superadmin. */
   sendSpendAlert(payload: SpendAlertEmailPayload): Promise<EmailSendResult>
+  /** DEC-355: aviso de erros do Worker de produção ao superadmin. */
+  sendErrorAlert(payload: ErrorAlertEmailPayload): Promise<EmailSendResult>
 }
 
 export type DeliveryJobRow = {
@@ -117,6 +137,14 @@ export type SimulatedMailboxMessage =
       subject: string
       text: string
       tenantId: string | null
+      sentAt: number
+    }
+  | {
+      id: string
+      toEmail: string
+      template: 'worker_error_alert'
+      subject: string
+      text: string
       sentAt: number
     }
   | {

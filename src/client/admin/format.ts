@@ -259,6 +259,7 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'cost_alert_recipients.set': 'Mudou os destinatários dos avisos de custo',
   'ai_spend.alert': 'Alerta de gasto de IA',
   'cf_spend.alert': 'Alerta de gasto da Cloudflare',
+  'worker_errors.alert': 'Alerta de erros do Worker',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */

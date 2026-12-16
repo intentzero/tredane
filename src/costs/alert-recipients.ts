@@ -1,5 +1,6 @@
 /**
- * Destinatários dos avisos de custo (DEC-285, Paulo 13/12/2026: «só custos» e «só a lista; o
+ * Destinatários dos avisos de custo e, pela DEC-355 (**Proposto**), dos erros do Worker de
+ * produção (DEC-285, Paulo 13/12/2026: «só custos» e «só a lista; o
  * segredo sai»). Até 10 endereços na tabela `cost_alert_recipients`, definidos na Platform Admin
  * («Custos agora»). O vigia do gasto de IA e o da Cloudflare leem a lista em cada volta do cron.
  * Lista vazia = nenhum e-mail: o aviso continua no log e na auditoria.

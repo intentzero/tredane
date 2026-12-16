@@ -27,6 +27,8 @@ export const OPS_ALERT_KINDS = [
   /** DEC-285: gasto de IA acima do aviso ou do teto. */
   'ai.spend',
   'cf.spend',
+  /** DEC-355: erros do Worker de produção lidos no Workers Observability. */
+  'worker.errors',
 ] as const
 
 export type OpsAlertKind = (typeof OPS_ALERT_KINDS)[number]
@@ -60,6 +62,7 @@ const KIND_TO_LEVEL: Record<OpsAlertKind, OpsLogLevel> = {
   'conversation.false_confirmation': 'error',
   'ai.spend': 'warn',
   'cf.spend': 'warn',
+  'worker.errors': 'error',
 }
 
 const KIND_TO_SEVERITY: Record<OpsAlertKind, OpsAlertSeverity> = {
@@ -76,6 +79,7 @@ const KIND_TO_SEVERITY: Record<OpsAlertKind, OpsAlertSeverity> = {
   'conversation.false_confirmation': 'critical',
   'ai.spend': 'warning',
   'cf.spend': 'warning',
+  'worker.errors': 'warning',
 }
 
 export function severityForAlert(kind: OpsAlertKind): OpsAlertSeverity {
