@@ -257,8 +257,6 @@ export function NeedsYouQueue({
   now,
   onChanged,
   authorName = null,
-  selectedKey = null,
-  onSelect,
   celebrate = false,
   limit,
   layout = 'wide',
@@ -273,12 +271,9 @@ export function NeedsYouQueue({
   onChanged: () => void
   /** Primeiro nome de quem está logada: assina o «Lembrar» (como o envio em Conversas, DEC-088). */
   authorName?: string | null
-  /** DEC-271(e): no desktop, tocar no nome escolhe a linha para a pré-visualização. */
-  selectedKey?: string | null
-  onSelect?: (item: HomeQueueItem) => void
   /** DEC-318: a fila acabou de esvaziar nesta sessão; o boneco festeja. */
   celebrate?: boolean
-  /** DEC-326 (4): no celular, quantas linhas mostrar antes de «Ver todas (N)». */
+  /** DEC-326 (4) e DEC-353: no celular e no desktop, quantas linhas mostrar antes de «Ver todas (N)». */
   limit?: number
   /** DEC-331: no celular o título fica por cima do cartão; do tablet para cima, dentro dele. */
   layout?: 'phone' | 'wide'
@@ -349,7 +344,6 @@ export function NeedsYouQueue({
         <ul className="inicio-queue">
           {visible.map(({ item, row }, index) => {
             const st = states[row.key]
-            const selected = onSelect !== undefined && selectedKey === row.key
             // Como no canvas: só a primeira ação é cheia; as outras em contorno.
             const solid = index === 0
             return (
@@ -357,18 +351,14 @@ export function NeedsYouQueue({
                 key={row.key}
                 className="inicio-queue-row"
                 data-late={row.late ? 'true' : undefined}
-                data-selected={selected ? 'true' : undefined}
               >
                 <a
                   className="inicio-queue-main"
                   href={panelHref(row.route)}
-                  aria-current={selected ? 'true' : undefined}
-                  aria-controls={onSelect ? 'inicio-preview' : undefined}
                   onClick={(e) => {
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
                     e.preventDefault()
-                    if (onSelect) onSelect(item)
-                    else navigatePanel(row.route)
+                    navigatePanel(row.route)
                   }}
                 >
                   <QueueIcon tone={row.tone} />
