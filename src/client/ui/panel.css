@@ -26950,3 +26950,19 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== BARRA FLUTUANTE NO CELULAR: FIM ====== */
+
+/* ====== FAIXAS QUE ROLAM PARA OS LADOS NÃO ENCOLHEM (16/12/2026) ======
+ * Classe: uma faixa com overflow-x (chips, abas) perde a altura mínima automática do flex
+ * (overflow ≠ visible ⇒ min-height 0); numa coluna flex com pouco espaço o navegador espreme-a
+ * e corta os chips ao meio (Clientes vazio no celular, com a barra flutuante da DEC-346).
+ * Toda faixa de uma linha fica com a sua altura; quem rola é a lista ou a tela.
+ * `src/client/ui/sidewaysStrips.test.ts` obriga cada overflow-x novo a decidir. */
+.panel-day-row,
+.panel-tabs,
+.clinic-tabs-scroll,
+.inbox-filters,
+.kn-chips,
+.agenda-wk-filter {
+  flex-shrink: 0;
+}
+/* ====== FAIXAS QUE ROLAM PARA OS LADOS: FIM ====== */
