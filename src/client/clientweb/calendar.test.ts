@@ -4,6 +4,7 @@ import {
   buildAppointmentIcs,
   buildGoogleCalendarUrl,
   calendarTargetFor,
+  isIosOutsideSafari,
 } from './calendar'
 
 const APT = {
@@ -73,6 +74,21 @@ const UA = {
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
   iphoneChrome:
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
+  iphoneFirefox:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/133.0 Mobile/15E148 Safari/605.1.15',
+  iphoneEdge:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 EdgiOS/131.0.2903.68 Mobile/15E148 Safari/605.1.15',
+  iphoneGoogleApp:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/343.0.695551749 Mobile/15E148 Safari/604.1',
+  iphoneInstagram:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 357.0.0.25.101 (iPhone15,2; iOS 18_1; pt_BR; pt; scale=3.00; 1179x2556)',
+  iphoneWebView: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+  ipadSafari:
+    'Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  ipadChrome:
+    'Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
+  macSafari:
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
   ipadDesktopMode:
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
   windowsChrome:
@@ -80,18 +96,47 @@ const UA = {
   linuxFirefox: 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0',
 }
 
-describe('formato por aparelho (DEC-257)', () => {
+describe('formato pelo navegador (DEC-257, revista a 15/12/2026)', () => {
+  // No iOS só o Safari entrega o `.ics` ao Calendário; os outros navegadores e as apps ignoram-no.
   it.each([
     ['androidChrome', 'google'],
     ['androidWhatsAppWebView', 'google'],
     ['androidTablet', 'google'],
     ['iphoneSafari', 'ics'],
-    ['iphoneChrome', 'ics'],
+    ['ipadSafari', 'ics'],
+    ['iphoneChrome', 'google'],
+    ['iphoneFirefox', 'google'],
+    ['iphoneEdge', 'google'],
+    ['iphoneGoogleApp', 'google'],
+    ['iphoneInstagram', 'google'],
+    ['iphoneWebView', 'google'],
+    ['ipadChrome', 'google'],
+    ['macSafari', 'ics'],
     ['ipadDesktopMode', 'ics'],
     ['windowsChrome', 'ics'],
     ['linuxFirefox', 'ics'],
   ] as const)('%s → %s', (ua, expected) => {
     expect(calendarTargetFor(UA[ua])).toBe(expected)
+  })
+
+  it('a dica do Safari aparece só no iOS fora do Safari', () => {
+    const outside = ['iphoneChrome', 'iphoneFirefox', 'iphoneEdge', 'iphoneGoogleApp', 'iphoneInstagram', 'iphoneWebView', 'ipadChrome'] as const
+    for (const k of Object.keys(UA) as Array<keyof typeof UA>) {
+      expect(isIosOutsideSafari(UA[k]), k).toBe((outside as readonly string[]).includes(k))
+    }
+    for (const ua of ['', null, undefined]) expect(isIosOutsideSafari(ua)).toBe(false)
+  })
+
+  it('no Chrome do iPhone abre o Google Agenda e não descarrega o .ics', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const createObjectURL = vi.fn(() => 'blob:x')
+    const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL }
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() })
+    expect(addAppointmentToCalendar(APT, 'Clínica Aurora', null, UA.iphoneChrome)).toBe('google')
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/calendar\.google\.com\//), '_blank', 'noopener,noreferrer')
+    expect(createObjectURL).not.toHaveBeenCalled()
+    Object.assign(URL, original)
+    open.mockRestore()
   })
 
   it('agente vazio ou desconhecido recebe o .ics', () => {

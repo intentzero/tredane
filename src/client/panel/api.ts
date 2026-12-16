@@ -86,7 +86,19 @@ type FetchOpts = {
   /** Geração do tenant ativo — resposta tardia de outra clínica é descartada. */
   generation?: number
   expectGeneration?: () => number
+  /**
+   * Pré-busca do arranque (`shell/prefetchAreas.ts`): o GET vai à rede e a resposta fica
+   * guardada para o primeiro pedido igual de uma tela, uma vez só.
+   */
+  prefetch?: boolean
+  /** Um POST que só lê (bilhete do tempo real, conferir horário): não apaga a pré-busca. */
+  readOnly?: boolean
 }
+
+/** Uma resposta pré-buscada só serve dentro deste prazo; depois a tela pede de novo. */
+export const PREFETCH_TTL_MS = 2 * 60_000
+
+type Prefetched = { at: number; generation?: number; response: Promise<Response | null> }
 
 async function parseError(res: Response): Promise<PanelApiError> {
   let code: ApiErrorCode = 'unknown'
@@ -140,7 +152,45 @@ export async function fetchClientAuthConfig(signal?: AbortSignal): Promise<Clien
 }
 
 export function createPanelApi(getToken: TokenGetter) {
+  /**
+   * Respostas pré-buscadas por caminho (o caminho leva a clínica). Cada uma serve uma vez,
+   * ao primeiro GET igual sem `prefetch`; uma escrita, um evento de tempo real ou o prazo
+   * apagam-nas, para a tela nunca abrir com dados de antes de uma mudança conhecida.
+   */
+  const prefetched = new Map<string, Prefetched>()
+
+  function takePrefetched(path: string, opts?: FetchOpts): Promise<Response | null> | null {
+    const hit = prefetched.get(path)
+    if (!hit) return null
+    prefetched.delete(path)
+    if (Date.now() - hit.at > PREFETCH_TTL_MS) return null
+    if (opts?.generation !== undefined && hit.generation !== opts.generation) return null
+    return hit.response
+  }
+
   async function authFetch(path: string, init: RequestInit = {}, opts?: FetchOpts): Promise<Response> {
+    const isGet = (init.method ?? 'GET').toUpperCase() === 'GET'
+    // Uma escrita pode mudar o que foi pré-buscado.
+    if (!isGet && !opts?.readOnly) prefetched.clear()
+    // Tirado antes de qualquer `await`: a tela que monta leva a resposta já a caminho.
+    const hit = isGet && !opts?.prefetch ? takePrefetched(path, opts) : null
+    if (hit) {
+      const res = await hit
+      if (res?.ok) {
+        assertGeneration(opts)
+        return res
+      }
+    }
+    if (isGet && opts?.prefetch) {
+      const raw = authFetch(path, init, { ...opts, prefetch: false })
+      // A tela lê uma cópia feita logo à chegada; quem pré-buscou lê o original.
+      const response = raw.then(
+        (r) => r.clone(),
+        () => null,
+      )
+      prefetched.set(path, { at: Date.now(), generation: opts.generation, response })
+      return raw
+    }
     const token = await getToken()
     if (!token) throw new PanelApiError(401, 'unauthenticated')
     const headers = new Headers(init.headers)
@@ -174,6 +224,11 @@ export function createPanelApi(getToken: TokenGetter) {
   }
 
   return {
+    /** Apaga as respostas pré-buscadas (evento de tempo real, troca de clínica). */
+    dropPrefetched(): void {
+      prefetched.clear()
+    },
+
     async getPushVapidPublicKey(opts?: FetchOpts): Promise<{
       publicKey: string | null
       mode: string
@@ -284,7 +339,7 @@ export function createPanelApi(getToken: TokenGetter) {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/realtime/ticket`,
         { method: 'POST' },
-        opts,
+        { ...opts, readOnly: true },
       )
       assertGeneration(opts)
       if (!res.ok) throw await parseError(res)
@@ -1221,7 +1276,7 @@ export function createPanelApi(getToken: TokenGetter) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         },
-        opts,
+        { ...opts, readOnly: true },
       )
       assertGeneration(opts)
       if (!res.ok) throw await parseError(res)

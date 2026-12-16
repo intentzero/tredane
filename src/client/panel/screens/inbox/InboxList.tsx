@@ -2,6 +2,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Input, SearchField } from 'react-aria-components'
 import type { InboxConversation, InboxCounts, InboxFilter, PanelApi } from '../../api'
+import { inboxListQuery } from '../../areaQueries'
 import { navigatePanel } from '../../routes'
 import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import {
@@ -231,7 +232,7 @@ export function InboxList({
     try {
       const res = await api.listInboxConversations(
         tenantId,
-        { filter, q: q.trim() || undefined, limit: 50 },
+        inboxListQuery(filter, q),
         { generation, expectGeneration: () => generation },
       )
       setItems(res.conversations)
