@@ -1,3 +1,4 @@
+import { useTabReset } from '../../shell/tabReselect'
 import { avatarTone } from '../inbox/format'
 import { Bell, CalendarDays, ChevronRight, MessageCircle, Send } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -67,6 +68,13 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
   const [linkSent, setLinkSent] = useState<Record<string, string>>({})
   const [sendingId, setSendingId] = useState<string | null>(null)
   const trackRef = useRef<HTMLDivElement>(null)
+  // DEC-338 (3): tocar de novo na aba volta à primeira etapa com contatos.
+  useTabReset('acompanhamento', () => {
+    const first = STAGE_ORDER.find((id) => ((counts ?? []).find((c) => c.stage === id)?.count ?? 0) > 0)
+    if (!first || first === stage) return false
+    setStage(first)
+    return true
+  })
   /** Setas, Home e End movem a etapa, como numa lista de abas. */
   function onTrackKey(e: KeyboardEvent<HTMLDivElement>) {
     const i = STAGE_ORDER.indexOf(stage)
