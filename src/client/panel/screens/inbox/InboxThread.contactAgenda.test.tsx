@@ -227,6 +227,34 @@ describe('InboxThread — agenda do contato (DEC-274)', () => {
     expect(onDiscard).toHaveBeenCalledTimes(1)
   })
 
+  it('DEC-345 (C): com o Agendar recolhido a faixa «Sem horários marcados» sai; «Enviar agenda» fica', async () => {
+    const api = mockApi([])
+    const thread = (minimized: boolean) => (
+      <InboxThread
+        tenantId="clinic-demo-a"
+        conversationId="cnv_ficticia"
+        api={api}
+        generation={1}
+        viewerClerkUserId="u1"
+        isOwner={false}
+        agendarPanel={{
+          open: false,
+          controlsId: 'x',
+          onToggle: vi.fn(),
+          minimized: minimized
+            ? { draft: { service: 'Massagem', when: null, who: null }, onResume: vi.fn(), onDiscard: vi.fn() }
+            : undefined,
+        }}
+      />
+    )
+    const { rerender } = render(thread(false))
+    expect(await screen.findByRole('button', { name: 'Agenda de Cliente: sem horários marcados' })).toBeTruthy()
+    rerender(thread(true))
+    expect(await screen.findByRole('button', { name: /^Continuar a marcar/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Agenda de Cliente: sem horários marcados' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Enviar «Abrir agenda» para Cliente' })).toBeTruthy()
+  })
+
   it('sem horário futuro, «Abrir agenda» só serve para marcar: sem Remarcar nem Cancelar', async () => {
     const api = mockApi([])
     renderThread(api)

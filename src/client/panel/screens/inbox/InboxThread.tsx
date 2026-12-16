@@ -2070,7 +2070,9 @@ export function InboxThread({
                   </span>
                   <span className="inbox-next-appt-more">Ver</span>
                 </Button>
-              ) : upcomingLoad === "ready" ? (
+              ) : upcomingLoad === "ready" && !agendarPanel?.minimized ? (
+                /* DEC-345 (Em aberto fechado): com o Agendar recolhido a barra já diz o que se está a marcar;
+                   a faixa vazia sai para não empilhar três blocos por cima do compositor. */
                 <Button
                   className="inbox-next-appt"
                   isDisabled={busy}
