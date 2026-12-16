@@ -56,6 +56,19 @@ type Pending = { blob: Blob; url: string; source: 'team' | 'chat' }
  * Peças da ficha: `hero` no lugar do avatar, `photoCard` e `birthdayCard` por baixo dos dados,
  * `dialogs` em qualquer lugar. Um hook porque a ficha arruma as peças em sítios diferentes.
  */
+/** DEC-349 (v), Confirmado 16/12/2026: prazo de 15 dias para responder ao pedido de apagar. */
+export const DATA_DELETION_DEADLINE_DAYS = 15
+const DAY_MS = 86_400_000
+
+/** «Pediu para apagar os dados em 02/12/2026. Prazo: 17/12/2026 (faltam 3 dias).» */
+export function deletionRequestText(requestedAt: number, nowMs: number, fmt: (d: Date) => string): string {
+  const deadline = requestedAt + DATA_DELETION_DEADLINE_DAYS * DAY_MS
+  const left = Math.ceil((deadline - nowMs) / DAY_MS)
+  const when =
+    left > 1 ? `faltam ${left} dias` : left === 1 ? 'falta 1 dia' : left === 0 ? 'vence hoje' : `passou há ${-left} ${left === -1 ? 'dia' : 'dias'}`
+  return `Pediu para apagar os dados em ${fmt(new Date(requestedAt))}. Prazo: ${fmt(new Date(deadline))} (${when}).`
+}
+
 export function useContactPhotoBirthday({
   api,
   tenantId,
@@ -583,8 +596,8 @@ function BirthdayCard({
       ) : null}
       {details?.dataDeletionRequestedAt ? (
         <p className="inbox-notice" role="status">
-          Pediu para apagar os dados em {dateFmt.format(new Date(details.dataDeletionRequestedAt))}. Confirme com{' '}
-          {first} antes de excluir o contato.
+          {deletionRequestText(details.dataDeletionRequestedAt, Date.now(), dateFmt.format.bind(dateFmt))} Confirme
+          com {first} antes de excluir o contato.
         </p>
       ) : null}
       <p className="ic-profile-note">

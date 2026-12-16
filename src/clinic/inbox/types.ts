@@ -79,6 +79,8 @@ export type ContactSummary = {
   signalWaivedAt?: number | null
   /** DEC-349: id opaco da foto (o ficheiro só sai pela rota autenticada); `null` sem foto. */
   photoId?: string | null
+  /** DEC-349 (ii): nome de tratamento escolhido pela cliente; só no detalhe da conversa. */
+  preferredName?: string | null
 }
 
 /** Visita resumida para o directório Clientes (DEC-165): o que vem a seguir ou o que já houve. */

@@ -1473,6 +1473,10 @@ export function InboxThread({
           <span className="inbox-thread-who">
             <span className="inbox-thread-name">
               {label}
+              {/* DEC-349 (ii): o nome de tratamento ao lado do nome do cadastro («Mariana Souza · Mari»). */}
+              {detail.contact.preferredName && detail.contact.displayName ? (
+                <span className="inbox-thread-preferred"> · {detail.contact.preferredName}</span>
+              ) : null}
               {contactTail ? <span className="inbox-thread-tail"> {contactTail}</span> : null}
             </span>
             <span className="inbox-thread-sub">

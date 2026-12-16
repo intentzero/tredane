@@ -2941,6 +2941,8 @@ export type InboxContact = {
   signalWaivedAt?: number | null
   /** DEC-349: id opaco da foto; o ficheiro só sai pela rota autenticada. */
   photoId?: string | null
+  /** DEC-349 (ii): nome de tratamento; só no detalhe da conversa. */
+  preferredName?: string | null
 }
 
 /** DEC-349: dados do contato fora das marcações. Não vão à IA. */

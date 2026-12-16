@@ -615,6 +615,7 @@ export function getConversationWithContact(
       contact_created_at: number
       contact_blocked_at: number | null
       contact_photo_id: string | null
+      contact_preferred_name: string | null
       contact_blocked_by: string | null
       contact_blocked_reason: string | null
       contact_signal_waived: number | null
@@ -637,6 +638,7 @@ export function getConversationWithContact(
        ct.created_at AS contact_created_at,
        ct.blocked_at AS contact_blocked_at,
        ct.photo_id AS contact_photo_id,
+       ct.preferred_name AS contact_preferred_name,
        ct.blocked_by_display_name AS contact_blocked_by,
        ct.blocked_reason AS contact_blocked_reason,
        ct.signal_waived AS contact_signal_waived,
@@ -662,6 +664,7 @@ export function getConversationWithContact(
       created_at: row.contact_created_at,
       blocked_at: row.contact_blocked_at,
       photo_id: row.contact_photo_id,
+      preferred_name: row.contact_preferred_name,
       blocked_by_display_name: row.contact_blocked_by,
       blocked_reason: row.contact_blocked_reason,
       signal_waived: row.contact_signal_waived,

@@ -21,6 +21,8 @@ import {
   updateClientDetails,
 } from './contact-details'
 import { requestClientWebDataDeletion, DATA_DELETION_ALERT } from '../../clientweb/details'
+import { ingestContactMessage } from '../operations'
+import { getConversationWithContact, listConversations } from '../inbox/conversations'
 
 const T = 'clinic-demo-detalhes'
 const NOW = Date.UTC(2026, 11, 16, 15)
@@ -189,4 +191,21 @@ describe('DEC-349 — foto', () => {
     const result = deleteContactOp(db, caller, contact.id, clock)
     expect(result.value.deletedPhotoId).toBe('p'.repeat(24))
   })
+
+  it('DEC-349 (ii): o nome de tratamento vai ao detalhe da conversa, não à lista', () => {
+    const clock = createControllableClock(NOW)
+    const { db } = bootClinicDb({ clock })
+    const caller = workerCaller(T, 'user_owner')
+    const res = ingestContactMessage(
+      db,
+      caller,
+      { providerEventKey: 'wa:evt:pref-1', channel: 'whatsapp', address: '5511999990077', displayName: 'Mariana Souza', body: 'Oi' },
+      clock,
+    )
+    updateClientDetails(db, T, res.contact!.id, { preferredName: 'Mari' }, clock)
+    const conv = listConversations(db, T, {}).items[0]!
+    expect(getConversationWithContact(db, T, conv.id)!.contact.preferredName).toBe('Mari')
+    expect('preferredName' in conv.contact).toBe(false)
+  })
 })
+

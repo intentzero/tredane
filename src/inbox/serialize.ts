@@ -26,6 +26,7 @@ export function serializeContact(c: ContactSummary) {
     signalWaivedByDisplayName: c.signalWaivedByDisplayName ?? null,
     signalWaivedAt: c.signalWaivedAt ?? null,
     photoId: c.photoId ?? null,
+    ...(c.preferredName !== undefined ? { preferredName: c.preferredName } : {}),
   }
 }
 

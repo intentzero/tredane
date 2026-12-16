@@ -20,7 +20,8 @@ import type { ClinicDb } from '../clinic/store'
 
 /** Texto do alerta à equipe (cabe em `TEAM_ALERT_COMMENT_MAX`). */
 export const DATA_DELETION_ALERT =
-  'Pediu pela página para apagar os dados. Confirme com a cliente antes de excluir o contato.'
+  // DEC-349 (v): prazo de 15 dias (janela de resposta da LGPD); nada se apaga sozinho.
+  'Pediu pela página para apagar os dados. Responda em até 15 dias: confirme com a pessoa e exclua o contato pela ficha.'
 
 function displayNameOf(db: ClinicDb, tenantId: string, contactId: string): string | null {
   return (
