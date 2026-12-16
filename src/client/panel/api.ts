@@ -30,6 +30,11 @@ export type TenantContextResponse = {
   role: 'owner' | 'attendant' | 'professional'
   /** Ficha de agenda ligada a esta conta (DEC-204). */
   professionalResourceId?: string | null
+  /**
+   * O canal por onde a clínica atende, com o nome que a equipe lê (ADR-0024 F5, DEC-335 (5)).
+   * Ausente em servidor antigo.
+   */
+  channel?: { id: string; name: string }
   /** Sessão de suporte só de leitura (ADR-0017): presente só quando o acesso é de uma superadmin em suporte. */
   support?: { sessionId: string; expiresAt: number }
 }

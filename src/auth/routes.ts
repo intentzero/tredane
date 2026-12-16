@@ -5,6 +5,7 @@ import {
 } from './authorize'
 import { authErrorResponse, requireAuth, requireTenantAccess, type AuthEnv } from './middleware'
 import { requireVerifiedSuperadmin } from './superadmin'
+import { clinicChannelInfo } from '../channel/names'
 
 /**
  * Rotas de identidade e autorização (#21).
@@ -84,6 +85,8 @@ export function createAuthRoutes(): Hono<AuthEnv> {
         status: ctx.tenantStatus,
         role: ctx.role,
         professionalResourceId,
+        // ADR-0024 F5: o nome do canal vem do adaptador; o painel não escreve «WhatsApp».
+        channel: clinicChannelInfo(),
         // ADR-0017: o cliente sabe que está numa sessão de suporte (só leitura) e quando ela acaba.
         ...(ctx.support ? { support: { sessionId: ctx.support.sessionId, expiresAt: ctx.support.expiresAt } } : {}),
       })

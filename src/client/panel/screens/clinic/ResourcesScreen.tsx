@@ -41,6 +41,7 @@ import {
 import { takeProfessionalInviteDraft } from './professionalDraft'
 import { AvatarMark } from '../../ui/AvatarMark'
 import { memberLabel } from '../../team/memberLabel'
+import { useChannelName } from '../../tenant/TenantContext'
 
 type ListProps = {
   tenantId: string
@@ -218,6 +219,7 @@ export function ResourceForm({
   generation,
   onSaved,
 }: FormProps) {
+  const channel = useChannelName()
   const existing = entityId === 'novo' ? null : snap.resources.find((r) => r.id === entityId)
   const [name, setName] = useState(existing?.name ?? '')
   const [category, setCategory] = useState(existing?.category ?? '')
@@ -855,12 +857,12 @@ export function ResourceForm({
             <p className="clinic-footnote">Acesso: {email.trim()}</p>
           ) : null}
           <Switch className="clinic-switch" isSelected={alsoAttendant} onChange={setAlsoAttendant}>
-            Também atende no WhatsApp
+            Também atende no {channel}
           </Switch>
           <p className="clinic-footnote">
             A pessoa já tem de ser membro da Equipe. Ao salvar, ligamos esta ficha à conta dela. A
             profissional vê o dia inteiro da agenda. Com o interruptor ligado, a mesma conta também
-            atende no WhatsApp.
+            atende no {channel}.
           </p>
         </>
       ) : (

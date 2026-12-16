@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Button } from 'react-aria-components'
 import type { PanelApi, WhatsappConnection } from '../../api'
 import { navigatePanel } from '../../routes'
+import { useChannelName } from '../../tenant/TenantContext'
 
 type Props = {
   tenantId: string
@@ -15,6 +16,7 @@ type Props = {
  * e um passo de teste. Sem acesso à conexão (atendente), mostra só o texto.
  */
 export function InboxEmptyStart({ tenantId, api, generation }: Props) {
+  const channel = useChannelName()
   const [conn, setConn] = useState<WhatsappConnection | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -60,7 +62,7 @@ export function InboxEmptyStart({ tenantId, api, generation }: Props) {
         </div>
         <h2 className="panel-title">Nenhuma conversa ainda</h2>
         <p className="panel-status-desc">
-          Quando um cliente mandar mensagem para o WhatsApp da clínica, ela aparece aqui na hora.
+          Quando um cliente mandar mensagem para o {channel} da clínica, ela aparece aqui na hora.
         </p>
       </div>
 

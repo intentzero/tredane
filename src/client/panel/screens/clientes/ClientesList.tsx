@@ -16,6 +16,7 @@ import {
   maskPhone,
 } from '../inbox/format'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useChannelName } from '../../tenant/TenantContext'
 
 type Filter = 'all' | 'with_appointment' | 'blocked' | ClientesListFilter
 
@@ -85,6 +86,7 @@ export function visitLine(
  * Lista Clientes (fase 1, Opção C Confirmada): directório só leitura + busca.
  */
 export function ClientesList({ tenantId, api, generation, activeContactId, initialFilter }: Props) {
+  const channel = useChannelName()
   // Fuso da clínica activa (Agenda → Horários), como em Conversas/Agenda.
   const timeZone = useClinicTimezone(api, tenantId, generation)
   const [q, setQ] = useState('')
@@ -211,7 +213,7 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
           title={emptyAll ? 'Nenhum cliente ainda' : 'Nenhum cliente neste filtro'}
           description={
             emptyAll
-              ? 'Os contatos aparecem aqui quando chegam pelo WhatsApp ou são marcados na agenda.'
+              ? `Os contatos aparecem aqui quando chegam pelo ${channel} ou são marcados na agenda.`
               : 'Tente outro filtro ou limpe a busca.'
           }
         />

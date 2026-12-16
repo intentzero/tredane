@@ -24,6 +24,7 @@ import {
 import { BLOCK_REASON_LABELS } from './format'
 import { Segmented } from './Segmented'
 import { WeekEditor } from './WeekEditor'
+import { useChannelName } from '../../tenant/TenantContext'
 
 type Common = {
   tenantId: string
@@ -318,6 +319,7 @@ export function RoomExtras({
   onSharedNotice,
   ...c
 }: RoomDraftProps) {
+  const channel = useChannelName()
   const services = c.snap.services.filter((s) => s.active)
 
   return (
@@ -361,7 +363,7 @@ export function RoomExtras({
             <strong>Mais</strong>
             <span>
               {[
-                sharedNotice.trim() ? 'frase no WhatsApp' : null,
+                sharedNotice.trim() ? `frase no ${channel}` : null,
                 'manutenção',
               ]
                 .filter(Boolean)
@@ -377,7 +379,7 @@ export function RoomExtras({
             {resource.kind === 'room' ? (
               <>
                 <TextField className="clinic-field">
-                  <Label>Frase para a confirmação pelo WhatsApp (opcional)</Label>
+                  <Label>Frase para a confirmação pelo {channel} (opcional)</Label>
                   <Input
                     autoComplete="off"
                     maxLength={300}
