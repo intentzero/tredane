@@ -100,3 +100,23 @@ export type ChannelCapabilities = {
   readonly readReceipts: boolean
   readonly outgoingMedia: boolean
 }
+
+/**
+ * Política de entrega (ADR-0024 §3.4, F3): a resposta do canal a «posso falar com este
+ * contato, com este propósito, agora?». O domínio não lê a janela do provedor.
+ *
+ * - `free`: texto, respostas e link;
+ * - `pre_approved_only`: só a mensagem que o provedor aprovou para o propósito;
+ * - `none`: não envia; `reason` diz porquê.
+ *
+ * Nomes em inglês como o resto do outbox; os motivos «contato bloqueou» e «canal
+ * interrompido» do ADR continuam a ser verificados no envio e ficam **Propostos** aqui.
+ */
+export type DeliveryMode = 'free' | 'pre_approved_only' | 'none'
+export type DeliveryRefusal = 'no_pre_approved'
+export type DeliveryVerdict = {
+  readonly mode: DeliveryMode
+  readonly reason: DeliveryRefusal | null
+  /** Até quando vale o texto livre (para o painel mostrar quanto falta); null fora dele. */
+  readonly freeUntil: number | null
+}

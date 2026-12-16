@@ -85,12 +85,14 @@ import {
   setOutboundOutboxEventId,
   type OutboundMessageRow,
 } from './outbound'
-import { messagingWindowForConversation } from './window'
 import { outboundIntent, type OutboundIntent, type OutboundPurpose } from '../channel/intent'
+import type { DeliveryVerdict } from '../channel/port'
 import { contactHasPendingPix } from './pending-pix'
 import { isDemoTenantId } from '../demo/ids'
 import {
   CHANNEL_CAPABILITIES,
+  channelCanSpeak,
+  channelConversationWindow,
   channelPreApprovedActionLabels,
   channelPreApprovedReady,
   getWhatsappChannel,
@@ -187,7 +189,8 @@ export function getConversationDetailOp(
     limit: input.messageLimit,
     before: input.before,
   })
-  const messagingWindow = messagingWindowForConversation(
+  // O tempo que falta para a equipe vem do canal (ADR-0024 §3.4).
+  const messagingWindow = channelConversationWindow(
     db,
     meta.tenantId,
     input.conversationId,
@@ -721,7 +724,8 @@ export function sendHandoverNoticeOp(
   if (!conv || conv.status === 'closed') return { status: 'skipped', outbox: [] }
   if (isStopRequested(db, tenantId, input.conversationId)) return { status: 'skipped', outbox: [] }
   const now = clock.nowMs()
-  if (!messagingWindowForConversation(db, tenantId, input.conversationId, now).open) {
+  // DEC-274: o aviso só sai em texto livre; o canal decide se pode (ADR-0024 F3).
+  if (canSpeak(db, tenantId, input.conversationId, 'troca_de_maos', now).mode !== 'free') {
     return { status: 'window_closed', outbox: [] }
   }
   const body = handoverNoticeText(input.kind, input.staffDisplayName)
@@ -1040,13 +1044,7 @@ export function closeConversationOp(
   // Aviso à cliente enquanto a conversa ainda está aberta (sendOutbound rearma
   // reopenIfClosed). Best-effort: fora da janela 24 h não bloqueia o Encerrar.
   try {
-    const window = messagingWindowForConversation(
-      db,
-      meta.tenantId,
-      input.conversationId,
-      notifyAt,
-    )
-    if (window.open) {
+    if (canSpeak(db, meta.tenantId, input.conversationId, 'resposta', notifyAt).mode === 'free') {
       const notice = sendOutboundMessageOp(
         db,
         caller,
@@ -1177,8 +1175,7 @@ export function closeConversationOp(
  */
 /**
  * A intenção vira a forma do canal (ADR-0024 F2). O «Falar com a equipe» (DEC-216) junta-se
- * à intenção, não à forma; a janela decide se sai a mensagem pré-aprovada (a F3 troca esta
- * leitura por `podeFalar`).
+ * à intenção, não à forma; `canSpeak` decide se sai a mensagem pré-aprovada (F3).
  */
 function renderIntentForSend(
   db: ClinicDb,
@@ -1192,8 +1189,22 @@ function renderIntentForSend(
     postBooking || input.omitHumanTeamAugment
       ? intent
       : augmentIntentWithHumanTeam(intent, CHANNEL_CAPABILITIES)
-  const window = messagingWindowForConversation(db, tenantId, input.conversationId, clock.nowMs())
-  return applyOutboundIntent(input, augmented, { windowOpen: window.open })
+  const verdict = canSpeak(db, tenantId, input.conversationId, intent.purpose, clock.nowMs())
+  return applyOutboundIntent(input, augmented, { windowOpen: verdict.mode === 'free' })
+}
+
+/**
+ * Posso falar com o contato desta conversa, com este propósito, agora? (ADR-0024 §3.4, F3)
+ * O domínio pergunta isto em vez de ler a janela do provedor; quem responde é o canal.
+ */
+export function canSpeak(
+  db: ClinicDb,
+  tenantId: string,
+  conversationId: string,
+  purpose: OutboundPurpose,
+  nowMs: number,
+): DeliveryVerdict {
+  return channelCanSpeak(db, tenantId, conversationId, purpose, nowMs)
 }
 
 /** O propósito tem mensagem pré-aprovada pronta nesta clínica (DEC-310). */
@@ -1367,7 +1378,8 @@ export function sendOutboundMessageOp(
       )
     }
 
-    const window = messagingWindowForConversation(
+    // Validação da forma renderizada: a janela do canal, lida no adaptador.
+    const window = channelConversationWindow(
       db,
       meta.tenantId,
       input.conversationId,

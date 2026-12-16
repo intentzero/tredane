@@ -117,6 +117,28 @@ A janela de 24 h (DEC-040) e a regra dos modelos (DEC-208, DEC-234) passam a ser
 
 O painel continua a mostrar à equipe quanto tempo falta, lido de um campo que o adaptador devolve junto da resposta.
 
+**Implementado na F3** (15/12/2026; nomes em inglês como o resto do outbox):
+
+- **Resposta do canal:** `DeliveryVerdict` em `src/clinic/channel/port.ts`, com `mode` `free` (livre), `pre_approved_only` (só pré-aprovada) ou `none` (não), o motivo e `freeUntil`, o fim do texto livre.
+- **Regra no adaptador:** a janela de 24 h passou de `src/clinic/inbox/window.ts` para `src/clinic/whatsapp/window.ts`, com `WHATSAPP_MESSAGING_WINDOW_MS`. `whatsappCanSpeak` responde: janela aberta → `free`; fechada e mensagem pré-aprovada do propósito pronta (DEC-310) → `pre_approved_only`; senão → `none`, motivo `no_pre_approved`.
+- **O domínio pergunta pelo propósito:** `canSpeak(db, tenantId, conversa, propósito, agora)` em `src/clinic/inbox/operations.ts`, a mesma junção da F2. Perguntam assim:
+  - o rascunho da IA (`resposta`);
+  - o seguimento depois de marcar (`seguimento`);
+  - a presença (`confirmar_presenca`);
+  - o lembrete do sinal (`cobrar_sinal`);
+  - o envio e o resultado da proposta (`proposta`);
+  - os avisos sobre um horário (o propósito do tipo);
+  - o aviso de troca de mãos (`troca_de_maos`) e o aviso de conversa encerrada;
+  - o «Abrir agenda» enviado pela equipe no Clinic DO (`encaminhar_agenda`).
+- **O renderizador** escolhe a mensagem pré-aprovada pela mesma resposta.
+- **Comportamento igual:** a regra de cada sítio não mudou. Só sai em texto livre o que antes exigia a janela aberta, e só cai em `no_template` o que antes não tinha janela nem modelo aprovado.
+- **Prova da classe** (DEC-244): `src/clinic/whatsapp/window.test.ts` corre a matriz propósito × janela × mensagem aprovada. A cerca impede que um ficheiro de domínio volte a importar a janela. A base desceu para 804 ocorrências em 57 ficheiros.
+
+**Ficam de fora:**
+- Os motivos «contato bloqueou» e «canal interrompido» continuam a ser verificados no envio e não aparecem em `canSpeak` (**Propostos**).
+- A validação da forma dentro de `sendOutboundMessageOp` continua a ler a janela do adaptador, porque valida uma forma do WhatsApp.
+- O painel continua a receber `messagingWindow` (aberta, fim e tempo restante) na conversa, agora lido do adaptador.
+
 ### 3.5 Identidade
 
 O contato deixa de ter `wa_id`. Uma tabela de endereços guarda `(canal, endereço)` por contato, única por clínica; a conversa ganha o canal por onde corre. Os tombstones da DEC-099 passam a `(canal, endereço)`.
@@ -161,7 +183,7 @@ Cada fase entrega sozinha e não muda o que a cliente recebe no WhatsApp.
 | F0 | Cerca com a contagem do que existe hoje. **Implementada** (15/12/2026) | Não |
 | F1 | Interface da porta; outbox `canal.enviar` (o consumidor aceita o tipo antigo enquanto houver eventos em curso); estados e erros normalizados; laboratório como adaptador. **Implementada** (15/12/2026; detalhe em 3.1) | Não |
 | F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template`. **Implementada** (15/12/2026; detalhe em 3.3) | Não |
-| F3 | `podeFalar` no lugar da leitura da janela | Não |
+| F3 | `podeFalar` no lugar da leitura da janela. **Implementada** (15/12/2026; detalhe em 3.4) | Não |
 | F4 | Endereços do contato e canal na conversa | Sim, por Clinic DO |
 | F5 | O painel lê o nome do canal do adaptador em vez de escrever «WhatsApp» (7(5)) | Não |
 

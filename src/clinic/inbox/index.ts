@@ -42,6 +42,7 @@ export {
   returnConversationToAiOp,
   sendHandoverNoticeOp,
   sendOutboundMessageOp,
+  canSpeak,
   unblockContactOp,
   type ContactAppointmentItem,
   type HandoverNoticeStatus,
@@ -99,8 +100,3 @@ export {
   type OutboundMessageRow,
 } from './outbound'
 
-export {
-  computeMessagingWindow,
-  messagingWindowForConversation,
-  type MessagingWindow,
-} from './window'

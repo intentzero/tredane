@@ -24,8 +24,7 @@ import { isStopRequested } from '../feedback/client-feedback'
 import { newId } from '../ids'
 import { setConversationAssignee } from '../inbox/conversations'
 import { isHumanStaffAuthor } from '../inbox/human-prefix'
-import { outboundPreApprovedReady, sendOutboundMessageOp } from '../inbox/operations'
-import { messagingWindowForConversation } from '../inbox/window'
+import { canSpeak, sendOutboundMessageOp } from '../inbox/operations'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
 import { syncOpenOpportunityAssignee } from '../pipeline/appointment-stage'
@@ -118,14 +117,6 @@ export function noticeFacts(
   }
 }
 
-/**
- * DEC-310: o modelo do aviso está aprovado nesta clínica. Só o estado gravado decide (lido da
- * Meta, ou o catálogo do modo sintético); o envio nunca cria nem aprova o modelo.
- */
-function noticeTemplateApproved(db: ClinicDb, tenantId: string, kind: AppointmentNoticeKind): boolean {
-  return outboundPreApprovedReady(db, tenantId, NOTICE_PURPOSES[kind])
-}
-
 export type DeliverNoticeResult =
   | {
       status: 'sent'
@@ -171,8 +162,10 @@ export function deliverAppointmentNotice(
   if (!apt?.conversation_id) return { status: 'failed', outbox: [] }
   const conversationId = apt.conversation_id
   const now = clock.nowMs()
-  const window = messagingWindowForConversation(db, tenantId, conversationId, now)
-  if (!window.open && !input.allowTemplate) return { status: 'window_closed', outbox: [] }
+  // Texto livre, ou a mensagem pré-aprovada do aviso quando a equipe a permite (ADR-0024 F3).
+  const verdict = canSpeak(db, tenantId, conversationId, NOTICE_PURPOSES[input.kind], now)
+  const free = verdict.mode === 'free'
+  if (!free && !input.allowTemplate) return { status: 'window_closed', outbox: [] }
 
   const facts = noticeFacts(db, tenantId, apt, input.clinicName, clock)
   const noticeId = newId('ntc')
@@ -190,14 +183,14 @@ export function deliverAppointmentNotice(
   const action = { id: noticeButtonId(noticeId, button.action), label: button.title }
   const inWindowBody = input.inWindowBody ?? appointmentNoticeBody(input.kind, facts)
   const withButton = !input.inWindowBody && input.kind === 'reschedule_request'
-  if (!window.open && !noticeTemplateApproved(db, tenantId, input.kind)) {
+  if (verdict.mode === 'none') {
     return { status: 'no_template', outbox: [] }
   }
-  const sender = window.open
+  const sender = free
     ? author
     : { id: APPOINTMENT_NOTICE_ACTOR, displayName: input.actorDisplayName?.trim() || 'Equipe' }
   try {
-    channel = window.open ? 'text' : 'template'
+    channel = free ? 'text' : 'template'
     const sent = sendOutboundMessageOp(
       db,
       caller,
@@ -209,7 +202,7 @@ export function deliverAppointmentNotice(
           ...(withButton ? { actions: [action] } : {}),
           preApproved: { facts: { ...facts }, actions: [action] },
         },
-        ...(window.open ? { omitHumanTeamAugment: true } : {}),
+        ...(free ? { omitHumanTeamAugment: true } : {}),
         clientRequestId: input.clientRequestId,
         authorClerkUserId: sender.id,
         authorDisplayName: sender.displayName,

@@ -270,9 +270,6 @@ export const ATTACHMENT_SOURCES = [
 
 export type AttachmentSource = (typeof ATTACHMENT_SOURCES)[number]
 
-/** Janela de atendimento WhatsApp (DEC-040) — ms desde a última inbound do contacto. */
-export const WHATSAPP_MESSAGING_WINDOW_MS = 24 * 60 * 60 * 1000
-
 /** Estados do espelho WhatsApp no DO (#31 / REQ-051). */
 export const WHATSAPP_CHANNEL_STATUSES = [
   'disconnected',

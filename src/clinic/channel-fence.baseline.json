@@ -60,7 +60,7 @@
   },
   "src/clinic/constants.ts": {
     "template": 3,
-    "whatsapp": 10
+    "whatsapp": 9
   },
   "src/clinic/contacts.ts": {
     "wa_id": 28
@@ -75,7 +75,7 @@
     "interactive": 1
   },
   "src/clinic/followup/presence.ts": {
-    "template": 8,
+    "template": 7,
     "whatsapp": 1
   },
   "src/clinic/home/summary.ts": {
@@ -129,9 +129,6 @@
     "interactive": 15,
     "template": 2,
     "wa_id": 1
-  },
-  "src/clinic/inbox/window.ts": {
-    "whatsapp": 2
   },
   "src/clinic/index.ts": {
     "importa-adaptador": 1,
@@ -206,7 +203,7 @@
     "template": 2
   },
   "src/clinic/scheduling/appointment-notice.ts": {
-    "template": 15
+    "template": 13
   },
   "src/clinic/scheduling/booking-types.ts": {
     "template": 2

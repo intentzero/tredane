@@ -20,8 +20,8 @@ import {
   outboundPreApprovedActionLabels,
   outboundPreApprovedReady,
   sendOutboundMessageOp,
+  canSpeak,
 } from '../inbox/operations'
-import { messagingWindowForConversation } from '../inbox/window'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
 import { getPixSignalSettings } from '../pix/signal-settings'
@@ -436,9 +436,10 @@ function sendPresenceAsk(
   const deadline =
     deadlineAt != null && deadlineAt > now ? formatBookedWhenAt(settings.timezone, deadlineAt) : null
   const caller = workerCaller(tenantId, PRESENCE_ACTOR)
-  const window = messagingWindowForConversation(db, tenantId, row.conversation_id, now)
-
-  if (!window.open && !presenceTemplateApproved(db, tenantId)) return { ok: false, reason: 'no_template' }
+  // Texto livre ou a mensagem pré-aprovada da presença (DEC-234); o canal decide (ADR-0024 F3).
+  if (canSpeak(db, tenantId, row.conversation_id, 'confirmar_presenca', now).mode === 'none') {
+    return { ok: false, reason: 'no_template' }
+  }
   const actions = [
     { id: presenceButtonId(row.id, 'yes'), label: PRESENCE_BUTTONS.yes.title },
     { id: presenceButtonId(row.id, 'change'), label: PRESENCE_BUTTONS.change.title },

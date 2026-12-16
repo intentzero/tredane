@@ -1,10 +1,18 @@
 /**
  * Janela de 24 h WhatsApp (DEC-040 / Q-UX-06).
  * Aberta se a última mensagem inbound do contacto for < 24 h.
+ *
+ * Regra do adaptador (ADR-0024 §3.4, F3): o domínio não lê a janela; pergunta
+ * `canSpeak` pelo propósito e recebe `free`, `pre_approved_only` ou `none`.
  */
-import { WHATSAPP_MESSAGING_WINDOW_MS } from '../constants'
+import type { DeliveryVerdict } from '../channel/port'
+import type { OutboundPurpose } from '../channel/intent'
 import { assertClinicSchemaReady } from '../migrations'
 import type { ClinicDb } from '../store'
+import { whatsappPreApprovedReady } from './render'
+
+/** Janela de atendimento WhatsApp (DEC-040) — ms desde a última inbound do contacto. */
+export const WHATSAPP_MESSAGING_WINDOW_MS = 24 * 60 * 60 * 1000
 
 export type MessagingWindow = {
   open: boolean
@@ -56,4 +64,26 @@ export function messagingWindowForConversation(
 ): MessagingWindow {
   const lastInboundAt = lastInboundAtForConversation(db, tenantId, conversationId)
   return computeMessagingWindow(lastInboundAt, nowMs)
+}
+
+/**
+ * Posso falar com este contato, com este propósito, agora? (ADR-0024 §3.4)
+ *
+ * - janela aberta → `free` (texto, respostas e link), com o fim da janela em `freeUntil`;
+ * - janela fechada e mensagem pré-aprovada pronta para o propósito → `pre_approved_only`;
+ * - senão → `none`, motivo `no_pre_approved`.
+ */
+export function whatsappCanSpeak(
+  db: ClinicDb,
+  tenantId: string,
+  conversationId: string,
+  purpose: OutboundPurpose,
+  nowMs: number,
+): DeliveryVerdict {
+  const window = messagingWindowForConversation(db, tenantId, conversationId, nowMs)
+  if (window.open) return { mode: 'free', reason: null, freeUntil: window.closesAt }
+  if (whatsappPreApprovedReady(db, tenantId, purpose)) {
+    return { mode: 'pre_approved_only', reason: null, freeUntil: null }
+  }
+  return { mode: 'none', reason: 'no_pre_approved', freeUntil: null }
 }
