@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 
@@ -7,6 +7,7 @@ const navigatePanel = vi.fn()
 vi.mock('../../routes', () => ({ navigatePanel: (...a: unknown[]) => navigatePanel(...a) }))
 
 import { AgendaDayWeek } from './AgendaDayWeek'
+import { useAgendarContext } from './agendarContext'
 
 const TZ = 'America/Sao_Paulo'
 const FIXED_NOW = Date.UTC(2026, 9, 28, 13, 0, 0) // 28/10/2026 10:00 em São Paulo
@@ -160,15 +161,15 @@ describe('Agenda — dia no celular', () => {
     )
   })
 
-  it('«Agendar» leva o dia que está a ver', async () => {
-    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
+  it('DEC-341: sem «Agendar» na tela; a barra de baixo recebe o dia que está a ver', async () => {
+    const { unmount } = render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     await screen.findByText('Laura Pires')
-    fireEvent.click(screen.getByRole('button', { name: 'Agendar qua 28' }))
-    await waitFor(() =>
-      expect(navigatePanel).toHaveBeenCalledWith(
-        expect.objectContaining({ section: 'agendar', date: '2026-10-28' }),
-      ),
-    )
+    expect(screen.queryByRole('button', { name: /^Agendar/ })).toBeNull()
+    expect(document.querySelector('.agenda-fab')).toBeNull()
+    const { result } = renderHook(() => useAgendarContext('t'))
+    expect(result.current).toEqual({ tenantId: 't', date: '2026-10-28' })
+    unmount()
+    expect(result.current).toBeNull()
   })
 
   it('dia sem horários não mostra a faixa «Nenhum horário…» nem «Agendar horário»', async () => {
@@ -185,7 +186,7 @@ describe('Agenda — dia no celular', () => {
       holds: [],
     })
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
-    expect(await screen.findByRole('button', { name: 'Agendar qua 28' })).toBeTruthy()
+    expect((await screen.findAllByText('Nenhum horário neste dia.')).length).toBeGreaterThan(0)
     expect(document.querySelector('.agenda-empty')).toBeNull()
     expect(screen.queryByText(/Nenhum horário marcado/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull()

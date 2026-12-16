@@ -507,7 +507,7 @@ export function AgendaWeekGrid({
     const fitted = Math.floor(avail / hours.length)
     const h = compact
       ? Math.max(COMPACT_HOUR_HEIGHT, Math.min(COMPACT_MAX_HOUR_HEIGHT, fitted))
-      : Math.max(MIN_WEEK_HOUR_HEIGHT, Math.min(WEEK_HOUR_HEIGHT, fitted))
+      : Math.max(MIN_WEEK_HOUR_HEIGHT, fitted)
     setHourH((cur) => (cur === h ? cur : h))
     const clip = !compact && fitted < MIN_WEEK_HOUR_HEIGHT ? Math.max(0, Math.floor(boxAvail)) : null
     setClipH((cur) => (cur === clip ? cur : clip))
