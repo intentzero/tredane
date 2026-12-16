@@ -2111,7 +2111,7 @@ export function createPanelApi(getToken: TokenGetter) {
       tenantId: string,
       query: {
         q?: string
-        filter?: 'all' | 'blocked' | 'with_appointment' | 'concluded'
+        filter?: 'all' | 'blocked' | 'with_appointment' | 'concluded' | 'birthday_month'
         limit?: number
       } = {},
       opts?: FetchOpts,
@@ -3116,6 +3116,9 @@ export type InboxContactVisit = { startsAt: number; serviceName: string }
 export type InboxDirectoryContact = InboxContact & {
   nextVisit?: InboxContactVisit | null
   lastVisit?: InboxContactVisit | null
+  /** DEC-349: dia e mês do aniversário (sem o ano) e o «sim» às ofertas. */
+  birthday?: { day: number; month: number } | null
+  offersAccepted?: boolean
 }
 
 export type PersonSearchConversation = {

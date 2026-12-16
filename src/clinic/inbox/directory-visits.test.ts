@@ -178,4 +178,52 @@ describe('directório Clientes — próximo horário e última visita', () => {
       close()
     }
   })
+
+  it('DEC-349: «Aniversariantes do mês» filtra pelo mês dado, ordena pelo dia e não devolve o ano', () => {
+    const { db, close } = bootClinicDb()
+    try {
+      const tenantId = 'clinic-demo-directory-d'
+      const caller = workerCaller(tenantId, 'user_synth_owner_a')
+      const now = systemClock.nowMs()
+      const ingest = (key: string, address: string, name: string) =>
+        ingestContactMessage(
+          db,
+          caller,
+          { providerEventKey: key, channel: 'whatsapp', address, displayName: name, body: 'Oi' },
+          systemClock,
+        ).contact!.id
+      const zoe = ingest('wa:evt:dir-7', '5511999990071', 'Zoe Fictícia')
+      const ana = ingest('wa:evt:dir-8', '5511999990072', 'Ana Fictícia')
+      const leo = ingest('wa:evt:dir-9', '5511999990073', 'Leo Fictício')
+      ingest('wa:evt:dir-10', '5511999990074', 'Sem Data')
+      const set = (id: string, day: number, month: number, year: number | null, offers: number | null) =>
+        db.run(
+          `UPDATE contacts SET birthday_day = ?, birthday_month = ?, birthday_year = ?, offers_consent = ?
+           WHERE tenant_id = ? AND id = ?`,
+          day,
+          month,
+          year,
+          offers,
+          tenantId,
+          id,
+        )
+      set(zoe, 3, 7, 1990, 1)
+      set(ana, 21, 7, null, null)
+      set(leo, 5, 8, null, 1)
+
+      const { items } = listContactsDirectory(db, tenantId, {
+        nowMs: now,
+        filter: 'birthday_month',
+        currentMonth: 7,
+      })
+      expect(items.map((c) => c.id)).toEqual([zoe, ana])
+      expect(items[0]!.birthday).toEqual({ day: 3, month: 7 })
+      expect(items[0]!.offersAccepted).toBe(true)
+      expect(items[1]!.offersAccepted).toBe(false)
+      expect(JSON.stringify(items)).not.toContain('1990')
+      expect(() => listContactsDirectory(db, tenantId, { nowMs: now, filter: 'birthday_month' })).toThrow()
+    } finally {
+      close()
+    }
+  })
 })

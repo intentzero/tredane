@@ -44,6 +44,8 @@ export function serializeDirectoryContact(c: ContactDirectoryItem) {
     ...serializeContact(c),
     nextVisit: c.nextVisit,
     lastVisit: c.lastVisit,
+    birthday: c.birthday ?? null,
+    offersAccepted: c.offersAccepted === true,
   }
 }
 

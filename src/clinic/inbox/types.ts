@@ -87,6 +87,9 @@ export type ContactVisit = { startsAt: number; serviceName: string }
 export type ContactDirectoryItem = ContactSummary & {
   nextVisit: ContactVisit | null
   lastVisit: ContactVisit | null
+  /** DEC-349: dia e mês do aniversário (sem o ano) e o «sim» às ofertas. */
+  birthday?: { day: number; month: number } | null
+  offersAccepted?: boolean
 }
 
 /** Etapa do ciclo mais recente da cliente (DEC-228: horário proposto lê-se Em atendimento). */

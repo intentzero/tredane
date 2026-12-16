@@ -740,7 +740,8 @@ export function loadContactSummary(
   return row ? mapContactSummary(row) : undefined
 }
 
-export const CONTACT_DIRECTORY_FILTERS = ['all', 'blocked', 'with_appointment', 'concluded'] as const
+// DEC-349: «Aniversariantes do mês» (`birthday_month`), o mês corrente no fuso da clínica.
+export const CONTACT_DIRECTORY_FILTERS = ['all', 'blocked', 'with_appointment', 'concluded', 'birthday_month'] as const
 export type ContactDirectoryFilter = (typeof CONTACT_DIRECTORY_FILTERS)[number]
 
 export function isContactDirectoryFilter(value: string): value is ContactDirectoryFilter {
@@ -760,6 +761,8 @@ export function listContactsDirectory(
     filter?: ContactDirectoryFilter
     limit?: number
     nowMs: number
+    /** DEC-349: mês corrente (1–12) no fuso da clínica; obrigatório no filtro `birthday_month`. */
+    currentMonth?: number
   },
 ): { items: ContactDirectoryItem[]; nextBefore: null } {
   assertClinicSchemaReady(db)
@@ -776,7 +779,12 @@ export function listContactsDirectory(
 
   let filterSql = ''
   const filterParams: number[] = []
-  if (filter === 'blocked') {
+  const birthdayMonth = filter === 'birthday_month'
+  if (birthdayMonth) {
+    if (input.currentMonth == null) throw new Error('currentMonth é obrigatório no filtro birthday_month')
+    filterSql = `AND ct.birthday_month = ?`
+    filterParams.push(input.currentMonth)
+  } else if (filter === 'blocked') {
     filterSql = `AND ct.blocked_at IS NOT NULL`
   } else if (filter === 'with_appointment') {
     filterSql = `AND EXISTS (
@@ -807,15 +815,19 @@ export function listContactsDirectory(
     blocked_by_display_name: string | null
     blocked_reason: string | null
     photo_id: string | null
+    birthday_day: number | null
+    birthday_month: number | null
+    offers_consent: number | null
   }>(
     `SELECT ct.id, ca.channel, ca.address, ct.display_name, ct.created_at,
-            ct.blocked_at, ct.blocked_by_display_name, ct.blocked_reason, ct.photo_id
+            ct.blocked_at, ct.blocked_by_display_name, ct.blocked_reason, ct.photo_id,
+            ct.birthday_day, ct.birthday_month, ct.offers_consent
      FROM contacts ct
      ${primaryAddressJoin()}
      WHERE ct.tenant_id = ?
        ${searchSql}
        ${filterSql}
-     ORDER BY LOWER(IFNULL(ct.display_name, ca.address)), ct.id
+     ORDER BY ${birthdayMonth ? 'ct.birthday_day, ' : ''}LOWER(IFNULL(ct.display_name, ca.address)), ct.id
      LIMIT ?`,
     tenantId,
     ...searchParams,
@@ -835,6 +847,12 @@ export function listContactsDirectory(
       ...mapContactSummary(row),
       nextVisit: next.get(row.id) ?? null,
       lastVisit: last.get(row.id) ?? null,
+      // DEC-349: o ano nunca sai na lista; só dia e mês e se aceitou ofertas.
+      birthday:
+        row.birthday_day != null && row.birthday_month != null
+          ? { day: row.birthday_day, month: row.birthday_month }
+          : null,
+      offersAccepted: row.offers_consent === 1,
     })),
     nextBefore: null,
   }

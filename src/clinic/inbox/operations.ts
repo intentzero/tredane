@@ -1,3 +1,5 @@
+import { ensureClinicSettings } from '../config/settings'
+import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import { readContactDetails, type ContactDetails } from '../profile/contact-details'
 import type { Clock } from '../../db/clock'
 import { closeRequestByTeam, listOpenRequests, type ClientWebRequest } from '../../clientweb/requests'
@@ -416,11 +418,15 @@ export function listContactsDirectoryOp(
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
   const meta = bindOrAssertTenant(db, caller, clock)
+  const nowMs = clock.nowMs()
+  // DEC-349: «o mês» é o da clínica, não o do servidor.
+  const tz = ensureClinicSettings(db, meta.tenantId, clock).timezone || 'America/Sao_Paulo'
   const result = listContactsDirectory(db, meta.tenantId, {
     q: input.q,
     filter: input.filter,
     limit: input.limit,
-    nowMs: clock.nowMs(),
+    nowMs,
+    currentMonth: Number(clinicCivilDateFromUtc(tz, nowMs).slice(5, 7)),
   })
   return { contacts: result.items, nextBefore: result.nextBefore }
 }

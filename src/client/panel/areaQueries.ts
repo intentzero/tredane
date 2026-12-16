@@ -15,7 +15,7 @@ export function inboxListQuery(filter: InboxFilter, q: string) {
   return { filter, q: q.trim() || undefined, limit: 50 }
 }
 
-export type ClientesQueryFilter = 'all' | 'blocked' | 'with_appointment' | 'concluded'
+export type ClientesQueryFilter = 'all' | 'blocked' | 'with_appointment' | 'concluded' | 'birthday_month'
 
 /** Clientes: o diretório com o filtro e a busca à vista. */
 export function clientesListQuery(filter: ClientesQueryFilter, q: string) {
