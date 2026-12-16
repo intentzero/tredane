@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { logoPublicPath } from '../clinic-brand/accents'
 import {
   listPrincipalTenants,
   requireClinicPermission,
@@ -48,6 +49,8 @@ export function createAuthRoutes(): Hono<AuthEnv> {
         role: m.role,
         status: m.status,
         test: m.tenantIsTest,
+        // DEC-340: logotipo no seletor de clínica, no lugar das iniciais. Sem logotipo, null.
+        logoUrl: logoPublicPath(m.tenantLogoId),
       })),
     })
   })

@@ -93,6 +93,39 @@ describe('ClientWebApp (C-01, C-09)', () => {
     expect(calls.some((c) => /tenant|contact/i.test(c.url + (c.body ?? '')))).toBe(false)
   })
 
+  it('DEC-340: logotipo no topo, acento só nesta página e nenhuma marca Tredane', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/c/exchange')) return new Response('{}', { status: 200 })
+        return new Response(
+          JSON.stringify({ ...STATE, clinicLogoUrl: '/marca/abcdefghijklmnop.png', clinicAccent: 'ameixa' }),
+          { status: 200 },
+        )
+      }),
+    )
+    const { container } = render(<ClientWebApp />)
+    await screen.findByRole('heading', { name: 'Olá, Marina' })
+    const header = container.querySelector('.cw-header')!
+    expect(header.querySelector('img')?.getAttribute('src')).toBe('/marca/abcdefghijklmnop.png')
+    // O logotipo pousa num selo claro nos dois temas.
+    expect(header.querySelector('.cw-logo')?.getAttribute('data-theme')).toBe('light')
+    expect(header.querySelector('.cw-badge')).toBeNull()
+    expect(container.querySelector('.cw-root')?.getAttribute('data-accent')).toBe('ameixa')
+    expect(document.documentElement.getAttribute('data-accent')).toBe('ameixa')
+    expect(document.title).toBe('Clínica Aurora')
+    expect(container.textContent).not.toMatch(/Tredane/)
+    document.documentElement.removeAttribute('data-accent')
+  })
+
+  it('DEC-340: sem logotipo ficam as iniciais', async () => {
+    mockApi()
+    const { container } = render(<ClientWebApp />)
+    await screen.findByRole('heading', { name: 'Olá, Marina' })
+    expect(container.querySelector('.cw-header .cw-badge')?.textContent).toBeTruthy()
+    expect(container.querySelector('.cw-header img')).toBeNull()
+  })
+
   it('mostra zonas/combo e preço no card (TRE-92)', async () => {
     mockApi()
     vi.stubGlobal(

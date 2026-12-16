@@ -6,6 +6,11 @@ export type WorkerBindings = {
   DB: D1Database
   CLINIC: DurableObjectNamespace<ClinicDurableObject>
   ATTACHMENTS: R2Bucket
+  /**
+   * DEC-340 — binding Images: recodifica o logotipo da clínica antes de ir para o R2.
+   * Sem ele, o envio do logotipo responde 503 (`logo_unavailable`).
+   */
+  IMAGES?: ImagesBinding
   INBOUND_EVENTS: Queue
   /**
    * DEC-188 — fila dedicada Claude autodraft (extrator/redator).

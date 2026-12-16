@@ -143,6 +143,12 @@ export function ClinicContext({ tenantId, section, entityId, snap }: Props) {
           sections: ['recebimento'],
         },
         {
+          id: 'identidade',
+          label: 'Identidade',
+          go: 'identidade',
+          sections: ['identidade'],
+        },
+        {
           id: 'assistente',
           label: 'Assistente',
           go: 'assistente',

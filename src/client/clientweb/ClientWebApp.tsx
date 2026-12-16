@@ -19,8 +19,8 @@ import { DirectionsLink } from './DirectionsLink'
 import { AppointmentDetails, CalendarButton } from './Details'
 import { clientWebTokenFromPath } from './routes'
 import { formatPrice } from './booking-model'
-import { clinicInitials, formatAppointmentWhen, formatDurationMinutes } from './format'
-import { civilDateOf, DateTile, Waiting } from './parts'
+import { formatAppointmentWhen, formatDurationMinutes } from './format'
+import { civilDateOf, ClinicMark, DateTile, Waiting } from './parts'
 import { formatClockTime } from './PixDeadline'
 import { Boneco } from '../ui/Boneco'
 import { useStepEntry, type StepRank } from '../ui/stepMotion'
@@ -151,8 +151,21 @@ export function ClientWebApp() {
     }
   }, [])
 
+  // DEC-340: o acento e o nome da clínica valem só nesta página. A casca do link já pôs o acento no
+  // <html> antes da primeira pintura; aqui segue o estado lido (recarregar `/c` não traz o token).
+  const brandState = 'state' in view ? view.state : null
+  const accent = brandState?.clinicAccent
+  const clinicName = brandState?.clinicName
+  useEffect(() => {
+    if (clinicName) document.title = clinicName
+  }, [clinicName])
+  // As folhas (React Aria) abrem fora de `.cw-root`, no <body>: o acento vai também para o <html>.
+  useEffect(() => {
+    if (accent) document.documentElement.setAttribute('data-accent', accent)
+  }, [accent])
+
   return (
-    <div className="cw-root">
+    <div className="cw-root" data-accent={accent}>
       {/* O carregamento fica dentro da vista anterior: voltar a ler a agenda não repete a entrada. */}
       <div key={lastKind.current} className="cw-view" data-step-entry={entry ?? undefined}>
         {view.kind === 'loading' && (
@@ -230,6 +243,7 @@ export function ClientWebApp() {
         {view.kind === 'booking' && (
           <BookFlow
             clinicName={view.state.clinicName}
+            clinicLogoUrl={view.state.clinicLogoUrl}
             timezone={view.state.timezone}
             lastVisit={view.state.lastVisit ?? null}
             repeat={view.repeat ?? false}
@@ -252,12 +266,10 @@ export function ClientWebApp() {
   )
 }
 
-function Header({ name }: { name: string }) {
+function Header({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
   return (
     <header className="cw-header">
-      <span className="cw-badge" aria-hidden="true">
-        {clinicInitials(name)}
-      </span>
+      <ClinicMark name={name} logoUrl={logoUrl} />
       <span className="cw-header-name">{name}</span>
     </header>
   )
@@ -309,7 +321,7 @@ function Home({
   const hasItems = hasAppointments || bookRequests.length > 0 || signals.length > 0
   return (
     <>
-      <Header name={state.clinicName} />
+      <Header name={state.clinicName} logoUrl={state.clinicLogoUrl} />
       <main className="cw-main">
         <div className="cw-intro">
           <h1 className="cw-title">{state.firstName ? `Olá, ${state.firstName}` : 'Olá'}</h1>

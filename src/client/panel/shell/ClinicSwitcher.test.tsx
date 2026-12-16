@@ -110,6 +110,23 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     expect(screen.queryByText('Teste')).toBeNull()
   })
 
+  it('DEC-340: com logotipo, o logotipo no lugar das iniciais (selo claro); sem logotipo, as iniciais', async () => {
+    const withLogo = [{ ...tenants[0]!, logoUrl: '/marca/abcdefghijklmnop.png' }, tenants[1]!]
+    const { container } = render(
+      <ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="conversas" tenants={withLogo} variant="nav" roleLabel="Responsável" />,
+    )
+    const mark = container.querySelector('.clinic-initials')!
+    expect(mark.classList.contains('clinic-initials--logo')).toBe(true)
+    expect(mark.getAttribute('data-theme')).toBe('light')
+    expect(mark.querySelector('img')?.getAttribute('src')).toBe('/marca/abcdefghijklmnop.png')
+    // O painel não recebe acento: nada de data-accent.
+    expect(container.querySelector('[data-accent]')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
+    const vita = (await screen.findByText('Espaço Vita')).closest('.clinic-pick')!
+    expect(vita.querySelector('img')).toBeNull()
+    expect(vita.querySelector('.clinic-initials')?.textContent).toBeTruthy()
+  })
+
   it('menu lateral (nav) com uma só clínica: o mesmo bloco, sem botão', () => {
     render(
       <ClinicSwitcher

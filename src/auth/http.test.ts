@@ -125,6 +125,7 @@ describe('HTTP — Clerk/tenant auth (#21)', () => {
             role: 'owner',
             status: 'active',
             test: false,
+            logoUrl: null,
           },
           {
             tenantId: 'clinic-demo-b',
@@ -132,6 +133,7 @@ describe('HTTP — Clerk/tenant auth (#21)', () => {
             role: 'attendant',
             status: 'active',
             test: false,
+            logoUrl: null,
           },
         ],
       })

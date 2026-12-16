@@ -3,9 +3,11 @@ import {
   listTenantAttachmentKeys,
 } from '../attachments/r2'
 import { parseAttachmentR2Key } from '../attachments/keys'
+import { purgeTenantBrand } from '../clinic-brand/logo'
 
 /**
- * Apaga todos os objectos sob o prefixo do tenant (REQ-071).
+ * Apaga todos os objectos sob o prefixo do tenant (REQ-071): anexos e o logotipo da clínica
+ * (DEC-340, `tenants/<id>/brand/`).
  * Idempotente — listar vazio = sucesso.
  */
 export async function purgeTenantR2Prefix(
@@ -38,6 +40,7 @@ export async function purgeTenantR2Prefix(
     if (pages >= maxPages) break
   } while (cursor)
 
+  deletedKeys += await purgeTenantBrand(bucket, tenantId)
   return { deletedKeys, pages }
 }
 
