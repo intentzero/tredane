@@ -7,6 +7,7 @@
  * `GET /c/:token` é a casca da SPA servida como asset: abrir o link não gasta o token.
  * A clínica e o contacto saem SÓ da sessão; o pedido nunca traz `tenant_id` nem `contact_id`.
  */
+import { clinicAccentOf, logoPublicPath, type ClinicAccent } from '../clinic-brand/accents'
 import { copyCentralClientFeedback } from '../client-feedback/central'
 import type { AnswerClientFeedbackResult, OfferClientFeedbackResult } from '../clinic/feedback/client-feedback'
 import { fromD1 } from '../db/admin/async-store'
@@ -59,6 +60,10 @@ export type ClientWebAppointment = {
 
 export type ClientWebState = {
   clinicName: string
+  /** DEC-340: logotipo da clínica no topo da página (`/marca/<id>.png`) ou null. */
+  clinicLogoUrl?: string | null
+  /** DEC-340: acento da página (só aqui; o painel continua violeta). */
+  clinicAccent?: ClinicAccent
   firstName: string | null
   timezone: string
   /** DEC-211: «Como chegar» (link do Google Business). */
@@ -219,13 +224,26 @@ export async function loadActiveTenantName(db: D1Database, tenantId: string): Pr
   return tenant.name
 }
 
+/** DEC-340: nome, logotipo e acento da clínica ativa (página da cliente e prévia do link). */
+export async function loadActiveTenantPage(
+  db: D1Database,
+  tenantId: string,
+): Promise<{ name: string; logoUrl: string | null; accent: ClinicAccent } | null> {
+  const tenant = await db
+    .prepare('SELECT name, status, accent, logo_id FROM tenants WHERE id = ?')
+    .bind(tenantId)
+    .first<{ name: string; status: string | null; accent: string | null; logo_id: string | null }>()
+  if (!tenant || (tenant.status ?? 'active') !== 'active') return null
+  return { name: tenant.name, logoUrl: logoPublicPath(tenant.logo_id), accent: clinicAccentOf(tenant.accent) }
+}
+
 async function defaultStateLookup(
   env: WorkerBindings,
   db: D1Database,
   session: ClientWebSession,
 ): Promise<Omit<ClientWebState, 'sessionExpiresAt'> | null> {
-  const tenantName = await loadActiveTenantName(db, session.tenantId)
-  if (!tenantName) return null
+  const tenant = await loadActiveTenantPage(db, session.tenantId)
+  if (!tenant) return null
   const stub = env.CLINIC.get(env.CLINIC.idFromName(clinicDurableObjectName(session.tenantId)))
   const data = await stub.clientWebState({
     tenantId: session.tenantId,
@@ -233,7 +251,7 @@ async function defaultStateLookup(
     conversationId: session.conversationId,
   })
   if (!data) return null
-  return { clinicName: tenantName, ...data }
+  return { clinicName: tenant.name, clinicLogoUrl: tenant.logoUrl, clinicAccent: tenant.accent, ...data }
 }
 
 function sameOrigin(c: Context<AppEnv>): boolean {

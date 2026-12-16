@@ -2,8 +2,9 @@
  * Peças só de aparência da página do cliente (direção «Pele e luz», DEC-284).
  * Nada aqui decide regra nem fala com o servidor.
  */
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Boneco } from '../ui/Boneco'
+import { clinicInitials } from './format'
 
 /** Dia civil (`AAAA-MM-DD`) de um instante no fuso da clínica. */
 export function civilDateOf(startsAt: number, timezone: string): string {
@@ -54,5 +55,27 @@ export function Waiting({ children }: { children: ReactNode }) {
         </div>
       </div>
     </main>
+  )
+}
+
+/**
+ * DEC-340: o logotipo da clínica num selo claro nos dois temas (um logotipo transparente não some no
+ * escuro, como o boneco da DEC-290); sem logotipo, ou se a imagem falhar, as iniciais de sempre.
+ * O nome está sempre ao lado em texto, por isso a imagem é decorativa.
+ */
+export function ClinicMark({ name, logoUrl, size = 'md' }: { name: string; logoUrl?: string | null; size?: 'sm' | 'md' }) {
+  const [failed, setFailed] = useState(false)
+  if (logoUrl && !failed) {
+    return (
+      <span className={`cw-logo cw-logo--${size}`} data-theme="light" aria-hidden="true">
+        <img src={logoUrl} alt="" decoding="async" onError={() => setFailed(true)} />
+      </span>
+    )
+  }
+  if (size === 'sm') return null
+  return (
+    <span className="cw-badge" aria-hidden="true">
+      {clinicInitials(name)}
+    </span>
   )
 }

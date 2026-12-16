@@ -148,9 +148,16 @@ export function ClinicSelector() {
             className="panel-clinic-item"
             textValue={t.name}
           >
-            <span className="panel-clinic-avatar" aria-hidden="true">
-              <Building2 size={20} strokeWidth={2} />
-            </span>
+            {t.logoUrl ? (
+              // DEC-340: o logotipo da clínica no lugar do ícone, num selo claro nos dois temas.
+              <span className="panel-clinic-avatar panel-clinic-avatar--logo" data-theme="light" aria-hidden="true">
+                <img src={t.logoUrl} alt="" decoding="async" />
+              </span>
+            ) : (
+              <span className="panel-clinic-avatar" aria-hidden="true">
+                <Building2 size={20} strokeWidth={2} />
+              </span>
+            )}
             <span className="panel-clinic-copy">
               <span className="panel-clinic-name">{t.name}</span>
               <span className="panel-clinic-meta">Sem novidades</span>

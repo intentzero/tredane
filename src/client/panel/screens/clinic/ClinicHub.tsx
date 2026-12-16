@@ -4,6 +4,7 @@ import {
   DoorOpen,
   ListChecks,
   MessageCircle,
+  Palette,
   Sparkles,
   TriangleAlert,
   Users,
@@ -126,6 +127,15 @@ export function ClinicHub({
           }
           state="neutral"
           onPress={go('recebimento')}
+        />
+      </li>
+      <li>
+        <NavRow
+          icon={Palette}
+          title="Identidade da clínica"
+          detail="Logotipo e cor da página de agendar"
+          state="neutral"
+          onPress={go('identidade')}
         />
       </li>
       <li>
@@ -477,6 +487,13 @@ export function ClinicHub({
                   </span>
                   <span className="hub-link-label">Recebimento de sinais</span>
                   <span className="hub-link-value">Sinal por Pix</span>
+                </Button>
+                <Button className="hub-link" onPress={go('identidade')}>
+                  <span className="hub-link-state" data-tone="off">
+                    Opcional
+                  </span>
+                  <span className="hub-link-label">Identidade da clínica</span>
+                  <span className="hub-link-value">Logotipo e cor da página de agendar</span>
                 </Button>
                 <Button className="hub-link" onPress={go('equipe')}>
                   <span className="hub-link-state" data-tone="off">

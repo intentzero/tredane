@@ -1,5 +1,7 @@
 /** Cliente HTTP do painel — Bearer + cancelamento por geração de tenant (#22). */
 
+import type { ClinicAccent } from '../../clinic-brand/accents'
+
 export type AuthMode = 'synthetic' | 'clerk'
 
 export type ClientAuthConfig = {
@@ -21,7 +23,12 @@ export type TenantSummary = {
   status: 'active'
   /** Clínica de teste (`tenants.is_test`, DEC-269): o seletor mostra a etiqueta «Teste». */
   test?: boolean
+  /** DEC-340: logotipo da clínica (`/marca/<id>.png`) no lugar das iniciais; null sem logotipo. */
+  logoUrl?: string | null
 }
+
+/** DEC-340: identidade da clínica (Configurações › Identidade da clínica). */
+export type ClinicBrandView = { accent: ClinicAccent; logoUrl: string | null }
 
 export type TenantContextResponse = {
   tenantId: string
@@ -397,6 +404,42 @@ export function createPanelApi(getToken: TokenGetter) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key, value }),
       })
+      if (!res.ok) throw await parseError(res)
+    },
+
+    /** DEC-340: acento (só na página da cliente) e logotipo da clínica. */
+    async getClinicBrand(tenantId: string, opts?: FetchOpts): Promise<ClinicBrandView> {
+      const res = await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/brand`, {}, opts)
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      const body = (await res.json()) as ClinicBrandView
+      assertGeneration(opts)
+      return body
+    },
+
+    /** DEC-340: só a responsável (DEC-042). */
+    async setClinicAccent(tenantId: string, accent: ClinicAccent): Promise<void> {
+      const res = await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/brand/accent`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accent }),
+      })
+      if (!res.ok) throw await parseError(res)
+    },
+
+    /** DEC-340: envia os bytes do ficheiro; o servidor recusa SVG e recodifica para PNG. */
+    async uploadClinicLogo(tenantId: string, file: Blob): Promise<string> {
+      const res = await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/brand/logo`, {
+        method: 'PUT',
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        body: file,
+      })
+      if (!res.ok) throw await parseError(res)
+      return ((await res.json()) as { logoUrl: string }).logoUrl
+    },
+
+    async removeClinicLogo(tenantId: string): Promise<void> {
+      const res = await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/brand/logo`, { method: 'DELETE' })
       if (!res.ok) throw await parseError(res)
     },
 
