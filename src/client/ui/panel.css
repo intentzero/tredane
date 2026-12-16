@@ -27012,3 +27012,85 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== LISTA NO CHÃO NO CELULAR: FIM ====== */
+/* ====== FOLHA DE TRABALHO (DEC-351, Paulo, 16/12/2026) ======
+ * O chão liso de ponta a ponta era plano e monótono. O menu (e no celular o cabeçalho) fica no
+ * chão; o trabalho assenta numa folha mais clara (`surface.sheet`, entre o chão e o cartão), com
+ * cantos de 32 px do lado do menu, um anel fino e e1. Os cartões continuam brancos com e1 sobre
+ * a folha; o afundado (trilhos) e o Agendar das Conversas (chão) ficam um degrau abaixo dela. */
+
+/* Celular: o cabeçalho fica no chão e o <main> é a folha, com os cantos de cima arredondados;
+ * acaba por cima da barra. */
+@media (max-width: 767.98px) {
+  .panel-app:has(> .panel-nav) .panel-shell-header {
+    border-bottom-color: transparent;
+    background: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-main {
+    border-radius: calc(var(--radius-lg) * 1.75) calc(var(--radius-lg) * 1.75) 0 0;
+    background: var(--color-surface-sheet);
+    box-shadow: 0 0 0 var(--size-border-width) var(--color-line-border), var(--elevation-e1);
+  }
+
+  /* A lista de Clientes e Conversas (DEC-348) passa a assentar na folha, só com as linhas. */
+  .inbox-root > .inbox-list {
+    background: transparent;
+  }
+}
+
+/* Tablet: o cabeçalho e o menu no chão, o <main> é a folha com o canto do lado do menu. */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  .panel-app:has(> .panel-nav) .panel-nav {
+    border-right-color: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-header {
+    border-bottom-color: transparent;
+    background: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-main {
+    border-top-left-radius: calc(var(--radius-lg) * 2);
+    background: var(--color-surface-sheet);
+    box-shadow: 0 0 0 var(--size-border-width) var(--color-line-border), var(--elevation-e1);
+  }
+}
+
+/* Desktop: a coluna toda do trabalho (cabeçalho, faixas e conteúdo) é uma folha, 12 px abaixo
+ * do topo e acima do fundo, com os cantos do lado do menu arredondados. É um fundo posto na
+ * área da grade (absoluto, por baixo do que nela flui), para não entrar na colocação das faixas. */
+@media (min-width: 1280px) {
+  .panel-app:has(> .panel-nav)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    inset: var(--space-3) 0;
+    border-radius: calc(var(--radius-lg) * 2) 0 0 calc(var(--radius-lg) * 2);
+    background: var(--color-surface-sheet);
+    box-shadow: 0 0 0 var(--size-border-width) var(--color-line-border), var(--elevation-e1);
+    pointer-events: none;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-nav {
+    background: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-header {
+    margin-top: var(--space-3);
+    background: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-main {
+    margin-bottom: var(--space-3);
+  }
+
+  /* Clientes e Conversas vazias pintavam o chão por trás da lista e do «Escolha uma conversa»:
+   * no chão não se viam; na folha seriam um bloco lilás. O vazio assenta na folha. */
+  .clientes-2col,
+  .conversas-empty-pane {
+    background: transparent;
+  }
+}
+/* ====== FOLHA DE TRABALHO: FIM ====== */

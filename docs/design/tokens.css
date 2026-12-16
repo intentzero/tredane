@@ -1,4 +1,4 @@
-/* Gerado por tools/build_tokens.py a partir de tokens.json v0.18.0 (Confirmado). Não edite à mão. */
+/* Gerado por tools/build_tokens.py a partir de tokens.json v0.19.0 (Confirmado). Não edite à mão. */
 :root {
   --font-family: Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-family-display: Fraunces, Georgia, "Times New Roman", serif;
@@ -33,6 +33,7 @@
   --letter-spacing-display: -0.015em;
   --letter-spacing-hero: -0.02em;
   --color-surface-app: #F3EEFA;
+  --color-surface-sheet: #FBF9FE;
   --color-surface-card: #FFFFFF;
   --color-surface-sunken: #E6DEF6;
   --color-surface-raised: #FFFFFF;
@@ -145,6 +146,7 @@
 /* Tema escuro (Confirmado, DEC-098) */
 :root[data-theme="dark"] {
   --color-surface-app: #120C1E;
+  --color-surface-sheet: #170F27;
   --color-surface-card: #1B1430;
   --color-surface-sunken: #070410;
   --color-surface-raised: #251C3D;
@@ -223,6 +225,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --color-surface-app: #120C1E;
+    --color-surface-sheet: #170F27;
     --color-surface-card: #1B1430;
     --color-surface-sunken: #070410;
     --color-surface-raised: #251C3D;
@@ -302,6 +305,7 @@
 /* Ilha clara (DEC-290) */
 [data-theme="light"]:not(:root) {
   --color-surface-app: #F3EEFA;
+  --color-surface-sheet: #FBF9FE;
   --color-surface-card: #FFFFFF;
   --color-surface-sunken: #E6DEF6;
   --color-surface-raised: #FFFFFF;
