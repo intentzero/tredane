@@ -412,6 +412,77 @@ Enquanto essas decisões não estiverem fechadas, é possível demonstrar a jorn
 | DEC-346 | **Confirmado** (Paulo, 16/12/2026, America/Sao_Paulo — `/design` «melhora os bottoes do bottom navbar em mobile, faz eles mais generosos e melhora o ui ux, acho que eles estao mumito pequenos», depois «implementa B» sobre o canvas privado [Barra do celular mais generosa](https://claude.ai/artifact/V6KwDBFp5HpNM21oR1LGQH), com a barra de hoje, A «Generosa» e B «Flutuante»). | Barra de baixo do celular flutuante e com abas maiores | **Problema.** No celular cada aba tinha 48 px de altura (56 px com ponteiro grosso), ícone de 24 px e nome de 12 px em `text.muted`; o «Agendar» era uma cápsula de 52×32 que só se distinguia pela cor. **Decisão (opção B).** Abaixo de 768 px a barra é um cartão branco flutuante com `--elevation-e2`, cantos de 28 px, 12 px das bordas (`--space-3`) e por cima da área segura; cada aba tem 64 px de altura, ícone de 26 px e nome de 13 px (`--font-size-small`) em médio, em `text.secondary`; a aba ativa continua lilás (`primary.tint`) em toda a aba, agora com cantos de 22 px. O «Agendar» é um círculo lima de 60 px com o contorno escuro que sai 22 px por cima do cartão, com e2; aberto (DEC-338 (6)) o círculo ganha um anel violeta e o nome fica violeta, em vez do fundo lilás. A barra continua no fluxo da coluna (o `<main>` acaba por cima dela; nada rola por baixo), some com o teclado e na conversa aberta como antes. O que fica preso ao fundo da tela (aviso com Desfazer, «Bloquear horário», campo do valor cobrado) mede a folga pela nova altura (`--panel-nav-clear`). | **Revê** a DEC-307 só na barra de baixo: é a única superfície de largura inteira do celular que passa a cartão com sombra; as listas e caixas do `<main>` continuam de borda a borda e o `audit-mobile-gutter.mjs` não mede a barra. **Revê** a DEC-338 (6) no desenho do «Agendar» marcado (anel em vez de fundo). Mantém a ordem da DEC-334, o único «Agendar» do celular da DEC-341, os selos da DEC-306 e o toque repetido da DEC-338 (3); tablet e desktop não mudam. **Em aberto:** o nome «Conversas» a 13 px mal cabe na largura mínima de 360 px (63 px por aba); não visto em aparelho real com leitor de tela. Código: bloco «BARRA FLUTUANTE NO CELULAR (DEC-346)» no fim de `src/client/ui/panel.css`. Não muda requisito, jornada, API nem o recorte do [MVP](../MVP.md). |
 | DEC-347 | **Confirmado** (Paulo, 16/12/2026, America/Sao_Paulo — `/design` sobre uma captura de Clientes no iPhone com os filtros cortados: «tambem acho que o padding da navbar esta roubando espaco. em mobile achas que faz sentido deixar os headers/titles das vistas em cima, roubando espaco?», depois «B com barra compacta» sobre o canvas privado [Mais espaço no celular: título e barra](https://claude.ai/artifact/V1RC4ZsFCYhUTaZU1jXPpN)). | Sem título nas abas do celular e barra de baixo compacta | **Problema.** Em Clientes no celular a linha da clínica e o título «Clientes» gastavam ~104 pt e a barra flutuante da DEC-346, com a margem, ~89 pt: a lista começava a 325 px e cabiam ~5 linhas. O título repete a aba marcada na barra. **Decisão (opção B).** (1) Abaixo de 768 px, em Conversas e em Clientes (com a vista «Em andamento») o título da tela sai da vista e fica só para o leitor de tela; «Ao vivo» passa a um ponto ao lado da cápsula da clínica, com o texto só para o leitor de tela. O cabeçalho fica numa linha: clínica, ponto, busca e conta. Ao rolar, o cabeçalho recolhido continua como antes (iniciais, título pequeno, ações). O Início mantém a saudação como título (DEC-315), a Agenda já não mostrava o título (DEC-316) e as telas que se abrem por cima (Clínica, Avisos, conversa, ficha) mantêm o seu. (2) A barra da DEC-346 fica compacta: abas de 56 px, folga interna de 4 px, 8 px das bordas, em baixo a 8 px ou à área segura menos 14 px (o traço do iPhone fica por baixo do cartão), ícone de 24 px, nome de 13 px, «Agendar» em círculo de 52 px que sai 14 px. Ganho medido no canvas: 74 px, cerca de uma linha da lista. | **Revê** a DEC-308 (título sozinho na segunda linha) só em Conversas e Clientes e a DEC-346 nas medidas da barra. **Rejeitada:** a opção A (título, «Ao vivo», clínica, busca e conta numa linha), porque a clínica ficava só com as iniciais. **Em aberto:** a barra compacta não foi vista em iPhone com a app instalada (só no Safari do simulador). Código: blocos «SEM TÍTULO NAS ABAS (DEC-347)» e «BARRA FLUTUANTE NO CELULAR (DEC-346)» no fim de `src/client/ui/panel.css`. Não muda requisito, jornada, API nem o recorte do [MVP](../MVP.md). |
 | DEC-348 | **Confirmado** (Paulo, 16/12/2026, America/Sao_Paulo — `/design` «o estilo do fundo dos clientes todas esta diferente dos demais», com capturas de Conversas vazia e de Clientes «Todas» vazia no iPhone, depois «implementa o fundo no chão» sobre o canvas privado [Fundo de Clientes igual às outras abas](https://claude.ai/artifact/LuQGExvGSL78N2YyQNrYzT)). | Lista de Clientes e de Conversas no chão, no celular | **Problema.** Clientes «Todas» e a lista de Conversas usam o mesmo contentor (`.inbox-root`), pintado de branco de cima a baixo; Início, Agenda, «Em andamento» e Conversas vazia assentam no chão `#F3EEFA`. No branco, o quadrado branco do ícone do estado vazio (DEC-313) quase não se via. **Decisão.** Abaixo de 768 px a área da lista (busca, filtros e estado vazio) fica no chão; a busca continua branca com contorno (DEC-319); a faixa dos filtros perde a linha de baixo; as linhas formam uma faixa branca de borda a borda, com a linha de cima e a de baixo e sem sombra (DEC-307), que só ocupa a altura das linhas e rola por dentro. | Estende a Conversas com conversas e a Clientes a regra «sem conversas, a tela vazia fica no chão» que já valia para Conversas vazia. Tablet e desktop não mudam (a coluna da lista mantém a sua superfície). Código: bloco «LISTA NO CHÃO NO CELULAR (DEC-348)» no fim de `src/client/ui/panel.css`. Não muda requisito, jornada, API nem o recorte do [MVP](../MVP.md). |
+| DEC-350 | **Proposto** (comparação do agente, 16/12/2026; nada decidido sobre o canal). **Confirmado** só o alcance do primeiro passo (Paulo, 16/12/2026, America/Sao_Paulo — em «implementa o segundo canal», às perguntas do AskUserQuestion respondeu «Só desenhar a DEC» e, sobre o alcance, «Adaptador só em staging») | Segundo canal da porta do canal | O ADR-0024 (DEC-335) deixou o segundo canal **Em aberto** (decisão 6). A porta está implementada nas fases F0 a F5, mas o único adaptador além do WhatsApp é o laboratório, que imita o WhatsApp; a abstração ainda não foi posta à prova por um canal com regras diferentes. | Compara Instagram Direct, chat no site, Telegram e SMS (detalhe na secção [DEC-350](#dec-350--segundo-canal-da-porta-do-canal-proposto) abaixo). **Proposto** (recomendação do agente): Instagram Direct, porque é onde as clientes de estética já falam com a clínica e porque obriga a porta a lidar com o que o WhatsApp não tem: endereço por conta (IGSID), sem modelos pré-aprovados fora da janela e respostas rápidas em vez de botões. Alternativa: chat no site, a prova mais barata fora da Meta. **Confirmado** (alcance): quando o canal for escolhido, o primeiro passo é um adaptador **só em staging**, atrás de uma flag, com a bateria de contrato do ADR-0024 §4; a DEC-003 fica como está até haver prova. **Em aberto:** qual canal (Paulo; bloqueia a implementação), um contato com dois endereços, concordância do nome, revisão da DEC-003 para produção, custos e DPA. | Não muda DEC-003, DEC-202, DEC-234 nem DEC-239. Não muda requisito, jornada nem o recorte do [MVP](../MVP.md). |
+
+## DEC-350 — Segundo canal da porta do canal (Proposto)
+
+Origem: pedido do Paulo a 16/12/2026 («implementa o segundo canal»). O [ADR-0024](../adr/0024-porta-do-canal.md) diz, na decisão 6, que a escolha vem numa DEC própria, e a DEC-003 diz que o WhatsApp oficial é o único canal em produção. Às duas perguntas do agente o Paulo respondeu «Só desenhar a DEC» e «Adaptador só em staging». Esta secção é a comparação; **não há código**.
+
+### Problema
+
+A porta do canal (F0 a F5) separa o domínio do WhatsApp: o domínio envia uma intenção com propósito, pergunta `canSpeak` e acha o contato por `(canal, endereço)`. Até agora só dois adaptadores a cumprem: o WhatsApp e o laboratório (DEC-186), e o laboratório imita o WhatsApp. O risco que o ADR-0024 §6 já nomeia («abstração para um canal só») continua: sem um canal de regras diferentes, não se sabe se as capacidades, os propósitos e a regra de entrega estão bem modelados.
+
+### O que a porta pede a um canal
+
+| Ponto da porta | Pergunta para o canal |
+|---|---|
+| Endereço (F4) | Que identificador estável tem a cliente? Muda de clínica para clínica? |
+| `canSpeak` (F3) | Quando a clínica pode escrever primeiro? Há janela? Há mensagens pré-aprovadas fora dela? |
+| Capacidades (F2) | Tem botões de resposta? Botão com link? Quantos? Pela decisão 4 da DEC-335, intenção com ações num canal sem botões é **recusada**, não degradada |
+| Estados (F1) | O provedor diz enviado, entregue, lido e falhou? |
+| Nome (F5) | Como se chama no painel e que artigo pede («no», «na», «pelo») |
+
+### Opções
+
+| | Instagram Direct | Chat no site | Telegram | SMS |
+|---|---|---|---|---|
+| **Endereço** | IGSID: identificador da pessoa por conta da clínica (muda entre clínicas) | Identificador opaco da sessão do navegador; sem verificação de quem é | ID do utilizador no bot; estável | Número de telefone |
+| **Quem escreve primeiro** | Só a cliente. Janela de 24 h desde a última mensagem dela; fora dela, só a etiqueta de agente humano (até 7 dias) e nenhum modelo pré-aprovado | Só enquanto a página está aberta (ou com notificação push, se ela aceitar) | Só depois de a cliente iniciar o bot; depois, sem janela | A qualquer hora, com custo por mensagem e regras de consentimento |
+| **Botões** | Respostas rápidas e modelos com botões (a confirmar os limites atuais na documentação da Meta) | O que desenharmos | Teclado em linha com botões e links | Nenhum: a decisão 4 recusa `proposta`, `confirmar_presenca` e as outras intenções com ações |
+| **Estados** | Entregue e lido por webhook | Os que desenharmos | Enviado; sem recibo de leitura para bots | Entregue, conforme o provedor |
+| **Portas externas** | Conta profissional do Instagram, App Review da Meta para a permissão de mensagens, Tech Provider (como o GATE do WhatsApp) | Nenhuma | Nenhuma (token do BotFather) | Contrato com operador ou agregador, custo, DPA |
+| **Uso pelas clientes de clínicas no Brasil** | Alto: estética vende e responde pelo Instagram | Médio: depende do site da clínica | Baixo | Baixo para conversa |
+| **O que prova sobre a porta** | Endereço por conta, regra de entrega sem modelos (`canSpeak` `none` fora da janela), botões diferentes, segundo webhook da Meta | Um adaptador sem provedor externo; identidade fraca | Canal sem janela; botões com link | Canal sem botões (decisão 4) |
+| **Risco** | Mesmo fornecedor (Meta): prova pouca independência do provedor; App Review demora | Contato duplicado (a mesma pessoa no site e no WhatsApp); spam; não alcança quem saiu da página | Poucos utilizadores reais | Custo; quase todas as intenções com ações ficam recusadas |
+
+Os factos sobre Instagram, Telegram e SMS vêm do conhecimento do agente e **não** foram lidos na documentação dos provedores nesta data; confirmam-se antes de implementar.
+
+### Recomendação do agente (Proposto)
+
+**Instagram Direct**, só em staging. É o canal que as clínicas já usam ao lado do WhatsApp, e põe à prova as três partes mais frágeis da porta: endereço por conta, regra de entrega sem modelos pré-aprovados e capacidades de botões diferentes. Custo: depende do App Review da Meta, e partilhar o fornecedor prova menos independência do que um canal fora da Meta.
+
+Alternativa, se a prioridade for provar a porta depressa e sem portas externas: **chat no site**. Abre, antes de produção, a questão do contato duplicado e da identidade fraca. Se fosse dentro da página da cliente (ADR-0018), não poderia levar `tenant_id` nem `contact_id` nos pedidos.
+
+Telegram e SMS **não** se recomendam: o primeiro tem pouco uso entre as clientes; o segundo recusa a maior parte das intenções com ações pela decisão 4.
+
+### Alcance do primeiro passo (Confirmado)
+
+Paulo, 16/12/2026: «Adaptador só em staging». Quando o canal for escolhido, o primeiro PR traz:
+- o adaptador e a sua entrada (webhook ou equivalente);
+- as capacidades declaradas e a regra de `canSpeak`;
+- o nome do canal (F5);
+- a bateria de contrato do ADR-0024 §4 a correr contra ele;
+- tudo ligado só em staging, atrás de uma flag e com a clínica demo.
+
+A DEC-003 não muda até haver prova em staging.
+
+### Em aberto
+
+| # | Pergunta | Quem decide | Quando bloqueia |
+|---|---|---|---|
+| 1 | Que canal | Paulo | Bloqueia a implementação |
+| 2 | A mesma pessoa no WhatsApp e no novo canal: dois contatos, ou fundir (manual pela equipe ou sugerido)? | Paulo | Não bloqueia staging; bloqueia produção |
+| 3 | Concordância do nome no painel (F5 deixou «no / pelo» **Proposto**) | Paulo | Bloqueia a cópia do painel com o canal ligado |
+| 4 | Revisão da DEC-003 (mais de um canal em produção) e quem liga a conta (a responsável, como no Embedded Signup da DEC-009?) | Paulo | Bloqueia produção |
+| 5 | Custos, DPA do provedor e retenção das mensagens desse canal | Paulo, com o parecer jurídico pendente | Bloqueia produção |
+| 6 | Uma clínica com dois canais: em qual sai uma mensagem que o domínio cria sem conversa (aviso, confirmação de presença)? | Paulo | Bloqueia produção; em staging, a conversa do contato decide |
+
+### O que não muda
+
+- DEC-202: o chat não marca, em canal nenhum.
+- DEC-239: o modelo só conversa.
+- DEC-234: a confirmação de presença só sai onde há botões.
+- A IA não recebe o nome do canal como facto novo.
 
 ## DEC-311 — Submissão dos modelos de WhatsApp e casos em aberto dos rascunhos (Confirmado)
 
