@@ -80,6 +80,19 @@ describe('conversasShortcut (DEC-343)', () => {
     expect(conversasShortcut(key('n'), null, document)).toBe('schedule')
   })
 
+  it('um clique numa área vazia foca o contentor da área, e os atalhos continuam a valer', () => {
+    mount(
+      '<main id="m" tabindex="-1"><div class="conversas-3col"><div class="conversas-3col-list"></div>' +
+        '<section class="conversas-3col-thread"></section><aside id="ag"><button id="b">x</button></aside></div></main>' +
+        '<nav id="nav" tabindex="-1"><a href="#">Início</a></nav>',
+    )
+    expect(conversasShortcut(key('ArrowDown'), document.getElementById('m'), document)).toBe('next')
+    expect(conversasShortcut(key('?', { shiftKey: true }), document.getElementById('m'), document)).toBe('help')
+    // Um contentor sem a lista nem a conversa, ou um botão de outro painel, continua fora.
+    expect(conversasShortcut(key('ArrowDown'), document.getElementById('nav'), document)).toBeNull()
+    expect(conversasShortcut(key('a'), document.getElementById('b'), document)).toBeNull()
+  })
+
   it('com uma folha ou menu aberto, as teclas são dela', () => {
     mount('<div class="conversas-3col-list"><button id="row">x</button></div><div role="dialog"></div>')
     expect(conversasShortcut(key('a'), document.getElementById('row'), document)).toBeNull()
