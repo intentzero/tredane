@@ -27045,7 +27045,8 @@ button.hub-tile:focus-visible {
 
 .inbox-composer-to {
   margin: 0;
-  padding: 0 var(--space-4) var(--space-1);
+  /* O invólucro já dá 8 px; mais 8 px fecha o gutter único de 16 px (DEC-307). */
+  padding: 0 var(--space-2) var(--space-1);
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
