@@ -1,3 +1,4 @@
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import { createClinicBrandRoutes, type ClinicBrandRouteOptions } from '../clinic-brand/routes'
 import { createClientWebRoutes, type ClientWebRouteOptions } from '../clientweb/routes'
 import { createPreferenceRoutes } from '../preferences/routes'
