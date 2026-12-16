@@ -27100,6 +27100,7 @@ button.hub-tile:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  margin: 0 var(--space-4);
 }
 
 .ic-photo-source {
@@ -27269,7 +27270,9 @@ button.hub-tile:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
+  /* Como o título e as notas do cartão: o gutter de 16 px (DEC-307). */
+  width: calc(100% - 2 * var(--space-4));
+  margin: 0 var(--space-4);
   min-height: var(--size-control-lg);
   padding: 0 var(--space-4);
   border: var(--size-border-width) solid var(--color-field-border);
@@ -27295,7 +27298,11 @@ button.hub-tile:focus-visible {
 }
 
 .ic-birthday-offers {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-2) var(--space-4) 0;
+}
+
+.ic-birthday-offers .ic-profile-note {
+  margin: 0;
 }
 
 .ic-birthday-chip {

@@ -43,7 +43,7 @@ function photoErrorText(err: unknown): string {
 /** «Tirada pela equipe · Bruna · 12/12/2026». */
 export function photoOriginLine(photo: NonNullable<ContactDetails['photo']>): string {
   const what =
-    photo.source === 'client' ? 'Enviada pela cliente' : photo.source === 'chat' ? 'Do chat' : 'Tirada pela equipe'
+    photo.source === 'client' ? 'Enviada pela página' : photo.source === 'chat' ? 'Do chat' : 'Tirada pela equipe'
   const who = photo.source !== 'client' && photo.setByDisplayName ? ` · ${photo.setByDisplayName}` : ''
   return `${what}${who} · ${dateFmt.format(new Date(photo.setAt))}`
 }
@@ -576,7 +576,7 @@ function BirthdayCard({
         </p>
       ) : null}
       <p className="ic-profile-note">
-        A equipe vê se {first} aceitou promoções, mas não marca por ela: o «sim» é dela e pode ser retirado.
+        A equipe vê se {first} aceitou promoções; só a própria pessoa dá ou retira o «sim», pela página.
       </p>
 
       <ModalOverlay
