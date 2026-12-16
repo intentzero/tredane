@@ -189,6 +189,14 @@
           "allowed_sender_addresses": ["noreply@tredane.com"]
         }
       ],
+      // DEC-338 (4): uso das abas (área, vista, origem, largura, papel; índice = clínica). Só
+      // staging: em produção falta decidir base legal e retenção; sem binding a rota não grava.
+      "analytics_engine_datasets": [
+        {
+          "binding": "NAV_METRICS",
+          "dataset": "tredane_nav_staging"
+        }
+      ],
       "triggers": {
         "crons": ["15 4 * * *", "*/10 * * * *"]
       },

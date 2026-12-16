@@ -127,6 +127,11 @@ export type WorkerBindings = {
    * escolhe unidades e abertura; o código escreve). Só staging até o Paulo decidir a produção.
    */
   FAQ_FRAMING_ENABLED?: string
+  /**
+   * DEC-338 (4): Workers Analytics Engine do uso das abas (`src/nav-metrics/routes.ts`). Sem ele a
+   * rota aceita e não grava; só em staging até a base legal e a retenção serem decididas.
+   */
+  NAV_METRICS?: AnalyticsEngineDataset
   /** S7 (#178): «on» liga os limites de abuso (padrão desligado). Valores: ABUSE_LIMIT_* (Proposto). */
   ABUSE_LIMITS?: string
   CF_ACCOUNT_ID?: string

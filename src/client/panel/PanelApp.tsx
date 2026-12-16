@@ -23,6 +23,7 @@ import { SupportView } from './support/SupportView'
 import { ErrorState, NotFoundState } from './states/StatusScreens'
 import { AppLoading } from './ui/AuthAtmosphere'
 import { activeTenantIdOf, TenantProvider, useTenant } from './tenant/TenantContext'
+import { useNavMetrics } from './navMetrics'
 import { captureInstallPrompt, registerServiceWorker } from './pwa'
 import { takeAdminReturn } from '../admin/routes'
 import {
@@ -50,6 +51,12 @@ function PanelRouter() {
   const { signedIn, status, authResolved, api } = useAuthSession()
   const { selectTenant, active, generation } = useTenant()
   const role = active.phase === 'ready' ? active.context.role : ''
+  // DEC-338 (4): um ponto por abertura de área ou vista, só com a membership desta clínica pronta.
+  useNavMetrics(
+    route,
+    route?.kind === 'area' && activeTenantIdOf(active) === route.tenantId && active.phase === 'ready',
+    api ? api.sendNavPoint : null,
+  )
   // Clerk que não responde (sem rede, script bloqueado) não pode deixar a tela em «Abrindo…» para sempre.
   const [authSlow, setAuthSlow] = useState(false)
   useEffect(() => {

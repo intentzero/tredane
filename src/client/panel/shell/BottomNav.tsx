@@ -12,6 +12,7 @@ import { useMediaQuery } from '../ui/useMediaQuery'
 import { clientesTabRoute } from '../screens/clientes/clientesView'
 import { agendaTabRoute } from '../screens/agenda/agendaView'
 import { retapArea } from './areaReset'
+import { noteNavOrigin } from '../navMetrics'
 
 /**
  * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
@@ -138,6 +139,7 @@ export function BottomNav({
                 aria-current={agendarCurrent ? 'page' : undefined}
                 onClick={(e) => {
                   e.preventDefault()
+                  noteNavOrigin('agendar_centro')
                   navigatePanel(agendarRoute)
                 }}
               >
@@ -160,6 +162,7 @@ export function BottomNav({
                   return
                 }
                 // A vista lembrada pode ter mudado depois deste render (o efeito do seletor).
+                noteNavOrigin('aba')
                 navigatePanel(tabRoute(area))
               }}
             >

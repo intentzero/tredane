@@ -1,4 +1,5 @@
 /** Cliente HTTP do painel — Bearer + cancelamento por geração de tenant (#22). */
+import type { NavPoint } from '../../nav-metrics/vocab'
 
 export type AuthMode = 'synthetic' | 'clerk'
 
@@ -343,6 +344,16 @@ export function createPanelApi(getToken: TokenGetter) {
         body: JSON.stringify({ key, value }),
       })
       if (!res.ok) throw await parseError(res)
+    },
+
+    /** DEC-338 (4): um ponto de navegação (área, vista, origem, largura); o papel junta-o o servidor. */
+    async sendNavPoint(tenantId: string, point: NavPoint): Promise<void> {
+      await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/nav-events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(point),
+        keepalive: true,
+      })
     },
 
     async getClinicConfig(tenantId: string, opts?: FetchOpts): Promise<ClinicConfigSnapshot> {

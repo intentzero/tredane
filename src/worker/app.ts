@@ -1,5 +1,6 @@
 import { createClientWebRoutes, type ClientWebRouteOptions } from '../clientweb/routes'
 import { createPreferenceRoutes } from '../preferences/routes'
+import { createNavMetricsRoutes } from '../nav-metrics/routes'
 import { createClientWebShellRoutes, type ClientWebShellOptions } from '../clientweb/shell'
 import { createClinicResetRoutes, type ClinicResetRouteOptions } from '../clinic-reset/routes'
 import { stripInternalHeaders } from '../realtime/protocol'
@@ -344,6 +345,9 @@ export function createApp(opts: CreateAppOptions = {}) {
       clockFactory: opts.clockFactory,
     }),
   )
+
+  // DEC-338 (4): um ponto por abertura de área ou vista (Analytics Engine).
+  app.route('/', createNavMetricsRoutes())
 
   const retentionOpts: RetentionRouteOptions = {
     syncAdminDbFactory:

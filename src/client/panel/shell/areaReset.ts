@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { navigatePanel, type PanelArea, type PanelRoute } from '../routes'
+import { noteNavOrigin, sendRetapPoint } from '../navMetrics'
 
 /**
  * DEC-338 (3): tocar de novo na aba da área à vista leva-a ao começo, um passo por toque.
@@ -93,9 +94,12 @@ export function scrollAreaToTop(area: PanelArea): boolean {
 export function retapArea(route: AreaRoute): void {
   const root = areaRootOf(route)
   if (root) {
+    // DEC-338 (4): a mudança de rota leva o ponto, com esta origem.
+    noteNavOrigin('toque_repetido')
     navigatePanel(root)
     return
   }
+  sendRetapPoint()
   for (const ref of starts.get(route.area) ?? []) {
     if (ref.current()) return
   }
