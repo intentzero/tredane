@@ -35,7 +35,8 @@ import {
 import { InboxEmptyStart } from './InboxEmptyStart'
 import { STAGE_TAB_LABELS } from '../acompanhamento/format'
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
-import { namesakeNotice, phoneTail, repeatedFirstNames } from './contactIdentity'
+import { namesakeNotice, phoneTail, repeatedFirstNames, visitHint } from './contactIdentity'
+import { useClinicTimezone } from '../../clinicTimezone'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 
@@ -175,6 +176,8 @@ export function InboxList({
   const [loading, setLoading] = useState(true)
   /** DEC-231 (1): relógio de 1 min — «espera há N» avança e o âmbar acende sem refetch. */
   const [now, setNow] = useState(() => Date.now())
+  // DEC-008: dias e horas da linha no fuso da clínica.
+  const timeZone = useClinicTimezone(api, tenantId, generation)
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 60_000)
     return () => window.clearInterval(id)
@@ -327,6 +330,7 @@ export function InboxList({
   function renderRow(c: InboxConversation) {
     const label = contactLabel(c.contact)
     const tail = phoneTail(c.contact.waId)
+    const visit = visitHint(c, timeZone, now)
     const drafting = draftingById[c.id] === true
     const escalated = escalatedById[c.id] === true
     const waiting = isWaitingOnTeam(c)
@@ -377,6 +381,10 @@ export function InboxList({
                   : relativeTime(c.lastMessageAt)}
               </span>
             </span>
+            {/* DEC-349 (REQ-133, M-130): o próximo horário ou o último procedimento separa homónimos. */}
+            {visit ? (
+              <span className={`inbox-row-visit${visit.next ? ' inbox-row-visit--next' : ''}`}>{visit.text}</span>
+            ) : null}
             <span className="inbox-row-preview-line">
               <span className="inbox-row-preview">
                 {stage ? <span className="inbox-row-stage">{stage} · </span> : null}

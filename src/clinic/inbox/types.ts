@@ -113,6 +113,9 @@ export type ConversationListItem = ConversationRow & {
    * Só na listagem, quando a cliente falou por último numa conversa aberta.
    */
   waitAlertAt?: number | null
+  /** DEC-349 (REQ-133): próximo horário confirmado e última visita do contato; só na listagem. */
+  nextVisit?: ContactVisit | null
+  lastVisit?: ContactVisit | null
   /**
    * Autor da última mensagem enviada que conta para a prévia (a mesma regra de
    * `touchConversationMessage`: o aviso de troca de mãos não conta). A lista prefixa a prévia

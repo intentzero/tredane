@@ -823,9 +823,35 @@ export function listContactsDirectory(
     limit,
   )
 
+  const { next, last } = contactVisitsByContact(
+    db,
+    tenantId,
+    rows.map((r) => r.id),
+    input.nowMs,
+  )
+
+  return {
+    items: rows.map((row) => ({
+      ...mapContactSummary(row),
+      nextVisit: next.get(row.id) ?? null,
+      lastVisit: last.get(row.id) ?? null,
+    })),
+    nextBefore: null,
+  }
+}
+
+/**
+ * DEC-165 / DEC-349 (REQ-133): próximo horário e última visita por contato, para uma página da
+ * lista (Clientes e Conversas). Só confirmados; a falta não é visita (`visitedAppointmentSql`).
+ */
+export function contactVisitsByContact(
+  db: ClinicDb,
+  tenantId: string,
+  ids: string[],
+  nowMs: number,
+): { next: Map<string, ContactVisit>; last: Map<string, ContactVisit> } {
   // DEC-165: a linha da lista diz o próximo horário ou a última visita (só confirmados).
   // Falta marcada pela Agenda (DEC-205) continua confirmada e não é visita: `visitedAppointmentSql`.
-  const ids = rows.map((r) => r.id)
   const visits = (order: 'next' | 'last') => {
     const map = new Map<string, ContactVisit>()
     if (ids.length === 0) return map
@@ -850,8 +876,8 @@ export function listContactsDirectory(
            )`,
         tenantId,
         ...chunk,
-        input.nowMs,
-        input.nowMs,
+        nowMs,
+        nowMs,
       ),
     )
     for (const v of visitRows) {
@@ -861,17 +887,7 @@ export function listContactsDirectory(
     }
     return map
   }
-  const next = visits('next')
-  const last = visits('last')
-
-  return {
-    items: rows.map((row) => ({
-      ...mapContactSummary(row),
-      nextVisit: next.get(row.id) ?? null,
-      lastVisit: last.get(row.id) ?? null,
-    })),
-    nextBefore: null,
-  }
+  return { next: visits('next'), last: visits('last') }
 }
 
 /** Etapa do ciclo mais recente por contato (aberto primeiro). Usado na busca e na lista de Conversas (DEC-271(b)). */

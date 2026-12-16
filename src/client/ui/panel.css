@@ -27330,4 +27330,19 @@ button.hub-tile:focus-visible {
     transform: none;
   }
 }
+.inbox-row-visit {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inbox-row-visit--next {
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-medium);
+}
+
 /* ====== FOTO E ANIVERSÁRIO DO CONTATO: FIM ====== */

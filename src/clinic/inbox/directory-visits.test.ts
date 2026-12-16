@@ -5,6 +5,7 @@ import { workerCaller } from '../envelopes'
 import { ingestContactMessage } from '../operations'
 import { newId } from '../ids'
 import { listContactsDirectory } from './conversations'
+import { listConversationsOp } from './operations'
 
 /** DEC-165: o directório Clientes diz o próximo horário e a última visita (só confirmados). */
 describe('directório Clientes — próximo horário e última visita', () => {
@@ -119,6 +120,60 @@ describe('directório Clientes — próximo horário e última visita', () => {
       const { items } = listContactsDirectory(db, tenantId, { nowMs: now })
       const dani = items.find((c) => c.id === contactId)!
       expect(dani.lastVisit).toEqual({ startsAt: now - 72 * H, serviceName: 'Limpeza de pele' })
+    } finally {
+      close()
+    }
+  })
+
+  it('DEC-349 (REQ-133): a lista de Conversas leva o mesmo próximo horário e a última visita', () => {
+    const { db, close } = bootClinicDb()
+    try {
+      const tenantId = 'clinic-demo-directory-c'
+      const caller = workerCaller(tenantId, 'user_synth_owner_a')
+      const now = systemClock.nowMs()
+      const ingest = (key: string, address: string, name: string) =>
+        ingestContactMessage(
+          db,
+          caller,
+          { providerEventKey: key, channel: 'whatsapp', address, displayName: name, body: 'Oi' },
+          systemClock,
+        ).contact!.id
+      const ana1 = ingest('wa:evt:dir-4', '5511999994321', 'Ana Souza')
+      const ana2 = ingest('wa:evt:dir-5', '5511999998890', 'Ana Lima')
+      const cris = ingest('wa:evt:dir-6', '5511999995502', 'Cris')
+      db.run(
+        `INSERT INTO services (id, tenant_id, name, duration_minutes, created_at, updated_at)
+         VALUES ('svc-c', ?, 'Drenagem', 60, ?, ?)`,
+        tenantId,
+        now,
+        now,
+      )
+      const H = 3_600_000
+      const appt = (who: string, startsAt: number, attendance: 'arrived' | null) =>
+        db.run(
+          `INSERT INTO appointments (
+            id, tenant_id, service_id, professional_id, room_resource_id,
+            starts_at, ends_at, status, contact_label, created_at, contact_id, attendance
+          ) VALUES (?, ?, 'svc-c', 'pro-x', NULL, ?, ?, 'confirmed', 'Fictícia', ?, ?, ?)`,
+          newId('apt'),
+          tenantId,
+          startsAt,
+          startsAt + H,
+          now,
+          who,
+          attendance,
+        )
+      appt(ana1, now + 30 * H, null)
+      appt(ana1, now - 200 * H, 'arrived')
+      appt(ana2, now - 100 * H, 'arrived')
+
+      const { items } = listConversationsOp(db, caller, { filter: 'all' }, systemClock)
+      const row = (id: string) => items.find((c) => c.contactId === id)!
+      expect(row(ana1).nextVisit).toEqual({ startsAt: now + 30 * H, serviceName: 'Drenagem' })
+      expect(row(ana2).nextVisit).toBeNull()
+      expect(row(ana2).lastVisit).toEqual({ startsAt: now - 100 * H, serviceName: 'Drenagem' })
+      expect(row(cris).nextVisit).toBeNull()
+      expect(row(cris).lastVisit).toBeNull()
     } finally {
       close()
     }

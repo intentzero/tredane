@@ -2974,6 +2974,9 @@ export type InboxConversation = {
   aiDrafting?: boolean
   /** DEC-271(b): etapa do ciclo mais recente do cliente; null sem ciclo. */
   stage?: { stage: OpportunityStage; open: boolean } | null
+  /** DEC-349 (REQ-133): próximo horário confirmado e última visita do contato. */
+  nextVisit?: { startsAt: number; serviceName: string } | null
+  lastVisit?: { startsAt: number; serviceName: string } | null
   /** DEC-157 — marcada para revisão humana. */
   forReview?: boolean
   reviewFlaggedAt?: number | null

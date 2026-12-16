@@ -45,3 +45,68 @@ export function namesakeNotice(names: string[]): string | null {
   if (names.length === 1) return `${names[0]} aparece mais de uma vez nesta lista. Confira o final do número antes de responder.`
   return `Há nomes repetidos nesta lista (${names.join(', ')}). Confira o final do número antes de responder.`
 }
+
+export type VisitHintInput = {
+  nextVisit?: { startsAt: number; serviceName: string } | null
+  lastVisit?: { startsAt: number; serviceName: string } | null
+}
+
+function civilDay(ms: number, timeZone: string): string {
+  // en-CA dá AAAA-MM-DD: comparar dias no fuso da clínica (DEC-008).
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(ms),
+  )
+}
+
+function dayDiff(a: string, b: string): number {
+  return Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000)
+}
+
+/** «14h» ou «14h30». */
+function hourLabel(ms: number, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(ms))
+  const h = Number(parts.find((p) => p.type === 'hour')?.value ?? '0')
+  const m = parts.find((p) => p.type === 'minute')?.value ?? '00'
+  return m === '00' ? `${h}h` : `${h}h${m}`
+}
+
+function dayMonth(ms: number, timeZone: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone, day: '2-digit', month: '2-digit' }).format(new Date(ms))
+}
+
+/**
+ * DEC-349 (REQ-133, M-130): a linha da conversa diz o próximo horário («Qui 14h · Limpeza de pele»)
+ * ou, sem ele, o último procedimento («Última: Drenagem · 02/12»). `null` sem horários.
+ */
+export function visitHint(
+  c: VisitHintInput,
+  timeZone: string,
+  nowMs: number,
+): { text: string; next: boolean } | null {
+  if (c.nextVisit) {
+    const { startsAt, serviceName } = c.nextVisit
+    const diff = dayDiff(civilDay(startsAt, timeZone), civilDay(nowMs, timeZone))
+    const day =
+      diff <= 0
+        ? 'Hoje'
+        : diff === 1
+          ? 'Amanhã'
+          : diff < 7
+            ? (() => {
+                const w = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'short' })
+                  .format(new Date(startsAt))
+                  .replace('.', '')
+                return w.charAt(0).toUpperCase() + w.slice(1)
+              })()
+            : dayMonth(startsAt, timeZone)
+    return { text: `${day} ${hourLabel(startsAt, timeZone)} · ${serviceName}`, next: true }
+  }
+  if (c.lastVisit) {
+    return {
+      text: `Última: ${c.lastVisit.serviceName} · ${dayMonth(c.lastVisit.startsAt, timeZone)}`,
+      next: false,
+    }
+  }
+  return null
+}

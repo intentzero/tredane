@@ -32,6 +32,7 @@ import {
   getConversationWithContact,
   listContactsDirectory,
   listConversations,
+  contactVisitsByContact,
   loadContactSummary,
   requireConversation,
   setConversationAssignee,
@@ -165,11 +166,23 @@ export function listConversationsOp(
   const listed = listConversations(db, meta.tenantId, input)
   const counts = countInboxFilters(db, meta.tenantId, input.viewerClerkUserId)
   const waitAlertAt = makeWaitAlertCalculator(db, meta.tenantId, clock)
-  const items = listed.items.map((it) =>
-    it.status !== 'closed' && it.lastMessageDirection === 'inbound' && it.lastMessageAt != null
-      ? { ...it, waitAlertAt: waitAlertAt(it.lastMessageAt) }
-      : it,
+  // DEC-349 (REQ-133): o próximo horário ou o último procedimento separa homónimos na lista.
+  const visits = contactVisitsByContact(
+    db,
+    meta.tenantId,
+    [...new Set(listed.items.map((it) => it.contactId))],
+    clock.nowMs(),
   )
+  const items = listed.items.map((it) => {
+    const withVisit = {
+      ...it,
+      nextVisit: visits.next.get(it.contactId) ?? null,
+      lastVisit: visits.last.get(it.contactId) ?? null,
+    }
+    return it.status !== 'closed' && it.lastMessageDirection === 'inbound' && it.lastMessageAt != null
+      ? { ...withVisit, waitAlertAt: waitAlertAt(it.lastMessageAt) }
+      : withVisit
+  })
   return { ...listed, items, counts }
 }
 
