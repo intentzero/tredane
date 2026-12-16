@@ -1,5 +1,6 @@
+import { BirthdayHomeCard, SeusDados, shouldAskBirthday } from './SeusDados'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, Clock, Link2, Lock, MapPin, RotateCcw, Send } from 'lucide-react'
+import { Check, ChevronRight, Clock, Link2, Lock, MapPin, RotateCcw, Send, UserRound } from 'lucide-react'
 import './clientweb.css'
 import {
   exchangeLink,
@@ -51,11 +52,13 @@ type View =
   | { kind: 'reschedule'; state: ClientWebState; appointment: ClientWebAppointment; catalog: Catalog }
   | { kind: 'cancel'; state: ClientWebState; appointment: ClientWebAppointment }
   | { kind: 'details'; state: ClientWebState; appointment: ClientWebAppointment }
+  /** DEC-349: «Seus dados». */
+  | { kind: 'dados'; state: ClientWebState }
   | { kind: 'unavailable' }
   | { kind: 'error' }
 
 /** DEC-324: profundidade de cada vista da página (o início, o horário, os fluxos). */
-const VIEW_RANK: StepRank = { ready: 0, details: 1, booking: 1, reschedule: 2, cancel: 2 }
+const VIEW_RANK: StepRank = { ready: 0, details: 1, dados: 1, booking: 1, reschedule: 2, cancel: 2 }
 
 export function ClientWebApp() {
   const [view, setView] = useState<View>({ kind: 'loading' })
@@ -194,8 +197,10 @@ export function ClientWebApp() {
             onCancel={(appointment) => setView({ kind: 'cancel', state: view.state, appointment })}
             onReschedule={(appointment) => void openReschedule(view.state, appointment)}
             onDetails={(appointment) => setView({ kind: 'details', state: view.state, appointment })}
+            onDados={() => setView({ kind: 'dados', state: view.state })}
           />
         )}
+        {view.kind === 'dados' && <SeusDados onBack={() => void refresh()} onSessionLost={sessionLost} />}
         {view.kind === 'details' && (
           <AppointmentDetails
             appointment={view.appointment}
@@ -252,6 +257,7 @@ export function ClientWebApp() {
             initialServiceId={view.serviceId}
             initialAudienceLine={view.audienceLine}
             suggestedLine={view.state.suggestedLine ?? null}
+            birthdayKnown={view.state.birthdayKnown !== false}
             initialVariantIds={view.variantIds}
             initialPreferredDate={view.preferredDate}
             initialDayPart={view.dayPart}
@@ -266,11 +272,18 @@ export function ClientWebApp() {
   )
 }
 
-function Header({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
+function Header({ name, logoUrl, onDados }: { name: string; logoUrl?: string | null; onDados?: () => void }) {
   return (
     <header className="cw-header">
       <ClinicMark name={name} logoUrl={logoUrl} />
       <span className="cw-header-name">{name}</span>
+      {/* DEC-349: «Seus dados» sempre à vista no topo do Início. */}
+      {onDados ? (
+        <button type="button" className="cw-btn cw-btn-secondary cw-dados-open" onClick={onDados}>
+          <UserRound aria-hidden="true" className="cw-i cw-i-sm" />
+          Seus dados
+        </button>
+      ) : null}
     </header>
   )
 }
@@ -306,8 +319,10 @@ function Home({
   onReschedule,
   onCancel,
   onDetails,
+  onDados,
 }: {
   state: ClientWebState
+  onDados: () => void
   onBook: (preset?: BookPreset) => void
   onWithdraw: (r: ClientWebRequest) => Promise<void>
   onReschedule: (a: ClientWebAppointment) => void
@@ -321,7 +336,7 @@ function Home({
   const hasItems = hasAppointments || bookRequests.length > 0 || signals.length > 0
   return (
     <>
-      <Header name={state.clinicName} logoUrl={state.clinicLogoUrl} />
+      <Header name={state.clinicName} logoUrl={state.clinicLogoUrl} onDados={onDados} />
       <main className="cw-main">
         <div className="cw-intro">
           <h1 className="cw-title">{state.firstName ? `Olá, ${state.firstName}` : 'Olá'}</h1>
@@ -443,6 +458,8 @@ function Home({
           </section>
         )}
         {!hasItems && <EmptyHome state={state} onBook={onBook} />}
+        {/* DEC-349 (C-56): por baixo das marcações, enquanto não há data e não foi recusado vezes demais. */}
+        {shouldAskBirthday(state.birthdayKnown) && <BirthdayHomeCard onOpen={onDados} />}
         {hasItems && <AddressLine address={state.address ?? null} url={state.locationUrl ?? null} />}
         {hasItems && (
           <div className="cw-figure-end">

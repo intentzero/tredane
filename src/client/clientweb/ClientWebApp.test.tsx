@@ -263,7 +263,9 @@ describe('ClientWebApp (C-01, C-09)', () => {
     const { container } = render(<ClientWebApp />)
     await screen.findByRole('heading', { name: 'Olá, Marina' })
     // C-37: no «Próximo» primeiro as ligações, depois Remarcar e Cancelar; o resto vai em linhas «Depois».
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+    expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
+      // DEC-349: «Seus dados» no cabeçalho do Início.
+      'Seus dados',
       'Pôr no calendário',
       'Remarcar',
       'Cancelar',

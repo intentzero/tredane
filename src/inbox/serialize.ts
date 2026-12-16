@@ -25,6 +25,8 @@ export function serializeContact(c: ContactSummary) {
     signalWaiveReason: c.signalWaiveReason ?? null,
     signalWaivedByDisplayName: c.signalWaivedByDisplayName ?? null,
     signalWaivedAt: c.signalWaivedAt ?? null,
+    photoId: c.photoId ?? null,
+    ...(c.preferredName !== undefined ? { preferredName: c.preferredName } : {}),
   }
 }
 
@@ -43,6 +45,8 @@ export function serializeDirectoryContact(c: ContactDirectoryItem) {
     ...serializeContact(c),
     nextVisit: c.nextVisit,
     lastVisit: c.lastVisit,
+    birthday: c.birthday ?? null,
+    offersAccepted: c.offersAccepted === true,
   }
 }
 
@@ -71,6 +75,8 @@ export function serializeConversation(c: ConversationRow | ConversationListItem)
       'reviewFlaggedSource' in c ? (c.reviewFlaggedSource ?? null) : null,
     reviewFlagReason: 'reviewFlagReason' in c ? (c.reviewFlagReason ?? null) : null,
     waitAlertAt: 'waitAlertAt' in c ? (c.waitAlertAt ?? null) : null,
+    nextVisit: 'nextVisit' in c ? (c.nextVisit ?? null) : null,
+    lastVisit: 'lastVisit' in c ? (c.lastVisit ?? null) : null,
     /** Autor da mensagem enviada da prévia: a lista prefixa por ele, não por quem atende. */
     lastOutboundAuthorClerkUserId:
       'lastOutboundAuthorClerkUserId' in c ? (c.lastOutboundAuthorClerkUserId ?? null) : null,

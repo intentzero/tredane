@@ -77,6 +77,10 @@ export type ContactSummary = {
   signalWaiveReason?: string | null
   signalWaivedByDisplayName?: string | null
   signalWaivedAt?: number | null
+  /** DEC-349: id opaco da foto (o ficheiro só sai pela rota autenticada); `null` sem foto. */
+  photoId?: string | null
+  /** DEC-349 (ii): nome de tratamento escolhido pela cliente; só no detalhe da conversa. */
+  preferredName?: string | null
 }
 
 /** Visita resumida para o directório Clientes (DEC-165): o que vem a seguir ou o que já houve. */
@@ -85,6 +89,9 @@ export type ContactVisit = { startsAt: number; serviceName: string }
 export type ContactDirectoryItem = ContactSummary & {
   nextVisit: ContactVisit | null
   lastVisit: ContactVisit | null
+  /** DEC-349: dia e mês do aniversário (sem o ano) e o «sim» às ofertas. */
+  birthday?: { day: number; month: number } | null
+  offersAccepted?: boolean
 }
 
 /** Etapa do ciclo mais recente da cliente (DEC-228: horário proposto lê-se Em atendimento). */
@@ -111,6 +118,9 @@ export type ConversationListItem = ConversationRow & {
    * Só na listagem, quando a cliente falou por último numa conversa aberta.
    */
   waitAlertAt?: number | null
+  /** DEC-349 (REQ-133): próximo horário confirmado e última visita do contato; só na listagem. */
+  nextVisit?: ContactVisit | null
+  lastVisit?: ContactVisit | null
   /**
    * Autor da última mensagem enviada que conta para a prévia (a mesma regra de
    * `touchConversationMessage`: o aviso de troca de mãos não conta). A lista prefixa a prévia

@@ -1,3 +1,4 @@
+import { createContactPhotoRoutes, type ContactPhotoRouteOptions } from '../contact-photo/routes'
 import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import { createClinicBrandRoutes, type ClinicBrandRouteOptions } from '../clinic-brand/routes'
 import { createClientWebRoutes, type ClientWebRouteOptions } from '../clientweb/routes'
@@ -158,6 +159,8 @@ export type CreateAppOptions = {
   attachments?: AttachmentRouteOptions
   /** DEC-340: identidade da clínica (acento e logotipo). */
   clinicBrand?: ClinicBrandRouteOptions
+  /** DEC-349: foto do contato (R2 privado). */
+  contactPhoto?: ContactPhotoRouteOptions
   /** Conta Pix / sinais (#37). */
   pixAccount?: PixAccountRouteOptions
   /** Webhooks Pix/Woovi (#39). */
@@ -325,6 +328,7 @@ export function createApp(opts: CreateAppOptions = {}) {
   app.route('/', createPixWebhookRoutes(pixWebhookOpts))
 
   app.route('/', createAttachmentRoutes(opts.attachments ?? {}))
+  app.route('/', createContactPhotoRoutes({ gatewayFactory: opts.inboxGatewayFactory, ...opts.contactPhoto }))
 
   const pixOpts: PixAccountRouteOptions = {
     gatewayFactory: opts.pixAccount?.gatewayFactory,

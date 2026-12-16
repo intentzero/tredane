@@ -1,0 +1,228 @@
+/* DEC-349 — seletor de aniversário (painel e página da cliente). Só tokens. */
+.bday {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.bday-value {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+  color: var(--color-text-primary);
+}
+
+.bday-value-empty {
+  color: var(--color-text-muted);
+}
+
+.bday-steps {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.bday-step {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-button);
+  line-height: var(--line-height-default);
+  cursor: pointer;
+}
+
+.bday-step[aria-pressed='true'] {
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  box-shadow: var(--elevation-e1);
+}
+
+.bday-step:disabled {
+  color: var(--color-line-disabled);
+  cursor: default;
+}
+
+.bday-grid {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bday-grid--months {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.bday-grid--days {
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.bday-cell {
+  min-height: 44px;
+  border: 1px solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.bday-grid--days .bday-cell {
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+}
+
+.bday-cell:active,
+.bday-step:active,
+.bday-btn:active,
+.bday-switch:active {
+  transform: scale(0.97);
+}
+
+.bday-cell[aria-pressed='true'] {
+  border-color: var(--color-primary-fill);
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+
+.bday-year {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.bday-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.bday-switch-track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-control);
+  transition: background var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.bday-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.bday-switch[aria-checked='true'] .bday-switch-track {
+  background: var(--color-primary-fill);
+}
+
+.bday-switch[aria-checked='true'] .bday-switch-thumb {
+  transform: translateX(18px);
+}
+
+.bday-year-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bday-year-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.bday-year-input {
+  width: 96px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--color-field-bg);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.bday-year-input:focus-visible {
+  outline: none;
+  border-color: var(--color-field-focus-border);
+  box-shadow: 0 0 0 3px var(--color-field-focus-halo);
+}
+
+.bday-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.bday-hint--error {
+  color: var(--color-danger-ink);
+}
+
+.bday-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.bday-btn {
+  flex: 1;
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--font-size-button);
+  line-height: var(--line-height-default);
+  cursor: pointer;
+}
+
+.bday-btn--quiet {
+  border: 1px solid var(--color-primary-border);
+  background: var(--color-surface-card);
+  color: var(--color-primary-ink);
+}
+
+.bday-btn--primary {
+  border: 0;
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+
+.bday-btn:disabled {
+  background: var(--color-line-disabled);
+  border-color: var(--color-line-disabled);
+  color: var(--color-text-secondary);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bday-switch-track,
+  .bday-switch-thumb {
+    transition: none;
+  }
+}

@@ -1,0 +1,73 @@
+/* DEC-349 — recorte da foto (painel e página da cliente). Só tokens. */
+.photo-crop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.photo-crop-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-nav-base);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.photo-crop-box:active {
+  cursor: grabbing;
+}
+
+.photo-crop-box:focus-visible {
+  outline: var(--size-border-width) solid var(--color-field-focus-border);
+  outline-offset: 3px;
+}
+
+.photo-crop-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+/* Fora do círculo fica escurecido; o círculo é o que a equipe vai ver. */
+.photo-crop-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle closest-side,
+    transparent calc(100% - 2px),
+    var(--color-surface-card) calc(100% - 2px),
+    var(--color-surface-card) 100%,
+    color-mix(in srgb, var(--color-nav-base) 55%, transparent) 100%
+  );
+}
+
+.photo-crop-hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  text-align: center;
+}
+
+.photo-crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 280px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.photo-crop-zoom input {
+  flex: 1;
+  accent-color: var(--color-primary-fill);
+}

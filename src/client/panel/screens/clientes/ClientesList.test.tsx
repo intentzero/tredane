@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
-import { ClientesList, visitLine } from './ClientesList'
+import { birthdayLine, ClientesList, visitLine } from './ClientesList'
 
 const TZ_SP = 'America/Sao_Paulo'
 const TZ_MANAUS = 'America/Manaus'
@@ -117,5 +117,43 @@ describe('visitLine (DEC-165)', () => {
     }
     expect(visitLine(contact, TZ_SP).text).toContain('09:30')
     expect(visitLine(contact, TZ_MANAUS).text).toContain('08:30')
+  })
+
+  it('DEC-349: «Aniversariantes do mês» pede o filtro e a linha diz o dia e as ofertas, sem o ano', async () => {
+    const user = userEvent.setup()
+    const api = {
+      listInboxContacts: vi.fn(async () => ({
+        contacts: [
+          {
+            id: 'ctc_bia',
+            waId: '5511999990001',
+            displayName: 'Bia Fictícia',
+            createdAt: 1,
+            blockedAt: null,
+            blockedByDisplayName: null,
+            blockedReason: null,
+            nextVisit: null,
+            lastVisit: null,
+            birthday: { day: 3, month: 1 },
+            offersAccepted: true,
+          },
+        ],
+        nextBefore: null,
+      })),
+    } as unknown as PanelApi
+    render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} />)
+    await screen.findByText('Bia Fictícia')
+    await user.click(screen.getByRole('button', { name: 'Aniversariantes do mês' }))
+    expect(api.listInboxContacts).toHaveBeenLastCalledWith(
+      'clinic-demo-a',
+      expect.objectContaining({ filter: 'birthday_month' }),
+      expect.any(Object),
+    )
+    expect(await screen.findByText(/Aniversário (hoje|03\/01) · aceita ofertas/)).toBeTruthy()
+  })
+
+  it('birthdayLine: hoje, data e ofertas', () => {
+    expect(birthdayLine({ day: 14, month: 3 }, false, 14)).toBe('Aniversário hoje · sem ofertas')
+    expect(birthdayLine({ day: 4, month: 3 }, true, 14)).toBe('Aniversário 04/03 · aceita ofertas')
   })
 })

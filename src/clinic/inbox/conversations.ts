@@ -462,6 +462,7 @@ export function listConversations(
       contact_display_name: string | null
       contact_created_at: number
       contact_blocked_at: number | null
+      contact_photo_id: string | null
       contact_blocked_by: string | null
       contact_blocked_reason: string | null
       needs_person: number
@@ -479,6 +480,7 @@ export function listConversations(
        ct.display_name AS contact_display_name,
        ct.created_at AS contact_created_at,
        ct.blocked_at AS contact_blocked_at,
+       ct.photo_id AS contact_photo_id,
        ct.blocked_by_display_name AS contact_blocked_by,
        ct.blocked_reason AS contact_blocked_reason
      FROM conversations c
@@ -515,6 +517,7 @@ export function listConversations(
       display_name: row.contact_display_name,
       created_at: row.contact_created_at,
       blocked_at: row.contact_blocked_at,
+      photo_id: row.contact_photo_id,
       blocked_by_display_name: row.contact_blocked_by,
       blocked_reason: row.contact_blocked_reason,
     }),
@@ -611,6 +614,8 @@ export function getConversationWithContact(
       contact_display_name: string | null
       contact_created_at: number
       contact_blocked_at: number | null
+      contact_photo_id: string | null
+      contact_preferred_name: string | null
       contact_blocked_by: string | null
       contact_blocked_reason: string | null
       contact_signal_waived: number | null
@@ -632,6 +637,8 @@ export function getConversationWithContact(
        ct.display_name AS contact_display_name,
        ct.created_at AS contact_created_at,
        ct.blocked_at AS contact_blocked_at,
+       ct.photo_id AS contact_photo_id,
+       ct.preferred_name AS contact_preferred_name,
        ct.blocked_by_display_name AS contact_blocked_by,
        ct.blocked_reason AS contact_blocked_reason,
        ct.signal_waived AS contact_signal_waived,
@@ -656,6 +663,8 @@ export function getConversationWithContact(
       display_name: row.contact_display_name,
       created_at: row.contact_created_at,
       blocked_at: row.contact_blocked_at,
+      photo_id: row.contact_photo_id,
+      preferred_name: row.contact_preferred_name,
       blocked_by_display_name: row.contact_blocked_by,
       blocked_reason: row.contact_blocked_reason,
       signal_waived: row.contact_signal_waived,
@@ -720,10 +729,11 @@ export function loadContactSummary(
     signal_waive_reason: string | null
     signal_waived_by_display_name: string | null
     signal_waived_at: number | null
+    photo_id: string | null
   }>(
     `SELECT ct.id, ca.channel, ca.address, ct.display_name, ct.created_at, ct.blocked_at,
             ct.blocked_by_display_name, ct.blocked_reason, ct.signal_waived, ct.signal_waive_reason,
-            ct.signal_waived_by_display_name, ct.signal_waived_at
+            ct.signal_waived_by_display_name, ct.signal_waived_at, ct.photo_id
      FROM contacts ct
      ${primaryAddressJoin()}
      WHERE ct.tenant_id = ? AND ct.id = ?`,
@@ -733,7 +743,8 @@ export function loadContactSummary(
   return row ? mapContactSummary(row) : undefined
 }
 
-export const CONTACT_DIRECTORY_FILTERS = ['all', 'blocked', 'with_appointment', 'concluded'] as const
+// DEC-349: «Aniversariantes do mês» (`birthday_month`), o mês corrente no fuso da clínica.
+export const CONTACT_DIRECTORY_FILTERS = ['all', 'blocked', 'with_appointment', 'concluded', 'birthday_month'] as const
 export type ContactDirectoryFilter = (typeof CONTACT_DIRECTORY_FILTERS)[number]
 
 export function isContactDirectoryFilter(value: string): value is ContactDirectoryFilter {
@@ -753,6 +764,8 @@ export function listContactsDirectory(
     filter?: ContactDirectoryFilter
     limit?: number
     nowMs: number
+    /** DEC-349: mês corrente (1–12) no fuso da clínica; obrigatório no filtro `birthday_month`. */
+    currentMonth?: number
   },
 ): { items: ContactDirectoryItem[]; nextBefore: null } {
   assertClinicSchemaReady(db)
@@ -769,7 +782,12 @@ export function listContactsDirectory(
 
   let filterSql = ''
   const filterParams: number[] = []
-  if (filter === 'blocked') {
+  const birthdayMonth = filter === 'birthday_month'
+  if (birthdayMonth) {
+    if (input.currentMonth == null) throw new Error('currentMonth é obrigatório no filtro birthday_month')
+    filterSql = `AND ct.birthday_month = ?`
+    filterParams.push(input.currentMonth)
+  } else if (filter === 'blocked') {
     filterSql = `AND ct.blocked_at IS NOT NULL`
   } else if (filter === 'with_appointment') {
     filterSql = `AND EXISTS (
@@ -799,15 +817,20 @@ export function listContactsDirectory(
     blocked_at: number | null
     blocked_by_display_name: string | null
     blocked_reason: string | null
+    photo_id: string | null
+    birthday_day: number | null
+    birthday_month: number | null
+    offers_consent: number | null
   }>(
     `SELECT ct.id, ca.channel, ca.address, ct.display_name, ct.created_at,
-            ct.blocked_at, ct.blocked_by_display_name, ct.blocked_reason
+            ct.blocked_at, ct.blocked_by_display_name, ct.blocked_reason, ct.photo_id,
+            ct.birthday_day, ct.birthday_month, ct.offers_consent
      FROM contacts ct
      ${primaryAddressJoin()}
      WHERE ct.tenant_id = ?
        ${searchSql}
        ${filterSql}
-     ORDER BY LOWER(IFNULL(ct.display_name, ca.address)), ct.id
+     ORDER BY ${birthdayMonth ? 'ct.birthday_day, ' : ''}LOWER(IFNULL(ct.display_name, ca.address)), ct.id
      LIMIT ?`,
     tenantId,
     ...searchParams,
@@ -815,9 +838,41 @@ export function listContactsDirectory(
     limit,
   )
 
+  const { next, last } = contactVisitsByContact(
+    db,
+    tenantId,
+    rows.map((r) => r.id),
+    input.nowMs,
+  )
+
+  return {
+    items: rows.map((row) => ({
+      ...mapContactSummary(row),
+      nextVisit: next.get(row.id) ?? null,
+      lastVisit: last.get(row.id) ?? null,
+      // DEC-349: o ano nunca sai na lista; só dia e mês e se aceitou ofertas.
+      birthday:
+        row.birthday_day != null && row.birthday_month != null
+          ? { day: row.birthday_day, month: row.birthday_month }
+          : null,
+      offersAccepted: row.offers_consent === 1,
+    })),
+    nextBefore: null,
+  }
+}
+
+/**
+ * DEC-165 / DEC-349 (REQ-133): próximo horário e última visita por contato, para uma página da
+ * lista (Clientes e Conversas). Só confirmados; a falta não é visita (`visitedAppointmentSql`).
+ */
+export function contactVisitsByContact(
+  db: ClinicDb,
+  tenantId: string,
+  ids: string[],
+  nowMs: number,
+): { next: Map<string, ContactVisit>; last: Map<string, ContactVisit> } {
   // DEC-165: a linha da lista diz o próximo horário ou a última visita (só confirmados).
   // Falta marcada pela Agenda (DEC-205) continua confirmada e não é visita: `visitedAppointmentSql`.
-  const ids = rows.map((r) => r.id)
   const visits = (order: 'next' | 'last') => {
     const map = new Map<string, ContactVisit>()
     if (ids.length === 0) return map
@@ -842,8 +897,8 @@ export function listContactsDirectory(
            )`,
         tenantId,
         ...chunk,
-        input.nowMs,
-        input.nowMs,
+        nowMs,
+        nowMs,
       ),
     )
     for (const v of visitRows) {
@@ -853,17 +908,7 @@ export function listContactsDirectory(
     }
     return map
   }
-  const next = visits('next')
-  const last = visits('last')
-
-  return {
-    items: rows.map((row) => ({
-      ...mapContactSummary(row),
-      nextVisit: next.get(row.id) ?? null,
-      lastVisit: last.get(row.id) ?? null,
-    })),
-    nextBefore: null,
-  }
+  return { next: visits('next'), last: visits('last') }
 }
 
 /** Etapa do ciclo mais recente por contato (aberto primeiro). Usado na busca e na lista de Conversas (DEC-271(b)). */

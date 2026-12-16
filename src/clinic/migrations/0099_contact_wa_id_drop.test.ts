@@ -97,7 +97,7 @@ function schemaOf(db: Db) {
 
 describe('migração 0099 — contacts sem wa_id', () => {
   it('está registada e é a versão do esquema', () => {
-    expect(CLINIC_SCHEMA_VERSION).toBe(MIGRATION_ID)
+    expect(CLINIC_SCHEMA_VERSION).toBeGreaterThanOrEqual(MIGRATION_ID)
     expect(CLINIC_MIGRATIONS.some((m) => m.id === 99 && m.name === '0099_contact_wa_id_drop')).toBe(true)
   })
 

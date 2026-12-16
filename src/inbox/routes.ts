@@ -341,6 +341,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
           appointmentId: r.appointmentId,
           createdAt: r.createdAt,
         })),
+        details: result.details ?? null,
       })
     } catch (err) {
       return inboxErrorResponse(c, err)
@@ -741,6 +742,31 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
         actorDisplayName: await resolveOutboundAuthorDisplayName(c.env, principal.clerkUserId, null),
       })
       return c.json({ profile: contactProfileForRole(result.profile, ctx.role) })
+    } catch (err) {
+      return inboxErrorResponse(c, err)
+    }
+  })
+
+  /** DEC-349 — a equipe escreve ou apaga o aniversário (dia e mês, ano opcional). Nunca as ofertas. */
+  app.patch('/api/tenants/:tenantId/inbox/contacts/:contactId/birthday', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      const principal = c.get('principal')
+      requireClinicPermission(ctx, 'clinic.inbox.reply')
+      const tenantId = c.req.param('tenantId')
+      const contactId = c.req.param('contactId')
+      const body = (await c.req.json().catch(() => ({}))) as { birthday?: unknown }
+      const raw = body.birthday
+      if (raw !== null && (typeof raw !== 'object' || raw === undefined)) {
+        return c.json({ error: 'invalid_birthday', message: 'birthday tem de ser {day, month, year?} ou null' }, 400)
+      }
+      const gw = await resolveGateway(c.env, tenantId, opts)
+      const result = await gw.setContactBirthday(workerCaller(tenantId, principal.clerkUserId), {
+        contactId,
+        birthday: raw as { day: unknown; month: unknown; year?: unknown } | null,
+        actorClerkUserId: principal.clerkUserId,
+      })
+      return c.json({ details: result.details })
     } catch (err) {
       return inboxErrorResponse(c, err)
     }
