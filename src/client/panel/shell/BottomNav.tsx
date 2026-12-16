@@ -127,6 +127,20 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
           <BrandMark size={40} label="" />
         </span>
       )}
+      {/* DEC-353: no desktop o «Agendar» lima é o primeiro do menu lateral, por cima das áreas. */}
+      {desktop && !agendaOnly ? (
+        <a
+          className="panel-nav-desk-agendar"
+          href={panelHref(agendarRoute)}
+          onClick={(e) => {
+            e.preventDefault()
+            navigatePanel(agendarRoute)
+          }}
+        >
+          <CalendarPlus aria-hidden="true" size={20} strokeWidth={2} />
+          <span className="panel-nav-label">Agendar</span>
+        </a>
+      ) : null}
       {areas.map((area) => {
         const Icon = areaIcon(area)
         // DEC-334: no celular a vista «Em andamento» (rota do Acompanhar) é da aba Clientes.

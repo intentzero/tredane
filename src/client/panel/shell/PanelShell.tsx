@@ -2,7 +2,7 @@ import type { ShellAreaRoute } from './KeptAreas'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuthSession } from '../auth/AuthContext'
 import type { PanelArea } from '../routes'
-import { areaTitle, navigatePanel, panelHref, type PanelRoute } from '../routes'
+import { areaTitle, navigatePanel } from '../routes'
 import {
   AccessEndedState,
   ErrorState,
@@ -13,7 +13,6 @@ import { NeedsPersonAlerts } from '../screens/inbox/NeedsPersonAlerts'
 import { WhatsappInterruptBanner } from '../screens/clinic/whatsapp/WhatsappScreen'
 import { useWhatsapp } from '../screens/clinic/whatsapp/useWhatsapp'
 import { BottomNav } from './BottomNav'
-import { CalendarPlus } from 'lucide-react'
 import { ShellActions } from './ShellActions'
 import { PeopleSearchButton, SearchShortcut } from './PeopleSearch'
 import { ShellIdentity } from './ShellIdentity'
@@ -181,7 +180,6 @@ export function PanelShell({
       offline={offline}
     />
   )
-  const agendarRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId: ctx.tenantId, section: 'agendar' }
   const roleLabel = isOwner ? 'Responsável' : isProfessional ? 'Profissional' : 'Atendente'
   // Menu lateral do desktop: a clínica numa cápsula com o papel, «Ao vivo» na linha do símbolo.
   const navIdentity = (
@@ -225,17 +223,6 @@ export function PanelShell({
           {desktop && !isProfessional ? (
             <div className="panel-shell-desk">
               <PeopleSearchButton tenantId={ctx.tenantId} isOwner={isOwner} variant="field" />
-              <a
-                className="panel-btn panel-btn-accent panel-shell-agendar"
-                href={panelHref(agendarRoute)}
-                onClick={(e) => {
-                  e.preventDefault()
-                  navigatePanel(agendarRoute)
-                }}
-              >
-                <CalendarPlus aria-hidden="true" size={18} strokeWidth={2} />
-                Agendar
-              </a>
             </div>
           ) : null}
           <ShellActions
