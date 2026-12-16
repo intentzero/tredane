@@ -47,6 +47,7 @@ import type { AgendaRoom } from './AgendaContext'
 import { agendaMonthMarks } from './monthMarks'
 import { useWeekStrip } from './weekStrip'
 import { DaySwipe } from './DaySwipe'
+import { clearAgendarContext, setAgendarContext, type AgendarContext } from './agendarContext'
 import { AgendaEmptyDay } from './EmptyDay'
 import { DayPager, type DayPagerHandle } from './DayPager'
 import { dayHeading } from './dayHeading'
@@ -168,8 +169,6 @@ export function AgendaDayWeek({
   const [detail, setDetail] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(() => Date.now())
-  // DEC-250: ao rolar a lista, o Agendar do celular encolhe para não tapar o cartão.
-  const [fabCompact, setFabCompact] = useState(false)
   // DEC-329: quantos dias da Semana cabem à vista (a grade diz depois de ter largura).
   const [visibleDays, setVisibleDays] = useState<number | null>(null)
   // DEC-316: no celular as setas rolam o deslize nativo até ao dia ao lado.
@@ -481,6 +480,21 @@ export function AgendaDayWeek({
 
   // «ao vivo» na legenda do dia no celular (DEC-316 B); antes do retorno cedo (regra dos hooks).
   const online = useOnline()
+  // DEC-341: no celular o único «Agendar» é o da barra de baixo; a Agenda diz-lhe o dia à vista,
+  // a profissional escolhida (DEC-235 (4)) e se a volta é à Semana — o que o botão da tela levava.
+  const barProId = selected.length === 1 ? selected[0] : undefined
+  useEffect(() => {
+    if (!narrow || readOnly || agendar) return
+    const ctx: AgendarContext = {
+      tenantId,
+      date,
+      ...(barProId ? { professionalId: barProId } : {}),
+      ...(view === 'week' ? { fromWeek: true as const } : {}),
+    }
+    setAgendarContext(ctx)
+    return () => clearAgendarContext(ctx)
+  }, [narrow, readOnly, agendar, tenantId, date, barProId, view])
+
   if (loading && !data) return <ListSkeleton label="Carregando agenda…" rows={5} />
   if (error && !data) {
     return (
@@ -556,7 +570,6 @@ export function AgendaDayWeek({
     })
   }
 
-  const dayLabel = formatDayLabel(date, timezone)
   /** DEC-250: bloqueios, Pix pendente e fim do expediente na lista do dia (celular). */
   function dayExtras(day: string) {
     const pros = (data?.availability ?? []).filter(
@@ -682,8 +695,6 @@ export function AgendaDayWeek({
   const summaryItems = new Map([...weekItems].map(([d, items]) => [d, items.filter((a) => !isAgendarGhost(a))] as const))
   const lineItems = view === 'day' ? (byDay.get(date) ?? []).filter(passesFilters) : [...weekItems.values()].flat()
   const lineRows = lineRowsOf(groupBy, shownPros, professionals, shownRooms, rooms, lineItems)
-  // DEC-235 (4): com uma profissional escolhida, o Agendar do celular já a leva.
-  const fabPro = narrow && selected.length === 1 ? professionals.find((p) => p.id === selected[0]) : undefined
 
   // DEC-170: no desktop, navegação, data, Dia/Semana e Agendar vão para o
   // cabeçalho do shell; no celular, uma linha (data + Dia/Semana) e a faixa
@@ -852,24 +863,8 @@ export function AgendaDayWeek({
               ))}
             </div>
           ) : (
-            // DEC-329: na Semana, a régua dos dias e o «Agendar» sempre à vista (sem botão a flutuar sobre a grade).
-            <div className="agenda-dhead-week">
-              {weekRuler}
-              {readOnly ? null : (
-                <Button
-                  className="panel-btn-primary panel-btn-accent panel-btn-compact agenda-dhead-add"
-                  onPress={() =>
-                    fabPro
-                      ? navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date, professionalId: fabPro.id, fromWeek: true })
-                      : goSchedule()
-                  }
-                  aria-label={fabPro ? `Marcar com ${shortName(fabPro.name)}` : 'Agendar'}
-                >
-                  <Plus aria-hidden size={18} strokeWidth={2} />
-                  <span className="agenda-dhead-add-label">Agendar</span>
-                </Button>
-              )}
-            </div>
+            // DEC-329: na Semana, a régua dos dias sempre à vista. DEC-341: o «Agendar» é o da barra de baixo.
+            <div className="agenda-dhead-week">{weekRuler}</div>
           )}
         </div>
         </ShellSlot>
@@ -1034,10 +1029,6 @@ export function AgendaDayWeek({
             date={date}
             onChange={setDate}
             onPeek={(day) => setPeek((cur) => (cur?.from === date && cur.day === day ? cur : { from: date, day }))}
-            onPanelScroll={(top) => {
-              const compact = top > 8
-              setFabCompact((cur) => (cur === compact ? cur : compact))
-            }}
             renderDay={(day) => {
               if (!loadedDays.has(day)) return <ListSkeleton label="Carregando agenda…" rows={4} />
               const dayEntries = entriesFor(day)
@@ -1117,7 +1108,6 @@ export function AgendaDayWeek({
               needs={needsAttendance.length + needsPix.length}
             />
             )}
-            {narrow || !useStrip ? null : <div className="agenda-ruler-row">{weekRuler}</div>}
             <AgendaWeekGrid
               compact={narrow}
               weekDays={gridDays}
@@ -1161,22 +1151,6 @@ export function AgendaDayWeek({
         </AgendaNewIdsContext.Provider>
       </div>
 
-      {narrow && view === 'day' && !readOnly ? (
-        <Button
-          className={`agenda-fab${fabCompact ? ' agenda-fab--compact' : ''}`}
-          onPress={() =>
-            fabPro
-              ? navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date, professionalId: fabPro.id })
-              : goSchedule()
-          }
-          aria-label={`${fabPro ? `Marcar com ${shortName(fabPro.name)},` : 'Agendar'} ${dayLabel.weekday} ${dayLabel.day}`}
-        >
-          <Plus aria-hidden size={20} strokeWidth={2} />
-          <span className="agenda-fab-label">
-            {fabPro ? `Marcar com ${shortName(fabPro.name)}` : `Agendar ${date === today ? 'hoje' : dayLabel.weekday}`}
-          </span>
-        </Button>
-      ) : null}
       {narrow && view === 'day' && readOnly && highlightProfessionalId ? (
         <Button
           className="agenda-fab"
