@@ -58,9 +58,6 @@
     "template": 3,
     "whatsapp": 9
   },
-  "src/clinic/contacts.ts": {
-    "wa_id": 1
-  },
   "src/clinic/demo/seed.ts": {
     "importa-adaptador": 1,
     "waba": 2,

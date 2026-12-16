@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PanelApiError, type ClinicPresenceSettings, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
+import { useChannelName } from '../../tenant/TenantContext'
 
 const OPTIONS = [
   { minutes: 720, label: '12 h' },
@@ -26,6 +27,7 @@ export function PresenceAskCard({
   api: PanelApi
   generation: number
 }) {
+  const channel = useChannelName()
   const [settings, setSettings] = useState<ClinicPresenceSettings | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -74,7 +76,7 @@ export function PresenceAskCard({
           <label className="panel-switch-row">
             <span>
               <span id="presence-ask-t" className="panel-switch-label">
-                Perguntar presença pelo WhatsApp
+                Perguntar presença pelo {channel}
               </span>
               <span className="panel-muted-sm">
                 Antes do prazo de cancelar, o cliente recebe uma pergunta com dois botões: confirmar
@@ -87,7 +89,7 @@ export function PresenceAskCard({
               checked={settings.enabled}
               disabled={busy}
               onChange={(e) => void save({ enabled: e.target.checked })}
-              aria-label="Perguntar presença pelo WhatsApp"
+              aria-label={`Perguntar presença pelo ${channel}`}
             />
           </label>
           {settings.enabled ? (

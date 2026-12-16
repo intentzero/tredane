@@ -455,7 +455,7 @@ export function readLabState(
   const row = found
     ? db.get<Record<string, unknown>>(`SELECT * FROM contacts WHERE tenant_id = ? AND id = ?`, tenantId, found.id)
     : undefined
-  // `wa_id` na resposta do laboratório é o endereço (a coluna é só espelho desde a migração 0098).
+  // `wa_id` na resposta do laboratório é o endereço (a coluna deixou de existir na migração 0099).
   const contact: Record<string, unknown> | null =
     row && found ? { ...row, wa_id: found.address, channel: found.channel, address: found.address } : null
   const contactId = found?.id ?? null

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { act, fireEvent, render } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mountAtCommit } from '../../../test/commitRace'
 import { DayPager, PAGER_RADIUS } from './DayPager'
 
 const W = 390
@@ -127,5 +128,53 @@ describe('DayPager — DEC-330: deslizes rápidos não travam', () => {
     const blocks = [...css.matchAll(/\.agenda-pager\s*\{([^}]*)\}/g)].map((m) => m[1]!)
     expect(blocks.length).toBeGreaterThan(0)
     for (const b of blocks) expect(b).not.toMatch(/scroll-behavior\s*:\s*smooth/)
+  })
+})
+
+describe('DayPager — o gesto responde desde o commit em que o painel aparece', () => {
+  afterEach(() => localStorage.clear())
+
+  // O Dia do celular monta o DayPager no mesmo commit em que chegam os dados. Com os ouvintes num
+  // `useEffect`, um deslize antes de o React correr os efeitos perdia-se (no CI, o teste DEC-328 de
+  // AgendaDayWeek.mobile.test.tsx esgotava os 4 s à espera de «Amanhã»).
+  it('rolagem logo a seguir ao commit, antes dos efeitos, já mostra o dia que passou do meio', async () => {
+    localStorage.setItem('tredane.agenda.daySwiped', '1')
+    const onPeek = vi.fn()
+    const { el: pager, unmount } = await mountAtCommit(
+      <DayPager date="2026-10-28" onChange={() => {}} onPeek={onPeek} renderDay={(d) => <p>{d}</p>} />,
+      '.agenda-pager',
+    )
+    const mid = pager.children[PAGER_RADIUS] as HTMLElement
+    Object.defineProperty(pager, 'clientWidth', { configurable: true, value: W })
+    Object.defineProperty(mid, 'offsetWidth', { configurable: true, value: W })
+    Object.defineProperty(mid, 'offsetLeft', { configurable: true, value: PAGER_RADIUS * W })
+    act(() => {
+      fireEvent.touchStart(pager, { touches: [{ clientX: 200, clientY: 300 }] })
+      pager.scrollLeft = PAGER_RADIUS * W + 250
+      fireEvent.scroll(pager)
+    })
+    expect(onPeek).toHaveBeenLastCalledWith('2026-10-29')
+    unmount()
+  })
+
+  // Os ouvintes passam a existir no commit; o recentramento que o próprio componente faz ao
+  // montar gera um evento de rolagem que já os apanha. Não é um passo do gesto: não anuncia nada.
+  it('a rolagem do recentramento, já no dia da data, não anuncia um dia ao cabeçalho', async () => {
+    localStorage.setItem('tredane.agenda.daySwiped', '1')
+    const onPeek = vi.fn()
+    const { el: pager, unmount } = await mountAtCommit(
+      <DayPager date="2026-10-28" onChange={() => {}} onPeek={onPeek} renderDay={(d) => <p>{d}</p>} />,
+      '.agenda-pager',
+    )
+    const mid = pager.children[PAGER_RADIUS] as HTMLElement
+    Object.defineProperty(pager, 'clientWidth', { configurable: true, value: W })
+    Object.defineProperty(mid, 'offsetWidth', { configurable: true, value: W })
+    Object.defineProperty(mid, 'offsetLeft', { configurable: true, value: PAGER_RADIUS * W })
+    act(() => {
+      pager.scrollLeft = PAGER_RADIUS * W
+      fireEvent.scroll(pager)
+    })
+    expect(onPeek).not.toHaveBeenCalled()
+    unmount()
   })
 })

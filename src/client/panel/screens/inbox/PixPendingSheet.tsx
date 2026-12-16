@@ -2,6 +2,7 @@ import { Clock } from 'lucide-react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import type { PixChargeDetail } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
+import { useChannelName } from '../../tenant/TenantContext'
 
 export function formatPixAmount(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -46,6 +47,7 @@ type SheetProps = {
 
 /** Folha com o estado da cobrança e as ações que já existem (copiar Pix, cancelar). */
 export function PixPendingSheet({ charge, busy, onClose, onCopy, onCancel }: SheetProps) {
+  const channel = useChannelName()
   const deadline = charge ? formatPixDeadline(charge.expiresAt) : null
   return (
     <ModalOverlay
@@ -83,7 +85,7 @@ export function PixPendingSheet({ charge, busy, onClose, onCopy, onCancel }: She
               </p>
               {charge.whatsappSendError ? (
                 <p role="alert" className="pix-sheet-error">
-                  Não foi possível enviar a cobrança pelo WhatsApp. Copie o Pix e envie na conversa.
+                  Não foi possível enviar a cobrança pelo {channel}. Copie o Pix e envie na conversa.
                 </p>
               ) : null}
               {charge.pixCopyPaste ? (

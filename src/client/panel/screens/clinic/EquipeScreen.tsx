@@ -37,6 +37,7 @@ import { useMediaQuery } from '../../ui/useMediaQuery'
 import { navigatePanel } from '../../routes'
 import { writeProfessionalInviteDraft } from './professionalDraft'
 import { memberLabel } from '../../team/memberLabel'
+import { useChannelName } from '../../tenant/TenantContext'
 
 type Props = {
   tenantId: string
@@ -181,6 +182,7 @@ function EquipeScreenInner({
   viewerPending = false,
   supportRequestId,
 }: Props) {
+  const channel = useChannelName()
   const [supportTick, setSupportTick] = useState(0)
   const [snap, setSnap] = useState<TeamSnapshot | null>(null)
   const [loading, setLoading] = useState(true)
@@ -668,7 +670,7 @@ function EquipeScreenInner({
               <dd>
                 Não se cria neste ⋮: primeiro o convite na Equipe, depois a ficha em Profissionais
                 (atalho «Também executa serviços…»). Vê o dia inteiro da agenda, com a coluna dela em
-                destaque. Não vê conversas nem marca horários. Com «Também atende no WhatsApp» na
+                destaque. Não vê conversas nem marca horários. Com «Também atende no {channel}» na
                 ficha, a conta continua de atendente.
               </dd>
             </div>

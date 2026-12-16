@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mountAtCommit } from '../../../test/commitRace'
 import { DaySwipe, WHEEL_STEP, innerCanScroll } from './DaySwipe'
 
 function setup(enabled = true) {
@@ -101,5 +102,25 @@ describe('DEC-314 — no Dia, rolar para os lados muda de dia', () => {
     expect(innerCanScroll(leaf, stop, 1)).toBe(false)
     expect(innerCanScroll(leaf, stop, -1)).toBe(true)
     stop.remove()
+  })
+})
+
+describe('DaySwipe — o gesto responde desde o commit em que o Dia aparece', () => {
+  // A Agenda monta o DaySwipe no mesmo commit em que chegam os dados. Com os ouvintes num
+  // `useEffect`, a roda antes de o React correr os efeitos não era do dia: o navegador voltava
+  // à página anterior ou rolava a janela.
+  it('a roda para o lado logo a seguir ao commit, antes dos efeitos, já é do dia', async () => {
+    const { el: root, unmount } = await mountAtCommit(
+      <DaySwipe enabled date="2026-12-14" labelOf={(d) => d} onStep={() => {}}>
+        <div>dia</div>
+      </DaySwipe>,
+      '.agenda-dayswipe',
+    )
+    let taken = false
+    act(() => {
+      taken = !fireEvent.wheel(root, { deltaX: 40, deltaY: 0 })
+    })
+    expect(taken).toBe(true)
+    unmount()
   })
 })

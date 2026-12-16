@@ -110,7 +110,7 @@ describe('Agenda — expediente, livres e bloqueios', () => {
     const s = seed(mon(7))
     try {
       s.db.run(
-        `INSERT INTO contacts (id, tenant_id, wa_id, display_name, created_at) VALUES ('ct_1', 'clinic-demo-a', '5511900000001', 'Bruna Teste', ?)`,
+        `INSERT INTO contacts (id, tenant_id, display_name, created_at) VALUES ('ct_1', 'clinic-demo-a', 'Bruna Teste', ?)`,
         mon(7),
       )
       s.db.run(

@@ -34,6 +34,7 @@ Este documento descreve telas, componentes e estados visíveis que materializam 
 5. **Uma clínica por tela.** O nome da clínica ativa fica sempre visível; nenhuma lista, busca ou notificação mostra dado de outra clínica (REQ-001).
 6. **Cor nunca é o único sinal.** Todo estado tem ícone e texto (seção 7).
 7. **Celular primeiro.** Cada tela é desenhada a partir de 360 px com uma mão; colunas extras só aparecem quando há largura, sem esconder no celular uma ação disponível no desktop.
+8. **O nome do canal vem do canal.** Onde o painel fala da mensagem que chega ou sai («pelo WhatsApp», «Também atende no WhatsApp», «Atendimento automático no WhatsApp»), o nome é o que o adaptador declara (`useChannelName`, ADR-0024 F5, DEC-335 (5), **Confirmado**, Paulo 15/12/2026). Com um só canal a equipe lê o mesmo texto. Só a ligação ao provedor diz «WhatsApp» por escrito: a tela de configuração, o passo «Conectar», o estado da ligação e os erros da Meta (ADR-0024 §3.6). A cerca `src/client/panel/channel/channel-copy-fence.test.ts` recusa «WhatsApp» noutro texto do painel. A concordância das frases («no», «pelo») supõe um nome masculino: **Proposto**, a rever quando houver um segundo canal.
 
 ## 3. Arquitetura de informação
 

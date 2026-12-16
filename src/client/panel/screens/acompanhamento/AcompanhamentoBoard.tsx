@@ -40,6 +40,7 @@ import { ListSkeleton } from '../../states/ListSkeleton'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { AvatarMark } from '../../ui/AvatarMark'
 import { useStaffLabel } from '../../team/TeamDirectory'
+import { useChannelName } from '../../tenant/TenantContext'
 
 type Props = {
   tenantId: string
@@ -50,6 +51,7 @@ type Props = {
 }
 
 export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) {
+  const channel = useChannelName()
   const staffName = useStaffLabel()
   const [stage, setStage] = useState<OpportunityStage>(BOARD_FIRST_STAGE)
   const [items, setItems] = useState<PipelineOpportunity[] | null>(null)
@@ -108,7 +110,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
         res.status === 'sent'
           ? 'Link da agenda enviado.'
           : res.status === 'window_closed'
-            ? 'Fora das 24 h do WhatsApp: escreva pela conversa.'
+            ? `Fora da janela do ${channel}: escreva pela conversa.`
             : 'Não foi possível enviar o link agora.'
       setLinkSent((cur) => ({ ...cur, [card.id]: msg }))
     } catch (err) {

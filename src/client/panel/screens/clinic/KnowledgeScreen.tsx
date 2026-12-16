@@ -10,6 +10,7 @@ import { friendlyError } from '../../copy/errors'
 import { Banner } from '../../states/Banner'
 import { ClinicSkeleton } from './ClinicSkeleton'
 import { EmptyState } from '../../states/StatusScreens'
+import { useChannelName } from '../../tenant/TenantContext'
 
 export type KnowledgeCategoryDto = {
   id: string
@@ -87,12 +88,15 @@ const SUGGESTIONS: Array<{ question: string; category: string; example: string }
     example: 'Ex.: Começa com uma avaliação de 20 minutos, sem custo.',
   },
 ]
-const ANSWER_PLACEHOLDER = 'Escreva a resposta como a clínica a diria no WhatsApp.'
+function answerPlaceholder(channel: string): string {
+  return `Escreva a resposta como a clínica a diria no ${channel}.`
+}
 
 type View = 'list' | 'edit' | 'categories'
 
 export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChange, closeEditorSignal }: Props) {
-  const [answerExample, setAnswerExample] = useState(ANSWER_PLACEHOLDER)
+  const channel = useChannelName()
+  const [answerExample, setAnswerExample] = useState(() => answerPlaceholder(channel))
   const [categories, setCategories] = useState<KnowledgeCategoryDto[]>([])
   const [entries, setEntries] = useState<KnowledgeEntryDto[]>([])
   const [loading, setLoading] = useState(true)
@@ -166,7 +170,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
   const quotaFull = publishedCount >= PUBLISHED_MAX
 
   const openNew = (suggestion?: { question: string; category: string; example?: string }) => {
-    setAnswerExample(suggestion?.example ?? ANSWER_PLACEHOLDER)
+    setAnswerExample(suggestion?.example ?? answerPlaceholder(channel))
     const match = suggestion
       ? categories.find((c) => c.name.toLowerCase() === suggestion.category.toLowerCase())
       : undefined
@@ -532,7 +536,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
         </TextField>
 
         <section className="kn-preview" aria-labelledby="kn-prev-t">
-          <h3 id="kn-prev-t" className="kn-sub">Como o cliente vê no WhatsApp</h3>
+          <h3 id="kn-prev-t" className="kn-sub">Como o cliente vê no {channel}</h3>
           <div className="kn-preview-pane">
             <p className="kn-bubble kn-bubble--in">{question.trim() || 'Pergunta do cliente'}</p>
             <p className="kn-bubble kn-bubble--out">{answer.trim() || 'A resposta aparece aqui.'}</p>
@@ -656,7 +660,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
 
       {firstRun ? (
         <section className="kn-first" aria-labelledby="kn-first-t">
-          <h2 id="kn-first-t" className="kn-first-title">O que a clínica mais responde no WhatsApp?</h2>
+          <h2 id="kn-first-t" className="kn-first-title">O que a clínica mais responde no {channel}?</h2>
           <p className="clinic-muted">
             Cadastre de 5 a {PUBLISHED_MAX} respostas curtas. A assistente envia o texto exato quando a
             cliente pergunta; o resto continua com a equipe.
