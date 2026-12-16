@@ -439,7 +439,8 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 56px;
-  padding: var(--space-2) var(--space-2) 0;
+  /* Sem recuo lateral próprio: o botão começa no gutter da tela, como o título (DEC-307). */
+  padding: var(--space-2) 0 0;
   box-sizing: border-box;
 }
 .agd-icon-btn {
@@ -483,8 +484,9 @@
   transition: transform var(--motion-duration-slow) var(--motion-easing-standard);
 }
 .agd-steps-bar[data-on]::after { transform: scaleX(1); }
+/* O espaço antes do contador é do último traço: o contador não leva recuo à esquerda. */
+.agd-steps-bar:has(+ .agd-steps-count) { margin-right: var(--space-2); }
 .agd-steps-count {
-  margin-left: var(--space-2);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
   color: var(--color-text-secondary);
