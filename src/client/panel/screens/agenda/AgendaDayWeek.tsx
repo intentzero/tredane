@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight, DoorOpen, Plus, UsersRound } from 'lucide-react'
+import { lastAgendaView, rememberAgendaView } from './agendaView'
+import { useTabReset } from '../../shell/tabReselect'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import {
@@ -9,6 +11,7 @@ import {
   type PanelApi,
   type ScheduleHold,
 } from '../../api'
+import { AGENDA_DEFAULT_TZ, agendaMonthQuery, agendaOpeningDate, agendaRangeQuery } from '../../areaQueries'
 import { errorDetail, friendlyError } from '../../copy/errors'
 import { useDetailEntry } from '../../../ui/stepMotion'
 import { useOutsideClose } from '../../ui/useOutsideClose'
@@ -92,9 +95,8 @@ type Props = {
 }
 
 /** A última vista (Dia ou Semana) antes de abrir o Agendar ao lado; a rota do Agendar não a diz. */
-let lastAgendaView: 'day' | 'week' = 'day'
 
-const DEFAULT_TZ = 'America/Sao_Paulo'
+const DEFAULT_TZ = AGENDA_DEFAULT_TZ
 
 function shiftCivil(date: string, delta: number): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -147,7 +149,7 @@ export function AgendaDayWeek({
 }: Props) {
   // DEC-320: com o Agendar ao lado, Dia · Semana troca só a vista (a rota continua no Agendar).
   const [agendarView, setAgendarView] = useState<'day' | 'week'>(lastAgendaView)
-  if (!agendar) lastAgendaView = routeView
+  if (!agendar) rememberAgendaView(routeView)
   const view = agendar ? agendarView : routeView
   /** DEC-320 (5): o horário escolhido no painel, tracejado na agenda. */
   const [agendarSel, setAgendarSel] = useState<AgendarSelection | null>(null)
@@ -159,7 +161,7 @@ export function AgendaDayWeek({
   const [date, setDate] = useState(
     () =>
       (isCivilDateParam(focusDate) ? focusDate : null) ??
-      upcomingCivilDates(DEFAULT_TZ, Date.now(), 1)[0]!,
+      agendaOpeningDate(Date.now()),
   )
   const [data, setData] = useState<AgendaViewResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -379,13 +381,8 @@ export function AgendaDayWeek({
     try {
       const res = await api.queryAgenda(
         tenantId,
-        // DEC-260: a Semana começa no dia escolhido; o Dia mantém a faixa de segunda a domingo.
-        // DEC-316: no Dia do celular a janela é de sete dias em torno do dia (três antes, três
-        // depois): o dia ao lado, que espreita no deslize, já tem dados em qualquer dia da semana
-        // (na fronteira entre semanas ele chegava depois e aparecia primeiro como esqueleto).
-        narrow && view === 'day'
-          ? { date: shiftCivil(date, -3), view: 'week', weekStart: 'date' }
-          : { date, view: 'week', weekStart: view === 'week' ? 'date' : 'monday' },
+        // DEC-260 / DEC-316: a faixa do Dia ou da Semana (`areaQueries.ts`).
+        agendaRangeQuery(date, view, narrow),
         { generation, expectGeneration: () => generation },
       )
       // DEC-261: ao rolar a semana, só a resposta do último dia pedido conta.
@@ -420,7 +417,7 @@ export function AgendaDayWeek({
     try {
       const res = await api.queryAgenda(
         tenantId,
-        { date: `${visibleMonth}-01`, view: 'month' },
+        agendaMonthQuery(visibleMonth),
         { generation, expectGeneration: () => generation },
       )
       if (req === monthReq.current) setMonthData(res)
@@ -467,6 +464,12 @@ export function AgendaDayWeek({
 
   const timezone = data?.timezone ?? DEFAULT_TZ
   const today = upcomingCivilDates(timezone, now, 1)[0]!
+  // DEC-338 (3): tocar de novo na aba Agenda volta a hoje, na mesma vista.
+  useTabReset('agenda', () => {
+    if (date === today) return false
+    setDate(today)
+    return true
+  })
   const strip = useWeekStrip({ api, tenantId, generation, enabled: stripOn, anchor: date, today, refreshKey: data })
   const step = view === 'week' ? 7 : 1
   // DEC-320 (5): o horário escolhido no painel fica à vista (o dia dele, ou a semana que o tem).

@@ -9,6 +9,7 @@ import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { Badge } from '../../states/Badge'
 import { friendlyError } from '../../copy/errors'
+import { clientesListQuery } from '../../areaQueries'
 import {
   avatarTone,
   contactLabel,
@@ -105,7 +106,7 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
         try {
           const res = await api.listInboxContacts(
             tenantId,
-            { q: q.trim() || undefined, filter },
+            clientesListQuery(filter, q),
             { generation, expectGeneration: () => generation },
           )
           if (!cancelled) setItems(res.contacts)
@@ -142,7 +143,7 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
           void api
             .listInboxContacts(
               tenantId,
-              { q: q.trim() || undefined, filter },
+              clientesListQuery(filter, q),
               { generation, expectGeneration: () => generation },
             )
             .then((res) => setItems(res.contacts))

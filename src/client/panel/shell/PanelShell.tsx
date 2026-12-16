@@ -1,3 +1,4 @@
+import type { ShellAreaRoute } from './KeptAreas'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuthSession } from '../auth/AuthContext'
 import type { PanelArea } from '../routes'
@@ -24,6 +25,8 @@ import { AppLoading } from '../ui/AuthAtmosphere'
 import { useKeyboardViewport } from '../ui/useKeyboardViewport'
 import { useMediaQuery } from '../ui/useMediaQuery'
 import { TeamDirectoryProvider } from '../team/TeamDirectory'
+import type { PanelApi } from '../api'
+import { useAreaPrefetch } from './prefetchAreas'
 
 type Props = {
   area: PanelArea
@@ -33,6 +36,8 @@ type Props = {
   hideNav?: boolean
   /** Conversa aberta: no celular fica em tela cheia, sem barra inferior (ux-ui.md). */
   immersiveOnPhone?: boolean
+  /** DEC-338 (3) e (6): a rota à vista, para a barra. */
+  route?: ShellAreaRoute
 }
 
 export function PanelShell({
@@ -41,6 +46,7 @@ export function PanelShell({
   children,
   hideNav,
   immersiveOnPhone,
+  route,
 }: Props) {
   const { active, selectTenant, listState, generation } = useTenant()
   const { api } = useAuthSession()
@@ -198,6 +204,8 @@ export function PanelShell({
       data-area={area}
       lang="pt-BR"
     >
+      {/* Pré-busca do arranque: a primeira visita a cada área abre sem esqueleto. */}
+      <AreaPrefetch api={api} tenantId={ctx.tenantId} generation={generation} role={ctx.role} area={area} />
       <a className="panel-skip-link" href="#panel-main" onClick={() => setSkipTarget(true)}>
         Saltar para o conteúdo
       </a>
@@ -282,11 +290,23 @@ export function PanelShell({
           agendaOnly={isProfessional}
           identity={desktop ? navIdentity : undefined}
           roleLabel={roleLabel}
+          route={route}
         />
       ) : null}
     </div>
     </TeamDirectoryProvider>
   )
+}
+
+function AreaPrefetch(props: {
+  api: PanelApi | null
+  tenantId: string
+  generation: number
+  role: string
+  area: PanelArea
+}) {
+  useAreaPrefetch(props)
+  return null
 }
 
 function RedirectToAgenda({ tenantId }: { tenantId: string }) {

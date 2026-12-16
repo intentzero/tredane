@@ -1,3 +1,4 @@
+import { useTabReset } from '../../shell/tabReselect'
 import { avatarTone } from '../inbox/format'
 import { Bell, CalendarDays, ChevronRight, MessageCircle, Send } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -8,6 +9,7 @@ import type {
   PipelineOpportunity,
   PipelineStageCount,
 } from '../../api'
+import { BOARD_FIRST_STAGE, boardStageQuery } from '../../areaQueries'
 import { useClinicTimezone } from '../../clinicTimezone'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { EmptyState, ErrorState } from '../../states/StatusScreens'
@@ -49,7 +51,7 @@ type Props = {
 
 export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) {
   const staffName = useStaffLabel()
-  const [stage, setStage] = useState<OpportunityStage>('em_atendimento')
+  const [stage, setStage] = useState<OpportunityStage>(BOARD_FIRST_STAGE)
   const [items, setItems] = useState<PipelineOpportunity[] | null>(null)
   const [counts, setCounts] = useState<PipelineStageCount[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -66,6 +68,13 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
   const [linkSent, setLinkSent] = useState<Record<string, string>>({})
   const [sendingId, setSendingId] = useState<string | null>(null)
   const trackRef = useRef<HTMLDivElement>(null)
+  // DEC-338 (3): tocar de novo na aba volta à primeira etapa com contatos.
+  useTabReset('acompanhamento', () => {
+    const first = STAGE_ORDER.find((id) => ((counts ?? []).find((c) => c.stage === id)?.count ?? 0) > 0)
+    if (!first || first === stage) return false
+    setStage(first)
+    return true
+  })
   /** Setas, Home e End movem a etapa, como numa lista de abas. */
   function onTrackKey(e: KeyboardEvent<HTMLDivElement>) {
     const i = STAGE_ORDER.indexOf(stage)
@@ -115,8 +124,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
     try {
       const res = await api.listPipelineOpportunities(
         tenantId,
-        // Concluído e Perdido são etapas finais (oportunidade «closed»): sem isto vêm sempre vazias.
-        { stage, limit: 100, includeClosed: stage === 'concluido' || stage === 'perdido' },
+        boardStageQuery(stage),
         { generation, expectGeneration: () => generation },
       )
       setItems(res.opportunities)

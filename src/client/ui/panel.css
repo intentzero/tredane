@@ -166,15 +166,6 @@
   flex: none;
 }
 
-/* Sino de avisos no chrome — estado push neste aparelho (mock notif-estado-sino). */
-.panel-icon-btn--avisos-on {
-  color: var(--color-success-ink);
-}
-
-.panel-icon-btn--avisos-off {
-  color: var(--color-danger-ink);
-}
-
 .panel-title {
   margin: 0;
   font-size: var(--font-size-title);
@@ -25833,17 +25824,16 @@ button.hub-tile:focus-visible {
     flex: none;
   }
 
-  .panel-app[data-area='inicio'] .panel-shell-header .panel-shell-actions > :not(.panel-icon-btn[aria-label*='Avisos']),
+  /* DEC-338 (5): o sino saiu para o menu da conta; no Início do celular fica só o avatar (com o
+   * ponto âmbar quando os avisos estão desligados neste aparelho). */
+  .panel-app[data-area='inicio'] .panel-shell-header .panel-shell-actions > :not(.panel-avatar-btn),
   .panel-app[data-area='inicio'] .panel-shell-header .inicio-clinic-link {
     display: none;
   }
 
-  .panel-app[data-area='inicio'] .panel-shell-header .panel-icon-btn[aria-label*='Avisos'] {
+  .panel-app[data-area='inicio'] .panel-shell-header .panel-avatar-btn {
     width: var(--size-touch);
     height: var(--size-touch);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface-card);
-    box-shadow: var(--elevation-e1);
   }
 
   .panel-app[data-area='inicio'] .panel-shell-slot .inicio-hello-boneco {
@@ -26219,8 +26209,8 @@ button.hub-tile:focus-visible {
 }
 
 /*
- * Início no desktop (DEC-331, canvas): o avatar da conta fica à direita do «Agendar», no cabeçalho;
- * o sino fica no fundo do menu lateral. Só no Início: nas outras áreas o cabeçalho do shell some ou
+ * Início no desktop (DEC-331, canvas): o avatar da conta fica à direita do «Agendar», no cabeçalho
+ * (com «Avisos» no menu, DEC-338 (5)); o do fundo do menu lateral esconde-se. Só no Início: nas outras áreas o cabeçalho do shell some ou
  * muda, e a conta continua no menu.
  */
 @media (min-width: 1280px) {
@@ -26384,7 +26374,7 @@ button.hub-tile:focus-visible {
   outline-offset: 2px;
 }
 
-/* O «Agendar» do centro da barra: cápsula lima com contorno; nunca fica marcado como área. */
+/* O «Agendar» do centro da barra: cápsula lima com contorno; marcado só com o Agendar aberto (DEC-338 (6)). */
 @media (max-width: 767.98px) {
   .panel-app .panel-nav a.panel-nav-agendar,
   .panel-app .panel-nav a.panel-nav-agendar:hover {
@@ -26410,6 +26400,15 @@ button.hub-tile:focus-visible {
     color: var(--color-text-primary);
     font-weight: var(--font-weight-medium);
   }
+  /* DEC-338 (6): com o Agendar aberto, fica marcado como as outras abas (lilás em ícone e
+     nome); a cápsula lima não muda. */
+  .panel-app .panel-nav a.panel-nav-agendar[aria-current='page'] {
+    background: var(--color-primary-tint);
+  }
+
+  .panel-app .panel-nav a.panel-nav-agendar[aria-current='page'] .panel-nav-label {
+    color: var(--color-primary-ink);
+  }
 }
 
 @media (min-width: 768px) {
@@ -26418,3 +26417,33 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== CLIENTES COM EM ANDAMENTO NO CELULAR: FIM ====== */
+
+/* ====== AVISOS NO MENU DA CONTA (DEC-338 (5), Paulo, 15/12/2026, também no desktop) ======
+ * Não há sino: «Avisos» está no menu da conta, no cabeçalho e no fundo do menu lateral. Com o
+ * push desligado neste aparelho, o avatar e o item levam um ponto âmbar (o tom dos selos de
+ * atenção da barra). O rótulo do item com o estado é Proposto e não se faz. */
+.panel-avatar-btn {
+  position: relative;
+}
+
+.panel-avatar-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--color-attention-ink);
+  box-shadow: 0 0 0 2px var(--color-surface-card);
+}
+
+.panel-account-item-dot {
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-attention-ink);
+}
+/* ====== AVISOS NO MENU DA CONTA: FIM ====== */
