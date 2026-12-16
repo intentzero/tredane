@@ -85,8 +85,8 @@ export function findContactByAddress(
 /**
  * Cria o contato do endereço, ou devolve o que já existe (e atualiza o nome se veio outro).
  *
- * `contacts.wa_id` é só espelho físico (Paulo, 15/12/2026, migração 0098): recebe
- * `canal:endereço` para manter o UNIQUE e nunca é lido.
+ * O endereço vive só em `contact_addresses`: a coluna `contacts.wa_id`, que ficou como espelho
+ * na migração 0098 (Paulo, 15/12/2026), saiu na 0099 (Paulo, 16/12/2026).
  */
 export function upsertContact(
   db: ClinicDb,
@@ -119,11 +119,10 @@ export function upsertContact(
   const id = input.id ?? newId('ctc')
   const createdAt = clock.nowMs()
   db.run(
-    `INSERT INTO contacts (id, tenant_id, wa_id, display_name, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO contacts (id, tenant_id, display_name, created_at)
+     VALUES (?, ?, ?, ?)`,
     id,
     input.tenantId,
-    `${at.channel}:${at.address}`,
     input.displayName ?? null,
     createdAt,
   )
