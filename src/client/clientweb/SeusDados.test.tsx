@@ -71,6 +71,24 @@ describe('«Seus dados» (DEC-349, C-57)', () => {
     expect(calls[1]!.method).toBe('POST')
   })
 
+  it('a foto passa pelo recorte antes de ir ao servidor, e «Cancelar» não envia nada', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:teste', revokeObjectURL: () => {} }))
+    mockFetch((c) => (c.method === 'PUT' ? json({ ...base, photoVersion: 'v1' }) : json(base)))
+    render(<SeusDados onBack={() => {}} onSessionLost={() => {}} />)
+    await screen.findByRole('button', { name: /Pôr foto/ })
+    const input = screen.getByTestId('cw-photo-input') as HTMLInputElement
+    const file = new File(['x'], 'rosto.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(screen.getByRole('dialog', { name: 'Sua foto' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Posição da foto no círculo' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(calls.map((c) => c.method)).toEqual(['GET'])
+    fireEvent.change(input, { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Usar foto' }))
+    await screen.findByText('Foto guardada.')
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['GET /api/c/me', 'PUT /api/c/me/photo'])
+  })
+
   it('sessão perdida leva à tela de link indisponível', async () => {
     mockFetch(() => json({ error: 'unauthorized' }, 401))
     const lost = vi.fn()

@@ -11,6 +11,8 @@
 import { ArrowLeft, Cake, Camera, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { BirthdayPicker, formatBirthday, type BirthdayValue } from '../ui/BirthdayPicker'
+import { PhotoCrop, cropPhoto } from '../ui/PhotoCrop'
+import type { CropFrame } from '../ui/photoCropFrame'
 import { avatarInitials } from '../ui/avatarInitials'
 import {
   fetchMyDetails,
@@ -219,6 +221,11 @@ export function SeusDados({ onBack, onSessionLost }: { onBack: () => void; onSes
   const [busy, setBusy] = useState<null | 'name' | 'photo' | 'birthday' | 'offers' | 'delete'>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [crop, setCrop] = useState<{ file: File; url: string } | null>(null)
+  const cropFrame = useRef<CropFrame | null>(null)
+  useEffect(() => () => {
+    if (crop) URL.revokeObjectURL(crop.url)
+  }, [crop])
   const [sheet, setSheet] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleteDone, setDeleteDone] = useState(false)
@@ -313,7 +320,9 @@ export function SeusDados({ onBack, onSessionLost }: { onBack: () => void; onSes
               e.target.value = ''
               if (!f) return
               if (!ACCEPTED.includes(f.type)) return setError('Use uma foto em PNG, JPEG ou WebP.')
-              void apply('photo', () => uploadMyPhoto(f), 'Foto guardada.', 'Não deu para usar esta foto. Tente outra.')
+              // DEC-349: antes de enviar, a cliente põe o rosto no círculo.
+              setError(null)
+              setCrop({ file: f, url: URL.createObjectURL(f) })
             }}
           />
           <div className="cw-dados-photo-actions">
@@ -474,6 +483,22 @@ export function SeusDados({ onBack, onSessionLost }: { onBack: () => void; onSes
           )}
         </section>
       </main>
+      {crop ? (
+        <PhotoCropSheet
+          src={crop.url}
+          busy={busy === 'photo'}
+          onFrame={(f) => {
+            cropFrame.current = f
+          }}
+          onCancel={() => setCrop(null)}
+          onConfirm={async () => {
+            const current = crop
+            const blob = await cropPhoto(current.file, current.url, cropFrame.current)
+            setCrop(null)
+            await apply('photo', () => uploadMyPhoto(blob), 'Foto guardada.', 'Não deu para usar esta foto. Tente outra.')
+          }}
+        />
+      ) : null}
       {sheet ? (
         <BirthdaySheet
           value={d.birthday}
@@ -486,5 +511,62 @@ export function SeusDados({ onBack, onSessionLost }: { onBack: () => void; onSes
         />
       ) : null}
     </>
+  )
+}
+
+/** DEC-349 (C-57): pôr o rosto no círculo antes de enviar a foto. */
+function PhotoCropSheet({
+  src,
+  busy,
+  onFrame,
+  onCancel,
+  onConfirm,
+}: {
+  src: string
+  busy: boolean
+  onFrame: (f: CropFrame | null) => void
+  onCancel: () => void
+  onConfirm: () => Promise<void>
+}) {
+  const titleId = useId()
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    closeRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onCancel])
+  return (
+    <div className="cw-sheet-backdrop" onClick={onCancel}>
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="cw-sheet"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <span aria-hidden="true" className="cw-sheet-grip" />
+        <div className="cw-sheet-head">
+          <h2 id={titleId} className="cw-title">
+            Sua foto
+          </h2>
+          <button ref={closeRef} type="button" className="cw-icon-btn" aria-label="Fechar" onClick={onCancel}>
+            <X aria-hidden="true" className="cw-i" />
+          </button>
+        </div>
+        <PhotoCrop src={src} onFrame={onFrame} />
+        <p className="cw-muted cw-dados-note">Só a equipe da clínica vê esta foto.</p>
+        <div className="cw-bday-actions">
+          <button type="button" className="cw-btn cw-btn-text" disabled={busy} onClick={onCancel}>
+            Cancelar
+          </button>
+          <button type="button" className="cw-btn cw-btn-primary" disabled={busy} onClick={() => void onConfirm()}>
+            {busy ? 'Enviando…' : 'Usar foto'}
+          </button>
+        </div>
+      </section>
+    </div>
   )
 }

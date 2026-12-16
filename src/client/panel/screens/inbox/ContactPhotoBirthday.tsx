@@ -2,12 +2,14 @@
  * DEC-349 — foto e aniversário na ficha do contato (mocks M-132 e M-133).
  *
  * - Foto: uma por contato, só para a equipe reconhecer a cliente. Três origens (câmara, galeria,
- *   imagem recebida no chat), sempre com confirmação e pré-visualização redonda antes de enviar;
- *   o servidor recorta ao centro em quadrado e recodifica. Tocar na foto abre-a em tela cheia
+ *   imagem recebida no chat), sempre com confirmação; antes de enviar, a equipe arrasta e aproxima
+ *   a foto no círculo (`PhotoCrop`) e o recorte quadrado faz-se no aparelho; o servidor recodifica. Tocar na foto abre-a em tela cheia
  *   com a origem, Trocar e Remover (Remover pede confirmação).
  * - Aniversário: um só campo que abre o seletor; ao lado, se a cliente aceitou ofertas e quando.
  *   A equipe nunca liga as ofertas por ela.
  */
+import { PhotoCrop, cropPhoto } from '../../../ui/PhotoCrop'
+import type { CropFrame } from '../../../ui/photoCropFrame'
 import { Camera, Images, MessageSquare, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
@@ -83,6 +85,8 @@ export function useContactPhotoBirthday({
   const [viewerOpen, setViewerOpen] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
   const [pending, setPending] = useState<Pending | null>(null)
+  // DEC-349: o enquadramento escolhido no círculo (arrastar, zoom); recorta-se no aparelho.
+  const cropFrame = useRef<CropFrame | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const cameraRef = useRef<HTMLInputElement>(null)
@@ -122,7 +126,8 @@ export function useContactPhotoBirthday({
     setBusy(true)
     setError(null)
     try {
-      const res = await api.uploadContactPhoto(tenantId, contactId, pending.blob, pending.source)
+      const cropped = await cropPhoto(pending.blob, pending.url, cropFrame.current)
+      const res = await api.uploadContactPhoto(tenantId, contactId, cropped, pending.source)
       onDetails(res.details)
       setPending(null)
     } catch (err) {
@@ -276,11 +281,18 @@ export function useContactPhotoBirthday({
         <Modal>
           <Dialog className="panel-sheet ic-photo-sheet" aria-labelledby="ic-photo-confirm-title">
             <span className="panel-sheet-handle" aria-hidden="true" />
-            {pending ? <img className="ic-photo-preview" src={pending.url} alt="" /> : null}
+            {pending ? (
+              <PhotoCrop
+                src={pending.url}
+                onFrame={(f) => {
+                  cropFrame.current = f
+                }}
+              />
+            ) : null}
             <Heading slot="title" id="ic-photo-confirm-title" className="panel-title ic-photo-confirm-title">
               Usar esta foto para reconhecer {first}?
             </Heading>
-            <p className="ic-profile-note">O centro da foto fica no círculo. Só a equipe da clínica a vê.</p>
+            <p className="ic-profile-note ic-photo-confirm-note">Só a equipe da clínica vê esta foto.</p>
             {error ? (
               <p className="inbox-notice" role="alert">
                 {error}
