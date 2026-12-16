@@ -1110,7 +1110,6 @@ export function AgendaDayWeek({
               needs={needsAttendance.length + needsPix.length}
             />
             )}
-            {narrow || !useStrip ? null : <div className="agenda-ruler-row">{weekRuler}</div>}
             <AgendaWeekGrid
               compact={narrow}
               weekDays={gridDays}
