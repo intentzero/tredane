@@ -27,7 +27,7 @@ import { openAccessToken } from './crypto'
 import { metaSealKeys } from '../security/sealed-secret'
 import { createMetaSendAdapter, type MetaAdapter, type MetaSendResult } from './meta'
 import type { ClinicOutboxQueueMessage } from './queue-types'
-import { catalogTemplateForMetaName } from '../clinic/inbox/templates'
+import { catalogTemplateForMetaName } from '../clinic/whatsapp/templates'
 import { temporarySendRefusalOf } from './send-refusals'
 
 export {

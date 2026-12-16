@@ -9,6 +9,8 @@
  * nunca reply Abrir agenda + Equipe na mesma bolha. TRE-54: ack sem repetir Equipe.
  */
 import type { SendOutboundInteractiveInput } from '../inbox/types'
+import { intentWithChoices, toActions, type OutboundIntent } from '../channel/intent'
+import type { ChannelCapabilities } from '../channel/port'
 /** Limites da lista interativa da Meta (linhas e título da linha). */
 const META_LIST_MAX_ROWS = 10
 const META_LIST_ROW_TITLE_MAX = 24
@@ -279,6 +281,32 @@ export function augmentOutboundWithHumanTeam(
 }
 
 /**
+ * A mesma regra sobre a intenção de saída (ADR-0024 F2): junta «Falar com a equipe» às
+ * respostas de um toque quando cabe. Com link (Abrir agenda, Abrir mapa) não junta, porque o
+ * link não se mistura com respostas; com Equipe ou «Abrir agenda» já presentes também não.
+ * Cabe quando há botão livre ou, acima dos botões, linha livre na lista do canal.
+ */
+export function augmentIntentWithHumanTeam(
+  intent: OutboundIntent,
+  caps: Pick<ChannelCapabilities, 'maxActions' | 'maxListRows'>,
+): OutboundIntent {
+  const actions = intent.actions ?? []
+  if (actions.length === 0 || intent.link) return intent
+  if (
+    actions.some((a) => a.id === HUMAN_HANDOFF_BUTTON_ID || parseOpenAgendaReplyButton(a.id) != null)
+  ) {
+    return intent
+  }
+  const room =
+    actions.length < caps.maxActions
+      ? true
+      : actions.length > caps.maxActions && actions.length < caps.maxListRows
+  if (!room) return intent
+  const label = actions.length >= caps.maxActions ? clipListTitle(HUMAN_HANDOFF_BUTTON_TITLE) : HUMAN_HANDOFF_BUTTON_TITLE
+  return { ...intent, actions: [...actions, { id: HUMAN_HANDOFF_BUTTON_ID, label }] }
+}
+
+/**
  * Prefixo legado do registo fora de horas (revogado pela DEC-224 no pedido de equipe).
  * Mantém-se para mal-entendido / outros caminhos que ainda registam pedido.
  */
@@ -532,8 +560,7 @@ export function replyAcuteSymptomNotice(
       workerCaller(tenantId, AI_ASSIGNEE),
       {
         conversationId: input.conversationId,
-        body: ACUTE_SYMPTOM_NOTICE_TEXT,
-        interactive: buttons.length > 0 ? { buttons } : undefined,
+        intent: intentWithChoices('resposta', ACUTE_SYMPTOM_NOTICE_TEXT, { actions: toActions(buttons) }),
         omitHumanTeamAugment: true,
         clientRequestId: input.clientRequestId,
         authorClerkUserId: AI_ASSIGNEE,
@@ -567,8 +594,7 @@ export function replyHumanTeamOffer(
       workerCaller(tenantId, AI_ASSIGNEE),
       {
         conversationId: input.conversationId,
-        body: HUMAN_TEAM_OFFER_TEXT,
-        interactive: buttons.length > 0 ? { buttons } : undefined,
+        intent: intentWithChoices('troca_de_maos', HUMAN_TEAM_OFFER_TEXT, { actions: toActions(buttons) }),
         // Já incluímos Equipe: não re-injectar.
         omitHumanTeamAugment: true,
         clientRequestId: input.clientRequestId,
@@ -753,8 +779,7 @@ export function replyMisunderstandingEscalation(
       workerCaller(tenantId, AI_ASSIGNEE),
       {
         conversationId: input.conversationId,
-        body: MISUNDERSTANDING_ESCALATION_TEXT,
-        interactive: buttons.length > 0 ? { buttons } : undefined,
+        intent: intentWithChoices('troca_de_maos', MISUNDERSTANDING_ESCALATION_TEXT, { actions: toActions(buttons) }),
         omitHumanTeamAugment: true,
         clientRequestId: input.clientRequestId,
         authorClerkUserId: AI_ASSIGNEE,
@@ -783,8 +808,7 @@ export function replyWhileHandoffPaused(
       workerCaller(tenantId, AI_ASSIGNEE),
       {
         conversationId: input.conversationId,
-        body: HANDOFF_PAUSED_ACK_TEXT,
-        interactive: buttons.length > 0 ? { buttons } : undefined,
+        intent: intentWithChoices('troca_de_maos', HANDOFF_PAUSED_ACK_TEXT, { actions: toActions(buttons) }),
         // Equipe já avisada: só «Abrir agenda» (TRE-54).
         omitHumanTeamAugment: true,
         clientRequestId: input.clientRequestId,

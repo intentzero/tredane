@@ -22,7 +22,7 @@ import { ingestContactMessage } from '../operations'
 import { assignConversationOp, sendOutboundMessageOp } from './operations'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from './templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { ensureOpenOpportunity } from '../pipeline/operations'
 
 function seedConversation() {

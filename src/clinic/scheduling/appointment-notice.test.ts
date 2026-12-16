@@ -9,7 +9,7 @@ import {
   applyMetaTemplateStatusEvent,
   reconcileWhatsappTemplateCatalog,
   seedSyntheticWhatsappTemplates,
-} from '../inbox/templates'
+} from '../whatsapp/templates'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import {

@@ -7,7 +7,7 @@ import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from './templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
 import { readAiReplyPause } from '../ai/human-handoff'
 import {

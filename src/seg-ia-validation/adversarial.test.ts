@@ -76,7 +76,7 @@ async function seedBookable(tenantId = 'clinic-demo-s9-a') {
     },
     clock,
   )
-  clinicInbox.seedSyntheticWhatsappTemplates(db, tenantId, clock)
+  clinicWhatsapp.seedSyntheticWhatsappTemplates(db, tenantId, clock)
   const room = upsertResourceOp(
     db,
     caller,
@@ -591,7 +591,7 @@ describe('S9: hibernate/restore sintético (persistência SQLite)', () => {
       },
       clock,
     )
-    clinicInbox.seedSyntheticWhatsappTemplates(db1, tenantId, clock)
+    clinicWhatsapp.seedSyntheticWhatsappTemplates(db1, tenantId, clock)
     const room = upsertResourceOp(
       db1,
       caller,

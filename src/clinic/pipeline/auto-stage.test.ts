@@ -8,7 +8,7 @@ import {
 } from '../inbox/operations'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { moveOpportunityStageOp } from './index'
 import { findOpenOpportunityForConversation, listStageHistory } from './opportunities'
 

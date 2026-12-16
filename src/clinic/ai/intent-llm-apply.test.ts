@@ -136,10 +136,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       enqueueLlmJob: async (m) => {
         queued.push(m)
       },
-      prepareClientWebOffer: async () => ({
-        buttons: [],
-        ctaUrl: { displayText: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' },
-      }) as never,
+      prepareClientWebOffer: async () => ({ label: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' }) as never,
     }
     await runDueAutoDrafts(db, caller, clock, deps, { limit: 1 })
     const job = getLlmJobByIdempotency(

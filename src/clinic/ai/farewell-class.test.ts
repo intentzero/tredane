@@ -152,10 +152,7 @@ async function setup(opts: { classify: boolean; body: string }) {
     llmOutOfDo: true,
     intentLlmEnabled: opts.classify,
     enqueueLlmJob: async () => {},
-    prepareClientWebOffer: async () => ({
-      buttons: [],
-      ctaUrl: { displayText: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' },
-    }) as never,
+    prepareClientWebOffer: async () => ({ label: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' }) as never,
   }
   await runDueAutoDrafts(db, caller, clock, deps, { limit: 1 })
   const job = getLlmJobByIdempotency(

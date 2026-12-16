@@ -13,7 +13,7 @@ import {
   sendOutboundMessageOp,
 } from './operations'
 import { seedSyntheticInboxOp } from './seed'
-import { seedSyntheticWhatsappTemplates } from './templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import { serializeConversation } from '../../inbox/serialize'
 

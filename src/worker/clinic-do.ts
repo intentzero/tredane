@@ -167,13 +167,13 @@ import {
 } from '../clinic/ai/human-handoff'
 import { parseLegacyFunnelButton } from '../clientweb/legacy-buttons'
 import { loadUpcomingAppointments } from '../clinic/ai/upcoming'
-import type { SendOutboundInteractiveInput } from '../clinic/inbox/types'
+import type { OutboundLink } from '../clinic/channel/intent'
 import { readClientWebState, sessionOwnsConversation, type ClientWebClinicState } from '../clientweb/state'
 import {
   CLIENT_WEB_BOOK_BODY,
   CLIENT_WEB_CTA_MINIMAL_BODY,
   clientWebAbrirAgendaLinkPurpose,
-  clientWebOfferInteractive,
+  clientWebOfferLink,
   clientWebRouteBody,
   clientWebUrl,
   isHttpsBase,
@@ -182,7 +182,7 @@ import {
 } from '../clientweb/offer'
 import {
   LOCATION_MAP_CTA_BODY,
-  locationMapCtaInteractive,
+  locationMapLink,
   parseOpenMapReplyButton,
 } from '../clinic/ai/location-map-offer'
 import { resolveClientWebLinkPreset } from '../clientweb/link-preset'
@@ -360,7 +360,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
    * DEC-310: modo de envio do ambiente. Configuração live incompleta conta como Meta (nunca
    * se aprova um modelo por defeito); sem `META_MODE=live` é o catálogo sintético.
    */
-  #templateMode(): clinicInbox.WhatsappTemplateMode {
+  #templateMode(): clinicWhatsapp.WhatsappTemplateMode {
     try {
       return resolveMetaSendMode(this.env) === 'live' ? 'live' : 'synthetic'
     } catch {
@@ -377,7 +377,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       const tenantId = getBoundTenant(this.#db)?.tenantId
       if (!tenantId) return
       if (clinicWhatsapp.getWhatsappChannel(this.#db, tenantId)?.status !== 'connected') return
-      clinicInbox.reconcileWhatsappTemplateCatalog(this.#db, tenantId, this.#templateMode(), this.#clock)
+      clinicWhatsapp.reconcileWhatsappTemplateCatalog(this.#db, tenantId, this.#templateMode(), this.#clock)
     } catch {
       /* fail-soft: o envio continua a recusar modelo não aprovado */
     }
@@ -1033,7 +1033,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
                 appointmentId: null,
                 serviceId: null,
               })
-              agendaUrl = offered?.ctaUrl?.url?.trim() || null
+              agendaUrl = offered?.url?.trim() || null
             } catch {
               agendaUrl = null
             }
@@ -1148,8 +1148,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       caller,
       {
         conversationId: input.conversationId,
-        body,
-        interactive: offered,
+        intent: { purpose: 'encaminhar_agenda', text: body, link: offered },
         clientRequestId: `staff-web-link:${input.conversationId}:${this.#clock.nowMs()}`,
         authorClerkUserId: PROPOSAL_SEND_ACTOR,
         authorDisplayName: PROPOSAL_SEND_ACTOR_DISPLAY,
@@ -1532,7 +1531,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
             appointmentId: null,
             serviceId: null,
           })
-          agendaUrl = offered?.ctaUrl?.url?.trim() || null
+          agendaUrl = offered?.url?.trim() || null
         } catch {
           agendaUrl = null
         }
@@ -1736,8 +1735,11 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
             caller,
             {
               conversationId,
-              body: LOCATION_MAP_CTA_BODY,
-              interactive: locationMapCtaInteractive(mapsUrl),
+              intent: {
+                purpose: 'resposta',
+                text: LOCATION_MAP_CTA_BODY,
+                link: locationMapLink(mapsUrl),
+              },
               clientRequestId: `ai-map:${key}`,
               authorClerkUserId: 'system:ai-autodraft',
               authorDisplayName: 'Assistente',
@@ -1983,7 +1985,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const paused = clinicConfig.isClinicAutoBookPaused(this.#db, caller.tenantId, this.#clock)
     // DEC-220: Abrir agenda → home; remarcar/cancelar deep-link.
     const linkPurpose = clientWebAbrirAgendaLinkPurpose(purpose)
-    let offered: SendOutboundInteractiveInput | null = null
+    let offered: OutboundLink | null = null
     if (prepare && !paused) {
       try {
         const conv = this.#db.get<{ contact_id: string }>(
@@ -2029,8 +2031,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
           caller,
           {
             conversationId,
-            body,
-            interactive: offered,
+            intent: { purpose: 'encaminhar_agenda', text: body, link: offered },
             clientRequestId: `ai-web-${linkPurpose}:${key}`,
             authorClerkUserId: 'system:ai-autodraft',
             authorDisplayName: 'Assistente',
@@ -3949,7 +3950,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     // DEC-310: catálogo de modelos no connect/reconnect. Sintético = aprovado; Meta = pendente
     // até a leitura da conta (o Worker chama `applyWhatsappTemplateStatuses` a seguir).
     if (input.status === 'connected') {
-      clinicInbox.reconcileWhatsappTemplateCatalog(this.#db, tenantId, this.#templateMode(), this.#clock)
+      clinicWhatsapp.reconcileWhatsappTemplateCatalog(this.#db, tenantId, this.#templateMode(), this.#clock)
     }
     await this.#fanoutConfigEvent(
       caller,
@@ -3988,10 +3989,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
     const meta = bindOrAssertTenant(this.#db, caller, this.#clock)
-    if (clinicInbox.listWhatsappTemplates(this.#db, meta.tenantId).length === 0) {
-      clinicInbox.reconcileWhatsappTemplateCatalog(this.#db, meta.tenantId, this.#templateMode(), this.#clock)
+    if (clinicWhatsapp.listWhatsappTemplates(this.#db, meta.tenantId).length === 0) {
+      clinicWhatsapp.reconcileWhatsappTemplateCatalog(this.#db, meta.tenantId, this.#templateMode(), this.#clock)
     }
-    return clinicInbox.listWhatsappTemplates(this.#db, meta.tenantId, opts)
+    return clinicWhatsapp.listWhatsappTemplates(this.#db, meta.tenantId, opts)
   }
 
   /**
@@ -4000,13 +4001,13 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
    */
   async applyWhatsappTemplateStatuses(
     caller: ClinicCaller,
-    entries: clinicInbox.MetaTemplateStatusEntry[],
-    createErrors: clinicInbox.MetaTemplateCreateError[] = [],
+    entries: clinicWhatsapp.MetaTemplateStatusEntry[],
+    createErrors: clinicWhatsapp.MetaTemplateCreateError[] = [],
   ) {
     this.#ensureReady()
     const tenantId = this.#assertInstanceTenant(caller)
     bindOrAssertTenant(this.#db, caller, this.#clock)
-    const rows = clinicInbox.applyMetaTemplateStatuses(
+    const rows = clinicWhatsapp.applyMetaTemplateStatuses(
       this.#db,
       tenantId,
       entries,
@@ -4023,23 +4024,23 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
    * DEC-311: estado dos modelos desta clínica para o Platform Admin (aba Saúde), com o motivo
    * da Meta e o erro de criação. Só estados e códigos: nenhuma mensagem nem dado de cliente.
    */
-  async getWhatsappTemplateStates(caller: ClinicCaller): Promise<clinicInbox.WhatsappTemplateAdminState[]> {
+  async getWhatsappTemplateStates(caller: ClinicCaller): Promise<clinicWhatsapp.WhatsappTemplateAdminState[]> {
     this.#ensureReady()
     const tenantId = this.#assertInstanceTenant(caller)
-    return clinicInbox.whatsappTemplateStatesForAdmin(this.#db, tenantId)
+    return clinicWhatsapp.whatsappTemplateStatesForAdmin(this.#db, tenantId)
   }
 
   /** DEC-310: mudança de estado de um modelo avisada pela Meta (webhook). */
   async applyWhatsappTemplateStatusEvent(
     caller: ClinicCaller,
-    event: clinicInbox.MetaTemplateStatusEntry,
+    event: clinicWhatsapp.MetaTemplateStatusEntry,
   ) {
     this.#ensureReady()
     const tenantId = this.#assertInstanceTenant(caller)
     bindOrAssertTenant(this.#db, caller, this.#clock)
-    const changed = clinicInbox.applyMetaTemplateStatusEvent(this.#db, tenantId, event, this.#clock)
+    const changed = clinicWhatsapp.applyMetaTemplateStatusEvent(this.#db, tenantId, event, this.#clock)
     if (changed) {
-      const rows = clinicInbox.listWhatsappTemplates(this.#db, tenantId)
+      const rows = clinicWhatsapp.listWhatsappTemplates(this.#db, tenantId)
       await this.#fanoutConfigEvent(caller, 'whatsapp.templates_updated', 'whatsapp_channel', tenantId, {
         approved: rows.filter((r) => r.status === 'approved').map((r) => r.name),
       })
@@ -5652,7 +5653,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         preferredDate: preset.preferredDate,
         dayPart: preset.dayPart,
       })
-      return clientWebOfferInteractive(clientWebUrl(baseUrl, link.token))
+      return clientWebOfferLink(clientWebUrl(baseUrl, link.token))
     }
   }
 

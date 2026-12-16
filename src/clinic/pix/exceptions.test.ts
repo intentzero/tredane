@@ -19,7 +19,7 @@ import {
 import { upsertContact } from '../contacts'
 import { createConversation } from '../inbox/conversations'
 import { insertMessage } from '../inbox/messages'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import {
   confirmAppointmentOp,
   zonedCivilToUtc,

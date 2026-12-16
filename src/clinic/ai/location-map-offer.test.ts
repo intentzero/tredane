@@ -4,15 +4,16 @@ import {
   isLocationMapOfferReply,
   LOCATION_MAP_CTA_BODY,
   LOCATION_MAP_OFFER_BODIES,
-  locationMapCtaInteractive,
+  locationMapLink,
   locationMapOfferButtons,
-  locationMapOfferInteractive,
+  locationMapOfferChoices,
   OPEN_MAP_CTA_TEXT,
   OPEN_MAP_REPLY_BUTTON_ID,
   openMapReplyButton,
   parseOpenMapReplyButton,
   locationMapOfferBody,
 } from './location-map-offer'
+import { toActions } from '../channel/intent'
 import type { Clock } from '../../db/clock'
 import type { ClinicDb } from '../store'
 import { HUMAN_HANDOFF_BUTTON_ID } from './human-handoff'
@@ -49,13 +50,13 @@ describe('oferta Abrir mapa (opção B)', () => {
     expect(isLocationMapOfferReply(body)).toBe(true)
   })
 
-  it('com URL https: 1.ª bolha só cta_url Abrir mapa (um toque)', () => {
+  it('com URL https: 1.ª bolha só o link Abrir mapa (um toque)', () => {
     const link = 'https://maps.app.goo.gl/demo'
     expect(OPEN_MAP_CTA_TEXT.length).toBeLessThanOrEqual(20)
-    const offer = locationMapOfferInteractive(link, db, 't', clock)
-    expect(offer).toEqual(locationMapCtaInteractive(link))
-    expect(offer.ctaUrl).toEqual({ displayText: OPEN_MAP_CTA_TEXT, url: link })
-    expect(offer.buttons).toBeUndefined()
+    const offer = locationMapOfferChoices(link, db, 't', clock)
+    expect(offer).toEqual({ link: locationMapLink(link) })
+    expect(offer.link).toEqual({ label: OPEN_MAP_CTA_TEXT, url: link })
+    expect(offer.actions).toBeUndefined()
     expect(LOCATION_MAP_CTA_BODY).toMatch(/Abrir mapa/)
   })
 
@@ -71,11 +72,11 @@ describe('oferta Abrir mapa (opção B)', () => {
       { id: OPEN_MAP_REPLY_BUTTON_ID, title: OPEN_MAP_CTA_TEXT },
       { id: HUMAN_HANDOFF_BUTTON_ID, title: 'Falar com a equipe' },
     ])
-    expect(locationMapOfferInteractive('', db, 't', clock)).toEqual({
-      buttons: locationMapOfferButtons(db, 't', clock),
+    expect(locationMapOfferChoices('', db, 't', clock)).toEqual({
+      actions: toActions(locationMapOfferButtons(db, 't', clock)),
     })
-    expect(locationMapOfferInteractive('http://maps.example/x', db, 't', clock, { serviceId: 'svc_x' })).toEqual({
-      buttons: locationMapOfferButtons(db, 't', clock, { serviceId: 'svc_x' }),
+    expect(locationMapOfferChoices('http://maps.example/x', db, 't', clock, { serviceId: 'svc_x' })).toEqual({
+      actions: toActions(locationMapOfferButtons(db, 't', clock, { serviceId: 'svc_x' })),
     })
   })
 })

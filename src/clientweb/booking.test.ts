@@ -11,7 +11,7 @@ import {
 } from '../clinic/config'
 import { upsertContact } from '../clinic/contacts'
 import { syncWhatsappChannel } from '../clinic/whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from '../clinic/inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../clinic/whatsapp/templates'
 import { executeProposalConfirmOp } from '../clinic/proposals/execute-confirm'
 import { WEB_RECEIPT_SENTENCE } from '../clinic/proposals/render'
 import {

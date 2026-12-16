@@ -6,7 +6,7 @@ import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { findOpenOpportunityForConversation } from '../pipeline'
 import { ensureOpenOpportunity } from '../pipeline/operations'
 import {

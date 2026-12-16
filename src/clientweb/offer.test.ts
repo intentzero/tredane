@@ -3,7 +3,7 @@ import { hubOpeningBody } from './hub'
 import {
   clientWebMyAppointmentsBody,
   clientWebOfferBody,
-  clientWebOfferInteractive,
+  clientWebOfferLink,
   clientWebUrl,
   CLIENT_WEB_MY_APPOINTMENTS_BODY,
   CLIENT_WEB_MY_APPOINTMENTS_NONE_BODY,
@@ -69,9 +69,9 @@ describe('oferta do link no chat', () => {
     expect(isHttpsBase(undefined)).toBe(false)
   })
   it('o botão é «Abrir agenda» e cabe nos 20 caracteres da Meta', () => {
-    const i = clientWebOfferInteractive('https://x.test/c/t')
-    expect(i.ctaUrl?.displayText).toBe('Abrir agenda')
-    expect(i.ctaUrl!.displayText.length).toBeLessThanOrEqual(20)
+    const link = clientWebOfferLink('https://x.test/c/t')
+    expect(link).toEqual({ label: 'Abrir agenda', url: 'https://x.test/c/t' })
+    expect(link.label.length).toBeLessThanOrEqual(20)
   })
   it('«meus agendamentos» aponta para a página, sem listar horários (TRE-74)', () => {
     expect(clientWebMyAppointmentsBody(true)).toBe(CLIENT_WEB_MY_APPOINTMENTS_BODY)

@@ -40,7 +40,8 @@ import type { ClinicDb } from '../store'
 import { humanTeamOfferButtons } from './human-handoff'
 import { clinicFactsPlan, isWritableClinicFact } from './fact-reply'
 import { FAQ_MISSING_DETAIL_BODY, FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
-import { locationMapOfferBody, locationMapOfferInteractive } from './location-map-offer'
+import { locationMapOfferBody, locationMapOfferChoices } from './location-map-offer'
+import { intentWithChoices, toActions } from '../channel/intent'
 import { validateClientOutbound } from './outbound-validate'
 import { textPromisesOwnFollowUp } from './promise-own-follow-up'
 import { promiseTeamFollowUp, textPromisesTeamFollowUp } from './promise-team-follow-up'
@@ -293,21 +294,24 @@ export async function sendRedactorReply(
       ? ensureClinicSettings(db, tenantId, clock).googleBusinessUrl.trim()
       : ''
   const body = mapsUrl && !input.written ? locationMapOfferBody(input.conversationId, mapsUrl) : input.text
-  const mapInteractive = mapsUrl ? locationMapOfferInteractive(mapsUrl, db, tenantId, clock) : null
+  const mapChoices = mapsUrl ? locationMapOfferChoices(mapsUrl, db, tenantId, clock) : null
   // Preferência 21/11 (DEC-220): redator → cta_url Abrir agenda (home) quando possível; senão só
   // Equipe (nunca reply Abrir agenda + Equipe). O mapa tem cta próprio.
-  const agendaCta = mapInteractive
+  const agendaCta = mapChoices
     ? null
     : await agendaHomeCta({ deps, tenantId, conversationId: input.conversationId })
-  const buttons = mapInteractive || agendaCta ? [] : humanTeamOfferButtons(db, tenantId, clock)
+  const buttons = mapChoices || agendaCta ? [] : humanTeamOfferButtons(db, tenantId, clock)
   const sent = sendOutboundMessageOp(
     db,
     caller,
     {
       conversationId: input.conversationId,
-      body,
-      interactive: mapInteractive ?? agendaCta ?? (buttons.length > 0 ? { buttons } : null),
-      omitHumanTeamAugment: Boolean(agendaCta || mapInteractive?.ctaUrl),
+      intent: intentWithChoices(
+        'resposta',
+        body,
+        mapChoices ?? (agendaCta ? { link: agendaCta } : { actions: toActions(buttons) }),
+      ),
+      omitHumanTeamAugment: Boolean(agendaCta || mapChoices?.link),
       clientRequestId: agendaCta
         ? `ai-web-home:${input.messageId}`
         : `ai-reply:${input.suggestionId}`,

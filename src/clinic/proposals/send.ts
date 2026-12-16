@@ -3,6 +3,7 @@
  * preparada → envio_pendente → outbox interactive → enviada | envio_incerto.
  * Janela 24 h fechada → handoff à equipe (sem envio irregular / sem template inventado).
  */
+import { intentWithChoices, toActions } from '../channel/intent'
 import type { Clock } from '../../db/clock'
 import {
   APPOINTMENT_PROPOSAL_VALIDITY_MS,
@@ -195,10 +196,9 @@ export function sendProposalToWhatsAppOp(
       sendCaller,
       {
         conversationId: proposal.conversationId,
-        body: interactive.body,
-        interactive: {
-          buttons: interactive.buttons.map((b) => ({ id: b.id, title: b.title })),
-        },
+        intent: intentWithChoices('proposta', interactive.body, {
+          actions: toActions(interactive.buttons),
+        }),
         clientRequestId,
         authorClerkUserId: PROPOSAL_SEND_ACTOR,
         authorDisplayName: PROPOSAL_SEND_ACTOR_DISPLAY,

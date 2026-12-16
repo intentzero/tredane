@@ -68,7 +68,7 @@ async function seedBookable(tenantId = 'clinic-demo-s5-a') {
     },
     clock,
   )
-  clinicInbox.seedSyntheticWhatsappTemplates(db, tenantId, clock)
+  clinicWhatsapp.seedSyntheticWhatsappTemplates(db, tenantId, clock)
   const room = upsertResourceOp(
     db,
     caller,

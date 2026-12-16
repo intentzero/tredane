@@ -5,7 +5,7 @@ import { bootClinicDb } from '../test-db'
 import { setWeeklyWindowsOp, upsertResourceOp, upsertServiceOp } from '../config'
 import { upsertContact } from '../contacts'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { confirmAppointmentOp, rescheduleAppointmentOp, zonedCivilToUtc } from '../scheduling'
 import {
   createOrSupersedeProposal,

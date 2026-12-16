@@ -24,8 +24,7 @@ import { isStopRequested } from '../feedback/client-feedback'
 import { newId } from '../ids'
 import { setConversationAssignee } from '../inbox/conversations'
 import { isHumanStaffAuthor } from '../inbox/human-prefix'
-import { sendOutboundMessageOp } from '../inbox/operations'
-import { isWhatsappTemplateApproved } from '../inbox/templates'
+import { outboundPreApprovedReady, sendOutboundMessageOp } from '../inbox/operations'
 import { messagingWindowForConversation } from '../inbox/window'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
@@ -35,8 +34,7 @@ import { bindOrAssertTenant } from '../tenant'
 import { formatBookedWhenAt } from './format-booked-when'
 
 import {
-  NOTICE_TEMPLATE_LANGUAGE,
-  NOTICE_TEMPLATES,
+  NOTICE_PURPOSES,
   type AppointmentNoticeKind,
   type NoticeChannel,
 } from './appointment-notice-view'
@@ -56,7 +54,7 @@ export function isStaffNoticeKind(v: unknown): v is StaffNoticeKind {
 }
 
 export const APPOINTMENT_NOTICE_ACTOR = 'system:appointment-notice'
-export { NOTICE_TEMPLATE_LANGUAGE, NOTICE_TEMPLATES } from './appointment-notice-view'
+export { NOTICE_PURPOSES } from './appointment-notice-view'
 
 export const NOTICE_AGENDA_TITLE = 'Abrir agenda'
 export const NOTICE_TALK_TITLE = 'Pode falar'
@@ -124,8 +122,8 @@ export function noticeFacts(
  * DEC-310: o modelo do aviso está aprovado nesta clínica. Só o estado gravado decide (lido da
  * Meta, ou o catálogo do modo sintético); o envio nunca cria nem aprova o modelo.
  */
-function noticeTemplateApproved(db: ClinicDb, tenantId: string, name: string): boolean {
-  return isWhatsappTemplateApproved(db, tenantId, name, NOTICE_TEMPLATE_LANGUAGE)
+function noticeTemplateApproved(db: ClinicDb, tenantId: string, kind: AppointmentNoticeKind): boolean {
+  return outboundPreApprovedReady(db, tenantId, NOTICE_PURPOSES[kind])
 }
 
 export type DeliverNoticeResult =
@@ -187,54 +185,39 @@ export function deliverAppointmentNotice(
   let channel: NoticeChannel
   let messageId: string
   let outbox: OutboxRow[]
+  // Dentro da janela sai o texto (remarcar leva o botão; falar, cancelar e remarcação feita vão
+  // como texto). Fora dela, a mensagem pré-aprovada do aviso, sempre com o botão.
+  const action = { id: noticeButtonId(noticeId, button.action), label: button.title }
+  const inWindowBody = input.inWindowBody ?? appointmentNoticeBody(input.kind, facts)
+  const withButton = !input.inWindowBody && input.kind === 'reschedule_request'
+  if (!window.open && !noticeTemplateApproved(db, tenantId, input.kind)) {
+    return { status: 'no_template', outbox: [] }
+  }
+  const sender = window.open
+    ? author
+    : { id: APPOINTMENT_NOTICE_ACTOR, displayName: input.actorDisplayName?.trim() || 'Equipe' }
   try {
-    if (window.open) {
-      channel = 'text'
-      const body = input.inWindowBody ?? appointmentNoticeBody(input.kind, facts)
-      // Remarcar leva o botão; falar, cancelar e remarcação feita vão como texto.
-      const withButton = !input.inWindowBody && input.kind === 'reschedule_request'
-      const sent = sendOutboundMessageOp(
-        db,
-        caller,
-        {
-          conversationId,
-          body,
-          ...(withButton
-            ? { interactive: { buttons: [{ id: noticeButtonId(noticeId, button.action), title: button.title }] } }
-            : {}),
-          omitHumanTeamAugment: true,
-          clientRequestId: input.clientRequestId,
-          authorClerkUserId: author.id,
-          authorDisplayName: author.displayName,
+    channel = window.open ? 'text' : 'template'
+    const sent = sendOutboundMessageOp(
+      db,
+      caller,
+      {
+        conversationId,
+        intent: {
+          purpose: NOTICE_PURPOSES[input.kind],
+          text: inWindowBody,
+          ...(withButton ? { actions: [action] } : {}),
+          preApproved: { facts: { ...facts }, actions: [action] },
         },
-        clock,
-      )
-      messageId = sent.value.message.id
-      outbox = sent.outbox
-    } else {
-      channel = 'template'
-      const name = NOTICE_TEMPLATES[input.kind]
-      if (!noticeTemplateApproved(db, tenantId, name)) return { status: 'no_template', outbox: [] }
-      const sent = sendOutboundMessageOp(
-        db,
-        caller,
-        {
-          conversationId,
-          template: {
-            name,
-            language: NOTICE_TEMPLATE_LANGUAGE,
-            params: { ...facts },
-            quickReplyPayloads: [noticeButtonId(noticeId, button.action)],
-          },
-          clientRequestId: input.clientRequestId,
-          authorClerkUserId: APPOINTMENT_NOTICE_ACTOR,
-          authorDisplayName: input.actorDisplayName?.trim() || 'Equipe',
-        },
-        clock,
-      )
-      messageId = sent.value.message.id
-      outbox = sent.outbox
-    }
+        ...(window.open ? { omitHumanTeamAugment: true } : {}),
+        clientRequestId: input.clientRequestId,
+        authorClerkUserId: sender.id,
+        authorDisplayName: sender.displayName,
+      },
+      clock,
+    )
+    messageId = sent.value.message.id
+    outbox = sent.outbox
   } catch (err) {
     if (err instanceof ValidationError && err.code.startsWith('template_')) {
       return { status: 'no_template', outbox: [] }

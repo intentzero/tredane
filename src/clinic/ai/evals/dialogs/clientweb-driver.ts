@@ -7,7 +7,7 @@
  * casos verificarem para onde o link aponta.
  */
 import {
-  clientWebOfferInteractive,
+  clientWebOfferLink,
   clientWebUrl,
   type PrepareClientWebOffer,
 } from '../../../../clientweb/offer'
@@ -49,7 +49,7 @@ export function createClientWebHarness(): ClientWebHarness {
       preferredDate: input.preferredDate ?? null,
       dayPart: input.dayPart ?? null,
     })
-    return clientWebOfferInteractive(url)
+    return clientWebOfferLink(url)
   }
   return { prepareOffer, issued: () => [...issued], offers: () => urls.length, urls: () => [...urls] }
 }
