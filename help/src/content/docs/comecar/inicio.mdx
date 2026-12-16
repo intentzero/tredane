@@ -17,7 +17,7 @@ import capInicio from '../../../assets/capturas/inicio.png'
 O Início está Confirmado (DEC-240), mas ainda não está em produção (PR #1083). Este artigo só vai ao ar quando ele estiver.
 </Aside>
 
-Depois de entrar e de escolher a clínica, o painel abre no <span class="ui">Início</span>. Ele junta o que já existe em Conversas, Agenda e Acompanhar, na ordem do que pede uma pessoa primeiro. Na fila de «Precisa de você» dá para assumir uma conversa e lembrar um Pix ali mesmo; o resto abre o lugar onde a coisa se resolve.
+Depois de entrar e de escolher a clínica, o painel abre no <span class="ui">Início</span>. Ele junta o que já existe em Conversas, Agenda e Acompanhar, na ordem do que pede uma pessoa primeiro. Na fila (<span class="ui">Só você resolve</span> no celular, <span class="ui">Precisam de você</span> no tablet e no computador) dá para assumir uma conversa e lembrar um Pix ali mesmo; o resto abre o lugar onde a coisa se resolve.
 
 Quem atende como profissional não tem Início: o painel continua a abrir na Agenda.
 
@@ -25,18 +25,18 @@ No alto, a saudação («Boa tarde, Ana») com a data faz de título da tela. No
 
 <Captura src={capInicio} alt="Tela Início no celular com «Seu dia» (o anel e a linha do tempo do dia), a fila «Só você resolve» com Assumir e Abrir, e «Como vai a clínica»." />
 
-## Precisa de você
+## Só você resolve (Precisam de você)
 
-Uma fila com uma linha por pessoa, as mais urgentes primeiro. O número grande conta tudo e aparece também na aba <span class="ui">Início</span>. Toque no nome para ir aonde a coisa se resolve, ou use o botão da linha:
+Uma fila com uma linha por pessoa, as mais urgentes primeiro. O número ao lado do título conta tudo. O selo da aba <span class="ui">Início</span> conta só os Pix e as presenças; as conversas têm o selo da aba <span class="ui">Conversas</span>. Toque no nome para ir aonde a coisa se resolve, ou use o botão da linha:
 
-- **Sem responsável:** o cliente escreveu e ninguém pegou a conversa, ou a conversa precisa de alguém da equipe (mesmo que a assistente já tenha respondido). <span class="ui">Assumir</span> passa a conversa para você e abre-a. Se alguém assumiu antes, a linha diz quem.
-- **Sinal de R$ …:** o Pix ainda não foi pago. <span class="ui">Lembrar</span> manda de novo ao cliente a mesma cobrança, com o mesmo código e a hora em que o Pix vence. Não cria cobrança nova nem muda o prazo. Dá para lembrar uma vez a cada 10 minutos.
-- **Presença:** o cliente ainda não respondeu se vem. <span class="ui">Abrir</span> leva ao horário na Agenda.
-- **Conversas com você:** as que estão com você e têm mensagem por ler, numa linha só. <span class="ui">Abrir</span> leva a Conversas já no filtro <span class="ui">Minhas</span>.
+- **«Ana está sem responsável»** ou **«Ana quer falar com alguém»:** o cliente escreveu e ninguém pegou a conversa, ou a conversa precisa de alguém da equipe (mesmo que a assistente já tenha respondido). <span class="ui">Assumir</span> passa a conversa para você e abre-a. Se alguém assumiu antes, a linha diz quem.
+- **«Sinal Pix de Ana por pagar»:** o Pix ainda não foi pago. <span class="ui">Lembrar</span> manda de novo ao cliente a mesma cobrança, com o mesmo código e a hora em que o Pix vence. Não cria cobrança nova nem muda o prazo. Dá para lembrar uma vez a cada 10 minutos.
+- **«Ana não confirmou presença»:** o cliente ainda não respondeu se vem. <span class="ui">Abrir</span> leva ao horário na Agenda.
+- **«Ana espera a sua resposta»** ou **«3 conversas esperam a sua resposta»:** as que estão com você e têm mensagem por ler, numa linha só. <span class="ui">Abrir</span> abre a conversa; quando são várias, leva a Conversas já no filtro <span class="ui">Minhas</span>.
 
-Fica em âmbar a espera que passou de 15 minutos de horário aberto, a conversa que precisa de alguém e o Pix que vence em menos de 1 hora. Quando há mais de 12 linhas, <span class="ui">E mais N</span> leva a Conversas. No celular a fila mostra as 3 mais urgentes; <span class="ui">Ver todas (N)</span> abre as outras ali mesmo.
+Fica em âmbar a espera que passou de 15 minutos de horário aberto, a conversa que precisa de alguém e o Pix que vence em menos de 1 hora. Quando há mais de 12 linhas, <span class="ui">E mais N em Conversas e na Agenda</span> leva a Conversas. No celular a fila mostra as 3 mais urgentes; <span class="ui">Ver todas (N)</span> abre as outras ali mesmo.
 
-Sem nada pendente, uma linha diz <span class="ui">Tudo em dia</span> e quantas conversas a assistente atende naquele momento. Quando a última pendência se resolve com o Início aberto, o boneco festeja. Quem pediu ao aparelho para reduzir o movimento vê tudo parado.
+Sem nada pendente, uma linha diz <span class="ui">Tudo em dia</span> (no celular, <span class="ui">Tudo em dia!</span>) e quantas conversas a assistente atende naquele momento. Quando a última pendência se resolve com o Início aberto, o boneco festeja. Quem pediu ao aparelho para reduzir o movimento vê tudo parado.
 
 ### No computador
 
@@ -55,16 +55,27 @@ No celular e no tablet, três números do dia: conversas que a assistente respon
 
 ## Hoje na agenda
 
-No computador e no tablet:
+No tablet e no computador. No celular, o dia de hoje está em [Seu dia](#seu-dia).
 
-No tablet, o total do dia e as próximas marcações, cada uma com o estado (<span class="ui">em 40 min</span>, <span class="ui">Confirmou</span>, <span class="ui">Sem resposta</span>); quando há um horário livre de pelo menos 30 minutos, aparece o próximo livre com <span class="ui">+ Marcar</span>, que abre o Agendar já com o profissional e a hora. No computador, só as próximas marcações, a primeira em destaque com <span class="ui">em 12 min</span>. <span class="ui">Ver agenda</span> abre o dia inteiro.
+No tablet, o cartão começa por uma linha com o total do dia, por exemplo <span class="ui">7 marcações · 2 já atendidas · a próxima às 15:00</span>. Por baixo vêm até três próximas marcações, cada uma com a hora, o cliente, o serviço, a profissional, a sala e o estado:
+
+- <span class="ui">Atendido</span> ou <span class="ui">Não veio</span>, quando a presença já foi marcada;
+- <span class="ui">Agora</span>, durante o atendimento;
+- <span class="ui">em 40 min</span>, quando começa daqui a uma hora ou menos;
+- <span class="ui">Confirmou</span> ou <span class="ui">Sem resposta</span>, pela [pergunta de presença](/agenda/confirmacao-de-presenca/).
+
+Quando uma profissional tem pelo menos 30 minutos livres ainda hoje, o primeiro desses horários entra na lista, na ordem da hora: <span class="ui">Livre até 16:00 · Ana</span>, com <span class="ui">+ Marcar</span>, que abre o Agendar já com a profissional e a hora. Sem horário livre, <span class="ui">+ Marcar</span> fica no fim do cartão e abre o Agendar para hoje.
+
+No computador, o cartão mostra só as próximas marcações, com a duração no detalhe. A primeira fica em destaque e, quando faltam menos de duas horas, diz quanto falta (<span class="ui">em 12 min</span>). Sem marcações por vir, aparece a linha do total com <span class="ui">+ Marcar</span>.
+
+Sem marcações, a linha diz <span class="ui">Nenhuma marcação hoje.</span>; sem o WhatsApp conectado, acrescenta que a agenda já aceita marcações feitas pela equipe. <span class="ui">Ver agenda</span>, no alto do cartão, abre o Dia na Agenda. Tocar numa marcação abre esse horário.
 
 ## Assistente hoje e Esta semana
 
 - **Assistente hoje:** quantas conversas a assistente respondeu hoje e quantas marcações o cliente fez pela página. Só contagens, nunca o conteúdo das conversas.
 - **Esta semana:** quantas clientes estão em andamento no Acompanhar, os sinais recebidos (sem os reembolsados) e as faltas que a equipe marcou.
 
-No celular e no tablet, cada um ocupa uma linha só, com o nome por cima: <span class="ui">Assistente ligada</span> com o que ela faz agora (<span class="ui">atende 5 conversas agora</span>) e <span class="ui">Esta semana</span> com <span class="ui">30 em andamento · R$ 350 em sinais</span>. A linha da semana abre o Acompanhar; a da assistente abre Clínica › Assistente, só para a responsável. No computador, o alto do Início tem <span class="ui">O dia até agora</span>, que diz quantas clientes precisam de você e quantos horários ainda há hoje, com <span class="ui">Atender a mais antiga</span>, e por baixo a fila <span class="ui">Como vai a clínica</span>, onde <span class="ui">A assistente hoje</span> mostra as conversas respondidas, as marcações pela página e a linha dos últimos sete dias. O cartão <span class="ui">Esta semana</span> fica mais abaixo e mostra também quantas clientes há em cada etapa.
+No celular estas linhas não aparecem. No tablet, cada um ocupa uma linha, com o nome por cima: <span class="ui">Assistente ligada</span> com o que ela faz agora (<span class="ui">atende 5 conversas agora</span>) e <span class="ui">Esta semana</span> com <span class="ui">30 em andamento · R$ 350 em sinais</span> (e as faltas, se houver). A linha da semana abre o Acompanhar; a da assistente abre Clínica › Assistente, só para a responsável. No computador, o alto do Início tem <span class="ui">O dia até agora</span>, que diz quantas clientes precisam de você e quantos horários ainda há hoje, com <span class="ui">Atender a mais antiga</span>, e por baixo a fila <span class="ui">Como vai a clínica</span>, onde <span class="ui">A assistente hoje</span> mostra as conversas respondidas, as marcações pela página e a linha dos últimos sete dias. O cartão <span class="ui">Esta semana</span> fica na coluna da direita e mostra quantos clientes há em cada etapa.
 
 Os números e o estado da clínica mudam sozinhos enquanto a tela está aberta, inclusive quando a responsável liga o WhatsApp, o Pix ou a assistente noutro aparelho. Se a conexão cair, aparece <span class="ui">Reconectando…</span>; ao voltar, o Início relê tudo.
 
@@ -73,7 +84,7 @@ Os números e o estado da clínica mudam sozinhos enquanto a tela está aberta, 
 Uma fila de números dos últimos sete dias, cada um com uma linha que mostra as últimas oito semanas:
 
 - **Ocupação:** a parte do expediente dos próximos sete dias que já tem marcação ou bloqueio. A partir do dia em que o painel com esta versão abre, cada dia que fecha fica guardado; com duas semanas guardadas, o cartão ganha a linha da ocupação semana a semana.
-- **Comparências** e **Faltas:** os horários em que a equipe marcou <span class="ui">Compareceu</span> ou <span class="ui">Não veio</span>. A percentagem é sobre os horários com presença marcada; os que terminaram sem marcação aparecem como <span class="ui">N sem registro</span> e não entram na conta. Vale a pena marcar sempre, para o número dizer a verdade. Ao tocar em <span class="ui">Faltas</span>, por baixo das oito semanas aparece quem faltou nos últimos sete dias; toque no nome para abrir a conversa.
+- **Comparências** e **Faltas:** os horários em que a equipe marcou <span class="ui">Chegou</span> ou <span class="ui">Não veio</span>. A percentagem é sobre os horários com presença marcada; os que terminaram sem marcação aparecem como <span class="ui">N sem registro</span> e não entram na conta. Vale a pena marcar sempre, para o número dizer a verdade. Ao tocar em <span class="ui">Faltas</span>, por baixo das oito semanas aparece quem faltou nos últimos sete dias; toque no nome para abrir a conversa.
 - **Faturamento estimado:** só a responsável vê. Soma o preço do cadastro dos atendimentos com comparência marcada. É uma estimativa: desconto, pacote ou cortesia não entram, e atendimento sem preço no cadastro fica de fora (a tela diz quantos). Para contar o que a cliente pagou de fato, escreva o valor no campo que aparece logo depois de marcar <span class="ui">Chegou</span> na Agenda (ou toque em <span class="ui">Agora não</span> e registre depois, no horário, com <span class="ui">Registrar valor</span>): esse valor entra no lugar do preço do cadastro, e o cartão diz quantos atendimentos têm valor cobrado. Quando todos os atendimentos dos 7 dias têm valor cobrado, o cartão passa a dizer só <span class="ui">Faturamento</span>. O valor aparece também ao lado de <span class="ui">Chegou</span> no horário da Agenda e entra no gasto do histórico do contato, sempre só para a responsável. Se a presença deixar de ser <span class="ui">Chegou</span>, o valor sai. A linha de baixo mostra os sinais Pix já recebidos.
 
 Os números contam até ao valor só na primeira vez que você abre o Início no dia; nas outras vezes aparecem já prontos.
@@ -84,12 +95,11 @@ No celular, «Como vai a clínica» é uma linha só, <span class="ui">7 dias: 4
 
 ## Para a responsável
 
-- No celular, a <span class="ui">Clínica</span> abre pelo menu da conta, em <span class="ui">Configurar a clínica</span>; no computador, continua no menu lateral.
+- No celular, a <span class="ui">Clínica</span> abre pelo menu da conta (o seu avatar, no cabeçalho das outras abas), em <span class="ui">Configurar a clínica</span>; no tablet e no computador, continua no menu lateral.
 - Enquanto falta um passo da configuração, o Início mostra esse passo no lugar de «Precisa de você», com o botão para resolvê-lo (por exemplo <span class="ui">Conectar WhatsApp</span>). Veja o [checklist da responsável](/comecar/checklist-da-responsavel/).
-- Sem o WhatsApp conectado, o Início não mostra <span class="ui">Assistente hoje</span> nem <span class="ui">Esta semana</span>, e a agenda vazia lembra que a equipe já pode marcar.
+- Sem o WhatsApp conectado, o Início não mostra <span class="ui">O que correu bem hoje</span>, <span class="ui">Assistente hoje</span> nem <span class="ui">Esta semana</span>; no tablet e no computador, a agenda vazia lembra que a equipe já pode marcar.
 - A equipe não vê o passo da configuração: só a responsável configura a clínica.
 
 ## O que pode dar errado
 
 - **Um bloco diz que não carregou:** toque em <span class="ui">Tentar de novo</span> nesse bloco. Os outros continuam a funcionar.
-- **«Sem conexão em tempo real.»:** toque em <span class="ui">Atualizar agora</span> para reler os números.
