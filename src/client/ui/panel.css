@@ -24708,6 +24708,9 @@ button.hub-tile:focus-visible {
   flex: none;
   border-radius: var(--radius-pill);
   background: var(--color-surface-app);
+  /* No escuro o chão sobre o cartão fica a ΔE00 6,2: o contorno separa o botão nos dois temas
+   * (scripts/audit-tap-contrast.mjs). */
+  border: var(--size-border-width) solid var(--color-line-border);
 }
 
 .acomp-d-body {
