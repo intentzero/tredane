@@ -1,5 +1,18 @@
 # Histórico do design
 
+## 15/12/2026 — «Para quem é?» com as cápsulas dos dias (DEC-337)
+
+- `cliente/C-49-ServicoParaQuem.html`: o segmentado sobre a calha afundada dá lugar a duas cápsulas brancas com contorno `line.border`, iguais às dos dias no passo da hora; a escolhida fica violeta cheia (`primary.fill`) com `--elevation-e2`.
+- No código, os botões usam a classe dos dias (`cw-wchip`); o CSS `cw-seg` sai. O segmentado do painel (ficha do contato, combos) não muda.
+- Só tokens; preview C-49 refeito.
+
+## 15/12/2026 — Barra do celular e Clientes com «Em andamento» (DEC-334)
+
+- `mobile/Inicio.dc.html` (M-96), `AcompanharEtapas.dc.html` (M-112) e `ClientesEtiquetas.dc.html` (M-121): a barra passa a Início · Conversas · **Agendar** · Agenda · Clientes, com o «Agendar» em cápsula lima (`accent.fill`, contorno `accent.border`) que nunca fica marcado.
+- M-112 é agora a vista «Em andamento» de Clientes: título «Clientes», abas sublinhadas «Em andamento · Todas», uma só lista com quem precisa de você primeiro e a linha âmbar «3 precisam de você · Ver no Início» no lugar do bloco; Clientes marcado na barra. M-121 é a vista «Todas», com as mesmas abas.
+- M-96: o atalho de «Esta semana» passa de «Acompanhar» a «Em andamento». A composição do Início continua a do mock (o canvas da DEC-331 é a referência).
+- Só tokens; `check_mocks.py` e `check_contrast.py` passam; previews M-96, M-112 e M-121 refeitos.
+
 ## 15/12/2026 — Mensagens do WhatsApp no mês (DEC-332)
 
 - Quatro mocks novos na tela do WhatsApp conectado, vindos do canvas «DEC-332 · Mensagens do WhatsApp no mês»: `mobile/WhatsappMensagensMes.dc.html` (M-126), `WhatsappMensagensPerto` (M-127), `WhatsappMensagensAcima` (M-128) e `WhatsappMensagensSemCartao` (M-129, estado **Confirmado** a 15/12/2026, por implementar). Base: M-23, sem a lista de modelos (DEC-208).

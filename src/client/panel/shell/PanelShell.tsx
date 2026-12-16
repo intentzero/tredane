@@ -25,6 +25,8 @@ import { AppLoading } from '../ui/AuthAtmosphere'
 import { useKeyboardViewport } from '../ui/useKeyboardViewport'
 import { useMediaQuery } from '../ui/useMediaQuery'
 import { TeamDirectoryProvider } from '../team/TeamDirectory'
+import type { PanelApi } from '../api'
+import { useAreaPrefetch } from './prefetchAreas'
 
 type Props = {
   area: PanelArea
@@ -202,6 +204,8 @@ export function PanelShell({
       data-area={area}
       lang="pt-BR"
     >
+      {/* Pré-busca do arranque: a primeira visita a cada área abre sem esqueleto. */}
+      <AreaPrefetch api={api} tenantId={ctx.tenantId} generation={generation} role={ctx.role} area={area} />
       <a className="panel-skip-link" href="#panel-main" onClick={() => setSkipTarget(true)}>
         Saltar para o conteúdo
       </a>
@@ -292,6 +296,17 @@ export function PanelShell({
     </div>
     </TeamDirectoryProvider>
   )
+}
+
+function AreaPrefetch(props: {
+  api: PanelApi | null
+  tenantId: string
+  generation: number
+  role: string
+  area: PanelArea
+}) {
+  useAreaPrefetch(props)
+  return null
 }
 
 function RedirectToAgenda({ tenantId }: { tenantId: string }) {

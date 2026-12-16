@@ -18506,6 +18506,9 @@ button.panel-auth-inline-link {
  * na Semana, um boneco pequeno na coluna, sem receber cliques (o «+ Marcar» continua por baixo).
  */
 .agenda-empty-day {
+  /* Posição do boneco (DEC-333): a fração vem em linha de `emptyDayMotif.ts`; aqui só o ponto de partida. */
+  --motif-x: 0.5;
+  --motif-y: 0;
   --motif-w: 224px;
   --motif-h: 188px;
   position: relative;

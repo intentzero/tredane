@@ -231,6 +231,8 @@ export function InboxRealtimeProvider({
         }
       },
       onEvent: (event) => {
+        // Uma mudança chegou: as respostas pré-buscadas das outras áreas podem estar velhas.
+        api.dropPrefetched?.()
         // Sons do painel aberto: fora de acceptEvent — `appointment.confirmed`
         // não é inbox event, mas a campainha deve tocar em qualquer área com WS.
         if (!soundSeen.has(event.eventId)) {
@@ -253,6 +255,9 @@ export function InboxRealtimeProvider({
         }
       },
       onResync: (reason) => {
+        // Religou ou voltou à vista: pode ter perdido eventos. A primeira ligação não conta:
+        // é a da área que acabou de abrir, e a tela relê a API por cima já a seguir.
+        if (reason !== 'connected') api.dropPrefetched?.()
         emit({ kind: 'resync', reason })
         refreshBadge()
       },
