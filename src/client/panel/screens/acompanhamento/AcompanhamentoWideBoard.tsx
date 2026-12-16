@@ -39,15 +39,10 @@ import {
 import { AvatarMark } from '../../ui/AvatarMark'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useDetailEntry } from '../../../ui/stepMotion'
+import { BOARD_MAIN_STAGES, boardStageQuery } from '../../areaQueries'
 
 /** Etapas com coluna própria, incluindo o destino terminal DEC-228. */
-const MAIN_STAGES: OpportunityStage[] = [
-  'novo_contato',
-  'em_atendimento',
-  'agendado',
-  'concluido',
-  'perdido',
-]
+const MAIN_STAGES = BOARD_MAIN_STAGES
 
 type Filter = BoardFilter
 
@@ -149,8 +144,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
         MAIN_STAGES.map((stage) =>
           api.listPipelineOpportunities(
             tenantId,
-            // Concluído e Perdido são etapas finais (oportunidade «closed»): sem isto vêm sempre vazias.
-            { stage, limit: 100, includeClosed: stage === 'concluido' || stage === 'perdido' },
+            boardStageQuery(stage),
             { generation, expectGeneration: () => generation },
           ),
         ),
