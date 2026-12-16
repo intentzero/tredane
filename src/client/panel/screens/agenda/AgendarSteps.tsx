@@ -3,7 +3,7 @@
  * Só desenho: as regras (variantes, sinal, conflitos) ficam no `AgendarScreen` e no servidor.
  * Tudo o que pode crescer é lista com busca, nunca grade de cartões (3 ou 300 itens, a mesma tela).
  */
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, User, X, Zap } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, X, Zap } from 'lucide-react'
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react'
 import { Input, SearchField } from 'react-aria-components'
 import type { InboxDirectoryContact, PanelApi } from '../../api'
@@ -39,7 +39,7 @@ export type FichaRowView = {
   enabled: boolean
 }
 
-/** Barra de cima de cada pergunta: voltar à ficha e os quatro passos. */
+/** Barra de cima de cada pergunta: voltar (ou fechar no primeiro passo) e os quatro passos. */
 /**
  * DEC-345 (C): no celular, o Agendar aberto da conversa recolhe numa barra por cima do
  * compositor sem perder o que já foi escolhido. Quem monta a folha dá a ação; o topo de
@@ -70,6 +70,9 @@ export function StepTop({
           {FICHA_ROWS.map((r, i) => (
             <span key={r} className="agd-steps-bar" data-on={i <= index || undefined} />
           ))}
+          <span className="agd-steps-count" aria-hidden>
+            {index + 1} de {FICHA_ROWS.length}
+          </span>
         </div>
       ) : null}
       {minimize ? (
@@ -83,33 +86,41 @@ export function StepTop({
   )
 }
 
-/** A ficha do agendamento: quatro linhas, cada uma abre a sua pergunta (celular). */
-export function Ficha({ rows, onOpen }: { rows: FichaRowView[]; onOpen: (row: FichaRow) => void }) {
+/** DEC-352: uma resposta já dada, em cima da pergunta seguinte; tocar leva de volta a ela. */
+export type AnswerChip = {
+  key: string
+  /** O que se altera, para o leitor de tela («cliente», «serviço»). */
+  what: string
+  label: string
+  onPress?: () => void
+  /** Resposta que acabou de ser dada: entra com um pequeno salto. */
+  fresh?: boolean
+}
+
+export function AnswerChips({ items }: { items: AnswerChip[] }) {
   return (
-    <ol className="agd-ficha" aria-label="Ficha do agendamento">
-      {rows.map((r, i) => (
-        <li key={r.row} className="agd-ficha-item">
+    <div className="agd-answers" role="group" aria-label="Respostas dadas">
+      {items.map((a) =>
+        a.onPress ? (
           <button
+            key={a.key}
             type="button"
-            className="agd-ficha-row"
-            data-state={r.state}
-            disabled={!r.enabled}
-            aria-label={`${ROW_LABEL[r.row]}: ${r.value ?? ROW_PROMPT[r.row]}${r.detail ? `, ${r.detail}` : ''}`}
-            onClick={() => onOpen(r.row)}
+            className="agd-answer"
+            data-fresh={a.fresh || undefined}
+            aria-label={`Alterar ${a.what}: ${a.label}`}
+            onClick={a.onPress}
           >
-            <span className="agd-ficha-mark" aria-hidden>
-              {r.state === 'done' ? <Check size={18} strokeWidth={2.4} /> : r.state === 'current' && r.row === 'cliente' ? <User size={18} strokeWidth={2} /> : i + 1}
-            </span>
-            <span className="agd-ficha-text">
-              <span className="agd-ficha-label">{ROW_LABEL[r.row]}</span>
-              <span className="agd-ficha-value">{r.value ?? ROW_PROMPT[r.row]}</span>
-              {r.detail ? <span className="agd-ficha-detail">{r.detail}</span> : null}
-            </span>
-            {r.enabled ? <ChevronRight aria-hidden size={20} strokeWidth={2} className="agd-ficha-chev" /> : null}
+            <Check aria-hidden size={14} strokeWidth={2.6} />
+            <span className="agd-answer-text">{a.label}</span>
           </button>
-        </li>
-      ))}
-    </ol>
+        ) : (
+          <span key={a.key} className="agd-answer" data-fresh={a.fresh || undefined}>
+            <Check aria-hidden size={14} strokeWidth={2.6} />
+            <span className="agd-answer-text">{a.label}</span>
+          </span>
+        ),
+      )}
+    </div>
   )
 }
 

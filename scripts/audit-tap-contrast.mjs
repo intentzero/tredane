@@ -26,6 +26,7 @@
 // Uso: com `npm run dev` (AUTH_MODE=synthetic) a correr,
 //   node scripts/audit-tap-contrast.mjs [--base http://localhost:5173] [--json] [--self-test]
 // `AUDIT_ONLY=conversas` mede só essa tela.
+// No Agendar (celular) percorre ainda cada pergunta até ao «Revisar», sem confirmar (DEC-352).
 // Mede cada tela a 390 e a 1440 px, no tema claro e no escuro. Sai com código 1 se houver
 // violações ou se uma tela não carregar.
 import { chromium } from "playwright";
@@ -354,6 +355,46 @@ for (const [width, height, theme] of [
       if ((await back.count()) > 0) await back.first().click().catch(() => {});
       await page.keyboard.press("Escape").catch(() => {});
       await page.waitForTimeout(200);
+    }
+    // Agendar (DEC-352): o fluxo tem um passo por pergunta e a tela só mostra o primeiro; recarrega
+    // e avança por cada pergunta até ao «Revisar», medindo cada passo (cliente, serviço, zonas se
+    // houver, quando, revisar), com as etiquetas das respostas já dadas. Não confirma: não grava.
+    if (path.endsWith("/agenda/agendar")) {
+      await page.goto(base + path, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector(".panel-shell-main .agd", { timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(1200);
+      // O acordeão do desktop não tem passos: as linhas expandem-se na medição de cima.
+      const steps = (await page.locator(".agd--steps").count()) > 0;
+      const visited = [];
+      const title = async () =>
+        ((await page.locator(".agd-step-title").first().textContent({ timeout: 2000 }).catch(() => "")) ?? "").trim();
+      for (let n = 0; steps && n < 8; n++) {
+        await page.waitForTimeout(800);
+        const t = await title();
+        if (!visited.includes(t)) {
+          visited.push(t);
+          checked += add(await page.evaluate(measure, limits));
+        }
+        if ((await page.getByRole("button", { name: "Confirmar agendamento" }).count()) > 0) break;
+        const pick = page.locator(
+          ".panel-shell-main .agd-time:not([disabled]), .panel-shell-main .agd-list button:not([disabled])",
+        );
+        if ((await pick.count()) > 0) {
+          await pick.first().click({ timeout: 3000 }).catch(() => {});
+          await page.waitForTimeout(700);
+          // Com o horário ou as zonas escolhidos aparece o rodapé; mede-se também.
+          checked += add(await page.evaluate(measure, limits));
+        }
+        const next = page.getByRole("button", { name: "Continuar", exact: true });
+        if ((await next.count()) > 0 && (await next.first().isEnabled().catch(() => false))) {
+          await next.first().click({ timeout: 3000 }).catch(() => {});
+        }
+      }
+      console.error(`  agendar ${width} ${theme}: ${steps ? visited.join(" → ") : "acordeão (sem passos)"}`);
+      if (steps && !visited.includes("Tudo certo?")) {
+        console.error(`XX  agendar ${width} ${theme}: o percurso não chegou ao «Revisar»`);
+        process.exitCode = 1;
+      }
     }
     report.push({ at: `${width} ${theme}`, path: path.replace(T, ""), checked, groups: [...seen.values()], inks: [...inkSeen.values()] });
   }

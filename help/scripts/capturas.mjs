@@ -46,7 +46,7 @@ const CAPTURAS = [
   { nome: 'conversa-com-voce', rota: c('conversas'), espera: 'Sem responsável', tocar: ['Sérgio Teixeira'] },
   { nome: 'agenda-dia', rota: c('agenda'), espera: 'Hoje', css: CARTAO_DO_DIA },
   { nome: 'agenda-semana', rota: c('agenda/semana'), espera: 'Semana' },
-  { nome: 'agenda-agendar', rota: c('agenda/agendar'), espera: 'Para quem é o horário?' },
+  { nome: 'agenda-agendar', rota: c('agenda/agendar'), espera: 'Para quem é?' },
   { nome: 'agenda-compromisso', rota: c('agenda'), espera: 'Hoje', css: CARTAO_DO_DIA, tocarCss: CARTAO_DO_DIA },
   { nome: 'acompanhar', rota: c('acompanhamento'), espera: 'Em atendimento' },
   { nome: 'clientes', rota: c('clientes'), espera: 'Com horário' },
