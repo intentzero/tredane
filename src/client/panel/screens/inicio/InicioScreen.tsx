@@ -304,7 +304,8 @@ export function InicioContent({
   const hello = (
     <div className="inicio-hello">
       {/* DEC-318 e DEC-331: o boneco acena ao lado da saudação (também no celular); só ilustra. */}
-      <Boneco gesto="acenar" size={50} className="inicio-hello-boneco" />
+      {/* DEC-353: no desktop maior e com olhos, para não se confundir com o símbolo da marca. */}
+      <Boneco gesto="acenar" size={wide ? 64 : 50} eyes={wide || undefined} className="inicio-hello-boneco" />
       <div className="inicio-hello-text">
         <p className="inicio-greeting">
           {firstName ? `${greeting(timezone, now)}, ${firstName}` : greeting(timezone, now)}

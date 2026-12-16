@@ -23896,7 +23896,8 @@ button.hub-tile:focus-visible {
 
 /*
  * Um boneco no topo em cada largura: no celular olha para a fila (ao lado da saudação
- * cortaria o nome); no tablet acena na saudação; no desktop está no cartão do dia.
+ * cortaria o nome); no tablet acena na saudação; no desktop também, pela DEC-353 (a regra
+ * que o mostra está no fim do ficheiro).
  */
 .inicio-needs-boneco {
   flex: none;
@@ -26747,6 +26748,15 @@ button.hub-tile:focus-visible {
 
   .inicio-col--side .inicio-kpis-grid > .inicio-figure {
     padding: var(--space-4);
+  }
+
+  /* O boneco acena ao lado da saudação, como no tablet (Paulo, 16/12/2026). */
+  .panel-app[data-area='inicio'] .panel-shell-slot .inicio-hello {
+    gap: var(--space-3);
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-slot .inicio-hello-boneco {
+    display: block;
   }
 }
 /* ====== INÍCIO E MENU DO DESKTOP COMO NO CELULAR: FIM ====== */
