@@ -27,7 +27,7 @@
     // isso o Worker serve o index.html com no-store e no-referrer em vez do asset estático.
     "binding": "ASSETS",
     // DEC-159: OAuth MCP + discovery fora de /api/*.
-    "run_worker_first": ["/api/*", "/authorize", "/oauth/*", "/.well-known/*", "/c", "/c/*"]
+    "run_worker_first": ["/api/*", "/authorize", "/oauth/*", "/.well-known/*", "/c", "/c/*", "/marca/*"]
   },
   // DEC-159 — TTL 30 dias das amostras de revisão (cron diário).
   "triggers": {
@@ -66,6 +66,8 @@
       "new_sqlite_classes": ["ClinicDurableObject"]
     }
   ],
+  // DEC-340: recodifica o logotipo da clínica (PNG/JPEG/WebP → PNG) antes do R2.
+  "images": { "binding": "IMAGES" },
   "r2_buckets": [
     {
       "binding": "ATTACHMENTS",
@@ -216,6 +218,8 @@
           }
         ]
       },
+      // DEC-340: recodifica o logotipo da clínica (PNG/JPEG/WebP → PNG) antes do R2.
+      "images": { "binding": "IMAGES" },
       "r2_buckets": [
         {
           "binding": "ATTACHMENTS",
@@ -340,6 +344,8 @@
           }
         ]
       },
+      // DEC-340: recodifica o logotipo da clínica (PNG/JPEG/WebP → PNG) antes do R2.
+      "images": { "binding": "IMAGES" },
       "r2_buckets": [
         {
           "binding": "ATTACHMENTS",

@@ -132,7 +132,7 @@ export function markTenantPurgedStatus(
   assertAdminSchemaReady(db)
   const now = clock.nowMs()
   db.run(
-    `UPDATE tenants SET status = 'purged', updated_at = ? WHERE id = ?`,
+    `UPDATE tenants SET status = 'purged', logo_id = NULL, logo_updated_at = NULL, updated_at = ? WHERE id = ?`,
     now,
     tenantId,
   )
