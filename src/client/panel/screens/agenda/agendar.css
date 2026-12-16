@@ -5,7 +5,8 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--color-surface-app);
+  /* Sem fundo próprio (DEC-351): na tela assenta na folha; nas Conversas, no chão da coluna. */
+  background: transparent;
 }
 .agd-header { gap: var(--space-2); flex-direction: row; align-items: center; }
 .agd-header-text { display: flex; flex-direction: column; min-width: 0; }
@@ -432,7 +433,6 @@
 .agd-pix-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 
 /* ====== DEC-320 (Paulo, 14/12/2026): uma pergunta por tela ====== */
-.agd--steps { background: var(--color-surface-app); }
 .agd-top {
   flex: none;
   display: flex;
