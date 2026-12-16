@@ -34,7 +34,8 @@ import {
 } from './urgency'
 import { InboxEmptyStart } from './InboxEmptyStart'
 import { STAGE_TAB_LABELS } from '../acompanhamento/format'
-import { AvatarMark } from '../../ui/AvatarMark'
+import { ContactAvatarMark } from '../../ui/ContactPhoto'
+import { namesakeNotice, phoneTail, repeatedFirstNames } from './contactIdentity'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 
@@ -318,9 +319,14 @@ export function InboxList({
   // DEC-162: grupos por urgência; «Encerradas» fica numa lista simples.
   const groups =
     filter === 'closed' ? [{ group: null, items: list }] : groupByUrgency(list)
+  // DEC-349 (REQ-133): duas pessoas com o mesmo primeiro nome à vista pedem o final do número.
+  const namesake = namesakeNotice(
+    repeatedFirstNames(list.map((c) => ({ contactId: c.contactId, label: c.contact.displayName ?? '' }))),
+  )
 
   function renderRow(c: InboxConversation) {
     const label = contactLabel(c.contact)
+    const tail = phoneTail(c.contact.waId)
     const drafting = draftingById[c.id] === true
     const escalated = escalatedById[c.id] === true
     const waiting = isWaitingOnTeam(c)
@@ -355,12 +361,16 @@ export function InboxList({
             })
           }
         >
+          {/* DEC-271(b): a lista é num só tom; DEC-349: a foto entra quando existe, e o final do número ao lado do nome. */}
           <span className="inbox-avatar inbox-avatar--neutral" aria-hidden>
-            <AvatarMark label={label} />
+            <ContactAvatarMark api={api} tenantId={tenantId} contactId={c.contactId} photoId={c.contact.photoId} label={label} />
           </span>
           <span className="inbox-row-main">
             <span className="inbox-row-top">
-              <span className="inbox-row-name">{label}</span>
+              <span className="inbox-row-name">
+                {label}
+                {tail && c.contact.displayName ? <span className="inbox-row-tail"> {tail}</span> : null}
+              </span>
               <span className={`inbox-row-time${overdue ? ' inbox-row-time--waiting' : ''}`}>
                 {waiting && c.lastMessageAt != null
                   ? waitingLabel(c.lastMessageAt, now)
@@ -482,6 +492,11 @@ export function InboxList({
         />
       ) : (
         <div className="inbox-groups">
+          {namesake ? (
+            <p className="inbox-namesake" role="note">
+              {namesake}
+            </p>
+          ) : null}
           {groups.map(({ group, items: rows }) =>
             group == null ? (
               <ul key="all" className="inbox-list">

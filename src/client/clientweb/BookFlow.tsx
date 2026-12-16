@@ -42,6 +42,7 @@ import { DirectionsLink } from "./DirectionsLink";
 import { Highlight } from "./Highlight";
 import { searchCatalog, filterCombos, filterZones } from "./search-model";
 import { ClinicMark, DateTile, Waiting } from "./parts";
+import { BirthdayAsk, shouldAskBirthday } from "./SeusDados";
 import { PixDeadline } from "./PixDeadline";
 import { Boneco } from "../ui/Boneco";
 
@@ -74,6 +75,8 @@ type Props = {
   initialAudienceLine?: Line | null;
   /** DEC-281: sexo da ficha ou das marcações anteriores; só ponto de partida. */
   suggestedLine?: Line | null;
+  /** DEC-349: já há aniversário (sem o cartão opcional depois de marcar). */
+  birthdayKnown?: boolean;
   /** Zonas já ditas no chat. */
   initialVariantIds?: string[];
   initialPreferredDate?: string | null;
@@ -95,6 +98,7 @@ export function BookFlow({
   initialServiceId = null,
   initialAudienceLine = null,
   suggestedLine = null,
+  birthdayKnown = true,
   initialVariantIds = [],
   initialPreferredDate = null,
   initialDayPart = null,
@@ -285,6 +289,8 @@ export function BookFlow({
           onExit={onExit}
           serviceId={service?.id ?? null}
           appointmentId={bookedAppointmentId}
+          askBirthday={shouldAskBirthday(birthdayKnown)}
+          onSessionLost={onSessionLost}
           onBookAnother={() => {
             // DEC-336 (B): outro serviço no mesmo dia; as horas coladas a esta visita vêm primeiro.
             const date = slot?.date ?? null;
@@ -1200,7 +1206,12 @@ function Done({
   appointmentId,
   onPickAnother,
   onBookAnother,
+  askBirthday = false,
+  onSessionLost,
 }: {
+  /** DEC-349 (C-54): cartão opcional do aniversário depois de marcar. */
+  askBirthday?: boolean;
+  onSessionLost?: () => void;
   outcome: Outcome;
   slot: Slot | null;
   timezone: string;
@@ -1341,6 +1352,7 @@ function Done({
             address={address}
           />
         </div>
+        {askBirthday ? <BirthdayAsk onSessionLost={onSessionLost ?? onExit} /> : null}
       </ResultLayout>
     );
   }
