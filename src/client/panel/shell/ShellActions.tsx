@@ -1,6 +1,4 @@
-import { Bell, BellOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Button } from 'react-aria-components'
 import { useAuthSession } from '../auth/AuthContext'
 import { AccountControl } from '../auth/ClerkBridge'
 import { PUSH_SUBSCRIPTION_CHANGED_EVENT } from '../pwa'
@@ -24,7 +22,7 @@ type Props = {
 type PushActive = boolean | null
 
 /**
- * DEC-248(1): o sino mostra se o aviso chega mesmo (servidor com push real,
+ * DEC-248(1): o ponto do avatar mostra se o aviso chega mesmo (servidor com push real,
  * permissão, subscrição conhecida pelo servidor), não só se há subscrição local.
  */
 function useDevicePushActive(tenantId: string): PushActive {
@@ -56,13 +54,10 @@ function useDevicePushActive(tenantId: string): PushActive {
 }
 
 /**
- * Sino de avisos + avatar da conta.
- * No celular fica no cabeçalho; no desktop (≥ 1280 px) no fundo do menu lateral
- * (mock ConversasDesktopProposta / DEC-068). CSS esconde uma das duas instâncias.
- *
- * Estado visual do sino (Confirmado Paulo / mock notif-estado-sino):
- * ligado = Bell + success-ink; desligado = BellOff + danger-ink;
- * indeterminado = Bell + text-primary. O clique continua a abrir Avisos.
+ * Busca e avatar da conta, no cabeçalho e no fundo do menu lateral (CSS esconde uma instância).
+ * DEC-338 (5) (Paulo, 15/12/2026, também no desktop): não há sino; «Avisos» está no menu da
+ * conta e, com o push desligado neste aparelho, o avatar leva um ponto âmbar. A carregar ou com
+ * erro na verificação não há ponto.
  */
 export function ShellActions({
   tenantId,
@@ -73,36 +68,13 @@ export function ShellActions({
 }: Props) {
   const pushActive = useDevicePushActive(tenantId)
 
-  const avisosClass =
-    pushActive === true
-      ? 'panel-icon-btn panel-icon-btn--avisos-on'
-      : pushActive === false
-        ? 'panel-icon-btn panel-icon-btn--avisos-off'
-        : 'panel-icon-btn'
-
-  const avisosLabel =
-    pushActive === true
-      ? 'Avisos ligados — abrir Avisos'
-      : pushActive === false
-        ? 'Avisos desligados — abrir Avisos'
-        : 'Avisos no celular'
-
   return (
     <div className={className}>
       {showSearch ? <PeopleSearchButton tenantId={tenantId} isOwner={isOwner} /> : null}
-      <Button
-        className={avisosClass}
-        aria-label={avisosLabel}
-        onPress={() => navigatePanel({ kind: 'area', area: 'avisos', tenantId })}
-      >
-        {pushActive === false ? (
-          <BellOff aria-hidden="true" size={20} strokeWidth={2} />
-        ) : (
-          <Bell aria-hidden="true" size={20} strokeWidth={2} />
-        )}
-      </Button>
       <AccountControl
         placement={accountPlacement}
+        onOpenAvisos={() => navigatePanel({ kind: 'area', area: 'avisos', tenantId })}
+        avisosOff={pushActive === false}
         onOpenClinic={isOwner ? () => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'hub' }) : undefined}
       />
     </div>
