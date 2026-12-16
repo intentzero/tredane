@@ -142,7 +142,9 @@ export const DayPager = forwardRef<DayPagerHandle, Props>(function DayPager(
       timer = window.setTimeout(settle, 140)
     }
     // DEC-328: a cada passo da rolagem, o dia mais à vista vai para o cabeçalho (só quando muda).
-    let shown = ''
+    // Parte da data atual: o painel já está nela, e o recentramento do próprio componente (o
+    // `useLayoutEffect` acima) não é um passo do gesto, por isso não anuncia nada ao ligar.
+    let shown = dateRef.current
     const peek = () => {
       const day = shiftCivil(anchorRef.current, indexAt(el))
       if (day === shown) return
