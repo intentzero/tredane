@@ -267,37 +267,38 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(screen.getByRole('link', { name: 'Configurar a clínica' })).toBeTruthy()
   })
 
-  it('DEC-271(a) / DEC-284: a partir de 1280 px ficam o cartão do dia, a assistente e a semana', async () => {
+  it('DEC-353: a partir de 1280 px o Início segue o celular: «Seu dia», a fila e a coluna da direita', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
-      matches: q.includes('1280'),
+      matches: q.includes('1280') || (q.includes('768') && !q.startsWith('not all')),
       media: q,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia
     try {
-      const api = makeApi({
-        getInboxConversation: vi.fn(async () => ({
-          id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
-        })),
-      })
+      const api = makeApi()
       renderInicio(api)
-      // DEC-284: a assistente é um número em Fraunces ao lado do cartão do dia e da ocupação.
-      expect(await screen.findByRole('heading', { name: 'A assistente hoje' })).toBeTruthy()
-      expect(screen.getByText(/^conversas? · \d+ marcaç(ão|ões) pela página/)).toBeTruthy()
-      expect(screen.getByRole('heading', { name: 'O dia até agora' })).toBeTruthy()
-      expect(screen.getByRole('heading', { name: 'Ocupação' })).toBeTruthy()
-      // A ocupação é a dos sete dias a contar de hoje (DEC-260), não a da semana de segunda a domingo.
+      const day = await screen.findByRole('region', { name: 'Seu dia' })
+      await waitFor(() => expect(within(day).getByText('1 atendimento feito de 3')).toBeTruthy())
+      // O primeiro bloco da coluna principal é o dia; saem a frase grande e a pré-visualização.
+      const order = [...document.querySelectorAll('.inicio-col--main > section')].map((el) => el.getAttribute('aria-labelledby'))
+      expect(order[0]).toBe('inicio-dia')
+      expect(screen.queryByRole('heading', { name: 'O dia até agora' })).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'A assistente hoje' })).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'Hoje na agenda' })).toBeNull()
+      expect(screen.queryByRole('region', { name: /Pré-visualização/ })).toBeNull()
+      // À direita: o que correu bem, os indicadores com a ocupação e as linhas da assistente e da semana.
+      const side = document.querySelector('.inicio-col--side') as HTMLElement
+      expect(within(side).getByRole('region', { name: 'O que correu bem hoje' })).toBeTruthy()
+      expect(await within(side).findByRole('heading', { name: 'Ocupação' })).toBeTruthy()
+      expect(await within(side).findByText('10 h livres')).toBeTruthy()
       expect(api.queryAgenda).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({ view: 'week', weekStart: 'date' }),
         expect.anything(),
       )
-      // DEC-331: como no canvas, «N h livres» por baixo da percentagem.
-      expect(await screen.findByText('10 h livres')).toBeTruthy()
-      // «Esta semana»: a barra e uma frase com as etapas.
-      expect(await screen.findByText('9 novos · 6 em atendimento · 4 propostos · 11 agendados')).toBeTruthy()
-      expect(screen.queryByRole('region', { name: 'Resumo de hoje e da semana' })).toBeNull()
+      expect(await within(side).findByRole('link', { name: /Assistente ligada/ })).toBeTruthy()
+      expect(within(side).getByRole('link', { name: /Esta semana/ })).toBeTruthy()
     } finally {
       window.matchMedia = original
     }
@@ -319,35 +320,20 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(week.textContent).not.toMatch(/R\$/)
   })
 
-  it('DEC-327 (2): no desktop «· N sinais Pix pagos» só aparece com pelo menos um', async () => {
+  it('DEC-353: no desktop «O que correu bem hoje» tem os sinais Pix pagos, como no celular', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
-      matches: q.includes('1280'),
+      matches: q.includes('1280') || (q.includes('768') && !q.startsWith('not all')),
       media: q,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia
     try {
-      const { unmount } = renderInicio(
-        makeApi({
-        getInboxConversation: vi.fn(async () => ({
-          id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
-        })),
-          getHomeSummary: vi.fn(async () => summary({ todayPix: { signalsPaidCount: 0, signalsPaidCents: 0 } })),
-        }),
-      )
-      await screen.findByRole('heading', { name: 'A assistente hoje' })
-      expect(screen.queryByText(/sina(l|is) Pix pagos?/)).toBeNull()
-      unmount()
       renderInicio(
-        makeApi({
-        getInboxConversation: vi.fn(async () => ({
-          id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
-        })),
-          getHomeSummary: vi.fn(async () => summary({ todayPix: { signalsPaidCount: 2, signalsPaidCents: 9000 } })),
-        }),
+        makeApi({ getHomeSummary: vi.fn(async () => summary({ todayPix: { signalsPaidCount: 2, signalsPaidCents: 9000 } })) }),
       )
-      expect(await screen.findByText(/· 2 sinais Pix pagos/)).toBeTruthy()
+      const good = await screen.findByRole('region', { name: 'O que correu bem hoje' })
+      expect(within(good).getAllByRole('listitem').map((li) => li.textContent)).toContain('2sinais Pix pagos')
     } finally {
       window.matchMedia = original
     }
@@ -377,7 +363,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     }
   })
 
-  it('DEC-331: no desktop o cartão do dia é só a frase, como no canvas (sem anel nem faixa)', async () => {
+  it('DEC-353: no desktop «Seu dia» tem o anel, a faixa e os próximos horários com o livre', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
       matches: q.includes('1280') || (q.includes('768') && !q.startsWith('not all')),
@@ -386,17 +372,15 @@ describe('Início (TEL-14 / DEC-240)', () => {
       removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia
     try {
-      renderInicio(
-        makeApi({
-          getInboxConversation: vi.fn(async () => ({
-            id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
-          })),
-        }),
-      )
-      const hero = (await screen.findByRole('heading', { name: 'O dia até agora' })).closest('section')!
-      expect(within(hero).getByRole('heading', { name: 'O dia até agora' })).toBeTruthy()
-      expect(hero.querySelector('.inicio-day-track')).toBeNull()
-      expect(hero.querySelector('.inicio-ring')).toBeNull()
+      renderInicio(makeApi())
+      const card = await screen.findByRole('region', { name: 'Seu dia' })
+      await waitFor(() => expect(card.querySelector('.inicio-ring')).toBeTruthy())
+      expect(card.querySelector('.inicio-day-track')).toBeTruthy()
+      // A próxima não se repete: vai em destaque na lista, por baixo da faixa.
+      expect(card.querySelector('.inicio-day-next')).toBeNull()
+      expect(card.querySelector('.inicio-agenda-list > li[data-next]')).toBeTruthy()
+      expect(within(card).getByRole('link', { name: 'Marcar às 16:30 com Gi' })).toBeTruthy()
+      expect(within(card).getByRole('link', { name: 'Ver agenda' }).getAttribute('href')).toBe('/c/t/agenda')
     } finally {
       window.matchMedia = original
     }
@@ -645,7 +629,7 @@ describe('rota do Início (DEC-240)', () => {
   })
 })
 
-describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
+describe('Início no desktop: a fila como no celular (DEC-353)', () => {
   const original = window.matchMedia
   beforeEach(() => {
     window.matchMedia = ((q: string) => ({
@@ -712,33 +696,30 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
     )
   }
 
-  it('DEC-331: abre com a primeira linha à direita: os balões e dois botões, sem campo de resposta', async () => {
-    const api = previewApi()
-    renderWide(api)
-    const preview = await screen.findByRole('region', { name: 'Pré-visualização: João Pedro Almeida' })
-    expect(await within(preview).findByText('Vocês fazem depilação a laser masculina?')).toBeTruthy()
-    expect(within(preview).getByText('Fazemos, sim.')).toBeTruthy()
-    // Mensagens de sistema não entram na pré-visualização.
-    expect(within(preview).queryByText('Conversa pausada')).toBeNull()
-    // Como no canvas: responde-se em Conversas, não daqui.
-    expect(within(preview).queryByRole('textbox')).toBeNull()
-    expect(within(preview).getByRole('button', { name: 'Assumir' })).toBeTruthy()
-    expect(within(preview).getByRole('link', { name: 'Abrir conversa' }).getAttribute('href')).toBe(
-      '/c/t/conversas/c1',
-    )
-    expect(preview.querySelector('.inicio-preview-avatar')?.textContent).toBe('J')
-    const first = screen
-      .getAllByRole('link', { name: /João Pedro Almeida/ })
-      .find((a) => a.classList.contains('inicio-queue-main'))!
-    expect(first.getAttribute('aria-current')).toBe('true')
-  })
-
-  it('DEC-331: Assumir na pré-visualização é o mesmo da fila: atribui com a versão da linha e não envia nada', async () => {
+  it('DEC-353: sem pré-visualização; tocar na linha da fila abre a conversa', async () => {
+    const navigate = await import('../../routes')
+    const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
     const api = previewApi()
     const user = userEvent.setup()
     renderWide(api)
-    const preview = await screen.findByRole('region', { name: 'Pré-visualização: João Pedro Almeida' })
-    await user.click(within(preview).getByRole('button', { name: 'Assumir' }))
+    await screen.findByRole('heading', { name: /Precisam de você/ })
+    expect(screen.queryByRole('region', { name: /Pré-visualização/ })).toBeNull()
+    expect(api.getInboxConversation).not.toHaveBeenCalled()
+    const row = screen
+      .getAllByRole('link', { name: /João Pedro Almeida/ })
+      .find((a) => a.classList.contains('inicio-queue-main'))!
+    expect(row.getAttribute('aria-current')).toBeNull()
+    await user.click(row)
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ area: 'conversas' }))
+    spy.mockRestore()
+  })
+
+  it('DEC-353: a ação na linha é a mesma do celular (Assumir atribui com a versão da linha)', async () => {
+    const api = previewApi()
+    const user = userEvent.setup()
+    renderWide(api)
+    await screen.findByRole('heading', { name: /Precisam de você/ })
+    await user.click(screen.getByRole('button', { name: /^Assumir: João Pedro Almeida/ }))
     await waitFor(() =>
       expect(api.assignInboxConversation).toHaveBeenCalledWith(
         't',
@@ -748,34 +729,6 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
       ),
     )
     expect(api.sendInboxMessage).not.toHaveBeenCalled()
-  })
-
-  it('tocar noutra linha troca a pré-visualização sem sair do Início; presença mostra o horário', async () => {
-    const navigate = await import('../../routes')
-    const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
-    const api = previewApi()
-    const user = userEvent.setup()
-    renderWide(api)
-    await screen.findByRole('region', { name: 'Pré-visualização: João Pedro Almeida' })
-    await user.click(screen.getByRole('link', { name: /Renata Dias/ }))
-    expect(spy).not.toHaveBeenCalled()
-    spy.mockRestore()
-    const preview = await screen.findByRole('region', { name: 'Pré-visualização: Renata Dias' })
-    expect(await within(preview).findByText('Limpeza de pele')).toBeTruthy()
-    expect(within(preview).getByText('Gi · Sala 1')).toBeTruthy()
-    expect(within(preview).getByRole('link', { name: 'Abrir na Agenda' }).getAttribute('href')).toBe(
-      '/c/t/agenda/compromisso/a7',
-    )
-    expect(api.getAppointment).toHaveBeenCalledWith('t', 'a7', expect.anything())
-  })
-
-  it('abaixo de 1280 px não há pré-visualização e tocar na linha abre a conversa', async () => {
-    window.matchMedia = original
-    const api = previewApi()
-    renderWide(api)
-    await screen.findByRole('heading', { name: /Precisam de você/ })
-    expect(screen.queryByRole('region', { name: /Pré-visualização/ })).toBeNull()
-    expect(api.getInboxConversation).not.toHaveBeenCalled()
   })
 
   describe('indicadores (DEC-286)', () => {

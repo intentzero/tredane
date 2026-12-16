@@ -19382,53 +19382,14 @@ button.panel-auth-inline-link {
   color: var(--color-ai-ink);
 }
 
-/* Esta semana: etapas abertas do Acompanhamento. */
-.inicio-stage-bar {
-  display: flex;
-  gap: 2px;
-  height: 28px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
 
-.inicio-stage {
-  min-width: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  font-weight: var(--font-weight-semibold);
-}
 
-.inicio-stage--novo { background: var(--color-stage-novo-tint); color: var(--color-stage-novo-ink); }
-.inicio-stage--atendimento { background: var(--color-stage-atendimento-tint); color: var(--color-stage-atendimento-ink); }
-.inicio-stage--proposto { background: var(--color-stage-proposto-tint); color: var(--color-stage-proposto-ink); }
-.inicio-stage--agendado { background: var(--color-stage-agendado-tint); color: var(--color-stage-agendado-ink); }
 
-.inicio-stage-legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  color: var(--color-text-secondary);
-}
 
-.inicio-stage-legend li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
 
-.inicio-stage-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
+
+
+
 
 /* A clínica: só no desktop e só para a responsável (DEC-240). */
 .inicio-card--clinic {
@@ -21102,155 +21063,28 @@ button.panel-auth-inline-link {
     grid-template-columns: minmax(0, 1fr) minmax(420px, 1.1fr);
   }
 
-  .inicio-queue-row[data-selected='true'] {
-    background: var(--color-primary-tint);
-    border-radius: var(--radius-md);
-    margin-inline: calc(-1 * var(--space-2));
-    padding-inline: var(--space-2);
-  }
 }
 
-.inicio-preview {
-  gap: var(--space-3);
-}
 
-.inicio-preview-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
 
-.inicio-preview-who {
-  min-width: 0;
-}
 
-.inicio-preview-head .inicio-card-sub[data-late='true'] {
-  color: var(--color-warning-ink);
-}
 
-.inicio-preview-msgs {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
 
-.inicio-preview-msg {
-  align-self: flex-start;
-  max-width: 85%;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-sunken);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--color-text-primary);
-}
 
-.inicio-preview-msg--out {
-  align-self: flex-end;
-  background: var(--color-primary-tint);
-}
 
-.inicio-preview-msg-who {
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-secondary);
-}
 
-.inicio-preview-msg-body {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 
-.inicio-preview-msg-time {
-  align-self: flex-end;
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  color: var(--color-text-muted);
-}
 
-.inicio-preview-reason,
-.inicio-preview-blocker,
-.inicio-preview-note {
-  margin: 0;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  color: var(--color-text-secondary);
-}
 
-.inicio-preview-reason {
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-warning-ink);
-}
 
-.inicio-preview-reply {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-2);
-}
 
-.inicio-preview-field {
-  align-self: stretch;
-  display: flex;
-}
 
-.inicio-preview-input {
-  flex: 1;
-  min-height: 64px;
-  padding: var(--space-2) var(--space-3);
-  border: var(--size-border-width) solid var(--color-field-border);
-  border-radius: var(--radius-md);
-  background: var(--color-field-bg);
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  resize: vertical;
-}
 
-.inicio-preview-input[data-focused] {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: 1px;
-}
 
-.inicio-preview-facts {
-  margin: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
 
-.inicio-preview-facts dt {
-  color: var(--color-text-secondary);
-}
 
-.inicio-preview-facts dd {
-  margin: 0;
-}
 
-.inicio-preview-error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
 
-.inicio-preview-plain {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
 
 /*
  * DEC-271(a) — correção: a fila única é um cartão claro (mocks M-109 e
@@ -22538,12 +22372,6 @@ button.hub-tile:focus-visible {
     flex: none;
   }
 
-  .panel-shell-agendar {
-    width: auto;
-    height: 44px;
-    padding: 0 var(--space-5);
-    font-size: var(--font-size-message);
-  }
 
   /* Conversas: o cabeçalho do shell volta (título, busca, Agendar) e as três colunas são cartões. */
   .panel-app:has(:where(.panel-area[data-active]) .conversas-3col) .panel-shell-header {
@@ -22637,62 +22465,11 @@ button.hub-tile:focus-visible {
   font-weight: var(--font-weight-medium);
 }
 
-.inicio-top {
-  display: grid;
-  /* As mesmas colunas da grade de baixo, para o cartão do dia alinhar com a fila. */
-  /* DEC-286: o cartão do dia ocupa a linha; os números ficam em «Como vai a clínica». */
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
-}
 
-.inicio-hero {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-8);
-  border: var(--size-border-width) solid var(--color-care-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-care-tint);
-  box-shadow: var(--elevation-e1);
-}
 
-.inicio-hero-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
 
-.inicio-hero-eyebrow {
-  margin: 0;
-  color: var(--color-care-ink);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--letter-spacing-label);
-  text-transform: uppercase;
-}
 
-.inicio-hero-sentence {
-  margin: 0;
-  max-width: 22em;
-  color: var(--color-text-primary);
-  font-family: var(--font-family-display);
-  font-weight: var(--font-weight-medium);
-  font-size: var(--font-size-hero);
-  line-height: var(--line-height-headline);
-  letter-spacing: var(--letter-spacing-headline);
-}
 
-.inicio-hero-cta {
-  height: 44px;
-  padding: 0 var(--space-5);
-  background: var(--color-nav-base);
-  color: var(--color-nav-icon-active);
-  text-decoration: none;
-}
 
 .inicio-figures {
   display: grid;
@@ -22711,10 +22488,6 @@ button.hub-tile:focus-visible {
   box-shadow: var(--elevation-e1);
 }
 
-.inicio-figure--ai {
-  border-color: var(--color-ai-tint);
-  background: var(--color-ai-tint);
-}
 
 .inicio-figure-title {
   margin: 0;
@@ -22861,12 +22634,6 @@ button.hub-tile:focus-visible {
   }
 }
 
-@media (min-width: 1280px) {
-  /* Com a fila vazia, o cartão do dia já diz «Tudo em dia»: a faixa de baixo seria a mesma frase outra vez. */
-  .inicio-top ~ .inicio-grid .inicio-card--done {
-    display: none;
-  }
-}
 
 /* DEC-286: «Como vai a clínica» — indicadores com a linha das oito semanas. */
 .inicio-kpis {
@@ -23014,18 +22781,8 @@ button.hub-tile:focus-visible {
   stroke-dasharray: 3 5;
 }
 
-.inicio-figure--ai .inicio-spark-area {
-  fill: transparent;
-}
 
-.inicio-figure--ai .inicio-spark-line {
-  stroke: var(--color-ai-ink);
-}
 
-.inicio-figure--ai .inicio-spark-dot {
-  fill: var(--color-ai-ink);
-  stroke: var(--color-ai-tint);
-}
 
 .inicio-kpi-foot {
   display: flex;
@@ -24379,83 +24136,13 @@ button.hub-tile:focus-visible {
   to { opacity: 0; transform: translate(-60px, -40px) rotate(-180deg); }
 }
 
-/*
- * DEC-318 (desktop) — o cartão «O dia até agora» com vida: duas auras derivam devagar por trás
- * (as da abertura, DEC-317, em ponto pequeno), o boneco acena ao chegar, a frase entra quando
- * muda e a pré-visualização troca com uma entrada curta. Nada disto corre ao abrir a tela além
- * do aceno (sem cascata, DEC-315), e tudo para com «reduzir movimento».
- */
-.inicio-hero {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
 
-/* As auras vêm primeiro no HTML: o texto e o boneco, posicionados depois, pintam por cima. */
-.inicio-hero > :not(.inicio-hero-aura) {
-  position: relative;
-}
 
-.inicio-hero-aura {
-  position: absolute;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  pointer-events: none;
-}
 
-.inicio-hero-aura--care {
-  width: 420px;
-  left: -140px;
-  top: -200px;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--color-care-border) var(--hero-aura-care, 70%), transparent),
-    transparent
-  );
-}
 
-.inicio-hero-aura--primary {
-  width: 360px;
-  right: -60px;
-  bottom: -220px;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--color-primary-border) var(--hero-aura-primary, 45%), transparent),
-    transparent
-  );
-}
 
-/* No escuro as bordas já são escuras: menos opacidade, como na abertura. */
-:root[data-theme='dark'] .inicio-hero {
-  --hero-aura-care: 45%;
-  --hero-aura-primary: 35%;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .inicio-hero {
-    --hero-aura-care: 45%;
-    --hero-aura-primary: 35%;
-  }
-}
 
-@media (prefers-reduced-motion: no-preference) {
-  .inicio-hero-aura {
-    will-change: transform;
-    animation: inicio-hero-aura-a 19s ease-in-out infinite alternate;
-  }
-
-  .inicio-hero-aura--primary {
-    animation: inicio-hero-aura-b 26s ease-in-out infinite alternate;
-  }
-
-  .inicio-hero-sentence[data-changed] {
-    animation: inicio-rise var(--motion-duration-slow) var(--motion-easing-standard) both;
-  }
-
-  .inicio-preview[data-swapped] > * {
-    animation: inicio-rise var(--motion-duration-base) var(--motion-easing-standard) both;
-  }
-}
 
 @keyframes inicio-hero-aura-a {
   to {
@@ -25297,26 +24984,9 @@ button.hub-tile:focus-visible {
   text-decoration: none;
 }
 
-/* No cartão do dia do desktop: o anel e a faixa numa linha, por baixo da frase. */
-.inicio-hero-day {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  width: 100%;
-  max-width: 36rem;
-}
 
-.inicio-hero-day .inicio-day-line {
-  flex: 1;
-}
 
-.inicio-hero .inicio-day-track {
-  background: var(--color-surface-card);
-}
 
-.inicio-hero .inicio-day-past {
-  background: var(--color-care-border);
-}
 
 @media (prefers-reduced-motion: no-preference) {
   .inicio-day-now {
@@ -25335,7 +25005,7 @@ button.hub-tile:focus-visible {
   }
 }
 
-/* ——— DEC-326 (3): «O que correu bem hoje», abaixo de 1280 px ———
+/* ——— DEC-326 (3): «O que correu bem hoje» (no desktop também, pela DEC-353) ———
  * Dois ou três números em Fraunces lado a lado; o Pix só para a responsável. */
 .inicio-good {
   display: flex;
@@ -26151,15 +25821,6 @@ button.hub-tile:focus-visible {
     font-weight: var(--font-weight-medium);
   }
 
-  /* «A assistente hoje»: cartão branco, número em violeta. */
-  .panel-app .inicio .inicio-kpis-grid > .inicio-figure:last-child {
-    background: var(--color-surface-card);
-  }
-
-  .panel-app .inicio .inicio-kpis-grid > .inicio-figure:last-child .panel-figure {
-    color: var(--color-primary-ink);
-  }
-
   /* A fila: a linha escolhida pinta-se com o chão. */
   .panel-app .inicio .inicio-needs[data-layout='wide'] .inicio-queue-row {
     padding: 6px var(--space-4) 6px var(--space-2);
@@ -26170,9 +25831,6 @@ button.hub-tile:focus-visible {
     border-radius: 14px;
   }
 
-  .panel-app .inicio .inicio-queue-row[data-selected] .inicio-queue-main {
-    background: var(--color-surface-app);
-  }
 
   .panel-app .inicio .inicio-needs[data-layout='wide'] .inicio-queue-action {
     min-height: 40px;
@@ -26193,123 +25851,24 @@ button.hub-tile:focus-visible {
     color: var(--color-primary-on-fill);
   }
 
-  /* Esta semana: uma barra de 12 px em quatro tons e a frase. */
-  .panel-app .inicio .inicio-stage-bar {
-    display: flex;
-    gap: 3px;
-    height: 12px;
-    overflow: hidden;
-    border-radius: var(--radius-pill);
-  }
 
-  .panel-app .inicio .inicio-stage-bar .inicio-stage {
-    min-width: 6px;
-    padding: 0;
-  }
 
-  .panel-app .inicio .inicio-stage-bar .inicio-stage--novo {
-    background: var(--color-primary-border);
-  }
 
-  .panel-app .inicio .inicio-stage-bar .inicio-stage--atendimento {
-    background: var(--color-primary-base);
-  }
 
-  .panel-app .inicio .inicio-stage-bar .inicio-stage--proposto {
-    background: var(--color-primary-fill);
-  }
 
-  .panel-app .inicio .inicio-stage-bar .inicio-stage--agendado {
-    background: var(--color-stage-agendado-ink);
-  }
 
-  /* A pré-visualização: inicial, nome, balões e dois botões lado a lado. */
-  .panel-app .inicio .inicio-preview {
-    padding: var(--space-5);
-    box-shadow: var(--elevation-e2);
-  }
 
-  .panel-app .inicio .inicio-preview-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
 
-  .panel-app .inicio .inicio-preview-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    text-align: left;
-  }
 
-  .inicio-preview-avatar {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--size-touch);
-    height: var(--size-touch);
-    border-radius: var(--radius-pill);
-    background: var(--color-primary-tint);
-    color: var(--color-primary-ink);
-    font-size: var(--font-size-title);
-    font-weight: var(--font-weight-medium);
-  }
 
-  .inicio-preview-avatar[data-tone='talk'] {
-    background: var(--color-care-tint);
-    color: var(--color-care-ink);
-  }
 
-  .inicio-preview-avatar[data-tone='pix'] {
-    background: var(--color-warning-tint);
-    color: var(--color-warning-ink);
-  }
 
-  .panel-app .inicio .inicio-preview-who {
-    flex: 1;
-    min-width: 0;
-  }
 
-  .panel-app .inicio .inicio-preview-name {
-    margin: 0;
-    font-family: inherit;
-    font-size: var(--font-size-title);
-    line-height: var(--line-height-title);
-    font-weight: var(--font-weight-medium);
-    text-align: left;
-  }
 
-  .panel-app .inicio .inicio-preview-meta {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-small);
-    line-height: var(--line-height-small);
-    text-align: left;
-  }
 
-  .panel-app .inicio .inicio-preview-msg {
-    max-width: 85%;
-    padding: 10px 14px;
-    border-radius: 18px;
-    background: var(--color-surface-app);
-    color: var(--color-text-primary);
-  }
 
-  .panel-app .inicio .inicio-preview-msg--out {
-    background: var(--color-primary-base);
-    color: var(--color-primary-on-fill);
-  }
 
-  .panel-app .inicio .inicio-preview-actions {
-    display: flex;
-    gap: var(--space-2);
-  }
 
-  .panel-app .inicio .inicio-preview-actions > * {
-    flex: 1;
-    width: auto;
-  }
 }
 /* ====== INÍCIO COMO NO CANVAS, DESKTOP: FIM ====== */
 
@@ -27094,3 +26653,100 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== FOLHA DE TRABALHO: FIM ====== */
+
+/* ====== INÍCIO E MENU DO DESKTOP COMO NO CELULAR (DEC-353, Paulo, 16/12/2026) ======
+ * O Início do desktop segue o celular: «Seu dia» com os próximos horários e o livre, a fila com
+ * três linhas e «Ver todas (N)»; à direita «O que correu bem hoje», «Como vai a clínica» e as
+ * linhas da assistente e da semana. Saem o cartão da frase e a pré-visualização da conversa.
+ * No menu lateral (tablet e desktop) a área ativa é violeta cheio: o lilás claro confundia-se com
+ * o chão. No desktop o «Agendar» lima abre o menu e a Clínica desce para o fundo. */
+@media (min-width: 768px) {
+  .panel-app .panel-nav a[aria-current='page'],
+  .panel-app .panel-nav a[aria-current='page']:hover,
+  .panel-app .panel-nav a[aria-current='page'][data-hovered] {
+    background: var(--color-primary-fill);
+    box-shadow: none;
+    color: var(--color-primary-on-fill);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-app .panel-nav a[aria-current='page'] .panel-nav-label {
+    color: inherit;
+  }
+
+  /* O anel do teclado por fora: por dentro, sobre o violeta, não se via. */
+  .panel-app .panel-nav a[aria-current='page']:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .panel-nav a.panel-nav-desk-agendar {
+    justify-content: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+    border: var(--size-border-width) solid var(--color-accent-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-fill);
+    color: var(--color-accent-on-fill);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-nav a.panel-nav-desk-agendar:hover,
+  .panel-nav a.panel-nav-desk-agendar[data-hovered] {
+    background: var(--color-accent-hover);
+    color: var(--color-accent-on-fill);
+  }
+
+  .panel-nav a.panel-nav-desk-agendar:active {
+    background: var(--color-accent-pressed);
+  }
+
+  .panel-nav a.panel-nav-desk-agendar .panel-nav-label {
+    color: inherit;
+  }
+
+  /* A Clínica desce para o fundo, por cima do aviso e da conta. */
+  .panel-nav a.panel-nav-rail-only {
+    margin-top: auto;
+  }
+
+  .panel-nav a.panel-nav-rail-only ~ .panel-nav-attention {
+    margin-top: var(--space-2);
+  }
+
+  /* «Seu dia» é o cartão principal: e2, como o próximo (DEC-313). */
+  .panel-app .inicio .inicio-card--day {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    box-shadow: var(--elevation-e2);
+  }
+
+  .inicio-day-upcoming {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .inicio-day-upcoming > .inicio-link {
+    align-self: flex-start;
+  }
+
+  /* Na coluna da direita: a ocupação e o faturamento ocupam a linha; comparências e faltas lado a lado. */
+  .inicio-col--side .inicio-kpis-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .inicio-col--side .inicio-kpis-grid > :first-child,
+  .inicio-col--side .inicio-kpis-grid > [data-kpi='revenue'] {
+    grid-column: 1 / -1;
+  }
+
+  .inicio-col--side .inicio-kpis-grid > .inicio-figure {
+    padding: var(--space-4);
+  }
+}
+/* ====== INÍCIO E MENU DO DESKTOP COMO NO CELULAR: FIM ====== */
