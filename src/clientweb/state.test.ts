@@ -42,8 +42,8 @@ function seed() {
   for (const resourceId of [pro.id, room.id]) {
     setWeeklyWindowsOp(db, caller, { resourceId, windows: [{ dayOfWeek: 1, startMinute: 9 * 60, endMinute: 18 * 60 }] }, clock)
   }
-  const marina = upsertContact(db, { tenantId: TENANT, waId: '5511900001111', displayName: 'Marina Souza' }, clock)
-  const outra = upsertContact(db, { tenantId: TENANT, waId: '5511900002222', displayName: 'Outra Pessoa' }, clock)
+  const marina = upsertContact(db, { tenantId: TENANT, channel: 'whatsapp', address: '5511900001111', displayName: 'Marina Souza' }, clock)
+  const outra = upsertContact(db, { tenantId: TENANT, channel: 'whatsapp', address: '5511900002222', displayName: 'Outra Pessoa' }, clock)
   const cnvMarina = createConversation(db, { tenantId: TENANT, contactId: marina.id, status: 'open' }, clock)
   const cnvOutra = createConversation(db, { tenantId: TENANT, contactId: outra.id, status: 'open' }, clock)
   const book = (contactId: string, conversationId: string, hour: number, key: string) => {

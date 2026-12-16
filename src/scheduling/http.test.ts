@@ -312,7 +312,7 @@ describe('HTTP — reserva por bloco', () => {
       const conv = ingestContactMessage(
         boot.db,
         workerCaller('clinic-demo-a'),
-        { providerEventKey: 'wa:hold:http', waId: '5511988880000', displayName: 'Marina', body: 'Oi' },
+        { providerEventKey: 'wa:hold:http', channel: 'whatsapp', address: '5511988880000', displayName: 'Marina', body: 'Oi' },
         boot.clock,
       ).conversation!
       const ws = zonedCivilToUtc(TZ, 2024, 1, 8, 9, 0)

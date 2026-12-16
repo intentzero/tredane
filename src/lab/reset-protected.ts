@@ -2,6 +2,8 @@
  * Proteções obrigatórias de `lab_reset` na Clínica Teste Paulo (staging).
  * Sem números reais no repositório — waIds extra vêm de `LAB_RESET_PROTECTED_WAIDS`.
  */
+import { findContactByAddress } from '../clinic/contacts'
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import {
   DEMO_CLINIC_TENANT_ID,
   STAGING_TESTE_PAULO_TENANT_ID,
@@ -72,11 +74,7 @@ export function enrichProtectionFromDb(
 ): LabResetProtection | null {
   try {
     for (const waId of base.waIds) {
-      const row = db.get<{ id: string }>(
-        `SELECT id FROM contacts WHERE tenant_id = ? AND wa_id = ?`,
-        tenantId,
-        waId,
-      )
+      const row = findContactByAddress(db, tenantId, { channel: WHATSAPP_CHANNEL_ID, address: waId })
       if (row?.id) base.contactIds.add(row.id)
     }
     for (const contactId of PAULO_PROTECTED_CONTACT_IDS) {

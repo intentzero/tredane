@@ -128,7 +128,7 @@ async function seed() {
   )
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999000777', displayName: 'Cliente Staging' },
+    { tenantId, channel: 'whatsapp', address: '5511999000777', displayName: 'Cliente Staging' },
     clock,
   )
   const conversation = createConversation(

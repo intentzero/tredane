@@ -41,7 +41,7 @@ function seed(nowMs: number) {
     { resourceId: gi.id, windows: [1, 2, 3, 4, 5].map((d) => ({ dayOfWeek: d, startMinute: 540, endMinute: 1080 })) },
     clock,
   )
-  const contact = upsertContact(db, { tenantId: TENANT, waId: '5511900000022', displayName: 'Ana' }, clock)
+  const contact = upsertContact(db, { tenantId: TENANT, channel: 'whatsapp', address: '5511900000022', displayName: 'Ana' }, clock)
   const cnv = createConversation(db, { tenantId: TENANT, contactId: contact.id, status: 'open' }, clock)
   insertMessage(
     db,

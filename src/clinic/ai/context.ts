@@ -69,7 +69,7 @@ function sanitizeCatalogField(value: string | null | undefined): string | null {
 
 /**
  * Constrói contexto mínimo autorizado (REQ-072 / AC-37 / S8 #179).
- * Exclui: telefone/wa_id, anexos, outras conversas, outros tenants, tokens/credenciais.
+ * Exclui: telefone/endereço, anexos, outras conversas, outros tenants, tokens/credenciais.
  */
 export async function buildAiContextPayload(
   db: ClinicDb,
@@ -105,7 +105,7 @@ export async function buildAiContextPayload(
   lastInboundMessageId: string | null
   /** Presente só para asserts de isolamento em testes — NÃO enviado ao provedor. */
   _debugExcluded: {
-    waIdPresent: boolean
+    addressPresent: boolean
     attachmentCount: number
     otherConversationIds: string[]
   }
@@ -262,7 +262,7 @@ export async function buildAiContextPayload(
     contactId: contact.id,
     lastInboundMessageId: lastInbound?.id ?? null,
     _debugExcluded: {
-      waIdPresent: Boolean(contact.waId),
+      addressPresent: Boolean(contact.address),
       attachmentCount,
       otherConversationIds: otherRows.map((r) => r.id),
     },

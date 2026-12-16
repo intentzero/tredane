@@ -50,7 +50,7 @@ describe('cache por dia do motor de horas = verificação hora a hora', () => {
       const conv = ingestContactMessage(
         db,
         workerCaller(TENANT),
-        { providerEventKey: 'wa:cache:1', waId: '5511999990001', displayName: 'Marina', body: 'Oi' },
+        { providerEventKey: 'wa:cache:1', channel: 'whatsapp', address: '5511999990001', displayName: 'Marina', body: 'Oi' },
         clock,
       ).conversation!
 

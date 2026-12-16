@@ -1,37 +1,46 @@
+import type { ContactAddress } from '../contacts'
 import { assertClinicSchemaReady } from '../migrations'
 import type { ClinicDb } from '../store'
 
-export type ContactTombstoneRow = {
+/**
+ * Tombstone de um contato excluído (DEC-099), por endereço (ADR-0024 §3.5, F4): enquanto
+ * existir, o upsert directo não recria o contato naquele `(canal, endereço)`.
+ */
+export type ContactTombstoneRow = ContactAddress & {
   tenantId: string
-  waId: string
   contactId: string
   deletedAt: number
   deletedByClerkUserId: string | null
 }
 
-export function findContactTombstoneByWaId(
+type TombstoneDbRow = {
+  tenant_id: string
+  channel: string
+  address: string
+  contact_id: string
+  deleted_at: number
+  deleted_by_clerk_user_id: string | null
+}
+
+export function findContactTombstone(
   db: ClinicDb,
   tenantId: string,
-  waId: string,
+  at: ContactAddress,
 ): ContactTombstoneRow | undefined {
   assertClinicSchemaReady(db)
-  const row = db.get<{
-    tenant_id: string
-    wa_id: string
-    contact_id: string
-    deleted_at: number
-    deleted_by_clerk_user_id: string | null
-  }>(
-    `SELECT tenant_id, wa_id, contact_id, deleted_at, deleted_by_clerk_user_id
-     FROM contact_deletion_tombstones
-     WHERE tenant_id = ? AND wa_id = ?`,
+  const row = db.get<TombstoneDbRow>(
+    `SELECT tenant_id, channel, address, contact_id, deleted_at, deleted_by_clerk_user_id
+     FROM contact_address_tombstones
+     WHERE tenant_id = ? AND channel = ? AND address = ?`,
     tenantId,
-    waId,
+    at.channel,
+    at.address,
   )
   if (!row) return undefined
   return {
     tenantId: row.tenant_id,
-    waId: row.wa_id,
+    channel: row.channel,
+    address: row.address,
     contactId: row.contact_id,
     deletedAt: row.deleted_at,
     deletedByClerkUserId: row.deleted_by_clerk_user_id,
@@ -40,9 +49,8 @@ export function findContactTombstoneByWaId(
 
 export function insertContactTombstone(
   db: ClinicDb,
-  input: {
+  input: ContactAddress & {
     tenantId: string
-    waId: string
     contactId: string
     deletedByClerkUserId?: string | null
   },
@@ -50,34 +58,33 @@ export function insertContactTombstone(
 ): ContactTombstoneRow {
   assertClinicSchemaReady(db)
   db.run(
-    `INSERT OR REPLACE INTO contact_deletion_tombstones (
-      tenant_id, wa_id, contact_id, deleted_at, deleted_by_clerk_user_id
-    ) VALUES (?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO contact_address_tombstones (
+      tenant_id, channel, address, contact_id, deleted_at, deleted_by_clerk_user_id
+    ) VALUES (?, ?, ?, ?, ?, ?)`,
     input.tenantId,
-    input.waId,
+    input.channel,
+    input.address,
     input.contactId,
     deletedAt,
     input.deletedByClerkUserId ?? null,
   )
   return {
     tenantId: input.tenantId,
-    waId: input.waId,
+    channel: input.channel,
+    address: input.address,
     contactId: input.contactId,
     deletedAt,
     deletedByClerkUserId: input.deletedByClerkUserId ?? null,
   }
 }
 
-/** DEC-099: uma mensagem nova do mesmo wa_id limpa o tombstone. */
-export function deleteContactTombstone(
-  db: ClinicDb,
-  tenantId: string,
-  waId: string,
-): void {
+/** DEC-099: uma mensagem nova do mesmo endereço limpa o tombstone. */
+export function deleteContactTombstone(db: ClinicDb, tenantId: string, at: ContactAddress): void {
   assertClinicSchemaReady(db)
   db.run(
-    `DELETE FROM contact_deletion_tombstones WHERE tenant_id = ? AND wa_id = ?`,
+    `DELETE FROM contact_address_tombstones WHERE tenant_id = ? AND channel = ? AND address = ?`,
     tenantId,
-    waId,
+    at.channel,
+    at.address,
   )
 }

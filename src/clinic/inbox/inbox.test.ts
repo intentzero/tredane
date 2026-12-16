@@ -31,7 +31,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         callerA,
         {
           providerEventKey: 'wa:a:1',
-          waId,
+          channel: 'whatsapp', address: waId,
           displayName: 'Marina A',
           body: 'olá A',
         },
@@ -42,7 +42,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         callerB,
         {
           providerEventKey: 'wa:b:1',
-          waId,
+          channel: 'whatsapp', address: waId,
           displayName: 'Marina B',
           body: 'olá B',
         },
@@ -84,7 +84,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         caller,
         {
           providerEventKey: 'wa:dup:1',
-          waId: '5511987001999',
+          channel: 'whatsapp', address: '5511987001999',
           displayName: 'Teste',
           body: 'primeira',
         },
@@ -98,7 +98,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         caller,
         {
           providerEventKey: 'wa:dup:1',
-          waId: '5511987001999',
+          channel: 'whatsapp', address: '5511987001999',
           body: 'primeira outra vez',
         },
         clock,
@@ -127,7 +127,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         caller,
         {
           providerEventKey: 'wa:assign:1',
-          waId: '5511987001888',
+          channel: 'whatsapp', address: '5511987001888',
           displayName: 'Carla',
           body: 'preciso de horário',
         },
@@ -247,7 +247,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         caller,
         {
           providerEventKey: 'wa:page:0',
-          waId: '5511987001777',
+          channel: 'whatsapp', address: '5511987001777',
           body: 'msg 0',
         },
         clock,
@@ -260,7 +260,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
           caller,
           {
             providerEventKey: `wa:page:${i}`,
-            waId: '5511987001777',
+            channel: 'whatsapp', address: '5511987001777',
             body: `msg ${i}`,
           },
           clock,
@@ -317,7 +317,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         caller,
         {
           providerEventKey: 'wa:out:1',
-          waId: '5511987001666',
+          channel: 'whatsapp', address: '5511987001666',
           body: 'oi',
         },
         clock,
@@ -371,7 +371,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         caller,
         {
           providerEventKey: 'wa:reopen:1',
-          waId: '5511987001555',
+          channel: 'whatsapp', address: '5511987001555',
           body: 'antes',
         },
         clock,
@@ -404,7 +404,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         caller,
         {
           providerEventKey: 'wa:reopen:2',
-          waId: '5511987001555',
+          channel: 'whatsapp', address: '5511987001555',
           body: 'voltei',
         },
         clock,
@@ -434,7 +434,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
         caller,
         {
           providerEventKey: 'wa:aidraft:1',
-          waId: '5511987001999',
+          channel: 'whatsapp', address: '5511987001999',
           displayName: 'Paulo',
           body: 'Quero agendar uma depilação?',
         },

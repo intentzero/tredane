@@ -104,7 +104,7 @@ function seed() {
   const week = [1, 2, 3, 4, 5, 6].map((d) => ({ dayOfWeek: d, startMinute: 540, endMinute: 1020 }))
   setWeeklyWindowsOp(db, caller, { resourceId: gi.id, windows: week }, clock)
   setClinicAiAssistEnabled(db, tenantId, true, clock)
-  const contact = upsertContact(db, { tenantId, waId: '5511900000077', displayName: 'Ana Ficticia' }, clock)
+  const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900000077', displayName: 'Ana Ficticia' }, clock)
   const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
   let t = NOW - 10 * 60_000
   const say = (direction: 'inbound' | 'outbound', body: string) => {

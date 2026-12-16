@@ -36,7 +36,7 @@ describe('DEC-156 needsPerson badge', () => {
       )
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900000034', displayName: 'Lia' },
+        { tenantId, channel: 'whatsapp', address: '5511900000034', displayName: 'Lia' },
         clock,
       )
       const cnv = createConversation(

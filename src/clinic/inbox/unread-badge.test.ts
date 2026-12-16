@@ -48,7 +48,7 @@ function seedInbound(
   name: string,
   body: string,
 ) {
-  const contact = upsertContact(db, { tenantId: TENANT, waId, displayName: name }, clock)
+  const contact = upsertContact(db, { tenantId: TENANT, channel: 'whatsapp', address: waId, displayName: name }, clock)
   const cnv = createConversation(db, { tenantId: TENANT, contactId: contact.id, status: 'new' }, clock)
   insertMessage(
     db,
@@ -260,7 +260,7 @@ describe('DEC-160 dual-unread filter badges', () => {
     try {
       const contact = upsertContact(
         db,
-        { tenantId: TENANT, waId: '5511900000006', displayName: 'Rita' },
+        { tenantId: TENANT, channel: 'whatsapp', address: '5511900000006', displayName: 'Rita' },
         clock,
       )
       const cnv = createConversation(

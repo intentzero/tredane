@@ -363,7 +363,7 @@ export async function createSignalChargeAndSendOp(
           snaps.length > 0 && priorCharge.servicePriceCentsSnapshot != null
             ? formatBrl(priorCharge.servicePriceCentsSnapshot)
             : null,
-        contactName: contact.displayName?.trim() || contact.waId || 'Cliente',
+        contactName: contact.displayName?.trim() || contact.address || 'Cliente',
         timezone: intent.timezone,
         expiresAt: priorCharge.expiresAt ?? clock.nowMs() + settings.deadlineSeconds * 1000,
         resume: true as const,
@@ -532,7 +532,7 @@ export async function createSignalChargeAndSendOp(
       cancellationPolicy: settings.cancellationPolicy,
       serviceName: zoneLabel(service.name, visit.zones),
       totalLabel: visit.zones.length > 0 && visit.priceCents != null ? formatBrl(visit.priceCents) : null,
-      contactName: contact.displayName?.trim() || contact.waId || 'Cliente',
+      contactName: contact.displayName?.trim() || contact.address || 'Cliente',
       timezone: clinicSettings.timezone,
       expiresAt,
       resume: false as const,

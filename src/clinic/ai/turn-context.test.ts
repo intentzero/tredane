@@ -88,7 +88,7 @@ function seed() {
     clock,
   )
   setClinicAiAssistEnabled(db, tenantId, true, clock)
-  const contact = upsertContact(db, { tenantId, displayName: 'Carla Teste', waId: '5511999990001' }, clock)
+  const contact = upsertContact(db, { tenantId, displayName: 'Carla Teste', channel: 'whatsapp', address: '5511999990001' }, clock)
   const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
   clock.set(NOW)
   return { db, clock, caller, tenantId, limpeza, massagem, ana, bia, cnv, contact, close: boot.close }

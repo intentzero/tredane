@@ -145,6 +145,17 @@ O contato deixa de ter `wa_id`. Uma tabela de endereços guarda `(canal, endere�
 
 É a única parte com migração de dados em cada Clinic DO e a que mais ficheiros toca (`contacts.ts`, `conversations.ts`, retenção, busca, rótulo do contato). **Confirmado** (Paulo, 15/12/2026, 7(3)): faz-se já, depois da F3, sem esperar por um segundo canal. A recomendação do agente era esperar; o Paulo escolheu «Fazer já, depois da F3».
 
+**Implementado na F4** (15/12/2026, migração 0098, `CLINIC_SCHEMA_VERSION` 98):
+
+- **Endereços.** Tabela `contact_addresses` com chave `(tenant_id, channel, address)` e chave estrangeira para o contato; o contato acha-se por `findContactByAddress` e cria-se por `upsertContact` com `{ channel, address }` (`src/clinic/contacts.ts`). O mesmo texto de endereço noutro canal é outro contato. O primeiro endereço do contato (o mais antigo) é o que o painel mostra, por `primaryAddressJoin()`.
+- **A coluna `contacts.wa_id` fica como espelho físico.** **Confirmado** (Paulo, 15/12/2026, «Manter como espelho», pelo AskUserQuestion): é `UNIQUE`, a tabela é referida por chaves estrangeiras e o Clinic DO não as desliga, por isso reconstruir a tabela nesta migração era risco sem ganho. Escreve-se num só lugar (`upsertContact`, como `canal:endereço`) e não se lê. Sai numa migração própria, mais tarde (**Proposto**; sem data).
+- **Conversa.** `conversations.channel`, por defeito o canal do primeiro endereço do contato; `conversationChannel` lê-o. As conversas que existiam ficaram com `whatsapp`.
+- **Lápides da DEC-099.** `contact_address_tombstones` com chave `(tenant_id, channel, address)`; a migração copiou as de `contact_deletion_tombstones` e apagou essa tabela. A exclusão de contato apaga os endereços antes do contato e grava a lápide do primeiro endereço; uma mensagem nova do mesmo par limpa-a, e um par noutro canal não é bloqueado.
+- **Entrada.** O ingest recebe `{ channel, address }`; o canal `whatsapp` vem do adaptador (`WHATSAPP_CHANNEL_ID` em `src/clinic/whatsapp/channel-id.ts`) e os contatos que a própria clínica cria (demonstração, sementes) usam `DEFAULT_CHANNEL`, exportado pela junção `src/clinic/inbox/operations.ts`. O pedido de envio no outbox leva `address`; o adaptador ainda aceita `waId` dos envios que já estavam na fila antes do deploy.
+- **Prova.** `src/clinic/migrations/0098_contact_addresses.test.ts` sobe um banco na versão 97 com dados e aplica a 0098; `src/clinic/contact-addresses.test.ts` prova o contato por par, a conversa no seu canal, a lápide só do par apagado e a busca pelo endereço. A cerca desceu de 804 para 678 ocorrências e `wa_id` de 127 para 1 (o espelho).
+
+**O que a F4 deixou de fora, de propósito:** o campo `waId` da API do painel e do laboratório (os serializadores fora de `src/clinic/` mapeiam o endereço para esse nome; a cópia do painel é da F5), a remoção da coluna espelho, o identificador do provedor no recibo de leitura e a coluna `contact_wa_id` das amostras de revisão no D1.
+
 ### 3.6 O que continua a ser do WhatsApp
 
 Ficam dentro do adaptador e numa tela de configuração, sem tentativa de generalizar:
@@ -184,7 +195,7 @@ Cada fase entrega sozinha e não muda o que a cliente recebe no WhatsApp.
 | F1 | Interface da porta; outbox `canal.enviar` (o consumidor aceita o tipo antigo enquanto houver eventos em curso); estados e erros normalizados; laboratório como adaptador. **Implementada** (15/12/2026; detalhe em 3.1) | Não |
 | F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template`. **Implementada** (15/12/2026; detalhe em 3.3) | Não |
 | F3 | `podeFalar` no lugar da leitura da janela. **Implementada** (15/12/2026; detalhe em 3.4) | Não |
-| F4 | Endereços do contato e canal na conversa | Sim, por Clinic DO |
+| F4 | Endereços do contato e canal na conversa. **Implementada** (15/12/2026; detalhe em 3.5) | Sim, por Clinic DO (migração 0098) |
 | F5 | O painel lê o nome do canal do adaptador em vez de escrever «WhatsApp» (7(5)) | Não |
 
 **Confirmado** (Paulo, 15/12/2026): implementam-se F0 a F3, depois a F4 e a F5, por esta ordem. Com a F4 feita, a lista de exceções da cerca (secção 4) pode chegar a vazia.
@@ -211,5 +222,6 @@ Respostas do Paulo a 15/12/2026, uma por uma, pelo AskUserQuestion.
 | 4 | Canal sem botões tocáveis | «Recusar a intenção»: esse canal não envia mensagens com ações de resposta; o link sai como texto com URL. A DEC-202 e a DEC-234 ficam intactas. Rever quando existir um canal assim | **Confirmado** |
 | 5 | Cópia do painel | «Nome vindo do adaptador» (fase F5). A recomendação do agente era manter «WhatsApp» | **Confirmado** |
 | 6 | Segundo canal | «Continua em aberto». Nenhum canal fica registado; a escolha vem numa DEC própria | **Em aberto** |
+| 7 | Coluna `contacts.wa_id` na F4 | «Manter como espelho»: escrita num só lugar, nunca lida; sai numa migração própria mais tarde (3.5) | **Confirmado** |
 
 **O que continua Proposto:** os nomes das operações da porta (3.1), a lista fechada de propósitos (3.2) e a forma dos dados de capacidades (3.3). Fecham-se no PR de cada fase.

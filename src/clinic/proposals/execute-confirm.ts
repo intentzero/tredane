@@ -116,7 +116,7 @@ export type ExecuteProposalConfirmInput = {
   providerEventKey?: string | null
   /** context.id da mensagem Meta (opcional; amarra ao send_provider_message_id). */
   contextMessageId?: string | null
-  /** Remetente WhatsApp (wa_id / contact) para auditoria mínima. */
+  /** Remetente (endereço / contact) para auditoria mínima. */
   senderContactId?: string | null
   /**
    * Canal do gesto de confirmar (DEC-197). `web`: toque em Confirmar na página do cliente;

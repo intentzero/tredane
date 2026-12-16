@@ -20,7 +20,7 @@ describe('Clinic inbox — bloquear contato (Proposto)', () => {
       const first = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:blk:1', waId: '5511987002001', displayName: 'Contato Fictício', body: 'oi' },
+        { providerEventKey: 'wa:blk:1', channel: 'whatsapp', address: '5511987002001', displayName: 'Contato Fictício', body: 'oi' },
         clock,
       )
       const contactId = first.contact!.id
@@ -41,7 +41,7 @@ describe('Clinic inbox — bloquear contato (Proposto)', () => {
       const after = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:blk:2', waId: '5511987002001', body: 'ainda aqui' },
+        { providerEventKey: 'wa:blk:2', channel: 'whatsapp', address: '5511987002001', body: 'ainda aqui' },
         clock,
       )
       expect(after.duplicate).toBe(false)
@@ -60,7 +60,7 @@ describe('Clinic inbox — bloquear contato (Proposto)', () => {
       const back = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:blk:3', waId: '5511987002001', body: 'voltei' },
+        { providerEventKey: 'wa:blk:3', channel: 'whatsapp', address: '5511987002001', body: 'voltei' },
         clock,
       )
       expect(back.message).toBeTruthy()
@@ -77,14 +77,14 @@ describe('Clinic inbox — bloquear contato (Proposto)', () => {
       const callerA = workerCaller('clinic-demo-a', ACTOR.actorClerkUserId)
       const callerB = workerCaller('clinic-demo-b', 'user_synth_owner_b')
       const waId = '5511987002002'
-      const ra = ingestContactMessage(a.db, callerA, { providerEventKey: 'wa:i:1', waId, body: 'a' }, a.clock)
-      const rb = ingestContactMessage(b.db, callerB, { providerEventKey: 'wa:i:2', waId, body: 'b' }, b.clock)
+      const ra = ingestContactMessage(a.db, callerA, { providerEventKey: 'wa:i:1', channel: 'whatsapp', address: waId, body: 'a' }, a.clock)
+      const rb = ingestContactMessage(b.db, callerB, { providerEventKey: 'wa:i:2', channel: 'whatsapp', address: waId, body: 'b' }, b.clock)
       const once = blockContactOp(a.db, callerA, { contactId: ra.contact!.id, ...ACTOR }, a.clock)
       const twice = blockContactOp(a.db, callerA, { contactId: ra.contact!.id, ...ACTOR }, a.clock)
       expect(twice.value.contact.blockedAt).toBe(once.value.contact.blockedAt)
       expect(twice.outbox).toHaveLength(0)
       expect(() => blockContactOp(a.db, callerA, { contactId: rb.contact!.id, ...ACTOR }, a.clock)).toThrow()
-      const other = ingestContactMessage(b.db, callerB, { providerEventKey: 'wa:i:3', waId, body: 'c' }, b.clock)
+      const other = ingestContactMessage(b.db, callerB, { providerEventKey: 'wa:i:3', channel: 'whatsapp', address: waId, body: 'c' }, b.clock)
       expect(other.message).toBeTruthy()
     } finally {
       a.close()
@@ -122,7 +122,7 @@ describe('Clinic inbox — bloquear contato com Pix pendente (Decidido)', () => 
       const first = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:blkpix:1', waId: '5511987002011', displayName: 'Contato Fictício', body: 'oi' },
+        { providerEventKey: 'wa:blkpix:1', channel: 'whatsapp', address: '5511987002011', displayName: 'Contato Fictício', body: 'oi' },
         clock,
       )
       const contactId = first.contact!.id

@@ -40,7 +40,7 @@ function boot() {
   )
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511900000011', displayName: 'Ana SameTX' },
+    { tenantId, channel: 'whatsapp', address: '5511900000011', displayName: 'Ana SameTX' },
     clock,
   )
   const conversation = createConversation(

@@ -53,7 +53,7 @@ function seed(nowMs: number) {
     },
     clock,
   )
-  const contact = upsertContact(db, { tenantId, waId: '5511900000888', displayName: 'C' }, clock)
+  const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900000888', displayName: 'C' }, clock)
   const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
   insertMessage(
     db,

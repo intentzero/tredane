@@ -1,3 +1,4 @@
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import { createClientWebRoutes, type ClientWebRouteOptions } from '../clientweb/routes'
 import { createPreferenceRoutes } from '../preferences/routes'
 import { createClientWebShellRoutes, type ClientWebShellOptions } from '../clientweb/shell'
@@ -454,7 +455,8 @@ export function createApp(opts: CreateAppOptions = {}) {
         workerCaller(tenantId, 'harness'),
         {
           providerEventKey: body.providerEventKey,
-          waId: body.waId,
+          channel: WHATSAPP_CHANNEL_ID,
+          address: body.waId,
           displayName: body.displayName,
           body: body.body,
         },
@@ -506,7 +508,8 @@ export function createApp(opts: CreateAppOptions = {}) {
         workerCaller(forged, 'attacker'),
         {
           providerEventKey: `forged:${Date.now()}`,
-          waId: '5511000000099',
+          channel: WHATSAPP_CHANNEL_ID,
+          address: '5511000000099',
           body: 'should-fail',
         },
         { drain: false },

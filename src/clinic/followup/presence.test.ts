@@ -100,7 +100,7 @@ function boot(nowMs: number) {
   const ingested = ingestContactMessage(
     db,
     owner,
-    { providerEventKey: 'wa:rsvp:1', waId: '5511987001777', body: 'oi' },
+    { providerEventKey: 'wa:rsvp:1', channel: 'whatsapp', address: '5511987001777', body: 'oi' },
     clock,
   )
   const conversationId = ingested.conversation!.id

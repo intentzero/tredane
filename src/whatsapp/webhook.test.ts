@@ -348,7 +348,8 @@ describe('Webhook Meta — ingest, dedup, isolamento (#32)', () => {
           caller: ReturnType<typeof queueCaller>,
           input: {
             providerEventKey: string
-            waId: string
+            channel: string
+            address: string
             displayName?: string
             body: string
             occurredAtMs?: number
@@ -595,7 +596,8 @@ describe('Webhook Meta — ingest, dedup, isolamento (#32)', () => {
                 caller: ReturnType<typeof queueCaller>,
                 input: {
                   providerEventKey: string
-                  waId: string
+                  channel: string
+                  address: string
                   displayName?: string
                   body: string
                   occurredAtMs?: number

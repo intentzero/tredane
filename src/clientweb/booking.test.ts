@@ -84,10 +84,10 @@ function seed() {
   const ingested = ingestContactMessage(
     db,
     workerCaller(TENANT, 'system:ai-autodraft'),
-    { providerEventKey: 'wa:web:1', waId: '5511900001111', body: 'quero agendar' },
+    { providerEventKey: 'wa:web:1', channel: 'whatsapp', address: '5511900001111', body: 'quero agendar' },
     clock,
   )
-  const contact = upsertContact(db, { tenantId: TENANT, waId: '5511900001111', displayName: 'Marina Souza' }, clock)
+  const contact = upsertContact(db, { tenantId: TENANT, channel: 'whatsapp', address: '5511900001111', displayName: 'Marina Souza' }, clock)
   const session = { contactId: contact.id, conversationId: ingested.conversation!.id }
   const zoneId = (name: string) =>
     (db.get('SELECT id FROM service_zones WHERE tenant_id = ? AND service_id = ? AND name = ?', TENANT, laser.id, name) as { id: string }).id
@@ -416,12 +416,12 @@ describe('preferência de profissional (DEC-218)', () => {
     const ingested = ingestContactMessage(
       db,
       workerCaller(TENANT, 'system:ai-autodraft'),
-      { providerEventKey: 'wa:web:pref:1', waId: '5511900002222', body: 'quero agendar' },
+      { providerEventKey: 'wa:web:pref:1', channel: 'whatsapp', address: '5511900002222', body: 'quero agendar' },
       clock,
     )
     const contact = upsertContact(
       db,
-      { tenantId: TENANT, waId: '5511900002222', displayName: 'Marina Souza' },
+      { tenantId: TENANT, channel: 'whatsapp', address: '5511900002222', displayName: 'Marina Souza' },
       clock,
     )
     const session = { contactId: contact.id, conversationId: ingested.conversation!.id }

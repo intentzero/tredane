@@ -1,7 +1,7 @@
 export { ANONYMIZED_CONTACT_LABEL, type DeleteContactResult, type ClinicPurgeStateRow } from './types'
 export {
   deleteContactTombstone,
-  findContactTombstoneByWaId,
+  findContactTombstone,
   insertContactTombstone,
   type ContactTombstoneRow,
 } from './tombstones'

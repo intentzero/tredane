@@ -88,7 +88,7 @@ describe('indicadores do Início (DEC-286)', () => {
       ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:evt:ind-1', waId: '5511999990301', displayName: 'Cliente Fictícia', body: 'Oi' },
+        { providerEventKey: 'wa:evt:ind-1', channel: 'whatsapp', address: '5511999990301', displayName: 'Cliente Fictícia', body: 'Oi' },
         clock,
       )
       const conv = db.get<{ id: string }>(`SELECT id FROM conversations WHERE tenant_id = ?`, tenantId)!

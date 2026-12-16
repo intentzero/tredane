@@ -120,7 +120,7 @@ async function setup(opts: { classify: boolean; body: string }) {
     clock,
   )
   setClinicAiAssistEnabled(db, tenantId, true, clock)
-  const contact = upsertContact(db, { tenantId, waId: '5511900000002', displayName: 'Cliente Teste' }, clock)
+  const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900000002', displayName: 'Cliente Teste' }, clock)
   const conv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
   insertMessage(
     db,

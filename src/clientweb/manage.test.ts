@@ -64,8 +64,8 @@ function seed(opts: { requireRoom?: boolean } = {}) {
   syncWhatsappChannel(db, TENANT, { status: 'connected', bindingId: 'b1', phoneNumberId: 'pn1', wabaId: 'w1', displayPhone: '+1555', action: 'channel_connected' }, clock)
   seedSyntheticWhatsappTemplates(db, TENANT, clock)
   const mk = (wa: string, name: string, key: string) => {
-    const ing = ingestContactMessage(db, workerCaller(TENANT, 'system:ai-autodraft'), { providerEventKey: key, waId: wa, body: 'oi' }, clock)
-    const c = upsertContact(db, { tenantId: TENANT, waId: wa, displayName: name }, clock)
+    const ing = ingestContactMessage(db, workerCaller(TENANT, 'system:ai-autodraft'), { providerEventKey: key, channel: 'whatsapp', address: wa, body: 'oi' }, clock)
+    const c = upsertContact(db, { tenantId: TENANT, channel: 'whatsapp', address: wa, displayName: name }, clock)
     return { contactId: c.id, conversationId: ing.conversation!.id }
   }
   const marina = mk('5511900001111', 'Marina Souza', 'wa:m1')
@@ -369,8 +369,8 @@ describe('remarcar com «Sem preferência» (DEC-227): gravidade antes do rodíz
     syncWhatsappChannel(db, TENANT, { status: 'connected', bindingId: 'b1', phoneNumberId: 'pn1', wabaId: 'w1', displayPhone: '+1555', action: 'channel_connected' }, clock)
     seedSyntheticWhatsappTemplates(db, TENANT, clock)
     const mk = (wa: string, name: string, key: string) => {
-      const ing = ingestContactMessage(db, workerCaller(TENANT, 'system:ai-autodraft'), { providerEventKey: key, waId: wa, body: 'oi' }, clock)
-      const c = upsertContact(db, { tenantId: TENANT, waId: wa, displayName: name }, clock)
+      const ing = ingestContactMessage(db, workerCaller(TENANT, 'system:ai-autodraft'), { providerEventKey: key, channel: 'whatsapp', address: wa, body: 'oi' }, clock)
+      const c = upsertContact(db, { tenantId: TENANT, channel: 'whatsapp', address: wa, displayName: name }, clock)
       return { contactId: c.id, conversationId: ing.conversation!.id }
     }
     const marina = mk('5511900001111', 'Marina Souza', 'wa:m1')

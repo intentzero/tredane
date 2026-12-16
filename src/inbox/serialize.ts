@@ -14,7 +14,8 @@ import { attendanceOf } from '../clinic/inbox/attendance'
 export function serializeContact(c: ContactSummary) {
   return {
     id: c.id,
-    waId: c.waId,
+    // A API do painel continua a chamar `waId` ao endereço (F5 trata a cópia do painel).
+    waId: c.address,
     displayName: c.displayName,
     createdAt: c.createdAt,
     blockedAt: c.blockedAt,

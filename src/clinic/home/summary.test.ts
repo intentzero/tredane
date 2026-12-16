@@ -49,7 +49,7 @@ describe('resumo do Início', () => {
         ingestContactMessage(
           db,
           caller,
-          { providerEventKey: key, waId, displayName: 'Cliente Fictícia', body: 'Oi' },
+          { providerEventKey: key, channel: 'whatsapp', address: waId, displayName: 'Cliente Fictícia', body: 'Oi' },
           clock,
         )
       ingest('wa:evt:home-1', '5511999990101')
@@ -238,7 +238,7 @@ describe('rótulo do contato no Início', () => {
       ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:evt:mask-1', waId: '5511987650239', body: 'Oi' },
+        { providerEventKey: 'wa:evt:mask-1', channel: 'whatsapp', address: '5511987650239', body: 'Oi' },
         clock,
       )
       const summary = homeSummaryOp(db, caller, clock)

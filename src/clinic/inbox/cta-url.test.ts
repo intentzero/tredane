@@ -25,7 +25,7 @@ function setup() {
   const ingested = ingestContactMessage(
     db,
     caller,
-    { providerEventKey: 'wa:cta:1', waId: '5511987001888', body: 'quero agendar' },
+    { providerEventKey: 'wa:cta:1', channel: 'whatsapp', address: '5511987001888', body: 'quero agendar' },
     clock,
   )
   const send = (interactive: Parameters<typeof sendOutboundMessageOp>[2]['interactive'], key = 'cta-1', body = 'Abra a agenda para escolher o horário.') =>

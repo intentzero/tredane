@@ -155,7 +155,7 @@ describe('audiência do serviço (S2)', () => {
 
       const contact = upsertContact(
         db,
-        { tenantId: 'clinic-demo-a', waId: '5511999000111', displayName: 'Ana Fictícia' },
+        { tenantId: 'clinic-demo-a', channel: 'whatsapp', address: '5511999000111', displayName: 'Ana Fictícia' },
         clock,
       )
       const conv = createConversation(

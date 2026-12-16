@@ -28,7 +28,7 @@ describe('retenção — expurgo de clínica ≤30 dias', () => {
 
       upsertContact(
         clinic.db,
-        { tenantId, waId: '5511999000111', displayName: 'Cliente Fictício' },
+        { tenantId, channel: 'whatsapp', address: '5511999000111', displayName: 'Cliente Fictício' },
         clock,
       )
       expect(listContacts(clinic.db, tenantId)).toHaveLength(1)

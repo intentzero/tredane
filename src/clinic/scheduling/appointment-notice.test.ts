@@ -51,7 +51,7 @@ function boot() {
     ingestContactMessage(
       db,
       caller,
-      { providerEventKey: `wa:ntc:${++n}`, waId: '5511987001888', body },
+      { providerEventKey: `wa:ntc:${++n}`, channel: 'whatsapp', address: '5511987001888', body },
       clock,
     )
   const first = inbound('oi')

@@ -1,7 +1,7 @@
 /** Resultado da exclusão de contacto (#43 / REQ-071) — sem PII. */
 export type DeleteContactResult = {
   contactId: string
-  tombstoneWaId: string
+  tombstoneAddress: string
   deletedMessageCount: number
   deletedAttachmentIds: string[]
   anonymizedAppointmentCount: number

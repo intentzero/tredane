@@ -1,3 +1,4 @@
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import type { Clock } from '../db/clock'
 import type { ClinicDb } from '../clinic/store'
 import { upsertContact } from '../clinic/contacts'
@@ -27,7 +28,11 @@ export function seedLabResetFkGraph(
   convId: string,
   nowMs: number,
 ): FkFixtureIds {
-  upsertContact(db, { tenantId, waId, displayName: 'Synth', id: contactId }, clock)
+  upsertContact(
+    db,
+    { tenantId, channel: WHATSAPP_CHANNEL_ID, address: waId, displayName: 'Synth', id: contactId },
+    clock,
+  )
   createConversation(db, { tenantId, contactId, status: 'open', id: convId }, clock)
 
   const msgId = `msg_${contactId}`

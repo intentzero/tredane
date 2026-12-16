@@ -48,7 +48,7 @@ function seedFlaggedConversation(opts?: { withPending?: boolean }) {
   setClinicAiAssistEnabled(db, tenantId, true, clock)
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511900000088', displayName: 'Bia Fictícia' },
+    { tenantId, channel: 'whatsapp', address: '5511900000088', displayName: 'Bia Fictícia' },
     clock,
   )
   const cnv = createConversation(

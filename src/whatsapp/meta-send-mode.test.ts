@@ -144,7 +144,7 @@ describe('consumer clinic_outbox com META_MODE=live sem META_CONFIG_ID', () => {
       const ing = ingestContactMessage(
         clinic.db,
         caller,
-        { providerEventKey: 'wa:live:1', waId: '5511999000007', body: 'oi' },
+        { providerEventKey: 'wa:live:1', channel: 'whatsapp', address: '5511999000007', body: 'oi' },
         clinic.clock,
       )
       const sent = sendOutboundMessageOp(

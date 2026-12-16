@@ -3,6 +3,7 @@
  * Ordem: pending no DO → download/validate/put R2 (fora TX) → ready|failed no DO
  * → mensagem lógica com caption/preview. Falha de R2 não inventa «enviado».
  */
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import { putAttachmentObject } from '../attachments/r2'
 import { defaultMimeForWhatsappType, type WhatsappMediaType } from '../attachments/policy'
 import { sha256Hex, validateAttachmentBytes } from '../attachments/validate'
@@ -127,7 +128,8 @@ async function linkAfterIngest(
     caller,
     {
       providerEventKey: msg.providerEventKey,
-      waId: msg.waId!,
+      channel: WHATSAPP_CHANNEL_ID,
+      address: msg.waId!,
       displayName: msg.displayName,
       body: msg.body!,
       occurredAtMs: msg.providerTimestamp ?? undefined,

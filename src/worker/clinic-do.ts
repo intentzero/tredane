@@ -1,3 +1,4 @@
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import { formatBookedWhenAt } from '../clinic/scheduling/format-booked-when'
 import {
   loadAppointmentNotice,
@@ -3163,7 +3164,13 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         ingest: async (i) => {
           const r = await this.ingestMessage(
             caller,
-            { providerEventKey: i.providerEventKey, waId: i.waId, displayName: i.displayName, body: i.body },
+            {
+              providerEventKey: i.providerEventKey,
+              channel: WHATSAPP_CHANNEL_ID,
+              address: i.waId,
+              displayName: i.displayName,
+              body: i.body,
+            },
             i.quiet ? { drain: false, fanout: false } : {},
           )
           return { conversationId: r.conversationId, contactId: r.contactId }
@@ -3649,7 +3656,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const meta = bindOrAssertTenant(this.#db, caller, this.#clock)
     return listContacts(this.#db, meta.tenantId).map((c) => ({
       id: c.id,
-      waId: c.waId,
+      waId: c.address,
       displayName: c.displayName,
     }))
   }
