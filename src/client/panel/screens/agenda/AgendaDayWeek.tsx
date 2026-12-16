@@ -1278,6 +1278,8 @@ export function AgendaDayWeek({
         pendingPix={needsPix}
         onOpenConversation={openConversation}
         next={nextToday}
+        api={api}
+        tenantId={tenantId}
         roomTone={tones === 'room' ? (id) => roomTone(rooms, id) : undefined}
         freeDays={freeDays}
         onPickDate={setDate}

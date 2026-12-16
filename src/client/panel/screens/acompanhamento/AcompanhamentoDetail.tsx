@@ -17,7 +17,7 @@ import {
 import { MoveSheet } from './MoveSheet'
 import { STAGE_GRID_LABELS, canUndoMove, stayLabel } from './boardModel'
 import { avatarTone } from '../inbox/format'
-import { AvatarMark } from '../../ui/AvatarMark'
+import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { UndoToast, useToast } from '../../states/UndoToast'
 import type { OpportunityStage } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
@@ -203,7 +203,7 @@ export function AcompanhamentoDetail({
           className={`inbox-avatar inbox-avatar--md inbox-avatar--${avatarTone(name)} acomp-d-avatar`}
           aria-hidden
         >
-          <AvatarMark label={name} />
+          <ContactAvatarMark api={api} tenantId={tenantId} contactId={data.contact.id} photoId={data.contact.photoId} label={name} />
         </span>
         <div className="acomp-d-title">
           <h2 className="acomp-d-name">{name}</h2>

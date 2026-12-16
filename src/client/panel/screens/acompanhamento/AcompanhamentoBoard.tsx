@@ -6,6 +6,7 @@ import { Button } from 'react-aria-components'
 import type {
   OpportunityStage,
   PanelApi,
+  PipelineContact,
   PipelineOpportunity,
   PipelineStageCount,
 } from '../../api'
@@ -38,7 +39,7 @@ import { isAiActorId } from '../../../../clinic/ai-actor'
 import { friendlyError } from '../../copy/errors'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
-import { AvatarMark } from '../../ui/AvatarMark'
+import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useChannelName } from '../../tenant/TenantContext'
 
@@ -214,13 +215,13 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
     return svc
   }
 
-  function avatar(name: string, size: 'sm' | 'md') {
+  function avatar(name: string, size: 'sm' | 'md', contact: PipelineContact) {
     return (
       <span
         className={`inbox-avatar inbox-avatar--${size === 'md' ? 'md' : 'sm'} inbox-avatar--${avatarTone(name)} acomp-m-avatar acomp-m-avatar--${size}`}
         aria-hidden
       >
-        <AvatarMark label={name} />
+        <ContactAvatarMark api={api} tenantId={tenantId} contactId={contact.id} photoId={contact.photoId} label={name} />
       </span>
     )
   }
@@ -288,7 +289,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
         data-urgent={age.late ? 'true' : undefined}
       >
         <button type="button" className="acomp-m-open" aria-label={`Abrir ${name}`} onClick={() => openDetail(card)}>
-          {avatar(name, 'md')}
+          {avatar(name, 'md', card.contact)}
           <span className="acomp-m-line-body">
             <span className="acomp-m-line-top">
               <span className="acomp-m-name">{name}</span>
@@ -337,7 +338,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
     return (
       <article className="acomp-m-line acomp-m-row" data-card-kind={card.cardKind ?? 'cycle'}>
         <button type="button" className="acomp-m-open" aria-label={`Abrir ${name}`} onClick={() => openDetail(card)}>
-          {avatar(name, 'md')}
+          {avatar(name, 'md', card.contact)}
           <span className="acomp-m-line-body">
             <span className="acomp-m-name">{name}</span>
             <span className="acomp-m-what">{detail}</span>

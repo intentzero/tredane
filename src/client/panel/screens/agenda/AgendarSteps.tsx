@@ -10,6 +10,7 @@ import type { InboxDirectoryContact, PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { InlineLoading } from '../../states/InlineLoading'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { contactLabel, maskPhone } from '../inbox/format'
 import { FICHA_ROWS, foldText, type FichaRow } from './agendarModel'
 
@@ -156,11 +157,20 @@ export function DoneLine({
 }
 
 /** A cliente já conhecida, por cima da pergunta do serviço (DEC-320 (1)). */
-export function ClientChip({ name, onChange }: { name: string; onChange?: () => void }) {
+export function ClientChip({
+  name,
+  onChange,
+  photo,
+}: {
+  name: string
+  onChange?: () => void
+  /** DEC-349: a foto entra no avatar quando existe. */
+  photo?: { api: PanelApi; tenantId: string; contactId: string; photoId?: string | null }
+}) {
   return (
     <div className="agd-client-chip" role="group" aria-label="Cliente">
       <span className="agd-avatar" aria-hidden>
-        <AvatarMark label={name} />
+        {photo ? <ContactAvatarMark {...photo} label={name} /> : <AvatarMark label={name} />}
       </span>
       <span className="agd-client-chip-name">{name}</span>
       {onChange ? (
@@ -372,7 +382,7 @@ export function ClienteStep({
                 <li key={c.id}>
                   <button type="button" className="agd-item agd-item--person" aria-pressed={c.id === value} onClick={() => onPick(c)}>
                     <span className="agd-avatar" aria-hidden>
-                      <AvatarMark label={label} />
+                      <ContactAvatarMark api={api} tenantId={tenantId} contactId={c.id} photoId={c.photoId} label={label} />
                     </span>
                     <span className="agd-item-text">
                       <span className="agd-item-name">{label}</span>

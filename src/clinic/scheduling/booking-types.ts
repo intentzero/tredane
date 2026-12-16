@@ -132,6 +132,8 @@ export type AppointmentListItem = {
   status: 'confirmed' | 'cancelled'
   contactLabel: string | null
   contactId: string | null
+  /** DEC-349: id opaco da foto do contato; o ficheiro só sai pela rota autenticada. */
+  contactPhotoId?: string | null
   conversationId: string | null
   opportunityId: string | null
   version: number

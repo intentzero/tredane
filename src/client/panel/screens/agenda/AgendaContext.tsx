@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import type { AgendaAppointmentItem, AgendaPendingPix, ScheduleHold } from '../../api'
+import type { AgendaAppointmentItem, AgendaPendingPix, PanelApi, ScheduleHold } from '../../api'
 import { NeedsYouList } from './NeedsYouList'
 import { AgendaDayList, durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
@@ -7,6 +7,7 @@ import { PROFESSIONAL_TONES, shortName } from './dayList'
 import { formatSlotTime } from './format'
 import { toneClass } from './tones'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { ContactAvatarMark } from '../../ui/ContactPhoto'
 
 export type AgendaRoom = { id: string; name: string }
 
@@ -44,6 +45,9 @@ type Props = {
   freeDays?: { date: string; label: string; free: string }[]
   /** DEC-249: a próxima marcação de hoje, em destaque no topo da coluna. */
   next?: AgendaAppointmentItem | null
+  /** DEC-349: para a foto do contato no «Próxima». Sem eles, só as iniciais. */
+  api?: PanelApi | null
+  tenantId?: string
   /** DEC-249: com a cor por sala, o tom de cada sala (a lista de salas vira legenda). */
   roomTone?: (roomId: string) => number | null
 }
@@ -79,6 +83,8 @@ export function AgendaContext({
   onOpenHold,
   freeDays = [],
   next = null,
+  api = null,
+  tenantId,
   roomTone,
 }: Props) {
   const filtering = selectedPros.length > 0 || selectedRooms.length > 0
@@ -103,7 +109,17 @@ export function AgendaContext({
           </h2>
           <button type="button" className="agenda-next-main" onClick={() => onOpen(next.id)}>
             <span className="agenda-next-avatar" aria-hidden>
-              <AvatarMark label={next.contactLabel ?? '?'} />
+              {next.contactId && tenantId ? (
+                <ContactAvatarMark
+                  api={api}
+                  tenantId={tenantId}
+                  contactId={next.contactId}
+                  photoId={next.contactPhotoId}
+                  label={next.contactLabel ?? '?'}
+                />
+              ) : (
+                <AvatarMark label={next.contactLabel ?? '?'} />
+              )}
             </span>
             <span className="agenda-next-text">
               <span className="agenda-next-name">{next.contactLabel ?? 'Sem nome'}</span>

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
@@ -7,8 +7,11 @@ import { birthdayLine, ClientesList, visitLine } from './ClientesList'
 const TZ_SP = 'America/Sao_Paulo'
 const TZ_MANAUS = 'America/Manaus'
 
-function mockApi(contacts: Array<{ id: string; waId: string; displayName: string | null }>): PanelApi {
+function mockApi(
+  contacts: Array<{ id: string; waId: string; displayName: string | null; photoId?: string | null }>,
+): PanelApi {
   return {
+    fetchContactPhoto: vi.fn(async () => new Blob(['x'], { type: 'image/jpeg' })),
     listInboxContacts: vi.fn(async () => ({
       contacts: contacts.map((c) => ({
         ...c,
@@ -24,6 +27,17 @@ function mockApi(contacts: Array<{ id: string; waId: string; displayName: string
 
 describe('ClientesList (fase 1)', () => {
   afterEach(() => cleanup())
+
+  it('DEC-349: a linha mostra a foto quando o contato tem uma, senão as iniciais', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:foto')
+    const api = mockApi([
+      { id: 'ctc_com_foto', waId: '5511999000001', displayName: 'Marina Fictícia', photoId: 'ph_1' },
+      { id: 'ctc_sem_foto', waId: '5511999000002', displayName: 'Bruno Fictício', photoId: null },
+    ])
+    const { container } = render(<ClientesList tenantId="t1" api={api} generation={1} />)
+    await waitFor(() => expect(container.querySelectorAll('img.contact-photo').length).toBe(1))
+    expect(api.fetchContactPhoto).toHaveBeenCalledWith('t1', 'ctc_com_foto', 'ph_1')
+  })
 
   it('mostra contactos e filtra pela busca', async () => {
     const user = userEvent.setup()

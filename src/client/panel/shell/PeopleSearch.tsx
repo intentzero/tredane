@@ -9,7 +9,7 @@ import { navigatePanel, panelHref, type PanelRoute } from '../routes'
 import { contactLabel, maskPhone } from '../screens/inbox/format'
 import { OPPORTUNITY_STAGE_LABELS } from '../../../clinic/constants'
 import { matchScreens, searchScreens } from './searchScreens'
-import { AvatarMark } from '../ui/AvatarMark'
+import { ContactAvatarMark } from '../ui/ContactPhoto'
 import { useStaffLabel, type StaffLabel } from '../team/TeamDirectory'
 
 /** Igual ao servidor (`PEOPLE_SEARCH_MIN_CHARS`): uma letra acharia meia clínica. */
@@ -376,7 +376,7 @@ function PeopleSearchBody({
                   <li key={p.id} className="people-search-card">
                     <div className="people-search-who">
                       <span className="people-search-avatar" aria-hidden="true">
-                        <AvatarMark label={label} />
+                        <ContactAvatarMark api={api} tenantId={tenantId} contactId={p.id} photoId={p.photoId} label={label} />
                       </span>
                       <div className="people-search-name">
                         <h3>{label}</h3>
