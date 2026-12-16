@@ -26864,7 +26864,7 @@ button.hub-tile:focus-visible {
 /* ====== BARRA FLUTUANTE NO CELULAR (DEC-346, compacta pela DEC-347, Paulo, 16/12/2026) ======
  * Abaixo de 768 px a barra de baixo é um cartão branco com e2, a 8 px das bordas; em baixo a
  * 8 px ou à área segura menos 14 px (o traço do iPhone fica por baixo do cartão). Abas de
- * 56 px, ícone de 24 px e nome de 13 px; o «Agendar» é um círculo lima de 52 px que sai 14 px
+ * 56 px, ícone de 24 px e nome de 13 px; o «Agendar» é um círculo lima de 52 px que sai 22 px
  * por cima do cartão. Continua no fluxo da coluna: o <main> acaba por cima dela.
  * Revê a DEC-307 só aqui (é a única superfície de largura inteira que vira cartão).
  * --panel-nav-clear: altura que a barra tira ao fundo da tela, para o que fica preso por cima. */
@@ -26907,7 +26907,10 @@ button.hub-tile:focus-visible {
     white-space: nowrap;
   }
 
-  /* «Agendar»: o círculo sai 14 px por cima do cartão; o nome fica na linha dos outros. */
+  /* «Agendar»: o nome fica na linha dos outros e o círculo sai por cima do cartão.
+   * O círculo e o anel de «aberto» (2 px + 2 px) acabam 2 px antes do nome: na aba de 56 px
+   * o nome começa a 32 px (56 − 6 − 18), logo o círculo de 52 px acaba a 26 px (top −26).
+   * Com −18 o círculo tapava o topo do nome e o anel cortava-o (16/12/2026). */
   .panel-app .panel-nav a.panel-nav-agendar {
     position: relative;
     justify-content: flex-end;
@@ -26916,7 +26919,7 @@ button.hub-tile:focus-visible {
 
   .panel-app .panel-nav-agendar-pill {
     position: absolute;
-    top: -18px;
+    top: -26px;
     left: 50%;
     width: 52px;
     height: 52px;
@@ -26936,7 +26939,7 @@ button.hub-tile:focus-visible {
 
   .panel-app .panel-nav a.panel-nav-agendar[aria-current='page'] .panel-nav-agendar-pill {
     outline: 2px solid var(--color-primary-base);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
 }
 /* ====== BARRA FLUTUANTE NO CELULAR: FIM ====== */
