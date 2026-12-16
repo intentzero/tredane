@@ -879,20 +879,9 @@
 
 /* «Para quem é?» em seletor de duas partes (DEC-322 (2)): trilho afundado, a escolhida em cartão. */
 .cw-forwho { display: flex; flex-direction: column; gap: 8px; }
-.cw-seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-pill); background: var(--color-surface-sunken); }
-.cw-seg-btn {
-  flex: 1;
-  min-height: 44px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: inherit;
-  cursor: pointer;
-  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
-}
-.cw-seg-btn.is-on { background: var(--color-surface-card); color: var(--color-text-primary); font-weight: var(--font-weight-medium); box-shadow: var(--elevation-e1); }
-.cw-seg-btn:active { transform: scale(0.98); }
+/* DEC-337: «Para quem é?» com as cápsulas dos dias; branca por escolher, violeta cheia quando escolhida. */
+.cw-forwho-row { display: flex; gap: 8px; }
+.cw-forwho-btn { flex: 1; justify-content: center; }
 .cw-again-btn {
   width: 100%;
   min-height: 60px;
@@ -918,8 +907,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cw-rise, .cw-icon, .cw-sheet, .cw-shim, [data-step-entry] { animation: none; }
-  .cw-btn, .cw-row, .cw-time, .cw-seg-btn, .cw-again-btn { transition: none; }
-  .cw-btn:active:not(:disabled), .cw-later-row:active, .cw-time:active, .cw-seg-btn:active, .cw-again-btn:active { transform: none; }
+  .cw-btn, .cw-row, .cw-time, .cw-again-btn { transition: none; }
+  .cw-btn:active:not(:disabled), .cw-later-row:active, .cw-time:active, .cw-again-btn:active { transform: none; }
 }
 
 /* Alinhamento aos mocks C-37 e C-48: «Próximo» em destaque e «Depois» em linhas compactas. */
@@ -929,6 +918,8 @@
 .cw-tile--outline { background: var(--color-surface-card); box-shadow: inset 0 0 0 1.5px var(--color-primary-border); }
 .cw-card-time { font-family: var(--font-family-display); font-size: var(--font-size-display); line-height: var(--line-height-display); font-weight: var(--font-weight-medium); }
 .cw-card-links--pair { margin: 0; flex-wrap: nowrap; gap: 8px; }
+.cw-card-links--pair:has(.cw-cal-hint) { flex-wrap: wrap; }
+.cw-cal-hint { flex: 0 0 100%; text-align: center; }
 .cw-card-links--pair .cw-btn { flex: 1 1 0; padding: 0 8px; gap: 6px; white-space: nowrap; font-size: var(--font-size-small); border: 1px solid var(--color-line-border); }
 .cw-divider { margin: 0; border: 0; height: 1px; background: var(--color-line-divider); }
 .cw-card-actions--end { flex-wrap: nowrap; align-items: center; }
@@ -1013,6 +1004,8 @@
 .cw-slots-card .cw-times-pick .cw-time { min-height: 64px; border-radius: var(--radius-lg); border-color: var(--color-line-border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--font-size-headline); line-height: var(--line-height-headline); }
 .cw-time-sub { font-size: var(--font-size-caption); line-height: var(--line-height-caption); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
 .cw-time.is-on .cw-time-sub { color: inherit; }
+/* DEC-336 (B): «logo depois» cabe na largura da hora; o serviço vai só para o leitor de ecrã. */
+.cw-time-next { padding-inline: 6px; text-align: center; color: var(--color-text-secondary); }
 .cw-slots-more { align-self: center; }
 .cw-slots-card .cw-rail-block { display: flex; flex-direction: column; gap: 8px; }
 .cw-slots-card .cw-rail-wrap { margin: 0 -16px; }
