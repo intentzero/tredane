@@ -36,7 +36,7 @@ import {
   contactLabel,
   relativeTime,
 } from './format'
-import { AvatarMark } from '../../ui/AvatarMark'
+import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useDetailEntry } from '../../../ui/stepMotion'
 import { BOARD_MAIN_STAGES, boardStageQuery } from '../../areaQueries'
@@ -596,7 +596,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                           className={`inbox-avatar inbox-avatar--sm inbox-avatar--${avatarTone(name)}`}
                           aria-hidden
                         >
-                          <AvatarMark label={name} />
+                          <ContactAvatarMark api={api} tenantId={tenantId} contactId={card.contact.id} photoId={card.contact.photoId} label={name} />
                           {active ? <span className="acomp-live-dot" /> : null}
                         </span>
                         <span className="acomp-card-name">{name}</span>

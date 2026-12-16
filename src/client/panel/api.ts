@@ -3289,6 +3289,8 @@ export type PipelineContact = {
   waId: string
   displayName: string | null
   createdAt: number
+  /** DEC-349: id opaco da foto; o ficheiro só sai pela rota autenticada. */
+  photoId?: string | null
 }
 
 export type PipelineLinkedAppointment = {
@@ -3995,6 +3997,8 @@ export type AgendaAppointmentItem = {
   status: 'confirmed' | 'cancelled'
   contactLabel: string | null
   contactId: string | null
+  /** DEC-349: id opaco da foto do contato; `null` sem foto ou na vista da profissional. */
+  contactPhotoId?: string | null
   conversationId: string | null
   opportunityId: string | null
   version: number

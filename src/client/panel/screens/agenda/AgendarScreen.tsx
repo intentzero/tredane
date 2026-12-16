@@ -250,7 +250,7 @@ function slashDate(iso: string): string {
   return `${d}/${m}`
 }
 
-type Contact = { name: string | null; phone: string }
+type Contact = { name: string | null; phone: string; id?: string; photoId?: string | null }
 
 type NoticeStatus = 'sent' | 'failed' | 'off' | 'unavailable' | 'proposed' | 'proposal_handoff'
 
@@ -465,7 +465,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         if (ctx.conversationId) {
           const conv = await api.getInboxConversation(tenantId, ctx.conversationId, { messageLimit: 1 }, fo)
           if (cancelled) return
-          setContact({ name: conv.contact.displayName, phone: maskPhone(conv.contact.waId) })
+          setContact({ name: conv.contact.displayName, phone: maskPhone(conv.contact.waId), id: conv.contact.id, photoId: conv.contact.photoId })
           setContactSignalWaived(conv.contact.signalWaived === true)
           setWindow24(conv.messagingWindow)
           const id = ctx.contactId ?? conv.contact.id
@@ -473,7 +473,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         } else if (ctx.contactId) {
           const det = await loadProcedures(ctx.contactId)
           if (cancelled || !det) return
-          setContact({ name: det.contact.displayName, phone: maskPhone(det.contact.waId) })
+          setContact({ name: det.contact.displayName, phone: maskPhone(det.contact.waId), id: det.contact.id, photoId: det.contact.photoId })
           setContactSignalWaived(det.contact.signalWaived === true)
         }
       } catch {
@@ -785,7 +785,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
 
   function pickClient(c: InboxDirectoryContact) {
     setPickedClient(c)
-    setContact({ name: c.displayName, phone: maskPhone(c.waId) })
+    setContact({ name: c.displayName, phone: maskPhone(c.waId), id: c.id, photoId: c.photoId })
     setContactSignalWaived(c.signalWaived === true)
     setWindow24(null)
     setProcedures(null)
@@ -1532,7 +1532,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       )}
       <div key={step} className="panel-scroll agd-scroll" data-step-entry={stepEntry ?? undefined}>
         <div className="agd-step-head">
-          {step === 'servico' && clientLabel ? <ClientChip name={clientLabel} onChange={changeClient} /> : null}
+          {step === 'servico' && clientLabel ? <ClientChip name={clientLabel} onChange={changeClient} photo={contact?.id ? { api, tenantId, contactId: contact.id, photoId: contact.photoId } : undefined} /> : null}
           {answers.length > 0 ? <AnswerChips items={answers} /> : null}
           <h1 className="agd-step-title">{titleOf(step)}</h1>
         </div>

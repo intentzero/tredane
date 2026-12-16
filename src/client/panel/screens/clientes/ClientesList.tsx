@@ -15,7 +15,7 @@ import {
   contactLabel,
   maskPhone,
 } from '../inbox/format'
-import { AvatarMark } from '../../ui/AvatarMark'
+import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { useChannelName } from '../../tenant/TenantContext'
 
 type Filter = 'all' | 'with_appointment' | 'blocked' | 'birthday_month' | ClientesListFilter
@@ -275,7 +275,7 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
                     className={`inbox-avatar inbox-avatar--${avatarTone(label)}`}
                     aria-hidden
                   >
-                    <AvatarMark label={label} />
+                    <ContactAvatarMark api={api} tenantId={tenantId} contactId={c.id} photoId={c.photoId} label={label} />
                   </span>
                   <span className="inbox-row-main">
                     <span className="inbox-row-top">

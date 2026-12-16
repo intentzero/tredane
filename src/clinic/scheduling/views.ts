@@ -40,6 +40,7 @@ type AptSql = {
   status: string
   contact_label: string | null
   contact_id: string | null
+  contact_photo_id: string | null
   conversation_id: string | null
   opportunity_id: string | null
   version: number
@@ -122,7 +123,9 @@ export function queryAgendaViewOp(
             contact_id, conversation_id, opportunity_id,
             version, change_reason, occupies_until,
             default_duration_minutes, applied_duration_minutes, confirmed_by,
-            attendance, charged_cents, ${PRESENCE_COLUMNS}
+            attendance, charged_cents, ${PRESENCE_COLUMNS},
+            (SELECT ct.photo_id FROM contacts ct
+              WHERE ct.tenant_id = appointments.tenant_id AND ct.id = appointments.contact_id) AS contact_photo_id
      FROM appointments
      WHERE tenant_id = ?
        AND starts_at < ?
@@ -178,6 +181,7 @@ export function queryAgendaViewOp(
       status: row.status as 'confirmed' | 'cancelled',
       contactLabel: row.contact_label,
       contactId: row.contact_id,
+      contactPhotoId: row.contact_photo_id ?? null,
       conversationId: row.conversation_id,
       opportunityId: row.opportunity_id,
       version: row.version ?? 1,
