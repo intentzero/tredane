@@ -28160,3 +28160,37 @@ button.quem-e-photo {
   text-align: left;
 }
 /* ====== PRIMEIRO HORÁRIO DA CLÍNICA: FIM ====== */
+
+/* ====== PRIMEIRA PROFISSIONAL (proposta do passo «Quem atende», Paulo 17/12/2026) ======
+ * «Eu atendo» ou «Só outras pessoas» nos cartões do primeiro horário (.hours-preset); outra
+ * pessoa é convidada em Equipe primeiro (DEC-204), num cartão à parte. */
+.pro-quick-invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.pro-quick-invite .hours-quick-lede {
+  margin: 0;
+}
+
+.pro-quick-invite-title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.pro-quick-invite-btn {
+  align-self: flex-start;
+}
+
+.pro-quick-full {
+  align-self: center;
+}
+/* ====== PRIMEIRA PROFISSIONAL: FIM ====== */

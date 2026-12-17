@@ -521,6 +521,8 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
       case 'profissional': {
         const form = (
           <ResourceForm
+            // Uma ficha por id: de «novo» para a ficha criada, o estado não passa de uma para a outra.
+            key={entityId ?? 'novo'}
             tenantId={tenantId}
             kind="professional"
             entityId={entityId ?? 'novo'}
@@ -540,6 +542,8 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
       case 'sala': {
         const form = (
           <ResourceForm
+            // Uma ficha por id: de «novo» para a ficha criada, o estado não passa de uma para a outra.
+            key={entityId ?? 'novo'}
             tenantId={tenantId}
             kind="room"
             entityId={entityId ?? 'novo'}

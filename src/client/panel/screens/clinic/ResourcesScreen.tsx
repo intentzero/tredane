@@ -39,6 +39,9 @@ import {
   type FutureChoice,
 } from './ResourceLifecycleDialogs'
 import { takeProfessionalInviteDraft } from './professionalDraft'
+import { ProfessionalQuickStart } from './ProfessionalQuickStart'
+import { InlineLoading } from '../../states/InlineLoading'
+import { afterProfessionalSaved, nextSetupStep } from './setupSteps'
 import { AvatarMark } from '../../ui/AvatarMark'
 import { memberLabel } from '../../team/memberLabel'
 import { useChannelName } from '../../tenant/TenantContext'
@@ -264,6 +267,16 @@ export function ResourceForm({
     inviteDraft?.clerkUserId ?? null,
   )
   const [teamMembers, setTeamMembers] = useState<TeamMemberLite[] | null>(null)
+  // Primeira profissional da clínica: «Eu atendo» num toque (proposta do passo «Quem atende»).
+  const firstProfessional =
+    kind === 'professional'
+    && entityId === 'novo'
+    && !inviteDraft
+    && !snap.resources.some((r) => r.kind === 'professional' && r.active)
+  // undefined: ainda a perguntar quem está a configurar; null: não se soube.
+  const [meId, setMeId] = useState<string | null | undefined>(undefined)
+  const [fullForm, setFullForm] = useState(false)
+  const [continueAfterSave, setContinueAfterSave] = useState(false)
   const [teamLoadError, setTeamLoadError] = useState<string | null>(null)
   const [savedLogin, setSavedLogin] = useState<{
     email: string
@@ -292,6 +305,21 @@ export function ResourceForm({
       cancelled = true
     }
   }, [api, generation, kind, tenantId])
+  useEffect(() => {
+    if (!firstProfessional || !api.getMe) return
+    let cancelled = false
+    void api
+      .getMe({ generation, expectGeneration: () => generation })
+      .then((me) => {
+        if (!cancelled) setMeId(me.clerkUserId)
+      })
+      .catch(() => {
+        if (!cancelled) setMeId(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [api, firstProfessional, generation])
   useEffect(() => {
     if (kind !== 'professional' || !existing || !api.getProfessionalLogin) return
     let cancelled = false
@@ -630,9 +658,17 @@ export function ResourceForm({
     }
   }
 
-  async function save() {
+  const nameState = name
+  const boundState = boundClerkUserId
+  const emailState = email
+  const alsoAttendantState = alsoAttendant
+  async function save(self?: { name: string; clerkUserId: string; email: string }) {
     setFormError(null)
     setNotice(null)
+    const name = self?.name ?? nameState
+    const boundClerkUserId = self?.clerkUserId ?? boundState
+    const email = self?.email ?? emailState
+    const alsoAttendant = self ? false : alsoAttendantState
     if (kind === 'professional') {
       if (!boundClerkUserId) {
         setFormError('Escolha um membro da Equipe. Convide a pessoa primeiro em Equipe.')
@@ -756,6 +792,11 @@ export function ResourceForm({
         setNotice(notes.join(' '))
         return
       }
+      if (self) {
+        // Segue para o passo que falta quando o servidor já devolveu a ficha nova.
+        setContinueAfterSave(true)
+        return
+      }
       if (!existing) {
         navigatePanel({
           kind: 'area',
@@ -791,6 +832,60 @@ export function ResourceForm({
     [],
   )
   useClinicPanelCloseGuard(closeGuard)
+
+  const me =
+    firstProfessional && meId
+      ? eligibleMembers.find((m) => m.clerkUserId === meId && m.role === 'owner')
+      : undefined
+  const savedSelf = continueAfterSave
+    ? snap.resources.find((r) => r.kind === 'professional' && r.active)
+    : undefined
+  useEffect(() => {
+    if (!savedSelf) return
+    setContinueAfterSave(false)
+    const step = nextSetupStep(snap, 'profissionais')
+    navigatePanel(
+      step
+        ? { kind: 'area', area: 'clinica', tenantId, section: step.section, entityId: step.entityId }
+        : { kind: 'area', area: 'clinica', tenantId, section: 'profissional', entityId: savedSelf.id },
+    )
+  }, [savedSelf, snap, tenantId])
+
+  // Sem isto, a ficha completa aparecia por um instante e era trocada pelo «Eu atendo».
+  const waitingForMe =
+    firstProfessional
+    && !fullForm
+    && api.getMe != null
+    && (meId === undefined || (teamMembers === null && !teamLoadError))
+  if (waitingForMe) return <InlineLoading label="Carregando…" />
+
+  if (me && !fullForm) {
+    const next = nextSetupStep(afterProfessionalSaved(snap), 'profissionais')
+    return (
+      <div className="clinic-stack clinic-form">
+        <header className="clinic-page-head clinic-desktop-hide">
+          <Button className="panel-icon-btn" aria-label="Voltar" onPress={backToList}>
+            ‹
+          </Button>
+          <div className="clinic-page-head-copy">
+            <h1 className="panel-title">Profissionais</h1>
+            <span className="panel-subtitle">Clínica</span>
+          </div>
+        </header>
+        <ProfessionalQuickStart
+          myName={me.displayName?.trim() ?? ''}
+          saving={saving}
+          error={formError}
+          nextLabel={next?.label}
+          onSaveSelf={(n) =>
+            void save({ name: n, clerkUserId: me.clerkUserId, email: me.email?.trim() ?? '' })
+          }
+          onInvite={() => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'equipe' })}
+          onFullForm={() => setFullForm(true)}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="clinic-stack clinic-form">

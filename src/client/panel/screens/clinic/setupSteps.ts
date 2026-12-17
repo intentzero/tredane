@@ -126,3 +126,27 @@ export function afterClinicHoursSaved(
     },
   }
 }
+
+/**
+ * Como fica a prontidão logo depois de guardar uma profissional ativa que segue o horário da
+ * clínica, para dizer «A seguir: …» antes de guardar. Pela regra do servidor, ela tem expediente
+ * se a clínica tiver horário. Como em `afterClinicHoursSaved`, só serve o rótulo.
+ */
+export function afterProfessionalSaved(
+  snap: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>,
+): Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'> {
+  const clinicHasWindows = (snap.weeklyWindows ?? []).some((w) => w.resourceId === CLINIC_SCOPE_ID)
+  return {
+    weeklyWindows: snap.weeklyWindows,
+    readiness: {
+      ...snap.readiness,
+      counts: {
+        ...snap.readiness.counts,
+        professionalsActive: snap.readiness.counts.professionalsActive + 1,
+      },
+      missing: snap.readiness.missing.filter(
+        (m) => m !== 'professional' && !(clinicHasWindows && m === 'weekly_availability'),
+      ),
+    },
+  }
+}
