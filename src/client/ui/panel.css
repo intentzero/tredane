@@ -14306,7 +14306,13 @@ button.panel-auth-inline-link {
   justify-content: flex-end;
 }
 
-.panel-shell-slot:empty {
+/* DEC-359: cada área guardada escreve numa parte sua (`ShellSlotGate`); a parte não muda o layout. */
+.panel-shell-slot-part {
+  display: contents;
+}
+
+.panel-shell-slot:empty,
+.panel-shell-slot:not(:has(> :not(.panel-shell-slot-part))):not(:has(> .panel-shell-slot-part > *)) {
   display: none;
 }
 
@@ -23684,13 +23690,15 @@ button.hub-tile:focus-visible {
     margin-left: 0;
   }
 
-  .panel-shell-slot > .agenda-dhead {
+  .panel-shell-slot > .agenda-dhead,
+  .panel-shell-slot-part > .agenda-dhead {
     padding: 0 0 0 var(--space-2);
     background: transparent;
     border-bottom: 0;
   }
 
-  .panel-shell-header[data-compact] .panel-shell-slot > .agenda-dhead {
+  .panel-shell-header[data-compact] .panel-shell-slot > .agenda-dhead,
+  .panel-shell-header[data-compact] .panel-shell-slot-part > .agenda-dhead {
     padding-left: 0;
   }
 

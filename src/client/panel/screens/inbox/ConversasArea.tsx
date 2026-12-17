@@ -34,6 +34,9 @@ type Props = {
   filter?: 'mine'
 }
 
+/** Quem vê, por sessão (o `api` muda quando a sessão muda). */
+const viewerByApi = new WeakMap<object, string>()
+
 /** Só montar dentro de ClerkProvider (AUTH_MODE=clerk). */
 function ClerkStaffDisplayName({
   children,
@@ -59,13 +62,23 @@ export function ConversasArea({
   const { api, status, authMode } = useAuthSession()
   const { generation, active } = useTenant()
   const isOwner = active.phase === 'ready' && active.context.role === 'owner'
-  const [viewerId, setViewerId] = useState<string | null>(null)
+  // DEC-359: quem vê não muda com a sessão; guardado por sessão, a ficha e a conversa não
+  // voltam a passar por «Identificando você…» cada vez que a área monta.
+  const [viewerId, setViewerId] = useState<string | null>(() =>
+    api ? (viewerByApi.get(api) ?? null) : null,
+  )
 
   useEffect(() => {
     if (!api || status.phase !== 'ready') return
+    const known = viewerByApi.get(api)
+    if (known) {
+      setViewerId(known)
+      return
+    }
     let cancelled = false
     void api.getMe({ generation, expectGeneration: () => generation }).then(
       (me) => {
+        viewerByApi.set(api, me.clerkUserId)
         if (!cancelled) setViewerId(me.clerkUserId)
       },
       () => {
