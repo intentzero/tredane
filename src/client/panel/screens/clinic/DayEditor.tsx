@@ -24,6 +24,18 @@ function gapLabel(minutes: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`
 }
 
+/** «na segunda» … «no sábado», «no domingo» (1 = segunda … 7 = domingo). */
+export function onDay(day: number): string {
+  return `${day >= 6 ? 'no' : 'na'} ${dayLabel(day).toLowerCase()}`
+}
+
+/** Legenda do interruptor: diz o estado atual, não o que acontece se se desligar. */
+export function openCaption(day: number, open: boolean): string {
+  return open
+    ? `Ligado, a clínica atende ${onDay(day)} nas faixas abaixo.`
+    : `Desligado, ninguém agenda ${onDay(day)}.`
+}
+
 /**
  * Editor de um dia (celular: folha de baixo): aberto ou fechado, faixas com o intervalo entre
  * elas e «Usar este horário também em». Só muda o rascunho; quem salva é «Salvar horário».
@@ -46,7 +58,7 @@ export function DayEditor({ day, value, followers, onCancel, onApply }: Props) {
       <div className="day-editor-open">
         <span className="day-editor-open-text">
           <strong>Aberta neste dia</strong>
-          <span>Desligado, ninguém agenda na {dayLabel(day).toLowerCase()}.</span>
+          <span>{openCaption(day, open)}</span>
         </span>
         <button
           type="button"
