@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  eventContactId,
   eventConversationId,
   eventDeletesConversation,
   useInboxRealtime,
@@ -586,6 +587,18 @@ export function InboxThread({
   const nextApptRefresh = detail?.updatedAt ?? null;
   // Mudança na agenda feita noutro sítio (Agendar, página do cliente, outra pessoa).
   const agendaTick = useAgendaChangedTick();
+  // O perfil do contato mudou (foto, aniversário, sexo; `contact.profile_changed`): relê a
+  // resposta que alimenta o cabeçalho e «Quem é», seja quem for que mexeu.
+  const [profileTick, setProfileTick] = useState(0);
+  useInboxRealtime((signals) => {
+    const changed = signals.some(
+      (s) =>
+        s.kind === "event" &&
+        s.event.eventType === "contact.profile_changed" &&
+        eventContactId(s.event) === nextApptContactId,
+    );
+    if (changed) setProfileTick((n) => n + 1);
+  });
   useEffect(() => {
     if (!nextApptContactId) {
       setUpcoming([]);
@@ -620,7 +633,7 @@ export function InboxThread({
     return () => {
       cancelled = true;
     };
-  }, [api, tenantId, generation, nextApptContactId, nextApptRefresh, agendaRefresh, agendaTick]);
+  }, [api, tenantId, generation, nextApptContactId, nextApptRefresh, agendaRefresh, agendaTick, profileTick]);
 
   // Como no WhatsApp: ao abrir, vai para a primeira não lida (com a faixa) ou
   // para o fim; mensagem nova rola até ela se a pessoa já estava no fim ou se
