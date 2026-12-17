@@ -857,6 +857,9 @@ export function ResourceForm({
             <p className="clinic-footnote">Acesso: {email.trim()}</p>
           ) : null}
           <Switch className="clinic-switch" isSelected={alsoAttendant} onChange={setAlsoAttendant}>
+            <span className="clinic-switch-track" aria-hidden>
+              <span className="clinic-switch-thumb" />
+            </span>
             Também atende no {channel}
           </Switch>
           <p className="clinic-footnote">

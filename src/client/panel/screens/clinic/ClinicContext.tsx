@@ -5,6 +5,7 @@ import { navigatePanel, type ClinicaSection } from '../../routes'
 import { CLINIC_SCOPE_ID, toWeekDraft, windowsOf } from './clinicHours'
 import { weekHours } from './hubSummary'
 import { pendingCounts } from './resourceRows'
+import { clinicHoursOk } from './setupSteps'
 
 type Props = {
   tenantId: string
@@ -49,7 +50,7 @@ export function contextValues(snap: ClinicConfigSnapshot, now: number): Record<s
   const ok = (text: string): Value => ({ text, tone: 'ok' })
   const out: Record<string, Value> = {
     conferir: pending.services > 0 ? warn(`${pending.services} a corrigir`) : undefined,
-    horarios: readiness.missing.includes('weekly_availability')
+    horarios: !clinicHoursOk(snap)
       ? warn('Falta')
       : hours > 0
         ? plain(`${Math.round(hours)} h/sem`)

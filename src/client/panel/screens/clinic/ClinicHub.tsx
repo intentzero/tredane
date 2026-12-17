@@ -26,7 +26,7 @@ import {
   weekRows,
 } from './hubSummary'
 import { NavRow } from './NavRow'
-import { clinicSetupSteps } from './setupSteps'
+import { clinicHoursOk, clinicSetupSteps, professionalsOk } from './setupSteps'
 
 type Props = {
   tenantId: string
@@ -51,8 +51,8 @@ export function ClinicHub({
     navigatePanel({ kind: 'area', area: 'clinica', tenantId, section })
 
   const servicesOk = readiness.counts.servicesActive > 0
-  const hoursOk = !readiness.missing.includes('weekly_availability')
-  const prosOk = readiness.counts.professionalsActive > 0
+  const hoursOk = clinicHoursOk(snap)
+  const prosOk = professionalsOk(readiness)
   const roomsActive = readiness.counts.roomsActive
   const whatsappOk = !readiness.missing.includes('whatsapp')
   const roomsMissing = readiness.missing.includes('room_or_equipment')
@@ -66,7 +66,7 @@ export function ClinicHub({
       entityId,
     })
 
-  const steps = clinicSetupSteps(readiness).map((step) => ({
+  const steps = clinicSetupSteps(snap).map((step) => ({
     ...step,
     go: goEntity(step.section, step.entityId),
   }))

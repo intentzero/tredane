@@ -39,12 +39,13 @@ describe('ClinicHub — progresso', () => {
         })}
       />,
     )
-    expect(screen.getByText(/Faltam 2 passos para atender/)).toBeTruthy()
-    expect(screen.getByText(/3 de 5 etapas prontas · Próxima: Horário da clínica/)).toBeTruthy()
+    // Ninguém tem expediente: falta o horário e a profissional ainda não atende.
+    expect(screen.getByText(/Faltam 3 passos para atender/)).toBeTruthy()
+    expect(screen.getByText(/2 de 5 etapas prontas · Próxima: Horário da clínica/)).toBeTruthy()
     expect(screen.getByText('Agora · passo 1')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Definir horário' })).toBeTruthy()
     const bar = screen.getByRole('progressbar', { name: 'Etapas prontas' })
-    expect(bar.getAttribute('aria-valuenow')).toBe('3')
+    expect(bar.getAttribute('aria-valuenow')).toBe('2')
     expect(bar.getAttribute('aria-valuemax')).toBe('5')
   })
 

@@ -294,7 +294,7 @@ export function InicioContent({
   }
 
   const setupSteps =
-    isOwner && config.state.phase === 'ready' ? clinicSetupSteps(config.state.data.readiness) : null
+    isOwner && config.state.phase === 'ready' ? clinicSetupSteps(config.state.data) : null
   const setupIncomplete = setupSteps !== null && setupSteps.some((s) => !s.ok)
   const whatsappConnected =
     summary.state.phase === 'ready' ? summary.state.data.clinic.whatsapp === 'connected' : true

@@ -13597,6 +13597,7 @@ button.panel-auth-inline-link {
 /* ——— DEC-163 (Paulo, 11/11/2026): Clínica em uso ——— */
 .hub-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
@@ -13605,8 +13606,9 @@ button.panel-auth-inline-link {
   background: var(--color-warning-tint);
 }
 
+/* O texto pede 12 rem antes de o botão ir para baixo: no celular quebra em duas linhas, não por palavra. */
 .hub-strip-text {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -13625,6 +13627,7 @@ button.panel-auth-inline-link {
 
 .hub-strip-cta {
   flex: none;
+  width: auto;
   min-height: var(--size-touch);
 }
 
