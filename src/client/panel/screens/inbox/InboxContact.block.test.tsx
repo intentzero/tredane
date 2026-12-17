@@ -53,12 +53,18 @@ function renderContact(opts: { hasPendingPix?: boolean; blocked?: boolean } = {}
   return { api, state }
 }
 
+/** DEC-358: a responsável tem as duas ações numa só linha, que abre a folha com as duas. */
+async function openBlock() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Bloquear ou excluir contato' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Bloquear contato' }))
+}
+
 describe('InboxContact — Bloquear (única entrada, Opção A)', () => {
   const PIX = 'Este contato tem um Pix pendente. O Pix continua válido e não será cancelado.'
 
   it('bloqueia pelo Contato com confirmação', async () => {
     const { api } = renderContact()
-    fireEvent.click(await screen.findByRole('button', { name: 'Bloquear contato' }))
+    await openBlock()
     expect(await screen.findByRole('alertdialog')).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: 'Spam ou propaganda' }))
     fireEvent.click(screen.getByRole('button', { name: 'Bloquear contato' }))
@@ -74,11 +80,11 @@ describe('InboxContact — Bloquear (única entrada, Opção A)', () => {
 
   it('com Pix pendente o diálogo avisa antes; sem Pix não', async () => {
     renderContact({ hasPendingPix: true })
-    fireEvent.click(await screen.findByRole('button', { name: 'Bloquear contato' }))
+    await openBlock()
     expect(await screen.findByText(PIX)).toBeTruthy()
     cleanup()
     renderContact({ hasPendingPix: false })
-    fireEvent.click(await screen.findByRole('button', { name: 'Bloquear contato' }))
+    await openBlock()
     expect(await screen.findByRole('alertdialog')).toBeTruthy()
     expect(screen.queryByText(PIX)).toBeNull()
   })

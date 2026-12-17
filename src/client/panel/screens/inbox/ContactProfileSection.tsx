@@ -18,11 +18,18 @@ function times(n: number): string {
  * DEC-281 — histórico do contato na ficha: presença, cancelamentos, remarcações, gasto e
  * procedimentos, lidos das marcações. Só informa a equipe.
  */
-export function ContactProfileSection({ profile }: { profile: ContactProfile }) {
+export function ContactProfileSection({
+  profile,
+  heading = 'Histórico',
+}: {
+  profile: ContactProfile
+  /** DEC-358: dentro da folha «Horários e procedimentos» o título é outro. */
+  heading?: string
+}) {
   return (
     <section className="ic-sec ic-profile" aria-labelledby="ic-perfil">
       <h2 id="ic-perfil" className="ic-h">
-        Histórico
+        {heading}
       </h2>
 
       {profile.booked === 0 ? (
@@ -120,8 +127,11 @@ export function ContactSexField({
   sex,
   canEdit,
   onSetSex,
+  bare = false,
 }: {
   sex: ContactProfile['sex']
+  /** DEC-358: dentro da folha «Sexo» não há cartão nem título próprio (o da folha basta). */
+  bare?: boolean
   /** Contato bloqueado não muda de sexo pela ficha. */
   canEdit: boolean
   onSetSex: (sex: Sex | null) => Promise<void>
@@ -149,8 +159,8 @@ export function ContactSexField({
   }
 
   return (
-    <section className="ic-card ic-profile ic-sex" aria-labelledby="ic-perfil-sexo">
-      <h2 className="ic-h" id="ic-perfil-sexo">
+    <section className={bare ? 'ic-sex ic-sex--bare' : 'ic-card ic-profile ic-sex'} aria-labelledby="ic-perfil-sexo">
+      <h2 className={bare ? 'ic-h visually-hidden' : 'ic-h'} id="ic-perfil-sexo">
         Sexo
       </h2>
       <ToggleButtonGroup

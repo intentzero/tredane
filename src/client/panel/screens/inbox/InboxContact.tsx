@@ -6,19 +6,21 @@ import { requestAgendarOpen } from './agendarFocus'
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Switch } from 'react-aria-components'
 import {
   PanelApiError,
-  type ContactAppointmentItem,
   type InboxContactDetail,
   type PanelApi,
 } from '../../api'
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
-import { ContactProfileSection, ContactSexField } from './ContactProfileSection'
+import { ContactSexField } from './ContactProfileSection'
+import { ContactHistorySheet } from './ContactHistorySheet'
+import { FichaRow, FichaSheet } from './FichaSheet'
 import { DeleteContactDialog } from './DeleteContactDialog'
 import { contactLabel, conversationBadge, maskPhone, relativeTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
-import { useContactPhotoBirthday } from './ContactPhotoBirthday'
+import { BirthdaySheet, birthdayRowValue, deletionRequestText, useContactPhotoBirthday } from './ContactPhotoBirthday'
+import { firstNameOf } from './contactIdentity'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useContentEntry } from '../../../ui/stepMotion'
 
@@ -58,50 +60,19 @@ function formatAppointmentWhen(startsAt: number, endsAt: number): string {
   return `${day}, ${from}–${to}`
 }
 
-function AppointmentBlock({
-  title,
-  items,
-  tenantId,
-}: {
-  title: string
-  items: ContactAppointmentItem[]
-  tenantId: string
-}) {
-  if (items.length === 0) return null
-  return (
-    <div className="inbox-contact-appts">
-      {title ? <h3 className="inbox-contact-h3">{title}</h3> : null}
-      <ul className="inbox-contact-appt-list">
-        {items.map((a) => (
-          <li key={a.id}>
-            <button
-              type="button"
-              className="inbox-contact-appt"
-              onClick={() =>
-                navigatePanel({
-                  kind: 'area',
-                  area: 'agenda',
-                  tenantId,
-                  section: 'compromisso',
-                  appointmentId: a.id,
-                })
-              }
-            >
-              <strong>
-                {formatAppointmentWhen(a.startsAt, a.endsAt)} · {a.serviceName}
-              </strong>
-              <span>
-                {a.status === 'confirmed' ? 'Confirmado' : 'Cancelado'}
-                {a.professionalName ? ` · ${a.professionalName}` : ''}
-                {a.roomResourceName ? ` · ${a.roomResourceName}` : ''}
-                {a.changeReason ? ` · ${a.changeReason}` : ''}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+/** «Contato novo · chegou em 13/12» ou «Cliente desde março de 2026» (DEC-358). */
+export function contactSinceLine(createdAt: number, hasAppointments: boolean, nowMs = Date.now()): string {
+  const d = new Date(createdAt)
+  if (!hasAppointments) {
+    const sameYear = d.getFullYear() === new Date(nowMs).getFullYear()
+    const day = d.toLocaleString('pt-BR', sameYear ? { day: '2-digit', month: '2-digit' } : { dateStyle: 'short' })
+    return `Contato novo · chegou em ${day}`
+  }
+  return `Cliente desde ${d.toLocaleString('pt-BR', { month: 'long', year: 'numeric' })}`
+}
+
+function plural(n: number, one: string, many: string): string {
+  return n === 1 ? one : many
 }
 
 function deleteErrorMessage(err: unknown): string {
@@ -143,7 +114,9 @@ export function InboxContactScreen({
   const [blockBusy, setBlockBusy] = useState(false)
   const [blockError, setBlockError] = useState<string | null>(null)
   const [showPhone, setShowPhone] = useState(false)
-  const [showPast, setShowPast] = useState(false)
+  // DEC-358: cada assunto editável abre a sua folha; a ficha só mostra valores.
+  type Sheet = 'history' | 'birthday' | 'sex' | 'signal' | 'others' | 'danger' | null
+  const [sheet, setSheet] = useState<Sheet>(null)
   const [signalWaivedDraft, setSignalWaivedDraft] = useState(false)
   const [waiveChip, setWaiveChip] = useState<string | null>(null)
   const [waiveBusy, setWaiveBusy] = useState(false)
@@ -161,7 +134,7 @@ export function InboxContactScreen({
   // sidepane). Sem reset, «Mostrar telefone» e o resumo da IA vazavam.
   useEffect(() => {
     setShowPhone(false)
-    setShowPast(false)
+    setSheet(null)
     setConfirmOpen(false)
     setDeleteError(null)
     setBlockOpen(false)
@@ -291,6 +264,36 @@ export function InboxContactScreen({
   const focusConversation = data.conversations.find((c) => c.id === summaryConversationId) ?? null
   const otherConversations = data.conversations.filter((c) => c.id !== focusConversation?.id)
   const nextAppointment = upcoming[0] ?? null
+  const canEdit = data.contact.blockedAt == null
+  const canBlock = data.contact.blockedAt == null
+  const first = firstNameOf(label) ?? 'a cliente'
+  // Sem nome, o rótulo já é o telefone: não se repete numa segunda linha (DEC-358).
+  const noName = !data.contact.displayName?.trim()
+  const birthdayValue = birthdayRowValue(data.details)
+  const eyeButton = (
+    <Button
+      className="panel-icon-btn ic-eye"
+      aria-label={showPhone ? 'Ocultar telefone' : 'Mostrar telefone'}
+      onPress={() => setShowPhone((v) => !v)}
+    >
+      {showPhone ? <EyeOff aria-hidden size={16} /> : <Eye aria-hidden size={16} />}
+    </Button>
+  )
+  const hasHistory = (data.profile?.booked ?? 0) > 0 || upcoming.length + past.length > 0
+  const focusBadge = focusConversation ? conversationBadge(focusConversation) : null
+  const focusAssigned =
+    focusConversation != null &&
+    focusConversation.status !== 'closed' &&
+    (focusConversation.assigneeClerkUserId || focusConversation.assigneeDisplayName)
+  // DEC-358: «Conversa» e «Atendendo» numa só linha. Pessoa → o nome; sem pessoa → o
+  // estado da conversa (IA, precisa de alguém, encerrada) ou «Ninguém assumiu».
+  const whoAttends = !focusConversation || !focusBadge ? null : focusAssigned ? (
+    staffName(focusConversation.assigneeClerkUserId, focusConversation.assigneeDisplayName, 'Equipe')
+  ) : focusBadge.kind === 'unassigned' || focusBadge.kind === 'new' ? (
+    'Ninguém assumiu'
+  ) : (
+    <Badge tone={focusBadge.tone}>{focusBadge.label}</Badge>
+  )
 
   async function handleBlock(reason: string | null) {
     setBlockBusy(true)
@@ -451,30 +454,48 @@ export function InboxContactScreen({
 
       <div className="ic-id">
         {photoParts.hero}
-        <h2 className="ic-name">{label}</h2>
-        <span className="ic-phone">
-          <span aria-live="polite">
-            {showPhone ? formatPhone(data.contact.waId) : maskPhone(data.contact.waId)}
+        <div className="ic-id-text">
+          <div className="ic-id-name">
+            <h2 className="ic-name">{noName && showPhone ? formatPhone(data.contact.waId) : label}</h2>
+            {noName ? eyeButton : null}
+          </div>
+          {noName ? null : (
+            <span className="ic-phone">
+              <span aria-live="polite">
+                {showPhone ? formatPhone(data.contact.waId) : maskPhone(data.contact.waId)}
+              </span>
+              {eyeButton}
+            </span>
+          )}
+          <span className="ic-since">
+            {contactSinceLine(data.contact.createdAt, upcoming.length + past.length > 0)}
           </span>
-          <Button
-            className="panel-icon-btn ic-eye"
-            aria-label={showPhone ? 'Ocultar telefone' : 'Mostrar telefone'}
-            onPress={() => setShowPhone((v) => !v)}
-          >
-            {showPhone ? <EyeOff aria-hidden size={16} /> : <Eye aria-hidden size={16} />}
-          </Button>
-        </span>
-        <span className="ic-since">
-          Primeiro contato{' '}
-          {new Date(data.contact.createdAt).toLocaleString('pt-BR', {
-            dateStyle: 'short',
-            timeStyle: 'short',
-          })}
-        </span>
-        {data.contact.signalWaived ? (
-          <span className="ic-signal-waived-pill">Sinal dispensado</span>
-        ) : null}
+        </div>
       </div>
+
+      {(data.profile?.labels.length ?? 0) > 0 || data.contact.signalWaived ? (
+        <ul className="ic-tags" aria-label="Etiquetas">
+          {data.profile?.labels.map((l) => (
+            <li key={l.id}>
+              <Badge tone={l.id === 'frequente' ? 'open' : 'wait'}>{l.text}</Badge>
+            </li>
+          ))}
+          {data.contact.signalWaived ? (
+            <li>
+              <span className="ic-signal-waived-pill">Sinal dispensado</span>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+
+      {data.details?.dataDeletionRequestedAt ? (
+        <p className="inbox-notice ic-id-notice" role="status">
+          {deletionRequestText(data.details.dataDeletionRequestedAt, Date.now(), (d) =>
+            d.toLocaleDateString('pt-BR'),
+          )}{' '}
+          Confirme com {first} antes de excluir o contato.
+        </p>
+      ) : null}
 
       {/* DEC-162 / Clientes: atalhos para agendar e abrir a conversa, sem passar pelo ⋮. */}
       {data.contact.blockedAt == null ? (
@@ -515,6 +536,7 @@ export function InboxContactScreen({
           {summaryConversationId && origin === 'clientes' ? (
             <Button
               className="panel-btn-secondary ic-shortcut"
+              aria-label="Abrir conversa"
               onPress={() =>
                 navigatePanel({
                   kind: 'area',
@@ -526,7 +548,7 @@ export function InboxContactScreen({
               }
             >
               <MessageCircle aria-hidden size={18} strokeWidth={2} />
-              Abrir conversa
+              Conversa
             </Button>
           ) : null}
         </div>
@@ -554,28 +576,12 @@ export function InboxContactScreen({
         </div>
       ) : null}
 
-      <dl className="ic-card ic-now" aria-label="Situação">
+      <dl className="ic-card ic-now" aria-label="Agora">
         {focusConversation ? (
-          <>
-            <div>
-              <dt>Conversa</dt>
-              <dd>
-                <Badge tone={conversationBadge(focusConversation).tone}>
-                  {conversationBadge(focusConversation).label}
-                </Badge>
-              </dd>
-            </div>
-            {focusConversation.status !== 'closed' ? (
-              <div>
-                <dt>Atendendo</dt>
-                <dd>
-                  {focusConversation.assigneeClerkUserId || focusConversation.assigneeDisplayName
-                    ? staffName(focusConversation.assigneeClerkUserId, focusConversation.assigneeDisplayName, 'Equipe')
-                    : 'Ninguém assumiu'}
-                </dd>
-              </div>
-            ) : null}
-          </>
+          <div>
+            <dt>Quem atende</dt>
+            <dd>{whoAttends}</dd>
+          </div>
         ) : null}
         <div>
           <dt>Próximo horário</dt>
@@ -583,7 +589,7 @@ export function InboxContactScreen({
             {nextAppointment ? (
               <button
                 type="button"
-                className="ic-link"
+                className="ic-link ic-next"
                 onClick={() =>
                   navigatePanel({
                     kind: 'area',
@@ -594,7 +600,8 @@ export function InboxContactScreen({
                   })
                 }
               >
-                {formatAppointmentWhen(nextAppointment.startsAt, nextAppointment.endsAt)}
+                <span>{formatAppointmentWhen(nextAppointment.startsAt, nextAppointment.endsAt)}</span>
+                <span className="ic-next-service">{nextAppointment.serviceName}</span>
               </button>
             ) : (
               <span className="ic-muted">Nenhum marcado</span>
@@ -603,178 +610,97 @@ export function InboxContactScreen({
         </div>
       </dl>
 
-      {photoParts.photoCard}
-      {photoParts.birthdayCard}
-      {photoParts.dialogs}
-
-      {data.profile ? (
-        <ContactSexField
-          sex={data.profile.sex}
-          canEdit={data.contact.blockedAt == null}
-          onSetSex={async (sex) => {
-            const res = await api.setContactSex(tenantId, contactId, sex, {
-              generation,
-              expectGeneration: () => generation,
-            })
-            setData((prev) => (prev ? { ...prev, profile: res.profile } : prev))
-          }}
-        />
-      ) : null}
-
-      {data.contact.blockedAt == null ? (
-        <section className="ic-card ic-signal-waive" aria-labelledby="c-sinal">
-          <div className="ic-signal-waive-head">
-            <div>
-              <h3 id="c-sinal">Dispensar sinal neste cliente</h3>
-              <p className="clinic-footnote" style={{ margin: '6px 0 0' }}>
-                Com isto ligado, o Agendar confirma sem pedir Pix — mesmo com o sinal global ativo na
-                clínica.
-              </p>
-            </div>
-            <Switch
-              className="clinic-switch"
-              isSelected={signalWaivedDraft}
-              onChange={(v) => {
-                setSignalWaivedDraft(v)
-                setWaiveError(null)
-                setWaiveNotice(null)
-              }}
-              aria-label="Dispensar sinal"
-            >
-              <span className="clinic-switch-track" aria-hidden>
-                <span className="clinic-switch-thumb" />
-              </span>
-            </Switch>
+      {hasHistory ? (
+        <section className="ic-sec" aria-labelledby="ic-hist">
+          <h2 id="ic-hist" className="ic-h">
+            Histórico
+          </h2>
+          <div className="ic-card ic-history-card">
+            {data.profile && data.profile.booked > 0 ? (
+              <dl className="ic-figures">
+                <div>
+                  <dt>{plural(data.profile.attended, 'vez veio', 'vezes veio')}</dt>
+                  <dd>{data.profile.attended}</dd>
+                </div>
+                <div>
+                  <dt>{plural(data.profile.noShows, 'falta', 'faltas')}</dt>
+                  <dd>{data.profile.noShows}</dd>
+                </div>
+                {data.profile.spentCents != null ? (
+                  <div>
+                    <dt>gasto</dt>
+                    <dd>
+                      {(data.profile.spentCents / 100).toLocaleString('pt-BR', {
+                        style: 'currency',
+                        currency: 'BRL',
+                        maximumFractionDigits: 0,
+                      })}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            ) : null}
+            <FichaRow label="Ver horários e procedimentos" value="" onPress={() => setSheet('history')} />
           </div>
-          {signalWaivedDraft ? (
-            <div>
-              <span className="clinic-deadline-label">Motivo (obrigatório · histórico)</span>
-              <div className="ic-signal-waive-pills" role="group" aria-label="Motivo">
-                {WAIVE_CHIPS.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    className="ic-signal-waive-pill"
-                    aria-pressed={waiveChip === chip}
-                    onClick={() => setWaiveChip(chip)}
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-              {data.contact.signalWaived && data.contact.signalWaivedAt ? (
-                <p className="clinic-footnote">
-                  {data.contact.signalWaivedByDisplayName ?? 'Equipe'}
-                  {' · '}
-                  {new Date(data.contact.signalWaivedAt).toLocaleString('pt-BR', {
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                  })}
-                  . Não cancela cobranças já enviadas. Não altera as regras globais do Recebimento.
-                </p>
-              ) : (
-                <p className="clinic-footnote">
-                  Não cancela cobranças já enviadas. Não altera as regras globais do Recebimento.
-                </p>
-              )}
-            </div>
-          ) : null}
-          {waiveError ? (
-            <p className="inbox-notice" role="alert">
-              {waiveError}
-            </p>
-          ) : null}
-          {waiveNotice ? (
-            <p className="inbox-notice inbox-notice-ok" role="status">
-              {waiveNotice}
-            </p>
-          ) : null}
-          <Button
-            className="panel-btn-primary"
-            isDisabled={waiveBusy || (signalWaivedDraft && !waiveChip)}
-            onPress={() => void handleSaveSignalWaive()}
-          >
-            {waiveBusy ? 'Salvando…' : 'Salvar isenção'}
-          </Button>
-          <p className="clinic-footnote" style={{ margin: 0 }}>
-            {isOwner
-              ? 'Responsável: também as regras em Recebimento (valor, prazo, política gerada).'
-              : 'Atendente: só esta isenção. A responsável altera as regras em Recebimento.'}
-          </p>
         </section>
+      ) : otherConversations.length === 0 ? (
+        <p className="inbox-contact-note">Primeira conversa com a clínica. O histórico aparece aqui depois do primeiro horário.</p>
       ) : null}
 
-      {data.profile ? <ContactProfileSection profile={data.profile} /> : null}
-
-      {upcoming.length > 1 || past.length > 0 ? (
-        <section className="ic-sec" aria-labelledby="ic-hor">
-          <h2 id="ic-hor" className="ic-h">
-            Horários
-          </h2>
-          <AppointmentBlock title="" items={upcoming.slice(1)} tenantId={tenantId} />
-          {past.length > 0 ? (
-            // DEC-162: poucos horários anteriores aparecem logo; muitos ficam atrás do botão.
-            showPast || past.length <= 3 ? (
-              <AppointmentBlock title="Anteriores" items={past} tenantId={tenantId} />
-            ) : (
-              <Button className="ic-more" onPress={() => setShowPast(true)}>
-                Ver {past.length} {past.length === 1 ? 'anterior' : 'anteriores'}
-              </Button>
-            )
+      <section className="ic-sec" aria-labelledby="ic-about">
+        <h2 id="ic-about" className="ic-h">
+          Sobre a cliente
+        </h2>
+        <div className="ic-card ic-rows">
+          <FichaRow
+            label="Aniversário"
+            value={birthdayValue ?? (canEdit ? 'Adicionar' : 'Sem data')}
+            emphasis={!birthdayValue && canEdit}
+            onPress={() => setSheet('birthday')}
+          />
+          {data.details?.preferredName ? (
+            <FichaRow label="Prefere ser chamada" value={data.details.preferredName} />
           ) : null}
-        </section>
-      ) : null}
-
-      {otherConversations.length > 0 ? (
-        <section className="ic-sec" aria-labelledby="ic-conv">
-          <h2 id="ic-conv" className="ic-h">
-            Outras conversas
-          </h2>
-          <ul className="inbox-list">
-            {otherConversations.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  className="inbox-row"
-                  onClick={() =>
-                    navigatePanel({
-                      kind: 'area',
-                      area: 'conversas',
-                      tenantId,
-                      section: 'thread',
-                      conversationId: c.id,
-                    })
-                  }
-                >
-                  <span className="inbox-row-main">
-                    <span className="inbox-row-top">
-                      <Badge tone={conversationBadge(c).tone}>{conversationBadge(c).label}</Badge>
-                      <span className="inbox-row-time">{relativeTime(c.lastMessageAt)}</span>
-                    </span>
-                    <span className="inbox-row-preview">{c.lastMessagePreview ?? '—'}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {upcoming.length === 0 && past.length === 0 && otherConversations.length === 0 ? (
-        <p className="inbox-contact-note">Primeira conversa com a clínica. Sem horários anteriores.</p>
-      ) : null}
+          {data.profile ? (
+            <FichaRow
+              label="Sexo"
+              value={
+                data.profile.sex.value === 'feminino'
+                  ? 'Feminino'
+                  : data.profile.sex.value === 'masculino'
+                    ? 'Masculino'
+                    : canEdit
+                      ? 'Escolher'
+                      : 'Sem escolha'
+              }
+              emphasis={!data.profile.sex.value && canEdit}
+              onPress={canEdit || data.profile.sex.value ? () => setSheet('sex') : undefined}
+            />
+          ) : null}
+          {canEdit ? (
+            <FichaRow
+              label="Sinal Pix"
+              value={data.contact.signalWaived ? 'Dispensado' : 'Regra da clínica'}
+              onPress={() => setSheet('signal')}
+            />
+          ) : null}
+          {otherConversations.length > 0 ? (
+            <FichaRow
+              label="Outras conversas"
+              value={String(otherConversations.length)}
+              onPress={() => setSheet('others')}
+            />
+          ) : null}
+        </div>
+      </section>
 
       {/*
-        Bloquear / Excluir ficam no rodapé do painel (ConversasControlesContato), não no ⋮
-        do header: no desktop o .inbox-thread-header está display:none no sidepane e na
-        ficha Clientes, então o menu «Mais ações» do #610 tornava as ações invisíveis.
+        Bloquear / Excluir no fim (DEC-162, M-70; DEC-358): uma só linha discreta. Com as duas
+        ações abre a folha com as duas; com uma só, a linha é a própria ação. No desktop o ⋮ do
+        cabeçalho está oculto, por isso ficam aqui.
       */}
-      {/*
-        Bloquear / Excluir no fim, em linhas (DEC-162, M-70): a explicação fica no diálogo
-        de confirmação. No desktop o ⋮ do cabeçalho está oculto, por isso ficam aqui.
-      */}
-      {data.contact.blockedAt == null || isOwner ? (
-        <section className="ic-card ic-danger-rows" aria-label="Ações sobre o contato">
+      {canBlock || isOwner ? (
+        <section className="ic-danger-rows" aria-label="Ações sobre o contato">
           {blockError && data.contact.blockedAt == null ? (
             <p className="inbox-notice" role="alert">
               {blockError}
@@ -785,32 +711,207 @@ export function InboxContactScreen({
               {deleteError}
             </p>
           ) : null}
-          {data.contact.blockedAt == null ? (
-            <Button
-              className="ic-danger-row"
-              onPress={() => {
-                setBlockError(null)
-                setBlockOpen(true)
-              }}
-            >
-              <span>Bloquear contato</span>
-              <ChevronRight aria-hidden size={18} />
-            </Button>
-          ) : null}
-          {isOwner ? (
-            <Button
-              className="ic-danger-row"
-              onPress={() => {
-                setDeleteError(null)
-                setConfirmOpen(true)
-              }}
-            >
-              <span>Excluir contato</span>
-              <ChevronRight aria-hidden size={18} />
-            </Button>
-          ) : null}
+          <Button
+            className="ic-danger-row"
+            onPress={() => {
+              setBlockError(null)
+              setDeleteError(null)
+              if (canBlock && isOwner) setSheet('danger')
+              else if (canBlock) setBlockOpen(true)
+              else setConfirmOpen(true)
+            }}
+          >
+            <span>{canBlock && isOwner ? 'Bloquear ou excluir contato' : canBlock ? 'Bloquear contato' : 'Excluir contato'}</span>
+            <ChevronRight aria-hidden size={18} />
+          </Button>
         </section>
       ) : null}
+
+      {photoParts.dialogs}
+
+      <ContactHistorySheet
+        isOpen={sheet === 'history'}
+        onClose={() => setSheet(null)}
+        tenantId={tenantId}
+        label={label}
+        upcoming={upcoming}
+        past={past}
+        profile={data.profile}
+      />
+
+      <BirthdaySheet
+        isOpen={sheet === 'birthday'}
+        onClose={() => setSheet(null)}
+        api={api}
+        tenantId={tenantId}
+        contactId={contactId}
+        first={first}
+        details={data.details}
+        canEdit={canEdit}
+        onDetails={(details) =>
+          setData((prev) =>
+            prev
+              ? { ...prev, details, contact: { ...prev.contact, photoId: details.photo?.id ?? null } }
+              : prev,
+          )
+        }
+      />
+
+      {data.profile ? (
+        <FichaSheet isOpen={sheet === 'sex'} onClose={() => setSheet(null)} title="Sexo" subtitle={label}>
+          <ContactSexField
+            bare
+            sex={data.profile.sex}
+            canEdit={canEdit}
+            onSetSex={async (sex) => {
+              const res = await api.setContactSex(tenantId, contactId, sex, {
+                generation,
+                expectGeneration: () => generation,
+              })
+              setData((prev) => (prev ? { ...prev, profile: res.profile } : prev))
+            }}
+          />
+        </FichaSheet>
+      ) : null}
+
+      <FichaSheet
+        isOpen={sheet === 'signal'}
+        onClose={() => {
+          if (!waiveBusy) setSheet(null)
+        }}
+        isDismissable={!waiveBusy}
+        title="Sinal Pix"
+        subtitle={label}
+      >
+        <div className="ic-ficha-box ic-signal-waive-head">
+          <div>
+            <strong id="c-sinal">Dispensar sinal neste cliente</strong>
+            <p className="ic-profile-note">O Agendar confirma sem pedir Pix, mesmo com o sinal da clínica ligado.</p>
+          </div>
+          <Switch
+            className="clinic-switch"
+            isSelected={signalWaivedDraft}
+            onChange={(v) => {
+              setSignalWaivedDraft(v)
+              setWaiveError(null)
+              setWaiveNotice(null)
+            }}
+            aria-label="Dispensar sinal"
+          >
+            <span className="clinic-switch-track" aria-hidden>
+              <span className="clinic-switch-thumb" />
+            </span>
+          </Switch>
+        </div>
+        {signalWaivedDraft ? (
+          <div className="ic-signal-waive-reason">
+            <span className="clinic-deadline-label">Motivo · fica no histórico</span>
+            <div className="ic-signal-waive-pills" role="group" aria-label="Motivo">
+              {WAIVE_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  className="ic-signal-waive-pill"
+                  aria-pressed={waiveChip === chip}
+                  onClick={() => setWaiveChip(chip)}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        <p className="ic-profile-note">
+          {data.contact.signalWaived && data.contact.signalWaivedAt
+            ? `${data.contact.signalWaivedByDisplayName ?? 'Equipe'} · ${new Date(data.contact.signalWaivedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
+            : ''}
+          Não cancela cobranças já enviadas nem muda as regras do Recebimento
+          {isOwner ? ', que a responsável altera em Recebimento.' : ', que só a responsável altera.'}
+        </p>
+        {waiveError ? (
+          <p className="inbox-notice" role="alert">
+            {waiveError}
+          </p>
+        ) : null}
+        {waiveNotice ? (
+          <p className="inbox-notice inbox-notice-ok" role="status">
+            {waiveNotice}
+          </p>
+        ) : null}
+        <Button
+          className="panel-btn-primary"
+          isDisabled={waiveBusy || (signalWaivedDraft && !waiveChip)}
+          onPress={() => void handleSaveSignalWaive()}
+        >
+          {waiveBusy ? 'Salvando…' : 'Salvar isenção'}
+        </Button>
+      </FichaSheet>
+
+      <FichaSheet
+        isOpen={sheet === 'others'}
+        onClose={() => setSheet(null)}
+        title="Outras conversas"
+        subtitle={label}
+      >
+        <ul className="inbox-list ic-others">
+          {otherConversations.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                className="inbox-row"
+                onClick={() => {
+                  setSheet(null)
+                  navigatePanel({
+                    kind: 'area',
+                    area: 'conversas',
+                    tenantId,
+                    section: 'thread',
+                    conversationId: c.id,
+                  })
+                }}
+              >
+                <span className="inbox-row-main">
+                  <span className="inbox-row-top">
+                    <Badge tone={conversationBadge(c).tone}>{conversationBadge(c).label}</Badge>
+                    <span className="inbox-row-time">{relativeTime(c.lastMessageAt)}</span>
+                  </span>
+                  <span className="inbox-row-preview">{c.lastMessagePreview ?? '—'}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </FichaSheet>
+
+      <FichaSheet
+        isOpen={sheet === 'danger'}
+        onClose={() => setSheet(null)}
+        title="Bloquear ou excluir"
+        subtitle={label}
+      >
+        <div className="ic-card ic-danger-rows ic-danger-rows--sheet">
+          <Button
+            className="ic-danger-row"
+            onPress={() => {
+              setSheet(null)
+              setBlockOpen(true)
+            }}
+          >
+            <span>Bloquear contato</span>
+            <ChevronRight aria-hidden size={18} />
+          </Button>
+          <Button
+            className="ic-danger-row"
+            onPress={() => {
+              setSheet(null)
+              setConfirmOpen(true)
+            }}
+          >
+            <span>Excluir contato</span>
+            <ChevronRight aria-hidden size={18} />
+          </Button>
+        </div>
+      </FichaSheet>
 
       <BlockContactDialog
         open={blockOpen}

@@ -36,6 +36,8 @@ const routes = [
   `${T}/agenda/semana`,
   `${T}/agenda/agendar`,
   `${T}/clientes`,
+  // Ficha de um cliente da clínica demo (DEC-358): linhas, cartões e o fim da ficha.
+  `${T}/clientes/ctc_demo_beatriz`,
   `${T}/clinica`,
   `${T}/clinica/conferir`,
   `${T}/clinica/servicos`,

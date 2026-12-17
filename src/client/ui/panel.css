@@ -2760,8 +2760,8 @@ button.panel-auth-inline-link {
   display: block;
   height: var(--size-control-default);
   min-height: var(--size-control-default);
-  min-width: 4.5rem;
-  padding: 0 28px 0 10px;
+  min-width: 5.5rem;
+  padding: 0 0 0 10px;
   border: var(--size-border-width) solid var(--color-line-control);
   border-radius: var(--radius-md);
   font: inherit;
@@ -2770,17 +2770,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-primary);
   background-color: var(--color-surface-card);
   box-sizing: border-box;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
-    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
-  background-position:
-    calc(100% - 14px) calc(50% - 2px),
-    calc(100% - 9px) calc(50% - 2px);
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
+  /* O chevron vem da regra comum «CHEVRON DOS SELETORES» no fim deste ficheiro. */
 }
 
 /* DEC-180 — cartão unificado do sinal + isenção Contato */
@@ -26831,6 +26821,15 @@ button.hub-tile:focus-visible {
   transform: scale(0.94);
 }
 
+/* O Safari do iOS dá ao <button> um recuo próprio que espreme o ícone (a 32 px some de todo). */
+.ic-photo-camera {
+  padding: 0;
+}
+
+.ic-photo-camera svg {
+  flex: none;
+}
+
 .ic-photo-sources {
   display: flex;
   flex-wrap: wrap;
@@ -27288,6 +27287,9 @@ button.hub-tile:focus-visible {
     .agd-item,
     .agd-ficha-row,
     .ic-danger-row,
+    .ic-row,
+    .ic-history-row,
+    .inbox-contact > .inbox-thread-header .panel-icon-btn,
     .acomp-card,
     .inicio-queue-main,
     .inicio-glance-row,
@@ -27503,3 +27505,538 @@ button.quem-e-photo {
   flex: 1;
 }
 /* ====== QUEM É (DEC-354): FIM ====== */
+
+/* ====== CHEVRON DOS SELETORES: INÍCIO ======
+ * Todo <select> nativo do painel e da Platform Admin (ambos dentro de .panel-root)
+ * desenha o mesmo chevron, a 16 px da borda direita, com 8 px até ao texto. Antes,
+ * cada seletor usava a seta do navegador colada à borda, e o da Unidade do sinal
+ * desenhava a sua a 9 px. Os seletores do React Aria (.panel-select-trigger) usam
+ * o ícone ChevronDown com o mesmo recuo. A especificidade (0,2,1) vence as regras
+ * de área que usam o atalho `background` (.clinic-field, .admin-field). A cor é
+ * a de --color-text-secondary em cada tema (um data URI não lê variáveis). */
+.panel-root {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235E5168' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme='dark'] .panel-root {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23D6CCE8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .panel-root {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23D6CCE8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+
+.panel-root select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: calc(var(--space-4) + 16px + var(--space-2));
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-4) center;
+  background-size: 16px 16px;
+  cursor: pointer;
+}
+
+.panel-root select:not([multiple]):disabled {
+  cursor: not-allowed;
+}
+
+.panel-root .panel-select-trigger {
+  padding-inline-end: var(--space-4);
+}
+
+/* Sem a aparência nativa, um <select> num .panel-field (Motivo do Remarcar no
+ * Agendar) já não tem a caixa que o navegador desenhava: leva a de campo do painel
+ * (branco com contorno, DEC-319), como .clinic-field e .admin-field. */
+.panel-root .panel-field select {
+  height: var(--size-control-md);
+  min-height: var(--size-control-default);
+  padding-inline-start: var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+/* ====== CHEVRON DOS SELETORES: FIM ====== */
+
+/* ====== FICHA COM MENOS PARA LER (DEC-358): INÍCIO ======
+ * A ficha mostra o que serve para agir agora; a edição e a explicação de cada assunto
+ * vivem numa folha (FichaSheet). Identidade numa linha (avatar de 68 px ao lado do nome),
+ * cartão «Agora», Histórico em números, «Sobre a cliente» em linhas que abrem folha. */
+.inbox-contact .ic-id {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) 0;
+  text-align: left;
+}
+
+.inbox-contact .ic-photo-hero {
+  flex: none;
+}
+
+.inbox-contact .ic-photo-hero .ic-avatar {
+  width: 68px;
+  height: 68px;
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+}
+
+.inbox-contact .ic-photo-camera {
+  right: -6px;
+  bottom: -6px;
+  width: 32px;
+  height: 32px;
+  border-width: 2px;
+}
+
+/* Desenha-se com 32 px e toca-se com 44 px. */
+.inbox-contact .ic-photo-camera::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+
+/* Agendar e Conversa lado a lado, com a mesma largura (DEC-358 (2)). */
+.inbox-contact .ic-shortcuts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: var(--space-1);
+}
+
+.inbox-contact .ic-shortcut {
+  height: 48px;
+  min-height: 48px;
+}
+
+.inbox-contact .ic-shortcuts > .ic-shortcut:only-child {
+  grid-column: 1 / -1;
+}
+
+.ic-id-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.ic-id-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.inbox-contact .ic-name {
+  margin: 0;
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+}
+
+.inbox-contact .ic-phone {
+  align-self: flex-start;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inbox-contact .ic-since {
+  color: var(--color-text-secondary);
+}
+
+.ic-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ic-id-notice {
+  margin: 0 var(--space-4);
+}
+
+.inbox-contact .ic-now dt {
+  flex: 1;
+  width: auto;
+}
+
+.inbox-contact .ic-now dd {
+  flex: none;
+  max-width: 64%;
+  display: flex;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.inbox-contact .ic-now > div {
+  min-height: 56px;
+}
+
+.ic-next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  text-decoration: none;
+}
+
+.ic-next-service {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-regular);
+}
+
+.ic-history-card,
+.ic-rows {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ic-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  margin: 0;
+  padding: var(--space-4) var(--space-2);
+}
+
+.ic-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+}
+
+.ic-figures > div + div {
+  border-left: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.ic-figures dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-figures dd {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  white-space: nowrap;
+}
+
+.ic-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ic-row--static {
+  cursor: default;
+}
+
+.ic-row + .ic-row,
+.ic-figures + .ic-row {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.ic-row-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.ic-row-value {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.ic-row-value--invite {
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+.ic-row-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.ic-history-card .ic-row {
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+.ic-history-card .ic-row-chevron {
+  color: var(--color-primary-ink);
+}
+
+/* A linha do fim é discreta: as ações fortes ficam na folha ou no diálogo. */
+.inbox-contact > .ic-danger-rows .ic-danger-row {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-danger-rows--sheet {
+  margin: 0;
+}
+
+/* Folhas da ficha: título com o nome por baixo e o fechar à direita; rolam se forem altas. */
+.ic-ficha-sheet {
+  gap: var(--space-4);
+  max-height: calc(100dvh - var(--space-6));
+  overflow-y: auto;
+}
+
+.ic-ficha-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ic-ficha-sheet-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ic-ficha-sheet .ic-ficha-sheet-head .panel-title {
+  margin: 0;
+}
+
+.ic-ficha-sheet-sub {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-ficha-sheet .ic-profile-note,
+.ic-ficha-sheet .ic-sec,
+.ic-ficha-sheet .ic-h,
+.ic-ficha-sheet .ic-photo-sources {
+  margin-inline: 0;
+}
+
+.ic-ficha-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-divider);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sheet);
+}
+
+.ic-ficha-box.ic-signal-waive-head {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.ic-ficha-box-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ic-ficha-box-muted {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-signal-waive-reason {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ic-others {
+  margin: 0;
+}
+
+/* Horários e procedimentos */
+.ic-history-tabs {
+  flex: none;
+}
+
+.ic-history-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  animation: ic-history-in var(--motion-duration-base) var(--motion-easing-standard) both;
+}
+
+@keyframes ic-history-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-history-panel {
+    animation: none;
+  }
+}
+
+.ic-history-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ic-history-h {
+  margin: 0 var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.ic-history-next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e2);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ic-history-next-day {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 52px;
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  text-transform: uppercase;
+}
+
+.ic-history-next-day strong {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+}
+
+.ic-history-next-body,
+.ic-history-row-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ic-history-next-body > span,
+.ic-history-row-sub {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-history-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+  overflow: hidden;
+}
+
+.ic-history-list > li + li {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.ic-history-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ic-history-row-day {
+  flex: none;
+  width: 44px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.ic-history-status {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  background: var(--color-surface-app);
+  color: var(--color-text-secondary);
+}
+
+.ic-history-status[data-tone='ok'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.ic-history-status[data-tone='miss'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.ic-history-status[data-tone='next'] {
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+}
+
+.ic-history-more {
+  align-self: center;
+}
+/* ====== FICHA COM MENOS PARA LER (DEC-358): FIM ====== */

@@ -5,8 +5,8 @@
  *   imagem recebida no chat), sempre com confirmação; antes de enviar, a equipe arrasta e aproxima
  *   a foto no círculo (`PhotoCrop`) e o recorte quadrado faz-se no aparelho; o servidor recodifica. Tocar na foto abre-a em tela cheia
  *   com a origem, Trocar e Remover (Remover pede confirmação).
- * - Aniversário: um só campo que abre o seletor; ao lado, se a cliente aceitou ofertas e quando.
- *   A equipe nunca liga as ofertas por ela.
+ * - Aniversário: pela DEC-358 uma linha da ficha que abre `BirthdaySheet`, com a data e se a
+ *   cliente aceitou ofertas e quando. A equipe nunca liga as ofertas por ela.
  */
 import { PhotoCrop, cropPhoto } from '../../../ui/PhotoCrop'
 import type { CropFrame } from '../../../ui/photoCropFrame'
@@ -18,6 +18,7 @@ import { ContactAvatarMark, useContactPhotoUrl } from '../../ui/ContactPhoto'
 import { BirthdayPicker, formatBirthday, type BirthdayValue } from '../../../ui/BirthdayPicker'
 import { avatarTone } from '../../../ui/avatarInitials'
 import { firstNameOf, phoneTail } from './contactIdentity'
+import { FichaSheet } from './FichaSheet'
 
 type PhotoApi = Pick<
   PanelApi,
@@ -53,7 +54,7 @@ export function photoOriginLine(photo: NonNullable<ContactDetails['photo']>): st
 type Pending = { blob: Blob; url: string; source: 'team' | 'chat' }
 
 /**
- * Peças da ficha: `hero` no lugar do avatar, `photoCard` e `birthdayCard` por baixo dos dados,
+ * Peças da ficha: `hero` no lugar do avatar (o botão da câmara abre as origens; DEC-358 tirou o cartão),
  * `dialogs` em qualquer lugar. Um hook porque a ficha arruma as peças em sítios diferentes.
  */
 /** DEC-349 (v), Confirmado 16/12/2026: prazo de 15 dias para responder ao pedido de apagar. */
@@ -397,37 +398,9 @@ export function useContactPhotoBirthday({
     </>
   )
 
-  const photoCard =
-    !photo && canEdit ? (
-        <section className="ic-card ic-photo-card" aria-labelledby="ic-photo-add">
-          <h2 className="ic-h" id="ic-photo-add">
-            Adicionar foto
-          </h2>
-          {sourceButtons}
-          <p className="ic-profile-note">
-            Só para a equipe reconhecer {first}. Peça autorização antes de fotografar. Nunca vai para a IA nem
-            para a página de outra pessoa.
-          </p>
-        </section>
-      ) : null
-
-  const birthdayCard = (
-    <BirthdayCard
-      api={api}
-      tenantId={tenantId}
-      contactId={contactId}
-      first={first}
-      details={details}
-      canEdit={canEdit}
-      onDetails={onDetails}
-    />
-  )
-
   // DEC-354: «Quem é» usa as mesmas origens, os mesmos campos de ficheiro e a mesma tela cheia.
   return {
     hero,
-    photoCard,
-    birthdayCard,
     dialogs,
     photo,
     photoUrl,
@@ -541,7 +514,19 @@ function ChatImagesSheet({
   )
 }
 
-function BirthdayCard({
+/** DEC-358: o valor da linha «Aniversário» na ficha. */
+export function birthdayRowValue(details: ContactDetails | null | undefined): string | null {
+  const b = details?.birthday ?? null
+  return b ? formatBirthday({ day: b.day, month: b.month, year: b.year }) : null
+}
+
+/**
+ * DEC-358 — folha do aniversário (antes o cartão aberto na ficha, DEC-349): a data, se a
+ * pessoa aceitou promoções e a regra de que só ela dá ou retira o «sim», pela página.
+ */
+export function BirthdaySheet({
+  isOpen,
+  onClose,
   api,
   tenantId,
   contactId,
@@ -550,6 +535,8 @@ function BirthdayCard({
   canEdit,
   onDetails,
 }: {
+  isOpen: boolean
+  onClose: () => void
   api: PhotoApi
   tenantId: string
   contactId: string
@@ -558,12 +545,15 @@ function BirthdayCard({
   canEdit: boolean
   onDetails: (d: ContactDetails) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const b = details?.birthday ?? null
   const value: BirthdayValue | null = b ? { day: b.day, month: b.month, year: b.year } : null
   const offers = details?.offers ?? null
+
+  useEffect(() => {
+    if (isOpen) setError(null)
+  }, [isOpen])
 
   async function save(next: BirthdayValue | null) {
     setBusy(true)
@@ -571,7 +561,7 @@ function BirthdayCard({
     try {
       const res = await api.setContactBirthday(tenantId, contactId, next)
       onDetails(res.details)
-      setOpen(false)
+      onClose()
     } catch {
       setError('Não foi possível guardar agora. Tente de novo.')
     } finally {
@@ -580,66 +570,40 @@ function BirthdayCard({
   }
 
   return (
-    <section className="ic-card ic-birthday" aria-labelledby="ic-birthday-title">
-      <h2 className="ic-h" id="ic-birthday-title">
-        Aniversário
-      </h2>
-      <Button className="ic-birthday-field" isDisabled={!canEdit} onPress={() => setOpen(true)}>
-        <span className={value ? 'ic-birthday-value' : 'ic-birthday-empty'}>
-          {value ? formatBirthday(value) : 'Sem data'}
-        </span>
-        {canEdit ? <span className="ic-birthday-action">{value ? 'Alterar' : 'Adicionar'}</span> : null}
-      </Button>
-      <p className="ic-birthday-offers">
-        {offers?.accepted ? (
-          <>
-            <span className="ic-birthday-chip ic-birthday-chip--yes">Aceita promoções</span>
-            <span className="ic-profile-note"> pela página, {dateFmt.format(new Date(offers.at))}</span>
-          </>
-        ) : offers ? (
-          <span className="ic-birthday-chip">Não quer promoções</span>
-        ) : (
-          <span className="ic-profile-note">Ainda não respondeu sobre promoções.</span>
-        )}
-      </p>
-      {details?.preferredName ? (
-        <p className="ic-profile-note">Nome de tratamento: «{details.preferredName}».</p>
-      ) : null}
-      {details?.dataDeletionRequestedAt ? (
-        <p className="inbox-notice" role="status">
-          {deletionRequestText(details.dataDeletionRequestedAt, Date.now(), dateFmt.format.bind(dateFmt))} Confirme
-          com {first} antes de excluir o contato.
-        </p>
-      ) : null}
-      <p className="ic-profile-note">
-        A equipe vê se {first} aceitou promoções; só a própria pessoa dá ou retira o «sim», pela página.
-      </p>
-
-      <ModalOverlay
-        isOpen={open}
-        onOpenChange={(o) => {
-          if (!o && !busy) setOpen(false)
-        }}
-        isDismissable={!busy}
-        className="panel-overlay panel-overlay--modal"
-      >
-        <Modal>
-          <Dialog className="panel-sheet ic-photo-sheet" aria-labelledby="ic-birthday-sheet-title">
-            <span className="panel-sheet-handle" aria-hidden="true" />
-            <Heading slot="title" id="ic-birthday-sheet-title" className="panel-title">
-              Aniversário de {first}
-            </Heading>
-            <BirthdayPicker
-              value={value}
-              currentYear={new Date().getFullYear()}
-              busy={busy}
-              error={error}
-              onSave={(v) => void save(v)}
-              onCancel={() => setOpen(false)}
-            />
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
-    </section>
+    <FichaSheet
+      isOpen={isOpen}
+      onClose={() => {
+        if (!busy) onClose()
+      }}
+      isDismissable={!busy}
+      title="Aniversário"
+      subtitle={first}
+    >
+      <div className="ic-ficha-box">
+        <div className="ic-ficha-box-row">
+          <strong>Promoções</strong>
+          {offers?.accepted ? (
+            <span className="ic-birthday-chip ic-birthday-chip--yes">Aceita · {dateFmt.format(new Date(offers.at))}</span>
+          ) : offers ? (
+            <span className="ic-birthday-chip">Não quer</span>
+          ) : (
+            <span className="ic-ficha-box-muted">Ainda não respondeu</span>
+          )}
+        </div>
+        <p className="ic-profile-note">Só a própria pessoa dá ou retira o «sim», pela página.</p>
+      </div>
+      {canEdit ? (
+        <BirthdayPicker
+          value={value}
+          currentYear={new Date().getFullYear()}
+          busy={busy}
+          error={error}
+          onSave={(v) => void save(v)}
+          onCancel={onClose}
+        />
+      ) : (
+        <p className="ic-profile-note">{value ? formatBirthday(value) : 'Sem data.'}</p>
+      )}
+    </FichaSheet>
   )
 }

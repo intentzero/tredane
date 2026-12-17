@@ -52,7 +52,9 @@ describe('InboxContactScreen — exclusão', () => {
       />,
     )
     await screen.findByText('Informações do contato')
-    await user.click(screen.getByRole('button', { name: 'Excluir contato' }))
+    // DEC-358: Bloquear e Excluir numa só linha, que abre a folha com as duas.
+    await user.click(screen.getByRole('button', { name: 'Bloquear ou excluir contato' }))
+    await user.click(await screen.findByRole('button', { name: 'Excluir contato' }))
     const dialog = screen.getByRole('alertdialog', { name: 'Excluir contato?' })
     expect(dialog).toBeTruthy()
     expect(document.activeElement).toBe(
@@ -83,7 +85,9 @@ describe('InboxContactScreen — exclusão', () => {
       />,
     )
     await screen.findByText('Informações do contato')
-    await user.click(screen.getByRole('button', { name: 'Excluir contato' }))
+    // DEC-358: Bloquear e Excluir numa só linha, que abre a folha com as duas.
+    await user.click(screen.getByRole('button', { name: 'Bloquear ou excluir contato' }))
+    await user.click(await screen.findByRole('button', { name: 'Excluir contato' }))
     await screen.findByRole('alertdialog', { name: 'Excluir contato?' })
     await user.keyboard('{Escape}')
     await waitFor(() => {
@@ -125,7 +129,9 @@ describe('InboxContactScreen — exclusão', () => {
       />,
     )
     await screen.findByText('Informações do contato')
-    await user.click(screen.getByRole('button', { name: 'Excluir contato' }))
+    // DEC-358: Bloquear e Excluir numa só linha, que abre a folha com as duas.
+    await user.click(screen.getByRole('button', { name: 'Bloquear ou excluir contato' }))
+    await user.click(await screen.findByRole('button', { name: 'Excluir contato' }))
     await user.click(screen.getByRole('button', { name: 'Excluir permanentemente' }))
     const msg = await screen.findByRole('alert')
     expect(msg.textContent).toContain('Só o responsável pode excluir contatos.')
