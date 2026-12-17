@@ -13,8 +13,8 @@ import {
   agendaMonthQuery,
   agendaOpeningDate,
   agendaRangeQuery,
-  BOARD_FIRST_STAGE,
   BOARD_MAIN_STAGES,
+  BOARD_OPEN_STAGES,
   boardStageQuery,
   clientesListQuery,
   inboxListQuery,
@@ -59,8 +59,8 @@ export function prefetchAreas({ api, tenantId, generation, role, skip, narrow, w
     calls.push(() => api.listInboxContacts(tenantId, clientesListQuery('all', ''), opts))
   }
   if (staff && want('acompanhamento')) {
-    // Desktop: o quadro com todas as colunas; abaixo, a lista de uma etapa.
-    for (const stage of wide ? BOARD_MAIN_STAGES : [BOARD_FIRST_STAGE]) {
+    // Desktop: o quadro com todas as colunas; abaixo, a lista das etapas em andamento (DEC-357).
+    for (const stage of wide ? BOARD_MAIN_STAGES : BOARD_OPEN_STAGES) {
       calls.push(() => api.listPipelineOpportunities(tenantId, boardStageQuery(stage), opts))
     }
   }

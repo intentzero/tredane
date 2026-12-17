@@ -31,8 +31,13 @@ export const BOARD_MAIN_STAGES: OpportunityStage[] = [
   'perdido',
 ]
 
-/** A etapa com que o quadro estreito (celular e tablet) abre. */
-export const BOARD_FIRST_STAGE: OpportunityStage = 'em_atendimento'
+/** DEC-357: as etapas que a lista estreita (celular e tablet) mostra juntas ao abrir. */
+export const BOARD_OPEN_STAGES: OpportunityStage[] = ['novo_contato', 'em_atendimento', 'agendado']
+
+export type BoardClosedStage = 'concluido' | 'perdido'
+
+/** As etapas que fecham o ciclo: na lista estreita abrem à parte, cada uma com a sua janela. */
+export const BOARD_CLOSED_STAGES: BoardClosedStage[] = ['concluido', 'perdido']
 
 /** Acompanhar: as oportunidades de uma etapa. */
 export function boardStageQuery(stage: OpportunityStage) {

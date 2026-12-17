@@ -1,5 +1,12 @@
 # Histórico do design
 
+## 17/12/2026 — Clientes no celular: seletor grande, um só nível (DEC-357)
+
+- Título «Clientes» e seletor de dois segmentos com 48 px no lugar das abas sublinhadas.
+- «Em andamento» agrupada por etapa, sem a faixa de etapas; Concluído e Perdido em duas linhas no fim (Proposto).
+- «Todas» sem chip «Todas»; filtros com 44 px no celular.
+- Sem token novo. Mocks M-112 e M-121 por redesenhar; a referência é o canvas da DEC.
+
 ## 17/12/2026 — Movimento de folha, tokens v0.20.0 (DEC-356)
 
 - `tokens.json` ganha `motion.durationSheetMs` (380) e `motion.easingSheet` (`cubic-bezier(0.32, 0.72, 0, 1)`); `build_tokens.py` gera `--motion-duration-sheet` e `--motion-easing-sheet`. O uso de `slow` passa a ser a saída de uma folha e o passo de um fluxo.
