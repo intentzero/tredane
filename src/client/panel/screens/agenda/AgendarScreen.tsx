@@ -50,7 +50,14 @@ import { ListSkeleton } from '../../states/ListSkeleton'
 import { ErrorState } from '../../states/StatusScreens'
 import { friendlyError } from '../../copy/errors'
 import { useVisiblePolling } from '../../ui/useVisiblePolling'
-import { civilDateInZone, formatDayLabel, formatSlotTime, reasonLabel, upcomingCivilDates } from './format'
+import {
+  changeReasonLabel,
+  civilDateInZone,
+  formatDayLabel,
+  formatSlotTime,
+  reasonLabel,
+  upcomingCivilDates,
+} from './format'
 import {
   CALENDAR_HORIZON_DAYS,
   EARLIEST_FREE_HORIZON_DAYS,
@@ -122,6 +129,8 @@ export type AgendarDraft = { service: string; when: string | null; who: string |
 type Service = ClinicConfigSnapshot['services'][number]
 
 const ANY = 'any'
+/** Motivos que a remarcação oferece; o texto vem de `changeReasonLabel`. */
+const RESCHEDULE_REASONS = ['contato_remarcou', 'clinica_cancelou', 'contato_desistiu', 'outro'] as const
 const DEFAULT_DEADLINE_SECONDS = 2 * 60 * 60
 
 function readScheduleContext(): ScheduleContext {
@@ -2126,10 +2135,11 @@ function ReviewStep(p: ReviewProps) {
                       value={rescheduleReason}
                       onChange={(e) => setRescheduleReason(e.target.value)}
                     >
-                      <option value="contato_remarcou">Contato remarcou</option>
-                      <option value="clinica_cancelou">Clínica cancelou</option>
-                      <option value="contato_desistiu">Contato desistiu</option>
-                      <option value="outro">Outro</option>
+                      {RESCHEDULE_REASONS.map((r) => (
+                        <option key={r} value={r}>
+                          {changeReasonLabel(r)}
+                        </option>
+                      ))}
                     </select>
                   </label>
                 ) : null}

@@ -11108,13 +11108,15 @@ button.panel-auth-inline-link {
 }
 
 /* Área clicável ≥ 44 px (UX-08) nos controles de altura visual menor (v0.4.0, DEC-081).
-   Campos de texto nativos ficam fora: não aceitam pseudo-elemento (ver ux-ui.md §5). */
+   Campos de texto nativos ficam fora: não aceitam pseudo-elemento (ver ux-ui.md §5).
+   Só o próprio controlo entra nesta lista, nunca o recipiente que o envolve: o ::after do
+   recipiente fica por cima dos filhos e engole o clique (o interruptor «Aberta neste dia»
+   e o «Alterar» do Reservar bloco não respondiam). `hitArea.test.ts` recusa-o. */
 .agd-day,
 .agd-link,
 .agd-mode-btn,
 .agd-pill,
 .agd-service,
-.agd-table-row,
 .agenda-room-free,
 .agenda-room-person,
 .clinic-nav-icon,
@@ -11122,7 +11124,6 @@ button.panel-auth-inline-link {
 .clinic-tab,
 .day-editor-day,
 .hold-option--two,
-.hold-summary,
 .inbox-msg-retry,
 .panel-btn-compact,
 .panel-btn-danger,
@@ -11153,7 +11154,6 @@ button.panel-auth-inline-link {
 .agd-mode-btn::after,
 .agd-pill::after,
 .agd-service::after,
-.agd-table-row::after,
 .agenda-room-free::after,
 .agenda-room-person::after,
 .clinic-nav-icon::after,
@@ -11161,7 +11161,6 @@ button.panel-auth-inline-link {
 .clinic-tab::after,
 .day-editor-day::after,
 .hold-option--two::after,
-.hold-summary::after,
 .inbox-msg-retry::after,
 .panel-btn-compact::after,
 .panel-btn-danger::after,
