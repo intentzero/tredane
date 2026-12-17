@@ -1,4 +1,4 @@
-/* Gerado por tools/build_tokens.py a partir de tokens.json v0.19.0 (Confirmado). Não edite à mão. */
+/* Gerado por tools/build_tokens.py a partir de tokens.json v0.20.0 (Confirmado). Não edite à mão. */
 :root {
   --font-family: Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-family-display: Fraunces, Georgia, "Times New Roman", serif;
@@ -141,7 +141,9 @@
   --motion-duration-fast: 120ms;
   --motion-duration-base: 220ms;
   --motion-duration-slow: 280ms;
+  --motion-duration-sheet: 380ms;
   --motion-easing-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-easing-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 /* Tema escuro (Confirmado, DEC-098) */
 :root[data-theme="dark"] {

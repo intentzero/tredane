@@ -11,6 +11,10 @@
  *   (`useDetailEntry`). Anima o contêiner que já existe, sem o remontar, para não perder
  *   estado (rascunho da conversa, rolagem da lista ao lado).
  *
+ * - Conteúdo que chega depois do carregando (DEC-356): quando uma tela mostrou o carregando e os
+ *   dados chegam, o conteúdo sobe 8 px e aparece (`useContentEntry` + `data-content-entry`).
+ *   Sem isso a tela que sobe como folha anima o carregando e o conteúdo troca de uma vez.
+ *
  * Nada anima com «reduzir movimento». Tempos e curva só dos tokens.
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react'
@@ -41,6 +45,17 @@ export function useStepEntry(view: string, rank: StepRank): StepEntry | null {
     ref.current = { view, entry: stepEntry(rank, ref.current.view, view) }
   }
   return ref.current.entry
+}
+
+/**
+ * `true` quando o componente já se renderizou sem conteúdo (`ready` falso) e agora o tem.
+ * Quem usa põe `data-content-entry` no contêiner do conteúdo, que só monta quando `ready`:
+ * a animação CSS corre uma vez, na montagem. Quem monta já com o conteúdo não anima.
+ */
+export function useContentEntry(ready: boolean): boolean {
+  const waited = useRef(!ready)
+  if (!ready) waited.current = true
+  return ready && waited.current
 }
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'

@@ -8,10 +8,14 @@
  * Troca de área com direção (DEC-238, Confirmado por Paulo em 09/12/2026): a tela nova vem
  * do lado da aba escolhida na ordem da barra (`next` / `prev`); o CSS decide o eixo
  * (horizontal na barra inferior, vertical no rail).
+ *
+ * Telas que sobem como folha (DEC-356, Paulo 17/12/2026): no celular, a ficha do contato
+ * (Clientes e Conversas) e o Agendar sobem de baixo por cima da tela de onde vêm (`sheet-up`)
+ * e descem ao sair (`sheet-down`), venham de que área vierem.
  */
 import { flushSync } from 'react-dom'
 
-export type NavKind = 'forward' | 'back' | 'next' | 'prev' | 'tab'
+export type NavKind = 'forward' | 'back' | 'next' | 'prev' | 'tab' | 'sheet-up' | 'sheet-down'
 
 /** Ordem das áreas na barra inferior e no rail (BottomNav, DEC-240). */
 const AREA_ORDER = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes', 'clinica']
@@ -33,11 +37,42 @@ function areaStep(from: string[], to: string[]): NavKind {
   return b > a ? 'next' : 'prev'
 }
 
-/** Tipo de movimento entre dois caminhos; `null` quando a tela é a mesma. */
-export function navKind(fromPath: string, toPath: string): NavKind | null {
+/** Telas que sobem como folha (DEC-356); `agendar` é a que sobe por cima das outras folhas. */
+export type SheetScreen = 'ficha' | 'agendar'
+
+/** `/c/:t/clientes/:id`, `/c/:t/conversas/contato/:id`, `/c/:t/conversas/:conv/contato`, `/c/:t/agenda/agendar`. */
+export function sheetScreen(parts: string[]): SheetScreen | null {
+  if (parts[0] !== 'c' || !parts[1]) return null
+  const [, , area, a, b] = parts
+  if (area === 'clientes' && a && !b) return 'ficha'
+  if (area === 'conversas' && ((a === 'contato' && b) || (a && b === 'contato'))) return 'ficha'
+  if (area === 'agenda' && a === 'agendar') return 'agendar'
+  return null
+}
+
+function sheetStep(from: string[], to: string[]): NavKind | null {
+  if (from[1] !== to[1]) return null
+  const a = sheetScreen(from)
+  const b = sheetScreen(to)
+  if (a === b) return null
+  if (b === 'agendar' || (b === 'ficha' && a === null)) return 'sheet-up'
+  return 'sheet-down'
+}
+
+/**
+ * Tipo de movimento entre dois caminhos; `null` quando a tela é a mesma. Com `sheets: false`
+ * (a partir de 768 px, onde a ficha é uma coluna e o Agendar um painel) não há `sheet-*`.
+ */
+export function navKind(
+  fromPath: string,
+  toPath: string,
+  { sheets = true }: { sheets?: boolean } = {},
+): NavKind | null {
   if (fromPath === toPath) return null
   const from = segments(fromPath)
   const to = segments(toPath)
+  const sheet = sheets ? sheetStep(from, to) : null
+  if (sheet) return sheet
   const sameArea =
     from[0] === 'c' && to[0] === 'c' && from[1] === to[1] && from[2] !== undefined && from[2] === to[2]
   if (!sameArea) return areaStep(from, to)
@@ -78,7 +113,7 @@ function runAreaEntry(kind: NavKind, update: () => void): void {
 /** Corre `update` (o aviso ao React) dentro de uma transição, quando ela se aplica. */
 export function runNavTransition(fromPath: string, toPath: string, update: () => void): void {
   const doc = document as TransitionDocument
-  const kind = navKind(fromPath, toPath)
+  const kind = navKind(fromPath, toPath, { sheets: !matches(WIDE_QUERY) })
   if (!kind || matches(REDUCED_QUERY)) {
     update()
     return

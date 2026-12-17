@@ -26,7 +26,7 @@ import {
   type PixSnapshot,
 } from '../../api'
 import { navigatePanel } from '../../routes'
-import { useStepEntry, type StepRank } from '../../../ui/stepMotion'
+import { useContentEntry, useStepEntry, type StepRank } from '../../../ui/stepMotion'
 import { contactLabel, maskPhone } from '../inbox/format'
 import {
   AnswerChips,
@@ -671,6 +671,8 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   )
   // DEC-352: trocar de dia faz os horários subirem; o primeiro dia à vista entra com o passo.
   const daysEntered = useChangedSince(date)
+  // DEC-356: o Agendar sobe como folha com «Carregando agenda…»; a primeira pergunta entra quando chega.
+  const configEntry = useContentEntry(config !== null)
 
   // DEC-320 (5): o horário escolhido vai para a agenda ao lado como bloco tracejado.
   const onSelection = panel?.onSelection
@@ -1530,7 +1532,12 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       ) : (
         <StepTop row={fichaRowOf(step)} onBack={back} backLabel={embedded ? 'Fechar Agendar' : 'Fechar'} closeIcon />
       )}
-      <div key={step} className="panel-scroll agd-scroll" data-step-entry={stepEntry ?? undefined}>
+      <div
+        key={step}
+        className="panel-scroll agd-scroll"
+        data-step-entry={stepEntry ?? undefined}
+        data-content-entry={!stepEntry && configEntry ? '' : undefined}
+      >
         <div className="agd-step-head">
           {step === 'servico' && clientLabel ? <ClientChip name={clientLabel} onChange={changeClient} photo={contact?.id ? { api, tenantId, contactId: contact.id, photoId: contact.photoId } : undefined} /> : null}
           {answers.length > 0 ? <AnswerChips items={answers} /> : null}

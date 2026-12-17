@@ -18829,6 +18829,11 @@ button.panel-auth-inline-link {
   view-transition-name: panel-nav;
 }
 
+/* DEC-356: o cabeçalho também tem nome próprio, para não subir junto com o Agendar no celular. */
+.panel-shell-header {
+  view-transition-name: panel-head;
+}
+
 :root {
   --panel-nav-shift-x: 24px;
   --panel-nav-shift-y: 0px;
@@ -18842,11 +18847,13 @@ button.panel-auth-inline-link {
 }
 
 /* A conversa não tem barra de abas: ao entrar ela some de imediato e, ao voltar, aparece já no lugar. */
-:root[data-nav]::view-transition-old(panel-nav):only-child {
+:root[data-nav]::view-transition-old(panel-nav):only-child,
+:root[data-nav]::view-transition-old(panel-head):only-child {
   display: none;
 }
 
-:root[data-nav]::view-transition-new(panel-nav):only-child {
+:root[data-nav]::view-transition-new(panel-nav):only-child,
+:root[data-nav]::view-transition-new(panel-head):only-child {
   animation: none;
 }
 
@@ -18926,35 +18933,39 @@ button.panel-auth-inline-link {
   }
 }
 
-/* ——— Folhas e diálogos (DEC-324) ———
+/* ——— Folhas e diálogos (DEC-324; tempos da DEC-356) ———
  * O React Aria marca o ModalOverlay com `data-exiting` ao fechar e só o desmonta quando a animação
  * do próprio overlay acaba: o fundo esmaece e a folha desce no mesmo tempo. Ao abrir, o fundo
  * aparece e a folha sobe. `--panel-sheet-from` diz de onde a superfície vem: de baixo por defeito,
  * da direita no painel lateral, um pouco abaixo no diálogo central e na busca.
+ * DEC-356: entrar usa `--motion-duration-sheet` e sair `--motion-duration-slow`, os dois com a curva
+ * `--motion-easing-sheet` (com 220/120 ms a folha chegava ao lugar em três quadros e não se via).
+ * O diálogo central e a busca, que só sobem 12 px, ficam no tempo base (`--panel-sheet-duration`).
  * Enquanto fecha, o toque já passa à tela de trás. */
 :is(.panel-overlay, .people-search-overlay) {
-  animation: panel-overlay-in var(--motion-duration-base) var(--motion-easing-standard) backwards;
+  animation: panel-overlay-in var(--motion-duration-sheet) var(--motion-easing-sheet) backwards;
 }
 
 :is(.panel-overlay, .people-search-overlay)[data-exiting] {
   pointer-events: none;
-  animation: panel-overlay-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
+  animation: panel-overlay-out var(--motion-duration-slow) var(--motion-easing-sheet) forwards;
 }
 
 .panel-sheet,
 .conversas-agendar-sheet,
 .block-contact-dialog,
 .people-search {
-  animation: panel-sheet-in var(--motion-duration-base) var(--motion-easing-standard) backwards;
+  animation: panel-sheet-in var(--panel-sheet-duration, var(--motion-duration-sheet)) var(--motion-easing-sheet) backwards;
 }
 
 [data-exiting] :is(.panel-sheet, .conversas-agendar-sheet, .block-contact-dialog, .people-search) {
-  animation: panel-sheet-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
+  animation: panel-sheet-out var(--motion-duration-slow) var(--motion-easing-sheet) forwards;
 }
 
 .block-contact-dialog,
 .people-search {
   --panel-sheet-from: translateY(12px) scale(0.98);
+  --panel-sheet-duration: var(--motion-duration-base);
 }
 
 @keyframes panel-overlay-in {
@@ -18982,28 +18993,74 @@ button.panel-auth-inline-link {
   }
 }
 
-/* ——— Passos de um fluxo (DEC-324) ———
+/* ——— Telas que sobem como folha no celular (DEC-356) ———
+ * A ficha do contato (Clientes e Conversas) e o Agendar sobem de baixo por cima da tela de onde
+ * vêm e descem ao sair (`sheet-up` / `sheet-down` em navTransition.ts, com View Transition, só
+ * abaixo de 768 px). A tela de trás fica parada e esmaece um pouco. A barra de abas e o cabeçalho
+ * têm nome próprio: onde estão nas duas telas (Agendar) ficam parados; onde a folha não os tem
+ * (ficha) somem ao subir e voltam a aparecer, sem deslizar, enquanto a folha desce. */
+:root[data-nav='sheet-up']::view-transition-old(root) {
+  animation: panel-nav-dim var(--motion-duration-sheet) var(--motion-easing-sheet) both;
+}
+
+:root[data-nav='sheet-up']::view-transition-new(root) {
+  animation: panel-sheet-in var(--motion-duration-sheet) var(--motion-easing-sheet) both;
+}
+
+:root[data-nav='sheet-down']::view-transition-old(root) {
+  z-index: 1;
+  animation: panel-sheet-out var(--motion-duration-slow) var(--motion-easing-sheet) both;
+}
+
+:root[data-nav='sheet-down']::view-transition-new(root) {
+  animation: panel-nav-undim var(--motion-duration-slow) var(--motion-easing-sheet) both;
+}
+
+:root[data-nav='sheet-down']::view-transition-new(panel-nav):only-child,
+:root[data-nav='sheet-down']::view-transition-new(panel-head):only-child {
+  animation: panel-overlay-in var(--motion-duration-slow) var(--motion-easing-sheet) both;
+}
+
+@keyframes panel-nav-dim {
+  to { opacity: 0.6; }
+}
+
+@keyframes panel-nav-undim {
+  from { opacity: 0.6; }
+}
+
+/* ——— Conteúdo que chega depois do carregando (DEC-356) ———
+ * `data-content-entry` vem de `useContentEntry` (ui/stepMotion.ts): quando uma tela mostrou o
+ * carregando e os dados chegam, o conteúdo sobe 8 px e aparece em vez de trocar de uma vez.
+ * Não anima quando os dados já estavam lá ao montar. */
+[data-content-entry] {
+  animation: panel-nav-rise var(--motion-duration-slow) var(--motion-easing-sheet) backwards;
+}
+
+/* ——— Passos de um fluxo (DEC-324; tempos da DEC-356) ———
  * `data-step-entry` vem de `useStepEntry` (ui/stepMotion.ts) no elemento do passo, que leva
  * `key` do passo para remontar: o seguinte entra pela direita, o anterior pela esquerda.
+ * DEC-356: 40 px em `--motion-duration-slow` com a curva da folha (24 px em 220 ms não se via).
  * Só `backwards`: acabada a entrada, o elemento fica sem transform (não prende `position: fixed`). */
 [data-step-entry='forward'] {
-  animation: panel-step-in-forward var(--motion-duration-base) var(--motion-easing-standard) backwards;
+  animation: panel-step-in-forward var(--motion-duration-slow) var(--motion-easing-sheet) backwards;
 }
 
 [data-step-entry='back'] {
-  animation: panel-step-in-back var(--motion-duration-base) var(--motion-easing-standard) backwards;
+  animation: panel-step-in-back var(--motion-duration-slow) var(--motion-easing-sheet) backwards;
 }
 
 @keyframes panel-step-in-forward {
-  from { opacity: 0; transform: translateX(24px); }
+  from { opacity: 0; transform: translateX(40px); }
 }
 
 @keyframes panel-step-in-back {
-  from { opacity: 0; transform: translateX(-24px); }
+  from { opacity: 0; transform: translateX(-40px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-step-entry] {
+  [data-step-entry],
+  [data-content-entry] {
     animation: none;
   }
 }
