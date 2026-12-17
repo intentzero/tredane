@@ -63,7 +63,7 @@ function dayDiff(a: string, b: string): number {
 }
 
 /** «14h» ou «14h30». */
-function hourLabel(ms: number, timeZone: string): string {
+export function hourLabel(ms: number, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .formatToParts(new Date(ms))
   const h = Number(parts.find((p) => p.type === 'hour')?.value ?? '0')
@@ -71,7 +71,7 @@ function hourLabel(ms: number, timeZone: string): string {
   return m === '00' ? `${h}h` : `${h}h${m}`
 }
 
-function dayMonth(ms: number, timeZone: string): string {
+export function dayMonth(ms: number, timeZone: string): string {
   return new Intl.DateTimeFormat('pt-BR', { timeZone, day: '2-digit', month: '2-digit' }).format(new Date(ms))
 }
 

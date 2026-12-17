@@ -36,6 +36,7 @@ import type {
   ClientWebRequestItem,
   ContactAppointmentItem,
   HandoverNoticeStatus,
+  InboxContactDetail,
   InboxConversationDetail,
   InboxMessage,
   PanelApi,
@@ -86,6 +87,7 @@ import {
   synthStaffFirstName,
 } from "../../auth/staffDisplayName";
 import { ContactAvatarMark } from "../../ui/ContactPhoto"
+import { QuemE } from "./QuemE"
 import { phoneTail } from "./contactIdentity"
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useChannelName } from "../../tenant/TenantContext";
@@ -458,6 +460,13 @@ export function InboxThread({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const narrow = useMediaQuery("(max-width: 767.98px)");
+  // DEC-354: «Quem é» em cartão junto do avatar no desktop; folha de baixo no celular e no tablet.
+  const quemEDesktop = useMediaQuery("(min-width: 1024px)");
+  const [quemEOpen, setQuemEOpen] = useState(false);
+  const avatarRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    setQuemEOpen(false);
+  }, [conversationId]);
   // Datas e horas no fuso da clínica (Agenda → Horários).
   const timezone = useClinicTimezone(api, tenantId, generation);
   const [pixCharges, setPixCharges] = useState<PixChargeDetail[]>([]);
@@ -564,6 +573,8 @@ export function InboxThread({
   const [upcoming, setUpcoming] = useState<ContactAppointmentItem[]>([]);
   // Falha ao carregar não é «sem horários»: a agenda mostra o erro e deixa tentar de novo.
   const [upcomingLoad, setUpcomingLoad] = useState<"loading" | "ready" | "error">("loading");
+  // DEC-354: a mesma resposta do contato alimenta «Quem é» (sem segundo pedido).
+  const [contactInfo, setContactInfo] = useState<InboxContactDetail | null>(null);
   // DEC-310: modelos de aviso aprovados na Meta (só contam fora das 24 h).
   const [noticeTemplates, setNoticeTemplates] = useState<NoticeTemplateApprovals>({});
   // DEC-323 (3): pedidos da página do cliente ainda abertos.
@@ -579,6 +590,7 @@ export function InboxThread({
     if (!nextApptContactId) {
       setUpcoming([]);
       setUpcomingLoad("loading");
+      setContactInfo(null);
       return;
     }
     let cancelled = false;
@@ -593,6 +605,7 @@ export function InboxThread({
         if (cancelled) return;
         const now = Date.now();
         setUpcomingLoad("ready");
+        setContactInfo(res);
         setNoticeTemplates(res.noticeTemplates ?? {});
         setClientWebRequests(res.clientWebRequests ?? []);
         setUpcoming(
@@ -1408,6 +1421,22 @@ export function InboxThread({
       </div>
     ) : null;
 
+  // DEC-354 (4): tocar no nome continua a abrir a ficha; «Ver ficha» em «Quem é» faz o mesmo.
+  const openRecord = () =>
+    contactPanel
+      ? contactPanel.onToggle()
+      : navigatePanel({
+          kind: "area",
+          area: "conversas",
+          tenantId,
+          section: "contato",
+          conversationId: detail.id,
+          contactId: detail.contactId,
+        });
+  // A resposta do contato só vale se for deste contato; depois de trocar a foto, manda ela.
+  const info = contactInfo?.contact.id === detail.contactId ? contactInfo : null;
+  const headerPhotoId = info?.details ? (info.details.photo?.id ?? null) : detail.contact.photoId;
+
   return (
     <div className="inbox-thread">
       {/* DEC-343: só no desktop (lista · conversa), onde o Agendar abre ao lado. */}
@@ -1434,6 +1463,29 @@ export function InboxThread({
         >
           <ChevronLeft aria-hidden size={22} strokeWidth={2} />
         </Button>
+        {/* DEC-354 (1)(2): o avatar em todas as larguras, botão à parte do nome; abre «Quem é». */}
+        <Button
+          ref={avatarRef}
+          className="inbox-thread-avatar"
+          aria-label={`Ver quem é ${label}`}
+          aria-haspopup="dialog"
+          aria-expanded={quemEOpen}
+          onPress={() => setQuemEOpen(true)}
+        >
+          <span
+            className="inbox-avatar panel-avatar-tone"
+            data-tone={avatarTone(detail.contactId)}
+            aria-hidden
+          >
+            <ContactAvatarMark
+              api={api}
+              tenantId={tenantId}
+              contactId={detail.contactId}
+              photoId={headerPhotoId}
+              label={label}
+            />
+          </span>
+        </Button>
         <button
           type="button"
           className="inbox-thread-person"
@@ -1444,32 +1496,8 @@ export function InboxThread({
                 "aria-controls": contactPanel.controlsId,
               }
             : {})}
-          onClick={() =>
-            contactPanel
-              ? contactPanel.onToggle()
-              : navigatePanel({
-                  kind: "area",
-                  area: "conversas",
-                  tenantId,
-                  section: "contato",
-                  conversationId: detail.id,
-                  contactId: detail.contactId,
-                })
-          }
+          onClick={openRecord}
         >
-          <span
-            className="inbox-avatar inbox-avatar--sm panel-avatar-tone"
-            data-tone={avatarTone(detail.contactId)}
-            aria-hidden
-          >
-            <ContactAvatarMark
-              api={api}
-              tenantId={tenantId}
-              contactId={detail.contactId}
-              photoId={detail.contact.photoId}
-              label={label}
-            />
-          </span>
           <span className="inbox-thread-who">
             <span className="inbox-thread-name">
               {label}
@@ -1477,7 +1505,10 @@ export function InboxThread({
               {detail.contact.preferredName && detail.contact.displayName ? (
                 <span className="inbox-thread-preferred"> · {detail.contact.preferredName}</span>
               ) : null}
-              {contactTail ? <span className="inbox-thread-tail"> {contactTail}</span> : null}
+              {/* DEC-354 (1): no celular o final do número desce para a linha da etapa. */}
+              {contactTail ? (
+                <span className="inbox-thread-tail inbox-thread-tail--name"> {contactTail}</span>
+              ) : null}
             </span>
             <span className="inbox-thread-sub">
               {/* Uma só etiqueta: a etapa (muda sozinha, DEC-062). O estado da conversa só aparece
@@ -1491,6 +1522,9 @@ export function InboxThread({
               ) : (
                 <Badge tone={headerBadge.tone}>{headerBadge.label}</Badge>
               )}
+              {contactTail ? (
+                <span className="inbox-thread-tail inbox-thread-tail--sub">{contactTail}</span>
+              ) : null}
               {/* DEC-254: encerrada não diz quem «atende»; «IA atendendo» já diz que é a IA. */}
               {detail.status !== "closed" && headerBadge.kind !== "ai" ? (
                 <span>{assigneeLine(detail, viewerClerkUserId, staffName)}</span>
@@ -1574,6 +1608,24 @@ export function InboxThread({
           </MenuTrigger>
         ) : null}
       </header>
+      <QuemE
+        api={api}
+        tenantId={tenantId}
+        contactId={detail.contactId}
+        label={label}
+        address={detail.contact.waId}
+        preferredName={detail.contact.preferredName ?? null}
+        info={info}
+        timeZone={timezone}
+        isOpen={quemEOpen}
+        onOpenChange={setQuemEOpen}
+        onOpenRecord={openRecord}
+        onDetails={(details) =>
+          setContactInfo((prev) => (prev ? { ...prev, details } : prev))
+        }
+        desktop={quemEDesktop}
+        triggerRef={avatarRef}
+      />
 
       {confirmClose ? (
         <div className="inbox-confirm">
