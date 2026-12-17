@@ -1,5 +1,20 @@
 /** Formatação local para Agenda / Agendar (#35). */
+import {
+  APPOINTMENT_CHANGE_REASON_LABELS,
+  type AppointmentChangeReason,
+} from '../../../../clinic/constants'
 import { isMissedAppointment } from '../../../../clinic/scheduling/outcome'
+
+/**
+ * Nome do motivo de cancelamento ou remarcação para a tela («Contato desistiu»).
+ * É o único caminho do código (`contato_desistiu`) até ao texto: um código que a tabela
+ * não conhece não aparece (devolve `null`), em vez de chegar cru à pessoa.
+ * `changeReason.test.ts` recusa ler `.changeReason` no painel para mostrar sem passar aqui.
+ */
+export function changeReasonLabel(code: string | null | undefined): string | null {
+  if (!code || !Object.hasOwn(APPOINTMENT_CHANGE_REASON_LABELS, code)) return null
+  return APPOINTMENT_CHANGE_REASON_LABELS[code as AppointmentChangeReason]
+}
 
 export function formatSlotTime(ms: number, timeZone: string): string {
   return new Intl.DateTimeFormat('pt-BR', {
