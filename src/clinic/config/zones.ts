@@ -166,6 +166,10 @@ function assertDuration(minutes: number): void {
   }
 }
 
+function zoneInUseMessage(name: string): string {
+  return `«${name}» já entrou numa visita e não pode ser removida. Desmarque-a para deixar de oferecê-la; as marcações antigas ficam.`
+}
+
 function zoneInUse(db: ClinicDb, tenantId: string, zoneId: string): boolean {
   const row = db.get<{ id: string }>(
     `SELECT id FROM visit_zone_snapshots WHERE tenant_id = ? AND zone_id = ? LIMIT 1`,
@@ -196,7 +200,7 @@ export function replaceZones(
       if (zoneInUse(db, tenantId, zone.id)) {
         throw new ValidationError(
           'zone_in_use',
-          'esta zona já entrou numa visita e não pode ser removida',
+          zoneInUseMessage(zone.name),
           { zoneId: zone.id },
         )
       }
@@ -370,7 +374,7 @@ export function replaceZones(
     if (zoneInUse(db, tenantId, zone.id)) {
       throw new ValidationError(
         'zone_in_use',
-        'esta zona já entrou numa visita e não pode ser removida',
+        zoneInUseMessage(zone.name),
         { zoneId: zone.id },
       )
     }
