@@ -1,0 +1,56 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Página de estado pública e vigia externo da produção (DEC-355, Proposto). Worker à parte do
+  // principal: se tredane-dev-production cair, este continua a verificar e a avisar.
+  // Deploy: Actions → Deploy uptime, ou `npx wrangler deploy --config uptime/wrangler.jsonc`.
+  "name": "tredane-uptime",
+  "main": "../src/uptime/worker.ts",
+  "compatibility_date": "2026-10-19",
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "status.tredane.com",
+      "custom_domain": true
+    }
+  ],
+  // Minuto a minuto. Conta no limite de gatilhos da conta (Workers Paid: 1.000).
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MONITOR",
+        "class_name": "UptimeMonitor"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UptimeMonitor"]
+    }
+  ],
+  // Só leitura da lista «Quem recebe os avisos» (cost_alert_recipients).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tredane-production",
+      "database_id": "0fe695bb-f5bb-4bfa-b764-0a449a8a979a"
+    }
+  ],
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": ["noreply@tredane.com"]
+    }
+  ],
+  "vars": {
+    "HEALTH_URL": "https://app.tredane.com/api/health",
+    "EMAIL_FROM": "noreply@tredane.com",
+    "STATUS_URL": "https://status.tredane.com"
+  }
+}
