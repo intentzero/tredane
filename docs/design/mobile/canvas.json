@@ -417,8 +417,8 @@
       "x": 0,
       "y": 12600,
       "w": 390,
-      "h": 1740,
-      "title": "M-17 Horários e bloqueios (visão geral)",
+      "h": 1240,
+      "title": "M-17 Horário: toda semana, aviso «Desfazer» (DEC-360)",
       "radius": 32,
       "is_interactive": true
     },
@@ -427,7 +427,7 @@
       "y": 12600,
       "w": 390,
       "h": 844,
-      "title": "M-49 Horário · editar um dia",
+      "title": "M-49 Horário · folha do dia (DEC-360)",
       "radius": 32
     },
     "HorarioNovaFolga.dc.html": {

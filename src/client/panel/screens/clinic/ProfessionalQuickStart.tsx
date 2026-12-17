@@ -37,22 +37,22 @@ export function ProfessionalQuickStart({
   const nameOk = name.trim() !== ''
 
   return (
-    <section className="hours-quick pro-quick" aria-labelledby="pro-quick-t">
-      <h2 id="pro-quick-t" className="hours-quick-title">
+    <section className="pro-quick" aria-labelledby="pro-quick-t">
+      <h2 id="pro-quick-t" className="pro-quick-title">
         Quem atende os clientes?
       </h2>
-      <p className="hours-quick-lede">
+      <p className="pro-quick-lede">
         Cada pessoa ganha uma linha na agenda e segue o horário da clínica. Dá para mudar por
         pessoa depois.
       </p>
 
       <RadioGroup
-        className="hours-quick-presets"
+        className="pro-quick-choices"
         aria-label="Quem atende"
         value={who}
         onChange={(v) => setWho(v as Who)}
       >
-        <Radio value="me" className="hours-preset">
+        <Radio value="me" className="pro-quick-choice">
           <strong>Eu atendo</strong>
           <span>
             {myName.trim()
@@ -60,7 +60,7 @@ export function ProfessionalQuickStart({
               : 'Na agenda com a sua conta'}
           </span>
         </Radio>
-        <Radio value="others" className="hours-preset">
+        <Radio value="others" className="pro-quick-choice">
           <strong>Só outras pessoas</strong>
           <span>Eu configuro, mas não atendo</span>
         </Radio>
@@ -77,7 +77,7 @@ export function ProfessionalQuickStart({
         <h3 className="pro-quick-invite-title">
           {who === 'me' ? 'Mais alguém atende?' : 'Quem atende?'}
         </h3>
-        <p className="hours-quick-lede">
+        <p className="pro-quick-lede">
           Convide a pessoa em Equipe. Depois de ela aceitar, abra a ficha dela em «Também executa
           serviços…», no ⋮ do membro.
         </p>
@@ -94,7 +94,7 @@ export function ProfessionalQuickStart({
         </p>
       ) : null}
 
-      <div className="hours-quick-actions">
+      <div className="pro-quick-actions">
         {who === 'me' ? (
           <Button
             className="panel-btn panel-btn-primary"
@@ -109,7 +109,7 @@ export function ProfessionalQuickStart({
           </Button>
         )}
         {who === 'me' && nextLabel ? (
-          <span className="hours-quick-next">A seguir: {nextLabel.toLowerCase()}</span>
+          <span className="setup-next">A seguir: {nextLabel.toLowerCase()}</span>
         ) : null}
         <Button className="panel-link-btn pro-quick-full" onPress={onFullForm}>
           Preencher a ficha completa

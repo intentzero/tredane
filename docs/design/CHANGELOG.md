@@ -1,5 +1,12 @@
 # Histórico do design
 
+## 17/12/2026 — Horário da clínica redesenhado (DEC-360)
+
+- `mobile/Horarios.dc.html` (M-17): «Toda semana» em sete linhas sem datas, resumo numa linha, «Feriados e folgas» e «Quem segue este horário» em cartões, aviso «Horário de sábado salvo · Desfazer» (prop `toast`) e a barra Início · Conversas · Agendar · Agenda · Clientes (DEC-334).
+- `desktop/Horarios.dc.html`: sai a semana navegável com faixas por pessoa; a semana edita-se na linha, com «Copiar para…» e a barra de salvar que diz que dias mudaram (props `copy` e `dirty`); menu claro com «Agendar» lima primeiro e área ativa violeta cheia (DEC-353).
+- `mobile/HorarioEditarDia.dc.html` (M-49): a folha do dia com «Aberta», abre, fecha, uma pausa, «Mesmo horário em» e «Salvar qua e mais 2 dias»; saem as «Faixas de atendimento» e o «Aplicar».
+- A primeira vez tem como referência o canvas da DEC-360. Só tokens; `check_mocks.py` passa; previews M-17, M-49 e `desktop/previews/Horarios.png` refeitos.
+
 ## 17/12/2026 — Clientes no celular: seletor grande, um só nível (DEC-357)
 
 - Título «Clientes» e seletor de dois segmentos com 48 px no lugar das abas sublinhadas.

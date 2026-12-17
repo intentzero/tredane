@@ -4,12 +4,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClinicConfigSnapshot, PanelApi } from '../../api'
 
 vi.mock('../../routes', () => ({ navigatePanel: vi.fn() }))
+const media = vi.hoisted(() => ({ wide: false }))
+vi.mock('../../ui/useMediaQuery', () => ({ useMediaQuery: () => media.wide }))
 
 import { ClinicHoursScreen } from './ClinicHoursScreen'
 import { ProfessionalExtras } from './ResourceExtras'
 import { toWeekDraft, windowsOf } from './clinicHours'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  media.wide = false
+})
 
 const win = (resourceId: string, dayOfWeek: number, startMinute: number, endMinute: number) => ({
   id: `${resourceId}-${dayOfWeek}`, resourceId, dayOfWeek, startMinute, endMinute,
@@ -66,58 +71,57 @@ describe('Horário da clínica', () => {
     expect(screen.queryByRole('button', { name: 'Salvar horário' })).toBeNull()
   })
 
-  it('abre o sábado no editor do dia, só altera o rascunho e salva no escopo da clínica', async () => {
+  it('no celular, o dia abre numa folha que grava logo e oferece Desfazer', async () => {
     const a = api()
     const onSaved = vi.fn(async () => undefined)
     render(<ClinicHoursScreen tenantId="t" snap={snap()} api={a} generation={1} onSaved={onSaved} />)
     const sw = await editDay('Sábado')
-    expect(document.activeElement?.textContent).toBe('Sábado')
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByText('Ninguém agenda no sábado.')).toBeTruthy()
     fireEvent.click(sw)
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar a este dia' }))
-    expect(a.setWeeklyWindows).not.toHaveBeenCalled()
-    expect(await screen.findByText(/Sábado alterada, ainda não salva/)).toBeTruthy()
-    expect(screen.getByText(/Vale também para Ana/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar horário' }))
-    await waitFor(() => expect(a.setWeeklyWindows).toHaveBeenCalled())
+    expect(screen.getByText('Clientes podem agendar no sábado.')).toBeTruthy()
+    expect(screen.getByText(/Muda também a agenda de Ana/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar sábado' }))
+    await waitFor(() => expect(a.setWeeklyWindows).toHaveBeenCalledTimes(1))
     const [, scope, windows] = (a.setWeeklyWindows as ReturnType<typeof vi.fn>).mock.calls[0]!
     expect(scope).toBe('__clinic__')
-    expect(windows).toContainEqual({ dayOfWeek: 6, startMinute: 480, endMinute: 1080 })
+    expect(windows).toContainEqual({ dayOfWeek: 6, startMinute: 540, endMinute: 1080 })
+    expect(windows).toContainEqual({ dayOfWeek: 1, startMinute: 480, endMinute: 1080 })
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(await screen.findByText('Horário de sábado salvo')).toBeTruthy()
+    // Sem barra de salvar: já gravou.
+    expect(screen.queryByRole('button', { name: 'Salvar horário' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(() => expect(a.setWeeklyWindows).toHaveBeenCalledTimes(2))
+    const undone = (a.setWeeklyWindows as ReturnType<typeof vi.fn>).mock.calls[1]![2]
+    expect(undone.some((w: { dayOfWeek: number }) => w.dayOfWeek === 6)).toBe(false)
   })
 
-  it('«Usar este horário também em» copia as faixas para os dias marcados, e Descartar volta ao salvo', async () => {
+  it('«Mesmo horário em» copia o dia, com pausa, e o botão diz quantos dias grava', async () => {
     const a = api()
     render(<ClinicHoursScreen tenantId="t" snap={snap()} api={a} generation={1} onSaved={async () => undefined} />)
     await editDay('Segunda')
-    const [start] = screen.getAllByLabelText('Faixa 1, começa')
-    fireEvent.change(start!, { target: { value: '09:00' } })
+    fireEvent.change(screen.getByLabelText('Abre às'), { target: { value: '09:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Pôr pausa' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sábado' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar a 2 dias' }))
-    expect(await screen.findByText(/Seg, Sáb alterados, ainda não salva/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar horário' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar seg e mais 1 dia' }))
     await waitFor(() => expect(a.setWeeklyWindows).toHaveBeenCalled())
     const windows = (a.setWeeklyWindows as ReturnType<typeof vi.fn>).mock.calls[0]![2]
-    expect(windows).toContainEqual({ dayOfWeek: 1, startMinute: 540, endMinute: 1080 })
-    expect(windows).toContainEqual({ dayOfWeek: 6, startMinute: 540, endMinute: 1080 })
+    for (const d of [1, 6]) {
+      expect(windows).toContainEqual({ dayOfWeek: d, startMinute: 540, endMinute: 720 })
+      expect(windows).toContainEqual({ dayOfWeek: d, startMinute: 780, endMinute: 1080 })
+    }
+    expect(windows).toContainEqual({ dayOfWeek: 2, startMinute: 480, endMinute: 1080 })
   })
 
-  it('descartar remove as alterações sem salvar', async () => {
+  it('não deixa salvar uma pausa fora do horário do dia', async () => {
     const a = api()
     render(<ClinicHoursScreen tenantId="t" snap={snap()} api={a} generation={1} onSaved={async () => undefined} />)
-    fireEvent.click(await editDay('Sábado'))
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar a este dia' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Descartar' }))
-    expect(screen.queryByRole('button', { name: 'Salvar horário' })).toBeNull()
-    expect(a.setWeeklyWindows).not.toHaveBeenCalled()
-  })
-
-  it('não deixa aplicar faixas sobrepostas', async () => {
-    render(<ClinicHoursScreen tenantId="t" snap={snap()} api={api()} generation={1} onSaved={async () => undefined} />)
     await editDay('Segunda')
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar faixa' }))
-    fireEvent.change(screen.getByLabelText('Faixa 2, começa'), { target: { value: '10:00' } })
-    expect(screen.getByText('As faixas do dia não podem se sobrepor.')).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Aplicar a este dia' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Pôr pausa' }))
+    fireEvent.change(screen.getByLabelText('pausa de'), { target: { value: '07:00' } })
+    expect(screen.getByText('A pausa precisa ficar entre a abertura e o fecho.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Salvar segunda' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('lista folgas e fechamentos na mesma página e pede confirmação antes de remover', async () => {
@@ -210,70 +214,124 @@ describe('Horário da clínica', () => {
   })
 })
 
-function emptyClinic(): ClinicConfigSnapshot {
-  return {
-    settings: { timezone: 'America/Sao_Paulo' },
-    services: [],
-    resources: [],
-    weeklyWindows: [],
-    blocks: [],
-    readiness: {
+describe('Horário da clínica — primeira vez e desktop (DEC-360)', () => {
+  function empty(): ClinicConfigSnapshot {
+    const s = snap()
+    s.weeklyWindows = [win('p2', 2, 600, 1140), win('p2', 3, 600, 1140)] as ClinicConfigSnapshot['weeklyWindows']
+    // Nada mais falta na configuração: o botão só guarda («Salvar horário»).
+    s.readiness = {
+      missing: [],
+      counts: { servicesActive: 2, professionalsActive: 2, roomsActive: 0, resourcesWithWeekly: 1 },
+    } as unknown as ClinicConfigSnapshot['readiness']
+    return s
+  }
+
+  it('sem horário, mostra um passo só com atalhos e grava a semana inteira', async () => {
+    const a = api()
+    render(<ClinicHoursScreen tenantId="t" snap={empty()} api={a} generation={1} onSaved={async () => undefined} />)
+    expect(screen.getByRole('heading', { name: 'Quando a clínica atende?' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Toda semana' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Seg a sex, 9h às 18h' }).getAttribute('aria-pressed')).toBe('true')
+    // O atalho «Igual à Bia» copia o horário da profissional (DEC-163).
+    fireEvent.click(screen.getByRole('button', { name: /^Igual à Bia/ }))
+    expect(screen.getByRole('button', { name: 'Segunda' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Terça' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Seg a sáb, 9h às 18h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar a pausa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar horário' }))
+    await waitFor(() => expect(a.setWeeklyWindows).toHaveBeenCalled())
+    const windows = (a.setWeeklyWindows as ReturnType<typeof vi.fn>).mock.calls[0]![2]
+    expect(windows).toHaveLength(6)
+    expect(windows).toContainEqual({ dayOfWeek: 6, startMinute: 540, endMinute: 1080 })
+  })
+
+  it('sem nenhum dia marcado, não deixa salvar', () => {
+    render(<ClinicHoursScreen tenantId="t" snap={empty()} api={api()} generation={1} onSaved={async () => undefined} />)
+    for (const d of ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']) fireEvent.click(screen.getByRole('button', { name: d }))
+    expect(screen.getByText('Marque pelo menos um dia.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Salvar horário' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('no desktop a semana edita-se na linha, sem datas, e «Copiar para» só muda o rascunho', async () => {
+    media.wide = true
+    const a = api()
+    render(<ClinicHoursScreen tenantId="t" snap={snap()} api={a} generation={1} onSaved={async () => undefined} />)
+    expect(screen.getByRole('heading', { name: 'Toda semana' })).toBeTruthy()
+    expect(screen.queryByText(/de dezembro|de novembro/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Segunda, fecha às'), { target: { value: '17:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar segunda para outros dias' }))
+    // Num dia útil, os outros dias úteis vêm marcados.
+    expect(screen.getByRole('button', { name: 'Sábado' }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar para 4 dias' }))
+    expect(a.setWeeklyWindows).not.toHaveBeenCalled()
+    expect(await screen.findByText(/Horário de seg, ter, qua, qui, sex alterado, ainda não salvo/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('switch', { name: 'Domingo: fechada' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar horário' }))
+    await waitFor(() => expect(a.setWeeklyWindows).toHaveBeenCalled())
+    const windows = (a.setWeeklyWindows as ReturnType<typeof vi.fn>).mock.calls[0]![2]
+    for (const d of [1, 2, 3, 4, 5]) expect(windows).toContainEqual({ dayOfWeek: d, startMinute: 480, endMinute: 1020 })
+    expect(windows).toContainEqual({ dayOfWeek: 7, startMinute: 540, endMinute: 1080 })
+  })
+
+  it('no desktop, Descartar volta ao salvo sem gravar', async () => {
+    media.wide = true
+    const a = api()
+    render(<ClinicHoursScreen tenantId="t" snap={snap()} api={a} generation={1} onSaved={async () => undefined} />)
+    fireEvent.click(screen.getByRole('switch', { name: 'Sábado: fechada' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Descartar' }))
+    expect(screen.queryByRole('button', { name: 'Salvar horário' })).toBeNull()
+    expect(screen.getByRole('switch', { name: 'Sábado: fechada' })).toBeTruthy()
+    expect(a.setWeeklyWindows).not.toHaveBeenCalled()
+  })
+})
+
+describe('Primeiro horário num passo da configuração: «Salvar e continuar»', () => {
+  function newClinic(): ClinicConfigSnapshot {
+    const s = snap()
+    s.resources = []
+    s.services = []
+    s.weeklyWindows = []
+    s.readiness = {
       missing: ['service', 'professional', 'weekly_availability', 'whatsapp'],
       counts: { servicesActive: 0, professionalsActive: 0, roomsActive: 0, resourcesWithWeekly: 0 },
-    },
-  } as unknown as ClinicConfigSnapshot
-}
+    } as unknown as ClinicConfigSnapshot['readiness']
+    return s
+  }
 
-describe('Primeiro horário da clínica: semanas prontas', () => {
-  it('numa clínica sem horário, escolhe a semana, guarda num toque e segue para as profissionais', async () => {
+  it('guarda e só depois de o servidor devolver o horário segue para as profissionais', async () => {
+    media.wide = false
     const { navigatePanel } = await import('../../routes')
+    vi.mocked(navigatePanel).mockClear()
     const a = api()
-    const onSaved = vi.fn(async () => undefined)
     const { rerender } = render(
-      <ClinicHoursScreen tenantId="t" snap={emptyClinic()} api={a} generation={1} onSaved={onSaved} />,
+      <ClinicHoursScreen tenantId="t" snap={newClinic()} api={a} generation={1} onSaved={async () => undefined} />,
     )
-    expect(screen.getByRole('heading', { name: 'Quando a clínica atende?' })).toBeTruthy()
-    expect(screen.getByText(/A seguir: profissionais/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('radio', { name: /Segunda a sábado/ }))
-    expect(screen.getByText(/54 h por semana/)).toBeTruthy()
+    expect(screen.getByText('A seguir: profissionais')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
     await waitFor(() => expect(a.setWeeklyWindows).toHaveBeenCalled())
-    const [, scope, windows] = (a.setWeeklyWindows as ReturnType<typeof vi.fn>).mock.calls[0]!
-    expect(scope).toBe('__clinic__')
-    expect((windows as Array<{ dayOfWeek: number }>).map((w) => w.dayOfWeek)).toEqual([1, 2, 3, 4, 5, 6])
     expect(navigatePanel).not.toHaveBeenCalled()
-    // O servidor devolve o horário guardado: só então se segue para o passo que falta.
-    const after = emptyClinic()
-    after.weeklyWindows = [win('__clinic__', 1, 480, 1080)] as typeof after.weeklyWindows
-    rerender(<ClinicHoursScreen tenantId="t" snap={after} api={a} generation={1} onSaved={onSaved} />)
+    const after = newClinic()
+    after.weeklyWindows = [win('__clinic__', 1, 540, 1080)] as ClinicConfigSnapshot['weeklyWindows']
+    rerender(<ClinicHoursScreen tenantId="t" snap={after} api={a} generation={1} onSaved={async () => undefined} />)
     await waitFor(() =>
-      expect(navigatePanel).toHaveBeenCalledWith(
-        expect.objectContaining({ section: 'profissional', entityId: 'novo' }),
-      ),
+      expect(navigatePanel).toHaveBeenCalledWith({
+        kind: 'area',
+        area: 'clinica',
+        tenantId: 't',
+        section: 'profissional',
+        entityId: 'novo',
+      }),
     )
   })
 
-  it('«Outra semana» abre o editor dia a dia com a semana escolhida por salvar', async () => {
-    render(<ClinicHoursScreen tenantId="t" snap={emptyClinic()} api={api()} generation={1} onSaved={async () => undefined} />)
-    fireEvent.click(screen.getByRole('radio', { name: /Outra semana/ }))
-    expect(screen.getAllByRole('button', { name: /Editar$/ })).toHaveLength(7)
-    expect(screen.getByRole('button', { name: 'Salvar e continuar' })).toBeTruthy()
-  })
-
-  it('com uma profissional que segue o horário da clínica, o passo seguinte já não é Profissionais', () => {
-    const s = emptyClinic()
-    s.resources = [
-      { id: 'p1', kind: 'professional', name: 'Ana', category: null, active: true, hoursMode: 'clinic', futureAppointmentCount: 0, hasAppointmentHistory: false },
-    ] as typeof s.resources
+  it('com uma profissional que segue o horário da clínica, o passo seguinte são os serviços', () => {
+    media.wide = false
+    const s = newClinic()
+    s.resources = snap().resources.filter((r) => r.id === 'p1')
     s.readiness.missing = ['service', 'weekly_availability', 'whatsapp']
     s.readiness.counts.professionalsActive = 1
     render(<ClinicHoursScreen tenantId="t" snap={s} api={api()} generation={1} onSaved={async () => undefined} />)
-    expect(screen.getByText(/A seguir: serviços/)).toBeTruthy()
-  })
-
-  it('com horário já guardado não aparece a escolha rápida', () => {
-    render(<ClinicHoursScreen tenantId="t" snap={snap()} api={api()} generation={1} onSaved={async () => undefined} />)
-    expect(screen.queryByRole('heading', { name: 'Quando a clínica atende?' })).toBeNull()
+    expect(screen.getByText('A seguir: serviços')).toBeTruthy()
   })
 })
 
