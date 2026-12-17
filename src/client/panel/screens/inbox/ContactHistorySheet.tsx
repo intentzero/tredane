@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import type { ContactAppointmentItem, ContactProfile } from '../../api'
 import { navigatePanel } from '../../routes'
+import { changeReasonLabel } from '../agenda/format'
 import { ContactProfileSection } from './ContactProfileSection'
 import { FichaSheet } from './FichaSheet'
 
@@ -64,7 +65,7 @@ function openAppointment(tenantId: string, appointmentId: string) {
 }
 
 function detailLine(a: ContactAppointmentItem): string {
-  return [a.professionalName ? `Com ${a.professionalName}` : null, a.roomResourceName, a.changeReason]
+  return [a.professionalName ? `Com ${a.professionalName}` : null, a.roomResourceName, changeReasonLabel(a.changeReason)]
     .filter(Boolean)
     .join(' · ')
 }
