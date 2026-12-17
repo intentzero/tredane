@@ -82,7 +82,58 @@ export function navKind(
 }
 
 type TransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => { finished: Promise<void> }
+  startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void> }
+}
+
+/**
+ * Teto da espera pelo conteúdo antes de a View Transition fotografar a tela nova (DEC-359,
+ * valor **Proposto**). Enquanto espera, a tela de onde se vem continua à vista e o toque não
+ * chega; passado o teto, a tela sobe com o carregando e o conteúdo entra depois por
+ * `useContentEntry`.
+ */
+export const CONTENT_WAIT_MS = 900
+
+/** Um carregando de tela inteira ou de lista (`LoadingState`, `ListSkeleton`, …) no conteúdo. */
+const BUSY_SELECTOR = '[aria-busy="true"]'
+
+function contentRoot(): Pick<Document, 'querySelector'> {
+  return document.getElementById('panel-main') ?? document
+}
+
+/**
+ * Resolve quando o conteúdo da tela nova já não tem carregando, ou ao fim de `maxMs`.
+ * É a classe do defeito de 17/12/2026: a transição fotografava a tela logo depois do toque,
+ * quando ela ainda era o carregando, e o movimento animava o carregando e não o conteúdo.
+ */
+export function waitForContent(maxMs = CONTENT_WAIT_MS): Promise<void> {
+  return new Promise((resolve) => {
+    const busy = () => contentRoot().querySelector(BUSY_SELECTOR) !== null
+    if (!busy()) {
+      resolve()
+      return
+    }
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      observer?.disconnect()
+      window.clearTimeout(timer)
+      resolve()
+    }
+    const observer =
+      typeof MutationObserver === 'function'
+        ? new MutationObserver(() => {
+            if (!busy()) finish()
+          })
+        : null
+    observer?.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-busy'],
+    })
+    const timer = window.setTimeout(finish, maxMs)
+  })
 }
 
 function matches(query: string): boolean {
@@ -133,7 +184,11 @@ export function runNavTransition(fromPath: string, toPath: string, update: () =>
     if (root.dataset.nav === kind) delete root.dataset.nav
   }
   try {
-    const transition = doc.startViewTransition(() => flushSync(update))
+    // DEC-359: a fotografia da tela nova espera o conteúdo (com teto): anima o conteúdo, não o carregando.
+    const transition = doc.startViewTransition(() => {
+      flushSync(update)
+      return waitForContent()
+    })
     void transition.finished.then(clear, clear)
   } catch {
     clear()

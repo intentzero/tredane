@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 /**
@@ -11,13 +11,30 @@ const ShellSlotContext = createContext<HTMLElement | null>(null)
 export const ShellSlotProvider = ShellSlotContext.Provider
 
 /**
- * Área guardada escondida (`KeptAreas`): só a área visível usa o cabeçalho;
- * as outras deixam a barra no próprio lugar, que o `<Activity>` esconde.
- * A estrutura não muda entre visível e escondida, para não remontar a tela.
+ * Área guardada (`KeptAreas`): cada área escreve no cabeçalho dentro de uma parte só sua
+ * (`.panel-shell-slot-part`), que entra no cabeçalho quando a área aparece e sai no mesmo
+ * commit em que ela se esconde (efeito de layout: o `<Activity>` escondido desliga-os já).
+ * Antes, a área escondida tirava a barra do cabeçalho num render seu, que o React adia para
+ * as áreas escondidas: a barra da Agenda ficava um ou dois quadros por cima do cabeçalho da
+ * área nova (cintilar ao passar da Agenda para Clientes, DEC-359). O alvo do portal não muda
+ * entre visível e escondida, para não remontar a tela.
  */
 export function ShellSlotGate({ open, children }: { open: boolean; children: ReactNode }) {
   const el = useContext(ShellSlotContext)
-  return <ShellSlotProvider value={open ? el : null}>{children}</ShellSlotProvider>
+  const [part] = useState(() => {
+    if (typeof document === 'undefined') return null
+    const div = document.createElement('div')
+    div.className = 'panel-shell-slot-part'
+    return div
+  })
+  useLayoutEffect(() => {
+    if (!el || !part || !open) return
+    el.appendChild(part)
+    return () => {
+      part.remove()
+    }
+  }, [el, part, open])
+  return <ShellSlotProvider value={el ? part : null}>{children}</ShellSlotProvider>
 }
 
 export function ShellSlot({ children }: { children: ReactNode }) {
