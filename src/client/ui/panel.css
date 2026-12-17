@@ -28024,10 +28024,19 @@ button.quem-e-photo {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  padding: var(--space-5);
-  border-radius: var(--radius-xl);
   background: var(--color-surface-card);
   box-shadow: var(--elevation-e1);
+  /* Celular (DEC-307): o cartão vai de borda a borda e o texto fica a um só gutter. */
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-5) var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .hours-setup-card {
+    margin-inline: 0;
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+  }
 }
 
 .hours-setup-block {
