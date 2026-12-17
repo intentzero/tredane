@@ -5,7 +5,7 @@
 - Título «Clientes» e seletor de dois segmentos com 48 px no lugar das abas sublinhadas.
 - «Em andamento» agrupada por etapa, sem a faixa de etapas; Concluído e Perdido em duas linhas no fim (Proposto).
 - «Todas» sem chip «Todas»; filtros com 44 px no celular.
-- Sem token novo. Mocks M-112 e M-121 por redesenhar; a referência é o canvas da DEC.
+- Sem token novo. Mocks M-112 e M-121 redesenhados no mesmo dia (seletor de dois segmentos com 48 px; M-112 com a lista agrupada e as duas linhas «Encerrados»; M-121 sem chip «Todas»). `check_mocks.py` passa.
 
 ## 17/12/2026 — Movimento de folha, tokens v0.20.0 (DEC-356)
 
