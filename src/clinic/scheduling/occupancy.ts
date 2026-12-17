@@ -1,7 +1,9 @@
 import { SCHEDULE_GRID_MINUTES } from '../constants'
 import type { ClinicDb } from '../store'
 import { getService } from '../config/services'
-import { CLINIC_SCOPE_ID, type WeeklyWindowRow } from '../config/types'
+import type { WeeklyWindowRow } from '../config/types'
+import { windowsCover, type DayWindow } from '../config/working-hours'
+import { listBlockSpansOverlapping } from '../config/blocks'
 import type { UnavailabilityReason } from './types'
 import type { HoldNeed } from './hold-fit'
 
@@ -55,17 +57,7 @@ export function listBlocksOverlapping(
   resourceId: string,
   range: Interval,
 ): BlockSql[] {
-  return db.all<BlockSql>(
-    `SELECT id, starts_at, ends_at FROM resource_blocks
-     WHERE tenant_id = ? AND (resource_id = ? OR resource_id = ?)
-       AND starts_at < ? AND ends_at > ?
-     ORDER BY starts_at, id`,
-    tenantId,
-    resourceId,
-    CLINIC_SCOPE_ID,
-    range.endsAt,
-    range.startsAt,
-  )
+  return listBlockSpansOverlapping(db, tenantId, range, resourceId)
 }
 
 type AptSql = {
@@ -345,9 +337,11 @@ export function resourceBusyReasons(
   db: ClinicDb,
   tenantId: string,
   resourceId: string,
-  /** null = recurso sem expediente (sala/equipamento, decisão 28/10/2026). */
-  windows: WeeklyWindowRow[] | null,
-  dayOfWeek: number,
+  /**
+   * Expediente do recurso na data do candidato (`WorkingHours.dayWindows`, DEC-361).
+   * null = recurso sem expediente (sala/equipamento, decisão 28/10/2026).
+   */
+  dayWindows: DayWindow[] | null,
   startMinute: number,
   occupiedMins: number,
   range: Interval,
@@ -361,7 +355,7 @@ export function resourceBusyReasons(
   if (range.endsAt > dayEndsAt) {
     reasons.push('crosses_day_boundary')
   }
-  if (windows !== null && !weeklyCovers(windows, dayOfWeek, startMinute, occupiedMins)) {
+  if (dayWindows !== null && !windowsCover(dayWindows, startMinute, occupiedMins)) {
     reasons.push('outside_weekly_hours')
   }
   if (blocksForRange(db, tenantId, resourceId, range, occupancyIndex).length > 0) {

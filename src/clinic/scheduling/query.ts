@@ -1,16 +1,17 @@
 import type { Clock } from '../../db/clock'
 import { NotFoundError, ValidationError } from '../errors'
 import type { ClinicDb } from '../store'
-import { listEffectiveWeeklyWindows } from '../config/availability'
 import { computeConfigReadiness } from '../config/readiness'
 import { getResource, listResources } from '../config/resources'
 import { getService } from '../config/services'
 import { ensureClinicSettings } from '../config/settings'
 import { occupiedMinutes } from '../config/validation'
-import type { ResourceRow, WeeklyWindowRow } from '../config/types'
+import type { ResourceRow } from '../config/types'
+import { loadWorkingHours, windowsCover, type WorkingHours } from '../config/working-hours'
 import {
   clinicDayBounds,
   clinicDayOfWeek,
+  formatCivilDate,
   slotStartUtc,
 } from './timezone'
 import {
@@ -21,7 +22,6 @@ import {
   resourceBusyReasons,
   resourceCapacity,
   serviceOfferingAllows,
-  weeklyCovers,
   type OccupancyDayIndex,
 } from './occupancy'
 import { earliestBookableStartsAt } from './booking-lead'
@@ -109,11 +109,13 @@ export function placementBlockers(
   room: ResourceRow | null,
   ctx: {
     range: { startsAt: number; endsAt: number }
-    dayOfWeek: number
+    /** Data civil do candidato (AAAA-MM-DD, fuso da clínica). */
+    civilDate: string
     startMinute: number
     occMins: number
     dayEndsAt: number
-    allWindows: WeeklyWindowRow[]
+    /** Expediente por data (DEC-361); ler uma vez por pedido. */
+    hours: WorkingHours
     asOf: number
     timezone: string
     excludeAppointmentId?: string | null
@@ -130,8 +132,7 @@ export function placementBlockers(
       db,
       tenantId,
       pro.id,
-      windowsByResource(ctx.allWindows, pro.id),
-      ctx.dayOfWeek,
+      ctx.hours.dayWindows(pro.id, ctx.civilDate),
       ctx.startMinute,
       ctx.occMins,
       ctx.range,
@@ -149,7 +150,7 @@ export function placementBlockers(
       tenantId,
       pro.id,
       ctx.range,
-      { timezone: ctx.timezone, windows: windowsByResource(ctx.allWindows, pro.id), nowMs: ctx.asOf },
+      { timezone: ctx.timezone, dayWindows: (date) => ctx.hours.dayWindows(pro.id, date), nowMs: ctx.asOf },
       {
         excludeAppointmentId: ctx.excludeAppointmentId,
         excludeHoldId: ctx.excludeHoldId,
@@ -166,7 +167,6 @@ export function placementBlockers(
         tenantId,
         room.id,
         null,
-        ctx.dayOfWeek,
         ctx.startMinute,
         ctx.occMins,
         ctx.range,
@@ -191,7 +191,6 @@ export function placementBlockers(
         tenantId,
         requiredEquipment.id,
         null,
-        ctx.dayOfWeek,
         ctx.startMinute,
         ctx.occMins,
         ctx.range,
@@ -206,12 +205,6 @@ export function placementBlockers(
   return [...new Set(reasons)]
 }
 
-function windowsByResource(
-  all: WeeklyWindowRow[],
-  resourceId: string,
-): WeeklyWindowRow[] {
-  return all.filter((w) => w.resourceId === resourceId)
-}
 
 /**
  * Leituras que não mudam durante um pedido (definições e prontidão da clínica). Quem consulta
@@ -298,13 +291,12 @@ export function queryAvailability(
     return empty([])
   }
 
-  const allWindows = listEffectiveWeeklyWindows(db, tenantId)
-  // Sem expediente neste dia da semana nenhuma hora pode sair («outside_weekly_hours» bloqueia sempre):
+  const hours = loadWorkingHours(db, tenantId)
+  const civilDate = formatCivilDate(civil)
+  // Sem expediente nesta data nenhuma hora pode sair («outside_weekly_hours» bloqueia sempre):
   // poupa as ~96 horas do dia e as suas consultas (DEC-227, custo do «Próximo livre»).
-  const proWindows = new Map(professionals.map((p) => [p.id, windowsByResource(allWindows, p.id)]))
-  const openProfessionals = professionals.filter((p) =>
-    proWindows.get(p.id)!.some((w) => w.dayOfWeek === dayOfWeek),
-  )
+  const proWindows = new Map(professionals.map((p) => [p.id, hours.dayWindows(p.id, civilDate)]))
+  const openProfessionals = professionals.filter((p) => proWindows.get(p.id)!.length > 0)
   if (
     openProfessionals.length === 0
     || (service.weeklyWindows.length > 0 && !service.weeklyWindows.some((w) => w.dayOfWeek === dayOfWeek))
@@ -339,7 +331,7 @@ export function queryAvailability(
 
     for (const pro of openProfessionals) {
       // Fora do expediente desta profissional: nem consulta o resto.
-      if (!weeklyCovers(proWindows.get(pro.id)!, dayOfWeek, startMinute, occMins)) continue
+      if (!windowsCover(proWindows.get(pro.id)!, startMinute, occMins)) continue
       for (const room of roomCandidates) {
         const blockers = placementBlockers(
           db,
@@ -349,11 +341,11 @@ export function queryAvailability(
           room,
           {
             range,
-            dayOfWeek,
+            civilDate,
             startMinute,
             occMins,
             dayEndsAt,
-            allWindows,
+            hours,
             asOf,
             timezone,
             excludeHoldId: input.excludeHoldId,
