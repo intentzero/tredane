@@ -42,5 +42,5 @@ Resposta esperada: `{ emailed: 'sent', recipients: N }`. `failed` = o envio falh
 ## Limites conhecidos (Em aberto na DEC-355)
 
 - O formato da API de telemetria **não foi confirmado contra a API real**. O primeiro uso com o token confirma-o; até lá um `error` em `ops.error_watch` pode ser só o formato.
-- Se o vigia falhar, só o log o diz. Não há aviso de que o vigia parou.
+- Se o vigia falhar (token inválido, API mudou, erro interno), cada falha fica na auditoria (`worker_errors.watch_failed`) e, com **3 corridas seguidas** (30 min), sai um e-mail «O vigia de erros … falhou» à mesma lista, no máximo de 6 em 6 horas (`worker_errors.watch_alert`). Uma falha isolada não avisa. Não cobre: o cron inteiro parado (nada corre para avisar) nem o vigia desligado por falta de segredo (`skipped`).
 - Staging não está vigiado.
