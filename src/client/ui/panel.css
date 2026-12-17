@@ -9808,22 +9808,7 @@ button.panel-auth-inline-link {
   color: var(--color-warning-ink);
 }
 
-.hours-daybar {
-  position: relative;
-  display: block;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 4px;
-  background: var(--color-surface-sunken);
-}
 
-.hours-daybar i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 4px;
-  background: var(--color-primary-fill);
-}
 
 .hours-section-head {
   display: flex;
@@ -10098,248 +10083,6 @@ button.panel-auth-inline-link {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
   color: var(--color-text-secondary);
-}
-
-/* Semana navegável do desktop (#224): uma linha por dia, clínica ao fundo, pessoas em faixas. */
-.week-grid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.week-grid-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.week-grid-range {
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
-
-.week-grid-show {
-  margin-left: auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  color: var(--color-text-secondary);
-}
-
-.week-grid-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border: var(--size-border-width) solid var(--color-line-control);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-card);
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  font-weight: var(--font-weight-semibold);
-}
-
-.week-grid-chip {
-  position: relative;
-}
-
-/* O chip tem 32 px de altura visual; a área de toque chega a 44 px (#274). */
-.week-grid-chip::after {
-  content: '';
-  position: absolute;
-  inset: -6px 0;
-}
-
-.week-grid-chip[aria-pressed='true'] {
-  border-color: var(--color-primary-base);
-  background: var(--color-primary-tint);
-  color: var(--color-primary-ink);
-}
-
-.week-grid-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  color: var(--color-text-on-primary);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  font-style: normal;
-}
-
-.week-grid-dot:not(:empty) {
-  width: 24px;
-  height: 24px;
-}
-
-.week-grid-ticks {
-  position: relative;
-  height: 16px;
-  margin-left: 112px;
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  color: var(--color-text-muted);
-}
-
-.week-grid-ticks span {
-  position: absolute;
-  top: 0;
-}
-
-.week-grid-days {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-card);
-  border: var(--size-border-width) solid var(--color-line-border);
-  overflow: hidden;
-}
-
-.week-grid-day {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: center;
-  min-height: 52px;
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-top: var(--size-border-width) solid var(--color-line-divider);
-  background: transparent;
-  color: var(--color-text-primary);
-  font: inherit;
-  text-align: left;
-}
-
-.week-grid-days li:first-child .week-grid-day {
-  border-top: 0;
-}
-
-.week-grid-day[data-selected] {
-  background: var(--color-primary-tint);
-  box-shadow: inset 4px 0 0 var(--color-primary-base);
-}
-
-.week-grid-day[data-today] .week-grid-name strong::after {
-  content: ' · hoje';
-  font-weight: var(--font-weight-regular);
-  color: var(--color-primary-ink);
-}
-
-.week-grid-name {
-  display: flex;
-  flex-direction: column;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
-
-.week-grid-name span {
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  color: var(--color-text-muted);
-}
-
-.week-grid-track {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding-top: 28px;
-  min-height: 28px;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-app);
-}
-
-.week-grid-track > i,
-.week-grid-lane > i {
-  position: absolute;
-  top: 0;
-}
-
-.week-grid-lane > i {
-  bottom: 0;
-}
-
-.week-grid-clinic {
-  display: flex;
-  align-items: center;
-  padding-left: var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-primary-fill);
-  color: var(--color-primary-on-fill);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  font-style: normal;
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-  overflow: hidden;
-  height: 24px;
-}
-
-.week-grid-lane {
-  position: relative;
-  height: 4px;
-  margin: 0 0 0;
-}
-
-.week-grid-lane > i {
-  border-radius: 2px;
-}
-
-.week-grid-hatch {
-  background: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px);
-  border-radius: 2px;
-}
-
-.week-grid-track > .week-grid-closed {
-  height: 24px;
-  color: var(--color-danger-ink);
-  background:
-    repeating-linear-gradient(135deg, var(--color-danger-ink) 0 3px, transparent 3px 6px),
-    var(--color-danger-tint);
-}
-
-.week-grid-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin: 0;
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  color: var(--color-text-muted);
-}
-
-.week-grid-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.week-grid-key {
-  display: inline-block;
-  width: 16px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--color-primary-fill);
-}
-
-.week-grid-key.week-grid-hatch {
-  color: var(--color-text-muted);
-  background: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px);
-}
-
-.week-grid-key.week-grid-closed {
-  color: var(--color-danger-ink);
 }
 
 /* Desktop (≥ 1280 px): editor do dia e folga viram o painel que desliza por cima (#212),
@@ -13770,35 +13513,9 @@ button.panel-auth-inline-link {
   overflow: hidden;
 }
 
-.hours-fallback {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: var(--size-border-width) solid var(--color-warning-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-warning-tint);
-}
 
-.hours-fallback-title {
-  margin: 0;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-warning-ink);
-}
 
-.hours-fallback p {
-  margin: 0;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  color: var(--color-text-secondary);
-}
 
-.hours-fallback-alt {
-  align-self: center;
-  min-height: var(--size-touch);
-}
 
 .ai-optin-more > summary {
   min-height: var(--size-touch);
@@ -23214,7 +22931,6 @@ button.hub-tile:focus-visible {
       .agenda-novelties,
       .agenda-context,
       .hours-summary,
-      .hours-fallback,
       .test-only,
       .kn-card,
       .svc-ready,
@@ -23257,7 +22973,6 @@ button.hub-tile:focus-visible {
       .agenda-novelties,
       .agenda-context,
       .hours-summary,
-      .hours-fallback,
       .test-only,
       .kn-card,
       .svc-ready,
@@ -27280,7 +26995,7 @@ button.hub-tile:focus-visible {
     .conferir-row,
     .clinic-nav-row,
     .clinic-row-btn,
-    .week-grid-day,
+    .hours-days .hours-day-btn,
     .agd-item,
     .agd-ficha-row,
     .ic-danger-row,
@@ -28037,3 +27752,485 @@ button.quem-e-photo {
   align-self: center;
 }
 /* ====== FICHA COM MENOS PARA LER (DEC-358): FIM ====== */
+
+/* ====== HORÁRIO DA CLÍNICA (DEC-360): INÍCIO ======
+ * «Toda semana» sem datas, primeira vez num passo, um dia com abre, fecha e pausa.
+ * Desktop (1280+): semana editável na linha à esquerda, feriados e quem segue à direita. */
+.hours-time {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  --hours-time-h: var(--size-control-md);
+  height: var(--hours-time-h);
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--color-field-bg);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+  /* Sem aparência nativa (Safari), o texto centra-se pela altura da linha. */
+  line-height: calc(var(--hours-time-h) - 2 * var(--size-border-width));
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safari no iPhone desenha o campo de hora do tamanho do texto: sem aparência nativa ocupa a coluna. */
+.hours-time {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+
+.hours-time::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.hours-time:focus-visible {
+  outline: none;
+  border-color: var(--color-field-focus-border);
+  box-shadow: 0 0 0 3px var(--color-field-focus-halo);
+}
+
+.hours-time-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.hours-time-lbl,
+.hours-fields-pause-lbl,
+.hours-setup-small,
+.hours-section-note {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.hours-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hours-fields-main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.hours-fields-pause {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-app);
+}
+
+.hours-fields-pause-lbl {
+  flex: none;
+  margin-right: var(--space-1);
+}
+
+.hours-fields-pause .hours-time {
+  flex: 1 1 0;
+  --hours-time-h: var(--size-control-sm);
+}
+
+.hours-fields-sep {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.hours-fields-error {
+  margin: 0;
+}
+
+/* Na linha da semana (desktop): abre–fecha e a pausa lado a lado. */
+.hours-fields[data-layout='row'] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.hours-fields[data-layout='row'] .hours-fields-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hours-fields[data-layout='row'] .hours-time {
+  width: 112px;
+  --hours-time-h: var(--size-control-sm);
+}
+
+.hours-fields[data-layout='row'] .hours-fields-pause {
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+}
+
+.hours-fields[data-layout='row'] .hours-fields-pause .hours-time {
+  flex: none;
+  width: 104px;
+}
+
+.hours-fields[data-layout='row'] .hours-fields-error {
+  flex-basis: 100%;
+}
+
+.hours-link-btn {
+  position: relative;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-primary-ink);
+  font: inherit;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.hours-link-btn[data-hovered] {
+  background: var(--color-primary-tint);
+}
+
+.hours-icon-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.hours-icon-btn[data-hovered] {
+  background: var(--color-surface-card);
+}
+
+/* Escolhas em cápsula: atalhos e dias. Branco com contorno; marcado, violeta cheio. */
+.hours-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hours-chip,
+.hours-day-chip {
+  position: relative;
+  box-sizing: border-box;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: var(--size-border-width) solid var(--color-primary-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-primary-ink);
+  font: inherit;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.hours-chip--sm {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+}
+
+.hours-chip[aria-pressed='true'],
+.hours-day-chip[aria-pressed='true'] {
+  border-color: var(--color-primary-fill);
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+
+.hours-day-chip:disabled {
+  cursor: default;
+}
+
+.hours-chip:active,
+.hours-day-chip:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.hours-chip:focus-visible,
+.hours-day-chip:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.hours-days-pick {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hours-days-pick .hours-day-chip {
+  padding: 0;
+}
+
+/* Primeira vez. */
+.hours-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 760px;
+}
+
+.hours-setup-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hours-setup-flag {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.hours-setup-title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.hours-setup-lead {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.hours-setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+  /* Celular (DEC-307): o cartão vai de borda a borda e o texto fica a um só gutter. */
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-5) var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .hours-setup-card {
+    margin-inline: 0;
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+  }
+}
+
+.hours-setup-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hours-setup-legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.hours-setup-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--size-border-width) solid var(--color-primary-tint);
+}
+
+.hours-setup-summary {
+  flex: 1 1 260px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hours-setup-summary span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.hours-setup-save {
+  flex: 1 1 100%;
+}
+
+@media (min-width: 768px) {
+  .hours-setup-save {
+    flex: none;
+  }
+}
+
+/* Semana (celular e tablet): uma linha por dia, o texto do dia sem barra. */
+.hours-days .hours-day-btn {
+  gap: var(--space-3);
+}
+
+.hours-days .hours-day-text {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hours-section-head {
+  align-items: baseline;
+}
+
+.hours-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.hours-side-lead {
+  margin: 0;
+}
+
+.day-editor-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.day-editor-foot .panel-btn {
+  width: 100%;
+}
+
+/* Semana editável na linha (desktop). */
+.hours-table {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hours-table-row {
+  display: grid;
+  grid-template-columns: 112px 48px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: var(--size-border-width) solid var(--color-primary-tint);
+}
+
+.hours-table-row:first-child {
+  border-top: 0;
+}
+
+.hours-table-row > * {
+  min-height: var(--size-touch);
+}
+
+.hours-table-day {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.hours-table-day em {
+  align-self: flex-start;
+}
+
+.hours-table-row[data-closed] .hours-table-day strong,
+.hours-table-closed {
+  color: var(--color-text-secondary);
+}
+
+.hours-table-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.hours-table-closed {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+.hours-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-tint);
+}
+
+.hours-copy-lbl {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-ink);
+}
+
+.hours-copy-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (min-width: 1280px) {
+  /* A coluna de trabalho fica ao lado de dois menus: a semana ocupa a largura toda e
+   * feriados e quem segue ficam lado a lado por baixo. */
+  .hours-layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    max-width: 960px;
+  }
+
+  .hours-side {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    align-items: start;
+  }
+
+  .hours-layout > .hours-week,
+  .hours-side > .clinic-section {
+    margin: 0;
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+  }
+
+  .hours-setup-save {
+    width: auto;
+  }
+}
+/* O foco do teclado rola o campo para a vista até à borda; a folga deixa o anel por inteiro. */
+.clinic-page,
+.clinic-work {
+  scroll-padding-block: var(--space-3);
+}
+/* ====== HORÁRIO DA CLÍNICA (DEC-360): FIM ====== */

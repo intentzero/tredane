@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { DayEditor, onDay, openCaption } from './DayEditor'
+import { DayEditor } from './DayEditor'
+import { onDay } from './format'
 
+// #1473: a legenda do interruptor diz o estado atual e a preposição concorda com o dia.
+// Pela DEC-360 o texto passou a «Clientes podem agendar …» / «Ninguém agenda …».
 describe('DayEditor — legenda do interruptor', () => {
   it('a preposição concorda com cada dia da semana', () => {
     expect([1, 2, 3, 4, 5, 6, 7].map(onDay)).toEqual([
@@ -15,20 +18,13 @@ describe('DayEditor — legenda do interruptor', () => {
     ])
   })
 
-  it('diz o estado atual nos dois sentidos, em todos os dias', () => {
-    for (let day = 1; day <= 7; day++) {
-      expect(openCaption(day, false)).toBe(`Desligado, ninguém agenda ${onDay(day)}.`)
-      expect(openCaption(day, true)).toBe(`Ligado, a clínica atende ${onDay(day)} nas faixas abaixo.`)
-    }
-  })
-
   it('a legenda muda quando o interruptor muda', () => {
-    render(<DayEditor day={6} value={[]} followers={[]} onCancel={vi.fn()} onApply={vi.fn()} />)
-    expect(screen.getByText('Desligado, ninguém agenda no sábado.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('switch', { name: 'Sábado: fechado' }))
-    expect(screen.getByText('Ligado, a clínica atende no sábado nas faixas abaixo.')).toBeTruthy()
-    expect(screen.queryByText(/Desligado/)).toBeNull()
-    fireEvent.click(screen.getByRole('switch', { name: 'Sábado: aberto' }))
-    expect(screen.getByText('Desligado, ninguém agenda no sábado.')).toBeTruthy()
+    render(<DayEditor day={6} value={[]} followers={[]} saving={false} onSave={vi.fn()} />)
+    expect(screen.getByText('Ninguém agenda no sábado.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('switch', { name: 'Sábado: fechada' }))
+    expect(screen.getByText('Clientes podem agendar no sábado.')).toBeTruthy()
+    expect(screen.queryByText(/Ninguém agenda/)).toBeNull()
+    fireEvent.click(screen.getByRole('switch', { name: 'Sábado: aberta' }))
+    expect(screen.getByText('Ninguém agenda no sábado.')).toBeTruthy()
   })
 })

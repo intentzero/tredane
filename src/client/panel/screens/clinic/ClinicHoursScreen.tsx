@@ -1,5 +1,5 @@
 import { ChevronRight, Clock, MoreVertical, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { PanelApiError, type ClinicConfigSnapshot, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
@@ -10,6 +10,7 @@ import {
   changedDays,
   civilOf,
   CLINIC_SCOPE_ID,
+  describeDay,
   describeWeek,
   formatPeriod,
   fromWeekDraft,
@@ -18,15 +19,16 @@ import {
   personMark,
   toWeekDraft,
   windowsOf,
-  type DayWindows,
   type WeekDraft,
 } from './clinicHours'
 import { DayEditor } from './DayEditor'
+import { HoursQuickSetup } from './HoursQuickSetup'
+import { HoursWeekTable } from './HoursWeekTable'
 import { BLOCK_REASON_LABELS, dayLabel, formatMinutes } from './format'
 import { MonthCalendar, type CalendarEntry } from './MonthCalendar'
-import { WeekGrid, type GridPerson } from './WeekGrid'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { UndoToast, useToast } from '../../states/UndoToast'
 
 type Props = {
   tenantId: string
@@ -37,42 +39,33 @@ type Props = {
 }
 
 const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
-const BAR_FROM = 7 * 60
-const BAR_TO = 20 * 60
-
 type Ym = { year: number; month: number }
 const shiftMonth = ({ year, month }: Ym, by: number): Ym => {
   const d = new Date(Date.UTC(year, month + by, 1))
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() }
 }
 
-/** Barra fina do dia: onde a clínica atende entre 07h e 20h (decoração; o texto ao lado diz o mesmo). */
-function DayBar({ windows }: { windows: DayWindows }) {
-  const from = Math.min(BAR_FROM, ...windows.map((w) => Math.floor(w.startMinute / 60) * 60))
-  const to = Math.max(BAR_TO, ...windows.map((w) => Math.ceil(w.endMinute / 60) * 60))
-  return (
-    <span className="hours-daybar" aria-hidden>
-      {windows.map((w, i) => (
-        <i
-          key={i}
-          style={{
-            left: `${((w.startMinute - from) / (to - from)) * 100}%`,
-            width: `${((w.endMinute - w.startMinute) / (to - from)) * 100}%`,
-          }}
-        />
-      ))}
-    </span>
-  )
-}
-
 /**
- * Horário da clínica (Proposto, TEL-09; #223): resumo, os sete dias, folgas e fechamentos e quem
- * segue este horário, na mesma página. Cada dia se edita num único editor; o que muda só vale
- * depois de «Salvar horário». Profissionais que seguem o da clínica mudam junto.
+ * Horário da clínica (TEL-09; DEC-360): «Toda semana» sem datas, porque vale todas as semanas;
+ * feriados e folgas à parte; quem segue este horário ao lado. Sem horário, a primeira vez é um
+ * passo só ({@link HoursQuickSetup}). No desktop a semana edita-se na linha e grava pela barra
+ * «Salvar horário»; no celular e no tablet cada dia abre numa folha que grava logo, com Desfazer.
+ * Profissionais que seguem o da clínica mudam junto.
  */
 export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: Props) {
   const saved = useMemo(() => toWeekDraft(windowsOf(snap, CLINIC_SCOPE_ID)), [snap])
   const [draft, setDraft] = useState<WeekDraft>(saved)
+  // O que está gravado: o que o servidor diz ou, logo depois de gravar, o que se gravou (o
+  // servidor chega a seguir). Quando o servidor muda e não há edição, o rascunho segue-o.
+  const [baseline, setBaseline] = useState<WeekDraft>(saved)
+  const lastSaved = useRef(saved)
+  const savedKey = JSON.stringify(saved)
+  useEffect(() => {
+    if (changedDays(draft, lastSaved.current).length === 0) setDraft(saved)
+    setBaseline(saved)
+    lastSaved.current = saved
+  }, [savedKey])
+  const notice = useToast()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editingDay, setEditingDay] = useState<number | null>(null)
@@ -87,12 +80,12 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const professionals = snap.resources.filter((r) => r.kind === 'professional' && r.active)
   const followers = professionals.filter((p) => p.hoursMode === 'clinic')
   const own = professionals.filter((p) => p.hoursMode !== 'clinic')
-  const changed = changedDays(draft, saved)
+  const changed = changedDays(draft, baseline)
   const dirty = changed.length > 0
 
   // DEC-163 (M-73): sem horário próprio da clínica, dizer o que vale de facto e oferecer
   // copiar o horário mais comum das profissionais. Nada grava até «Salvar horário».
-  const noClinicHours = Object.values(saved).every((d) => (d ?? []).length === 0)
+  const noClinicHours = Object.values(baseline).every((d) => (d ?? []).length === 0)
   const ownWeeks = own.map((p) => toWeekDraft(windowsOf(snap, p.id)))
   const commonWeek = (() => {
     const tally = new Map<string, { week: WeekDraft; n: number }>()
@@ -107,6 +100,14 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
     for (const v of tally.values()) if (!best || v.n > best.n) best = v
     return best
   })()
+  const commonPreset = (() => {
+    if (!commonWeek) return null
+    const key = describeWeek(commonWeek.week)
+    const owners = own.filter((p) => describeWeek(toWeekDraft(windowsOf(snap, p.id))) === key)
+    const label = owners.length === 1 ? `Igual à ${owners[0]!.name}` : 'Igual ao das profissionais'
+    return { week: commonWeek.week, label: `${label} (${key})` }
+  })()
+  const setup = noClinicHours && !dirty
 
   const now = Date.now()
   const todayIso = civilOf(now, tz)
@@ -123,13 +124,6 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
             professionals.findIndex((p) => p.id === id),
           ),
         )
-  const gridPeople: GridPerson[] = professionals.map((p, i) => ({
-    id: p.id,
-    name: p.name,
-    color: personColor(i),
-    mark: personMark(i, p.name),
-    week: p.hoursMode === 'clinic' ? draft : toWeekDraft(windowsOf(snap, p.id)),
-  }))
   const nameOf = (id: string) =>
     id === CLINIC_SCOPE_ID ? 'Clínica inteira' : (snap.resources.find((r) => r.id === id)?.name ?? 'Outro')
   const inScope = (id: string) => id === CLINIC_SCOPE_ID || professionals.some((p) => p.id === id)
@@ -142,7 +136,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
     .map((b) => ({ ...b, who: nameOf(b.resourceId), color: colorOf(b.resourceId) }))
   const nextClosure = upcoming.find((b) => b.resourceId === CLINIC_SCOPE_ID)
   const clinicBlocks = snap.blocks.filter((b) => b.resourceId === CLINIC_SCOPE_ID)
-  const status = openNow(saved, now, tz, clinicBlocks)
+  const status = openNow(baseline, now, tz, clinicBlocks)
 
   async function guard(fn: () => Promise<void>, fallback: string) {
     setError(null)
@@ -158,8 +152,50 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
     setSaving(true)
     await guard(async () => {
       await api.setWeeklyWindows(tenantId, CLINIC_SCOPE_ID, fromWeekDraft(draft), fo)
+      setBaseline(draft)
       await onSaved()
     }, 'Não foi possível salvar o horário. O que você editou continua aqui.')
+    setSaving(false)
+  }
+
+  async function saveWeek(week: WeekDraft) {
+    setSaving(true)
+    await guard(async () => {
+      await api.setWeeklyWindows(tenantId, CLINIC_SCOPE_ID, fromWeekDraft(week), fo)
+      setDraft(week)
+      setBaseline(week)
+      await onSaved()
+    }, 'Não foi possível salvar o horário. Tente de novo.')
+    setSaving(false)
+  }
+
+  /** Folha do dia (celular e tablet): grava logo e oferece Desfazer, que repõe a semana anterior. */
+  async function saveDay(day: number, windows: WeekDraft[number], also: number[]) {
+    const before = draft
+    const next: WeekDraft = { ...draft }
+    for (const d of [day, ...also]) next[d] = windows.map((w) => ({ ...w }))
+    setSaving(true)
+    await guard(async () => {
+      await api.setWeeklyWindows(tenantId, CLINIC_SCOPE_ID, fromWeekDraft(next), fo)
+      setDraft(next)
+      setBaseline(next)
+      setEditingDay(null)
+      const n = also.length
+      const what = `${dayLabel(day).toLowerCase()}${n === 0 ? '' : ` e mais ${n} ${n === 1 ? 'dia' : 'dias'}`}`
+      notice.show(`Horário de ${what} salvo`, () => void restoreWeek(before))
+      await onSaved()
+    }, 'Não foi possível salvar o dia. O que você editou continua aqui.')
+    setSaving(false)
+  }
+
+  async function restoreWeek(week: WeekDraft) {
+    setSaving(true)
+    await guard(async () => {
+      await api.setWeeklyWindows(tenantId, CLINIC_SCOPE_ID, fromWeekDraft(week), fo)
+      setDraft(week)
+      setBaseline(week)
+      await onSaved()
+    }, 'Não foi possível desfazer. Confira o horário e tente de novo.')
     setSaving(false)
   }
 
@@ -192,8 +228,8 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const removingBlock = upcoming.find((b) => b.id === removing)
   const changedLabel =
     changed.length === 1
-      ? `${dayLabel(changed[0]!)} alterada`
-      : `${changed.map((d) => SHORT[d]).join(', ')} alterados`
+      ? `Horário de ${dayLabel(changed[0]!).toLowerCase()} alterado`
+      : `Horário de ${changed.map((d) => SHORT[d]!.toLowerCase()).join(', ')} alterado`
 
   return (
     <div className="clinic-stack clinic-form hours-screen">
@@ -208,7 +244,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
                 ? `Aberta agora · fecha às ${formatMinutes(status.closesAt)}`
                 : 'Fechada agora'}
             </span>
-            <span className="clinic-bar-text">{describeWeek(saved)}</span>
+            <span className="clinic-bar-text">{describeWeek(baseline)}</span>
           </div>
         </ShellSlot>
       ) : null}
@@ -222,7 +258,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
                   ? `Aberta agora · fecha às ${formatMinutes(status.closesAt)}`
                   : 'Fechada agora'}
               </span>
-              <p className="hours-summary-week">{describeWeek(saved)}</p>
+              <p className="hours-summary-week">{describeWeek(baseline)}</p>
             </>
           )}
           {nextClosure ? (
@@ -234,88 +270,70 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
         </section>
       )}
 
-      {noClinicHours && commonWeek && !dirty ? (
-        <section className="hours-fallback" aria-labelledby="hours-fallback-t">
-          <h3 id="hours-fallback-t" className="hours-fallback-title">
-            A clínica não tem horário próprio
-          </h3>
-          <p>
-            A agenda funciona porque{' '}
-            {own.length === 1 ? 'a profissional tem' : `as ${own.length} profissionais têm`} horário
-            próprio
-            {commonWeek.n === own.length ? `: ${describeWeek(commonWeek.week)}` : ''}.
-          </p>
-          <Button className="panel-btn panel-btn-primary" onPress={() => setDraft(commonWeek.week)}>
-            Usar esse horário para a clínica
-          </Button>
-          <Button className="panel-link-btn hours-fallback-alt" onPress={() => setEditingDay(1)}>
-            Definir outro horário
-          </Button>
-        </section>
+      {setup ? (
+        <HoursQuickSetup
+          common={commonPreset}
+          followers={followers.map((p) => p.name)}
+          saving={saving}
+          onSave={(week) => void saveWeek(week)}
+        />
       ) : null}
 
-      <section className="clinic-section" aria-labelledby="week-h">
-        <h3 id="week-h" className="panel-legend">
-          Semana da clínica
-        </h3>
-        {wide ? (
-          <WeekGrid
-            clinic={draft}
-            people={gridPeople}
-            clinicBlocks={snap.blocks.filter((b) => b.resourceId === CLINIC_SCOPE_ID)}
-            personBlocks={snap.blocks.filter((b) => b.resourceId !== CLINIC_SCOPE_ID)}
-            timezone={tz}
-            todayIso={todayIso}
-            selectedDay={editingDay}
-            changedDays={changed}
-            onPickDay={setEditingDay}
-          />
-        ) : null}
-        <ul className="clinic-rows hours-days" hidden={wide}>
-          {[1, 2, 3, 4, 5, 6, 7].map((d) => {
-            const list = draft[d] ?? []
-            const isChanged = changed.includes(d)
-            return (
-              <li key={d}>
-                <Button
-                  className="clinic-row clinic-row-btn hours-day-btn"
-                  aria-label={`${dayLabel(d)}, ${
-                    list.length === 0
-                      ? 'fechado'
-                      : list.map((w) => `${formatMinutes(w.startMinute)} às ${formatMinutes(w.endMinute)}`).join(' e ')
-                  }${isChanged ? ', alterado' : ''}. Editar`}
-                  onPress={() => setEditingDay(d)}
-                >
-                  <span className="hours-day-name">{SHORT[d]}</span>
-                  <span className="clinic-row-main">
-                    <span className="hours-day-text" data-closed={list.length === 0}>
-                      {list.length === 0
-                        ? 'Fechado'
-                        : list.map((w) => `${formatMinutes(w.startMinute)}–${formatMinutes(w.endMinute)}`).join(' e ')}
-                      {isChanged ? <em className="hours-changed">Alterado</em> : null}
-                    </span>
-                    <DayBar windows={list} />
-                  </span>
-                  <ChevronRight aria-hidden size={18} strokeWidth={2} />
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
-        <p className="clinic-footnote">
-          Múltiplos de 15 min, no fuso de {tz === 'America/Sao_Paulo' ? 'Brasília' : tz}.
-        </p>
-      </section>
+      <div className="hours-layout">
+      {setup ? null : (
+        <section className="clinic-section hours-week" aria-labelledby="week-h">
+          <div className="hours-section-head">
+            <h3 id="week-h" className="panel-legend">
+              Toda semana
+            </h3>
+            <span className="hours-section-note">Vale para todas as semanas</span>
+          </div>
+          {wide ? (
+            <HoursWeekTable value={draft} changed={changed} onChange={setDraft} />
+          ) : (
+            <ul className="clinic-rows hours-days">
+              {[1, 2, 3, 4, 5, 6, 7].map((d) => {
+                const list = draft[d] ?? []
+                return (
+                  <li key={d}>
+                    <Button
+                      className="clinic-row clinic-row-btn hours-day-btn"
+                      aria-label={`${dayLabel(d)}, ${
+                        list.length === 0
+                          ? 'fechada'
+                          : list.map((w) => `${formatMinutes(w.startMinute)} às ${formatMinutes(w.endMinute)}`).join(' e ')
+                      }. Editar`}
+                      onPress={() => setEditingDay(d)}
+                    >
+                      <span className="hours-day-name">{SHORT[d]}</span>
+                      <span className="hours-day-text" data-closed={list.length === 0}>
+                        {describeDay(list)}
+                      </span>
+                      <ChevronRight aria-hidden size={18} strokeWidth={2} />
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          <p className="clinic-footnote">
+            Horas de 15 em 15 min, no fuso de {tz === 'America/Sao_Paulo' ? 'Brasília' : tz}. Horários já marcados
+            não mudam.
+          </p>
+        </section>
+      )}
 
+      <div className="hours-side">
       <section className="clinic-section" aria-labelledby="off-h">
         <div className="hours-section-head">
           <h3 id="off-h" className="panel-legend">
-            Folgas e fechamentos
+            Feriados e folgas
           </h3>
           <Button className="panel-btn panel-btn-ghost hours-add" onPress={() => setAdding(true)}>
             <Plus aria-hidden size={16} strokeWidth={2.2} /> Adicionar
           </Button>
         </div>
+        <p className="clinic-footnote hours-side-lead">Dias em que a clínica fecha ou alguém da equipe não atende.</p>
         <ul className="clinic-rows">
           {upcoming.length === 0 ? <li className="clinic-empty">Nada marcado daqui para a frente.</li> : null}
           {upcoming.map((e) => (
@@ -360,8 +378,8 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
         {followers.length > 0 ? (
           <p className="hours-followers">
             <strong>{followers.map((p) => p.name).join(' e ')}</strong>{' '}
-            {followers.length === 1 ? 'segue' : 'seguem'} o horário da clínica e{' '}
-            {followers.length === 1 ? 'muda' : 'mudam'} junto.
+            {followers.length === 1 ? 'atende' : 'atendem'} neste horário e{' '}
+            {followers.length === 1 ? 'muda' : 'mudam'} junto com ele.
           </p>
         ) : null}
         {own.length === 0 ? (
@@ -415,6 +433,8 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
           </>
         )}
       </section>
+      </div>
+      </div>
 
       {error ? (
         <p className="clinic-form-error" role="alert">
@@ -426,11 +446,11 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
         <>
           <div className="hours-savebar" role="region" aria-label="Alterações no horário">
             <p>
-              <strong>{changedLabel}, ainda não salva.</strong>
-              {followers.length > 0 ? ` Vale também para ${followers.map((p) => p.name).join(' e ')}.` : ''}
+              <strong>{changedLabel}, ainda não salvo.</strong>
+              {followers.length > 0 ? ` Muda também a agenda de ${followers.map((p) => p.name).join(' e ')}.` : ''}
             </p>
             <div className="clinic-footer-actions">
-              <Button className="panel-btn panel-btn-ghost" isDisabled={saving} onPress={() => setDraft(saved)}>
+              <Button className="panel-btn panel-btn-ghost" isDisabled={saving} onPress={() => setDraft(baseline)}>
                 Descartar
               </Button>
               <Button className="panel-btn panel-btn-primary" isDisabled={saving} onPress={() => void saveHours()}>
@@ -453,16 +473,13 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
             day={editingDay}
             value={draft[editingDay] ?? []}
             followers={followers.map((p) => p.name)}
-            onCancel={() => setEditingDay(null)}
-            onApply={(windows, also) => {
-              const next = { ...draft }
-              for (const d of [editingDay, ...also]) next[d] = windows.map((w) => ({ ...w }))
-              setDraft(next)
-              setEditingDay(null)
-            }}
+            saving={saving}
+            onSave={(windows, also) => void saveDay(editingDay, windows, also)}
           />
         ) : null}
       </ClinicSheet>
+
+      <UndoToast toast={notice.toast} onDismiss={notice.dismiss} />
 
       <ClinicSheet isOpen={adding} onOpenChange={setAdding} title="Folga ou fechamento">
         <BlockForm

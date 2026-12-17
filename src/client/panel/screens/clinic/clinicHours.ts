@@ -182,3 +182,70 @@ export function openNow(
   const w = (week[day] ?? []).find((x) => minute >= x.startMinute && minute < x.endMinute)
   return w ? { open: true, closesAt: w.endMinute } : { open: false }
 }
+
+/**
+ * Um dia como a responsável o pensa (DEC-360): abre, fecha e, se houver, uma pausa. É a mesma
+ * lista de faixas do servidor dita de outra forma: sem pausa, uma faixa; com pausa, duas.
+ */
+export type DayShape = {
+  open: boolean
+  start: number
+  end: number
+  pause: { start: number; end: number } | null
+}
+
+export const DEFAULT_SHAPE: DayShape = { open: true, start: 9 * 60, end: 18 * 60, pause: null }
+export const DEFAULT_PAUSE = { start: 12 * 60, end: 13 * 60 }
+
+/**
+ * Faixas → forma. Mais de duas faixas (dados antigos) viram abre, fecha e a primeira pausa;
+ * `lossy` diz que, ao salvar, o dia perde as outras pausas.
+ */
+export function toShape(list: DayWindows): DayShape & { lossy: boolean } {
+  if (list.length === 0) return { ...DEFAULT_SHAPE, open: false, lossy: false }
+  const sorted = [...list].sort((a, b) => a.startMinute - b.startMinute)
+  const first = sorted[0]!
+  const last = sorted[sorted.length - 1]!
+  const second = sorted[1]
+  return {
+    open: true,
+    start: first.startMinute,
+    end: last.endMinute,
+    pause: second ? { start: first.endMinute, end: second.startMinute } : null,
+    lossy: sorted.length > 2,
+  }
+}
+
+/** Forma → faixas. Fechado é a lista vazia. */
+export function fromShape(shape: DayShape): DayWindows {
+  if (!shape.open) return []
+  if (!shape.pause) return [{ startMinute: shape.start, endMinute: shape.end }]
+  return [
+    { startMinute: shape.start, endMinute: shape.pause.start },
+    { startMinute: shape.pause.end, endMinute: shape.end },
+  ]
+}
+
+/** O que impede salvar a forma, em palavras da responsável; `null` se pode salvar. */
+export function validateShape(shape: DayShape): string | null {
+  if (!shape.open) return null
+  if (shape.end <= shape.start) return 'A hora de fechar precisa ser depois da de abrir.'
+  const p = shape.pause
+  if (!p) return null
+  if (p.end <= p.start) return 'A pausa precisa terminar depois de começar.'
+  if (p.start <= shape.start || p.end >= shape.end) return 'A pausa precisa ficar entre a abertura e o fecho.'
+  return null
+}
+
+/** Semana com a mesma forma nos dias marcados e fechada nos outros. */
+export function weekFromShape(days: number[], shape: DayShape): WeekDraft {
+  const out: WeekDraft = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] }
+  for (const d of days) out[d] = fromShape({ ...shape, open: true })
+  return out
+}
+
+/** «09:00–12:00 · 13:00–18:00», ou «Fechada». */
+export function describeDay(list: DayWindows): string {
+  if (list.length === 0) return 'Fechada'
+  return list.map((w) => `${formatMinutes(w.startMinute)}–${formatMinutes(w.endMinute)}`).join(' · ')
+}
