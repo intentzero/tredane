@@ -90,6 +90,8 @@ export type ErrorAlertEmailPayload = {
   appBaseUrl: string
   /** O aviso é sobre o próprio vigia (não leu os erros), não sobre erros do Worker. */
   watchFailure?: { error: string; failedRuns: number }
+  /** O aviso é de que o cron de 10 minutos parou: sem leitura de saúde há `minutes` minutos. */
+  cronStalled?: { minutes: number }
 }
 
 export type EmailSendResult =

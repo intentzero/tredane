@@ -320,8 +320,9 @@
           "allowed_sender_addresses": ["noreply@tredane.com"]
         }
       ],
+      // DEC-355: o 3.º gatilho (só produção) vigia o de 10 min; tem de coincidir com CRON_WATCH_CRON.
       "triggers": {
-        "crons": ["15 4 * * *", "*/10 * * * *"]
+        "crons": ["15 4 * * *", "*/10 * * * *", "5,35 * * * *"]
       },
       "kv_namespaces": [
         {
