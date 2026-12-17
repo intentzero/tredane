@@ -2760,8 +2760,8 @@ button.panel-auth-inline-link {
   display: block;
   height: var(--size-control-default);
   min-height: var(--size-control-default);
-  min-width: 4.5rem;
-  padding: 0 28px 0 10px;
+  min-width: 5.5rem;
+  padding: 0 0 0 10px;
   border: var(--size-border-width) solid var(--color-line-control);
   border-radius: var(--radius-md);
   font: inherit;
@@ -2770,17 +2770,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-primary);
   background-color: var(--color-surface-card);
   box-sizing: border-box;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
-    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
-  background-position:
-    calc(100% - 14px) calc(50% - 2px),
-    calc(100% - 9px) calc(50% - 2px);
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
+  /* O chevron vem da regra comum «CHEVRON DOS SELETORES» no fim deste ficheiro. */
 }
 
 /* DEC-180 — cartão unificado do sinal + isenção Contato */
@@ -27495,3 +27485,58 @@ button.quem-e-photo {
   flex: 1;
 }
 /* ====== QUEM É (DEC-354): FIM ====== */
+
+/* ====== CHEVRON DOS SELETORES: INÍCIO ======
+ * Todo <select> nativo do painel e da Platform Admin (ambos dentro de .panel-root)
+ * desenha o mesmo chevron, a 16 px da borda direita, com 8 px até ao texto. Antes,
+ * cada seletor usava a seta do navegador colada à borda, e o da Unidade do sinal
+ * desenhava a sua a 9 px. Os seletores do React Aria (.panel-select-trigger) usam
+ * o ícone ChevronDown com o mesmo recuo. A especificidade (0,2,1) vence as regras
+ * de área que usam o atalho `background` (.clinic-field, .admin-field). A cor é
+ * a de --color-text-secondary em cada tema (um data URI não lê variáveis). */
+.panel-root {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235E5168' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme='dark'] .panel-root {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23D6CCE8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .panel-root {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23D6CCE8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+
+.panel-root select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: calc(var(--space-4) + 16px + var(--space-2));
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-4) center;
+  background-size: 16px 16px;
+  cursor: pointer;
+}
+
+.panel-root select:not([multiple]):disabled {
+  cursor: not-allowed;
+}
+
+.panel-root .panel-select-trigger {
+  padding-inline-end: var(--space-4);
+}
+
+/* Sem a aparência nativa, um <select> num .panel-field (Motivo do Remarcar no
+ * Agendar) já não tem a caixa que o navegador desenhava: leva a de campo do painel
+ * (branco com contorno, DEC-319), como .clinic-field e .admin-field. */
+.panel-root .panel-field select {
+  height: var(--size-control-md);
+  min-height: var(--size-control-default);
+  padding-inline-start: var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+/* ====== CHEVRON DOS SELETORES: FIM ====== */
