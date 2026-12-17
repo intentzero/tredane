@@ -423,7 +423,18 @@ export function useContactPhotoBirthday({
     />
   )
 
-  return { hero, photoCard, birthdayCard, dialogs }
+  // DEC-354: «Quem é» usa as mesmas origens, os mesmos campos de ficheiro e a mesma tela cheia.
+  return {
+    hero,
+    photoCard,
+    birthdayCard,
+    dialogs,
+    photo,
+    photoUrl,
+    fileInputs,
+    sourceButtons,
+    openViewer: () => setViewerOpen(true),
+  }
 }
 
 /** Imagens recebidas nas conversas do contato (mais recentes primeiro). */

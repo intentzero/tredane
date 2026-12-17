@@ -7262,15 +7262,6 @@ button.panel-auth-inline-link {
   white-space: nowrap;
 }
 
-/* Celular: o avatar sai do cabeçalho para o nome e o Agendar caberem; volta no desktop. */
-.inbox-thread-person .inbox-avatar {
-  display: none;
-}
-
-.conversas-3col .inbox-thread-person .inbox-avatar {
-  display: inline-flex;
-}
-
 /* Desktop de 3 colunas: a lista já está ao lado, sem seta de voltar. */
 .conversas-3col .inbox-thread-back {
   display: none;
@@ -12265,13 +12256,6 @@ button.panel-auth-inline-link {
     padding-inline: var(--space-4);
     gap: var(--space-3);
   }
-
-  .inbox-thread-header .inbox-avatar--sm {
-    width: var(--size-avatar-md);
-    height: var(--size-avatar-md);
-    font-size: var(--font-size-small);
-    line-height: var(--line-height-small);
-  }
 }
 
 /* Desktop largo: a conversa respira como no WhatsApp Web (~5 % de cada lado, até 64 px). */
@@ -12969,15 +12953,20 @@ button.panel-auth-inline-link {
   color: var(--color-text-on-primary);
 }
 
-/* DEC-274(1): no celular, Agendar mantém o texto (revê o só-ícone da DEC-161(3)). */
+/* DEC-354 (1): no celular o Agendar fica só com o ícone (44 px, rótulo «Agendar horário») para o
+ * avatar caber; revê o texto no celular da DEC-274(1). Tablet e desktop mantêm o texto. */
 @media (max-width: 767.98px) {
   .inbox-thread-header .panel-header-action--primary {
+    width: var(--size-touch);
     height: var(--size-touch);
     min-height: var(--size-touch);
-    padding: 0 var(--space-3);
-    gap: var(--space-1);
+    padding: 0;
     justify-content: center;
     flex: none;
+  }
+
+  .inbox-thread-header .panel-header-action--primary > span {
+    display: none;
   }
 }
 
@@ -12991,7 +12980,8 @@ button.panel-auth-inline-link {
   font-weight: var(--font-weight-medium);
 }
 
-.inbox-thread-header .inbox-stage-chip + span::before {
+.inbox-thread-header .inbox-stage-chip + span:not(.inbox-thread-tail--sub)::before,
+.inbox-thread-header .inbox-stage-chip + .inbox-thread-tail--sub + span::before {
   content: '·';
   margin-right: var(--space-2);
   color: var(--color-text-muted);
@@ -27141,3 +27131,195 @@ button.hub-tile:focus-visible {
   outline-offset: calc(var(--size-focus-ring-width) * -1);
 }
 /* ====== ANEL DE FOCO POR DENTRO: FIM ====== */
+
+/* ====== QUEM É (DEC-354) ======
+ * Avatar no cabeçalho da conversa em todas as larguras (40 px, anel lilás), botão à parte do nome;
+ * abre «Quem é»: folha de baixo no celular e no tablet, cartão junto do avatar no desktop.
+ * No celular o final do número desce para a linha da etapa. */
+.inbox-thread-avatar {
+  flex: none;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+
+.inbox-thread-avatar .inbox-avatar {
+  width: var(--size-avatar-md);
+  height: var(--size-avatar-md);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  box-shadow: 0 0 0 2px var(--color-surface-card), 0 0 0 4px var(--color-primary-border);
+}
+
+.inbox-thread-tail--sub {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .inbox-thread-tail--name {
+    display: none;
+  }
+
+  .inbox-thread-person .inbox-thread-sub > .inbox-thread-tail--sub {
+    display: block;
+  }
+
+  .inbox-thread-person .inbox-thread-sub:has(> .inbox-thread-tail--sub) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+}
+
+.quem-e {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  outline: none;
+}
+
+.quem-e--sheet {
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.quem-e-card {
+  width: 340px;
+  max-width: calc(100vw - var(--space-8));
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elevation-e3);
+}
+
+.quem-e-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.quem-e--sheet .quem-e-top {
+  flex-direction: column;
+  text-align: center;
+  gap: var(--space-3);
+}
+
+.quem-e-photo {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: 0 0 0 3px var(--color-surface-card), 0 0 0 5px var(--color-primary-border);
+}
+
+.quem-e--sheet .quem-e-photo {
+  width: 112px;
+  height: 112px;
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+}
+
+button.quem-e-photo {
+  cursor: zoom-in;
+}
+
+.quem-e-who {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.quem-e-name {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.quem-e-sub,
+.quem-e-origin {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.quem-e--sheet .quem-e-origin {
+  text-align: center;
+}
+
+.quem-e-nophoto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.quem-e-nophoto p {
+  margin: 0;
+}
+
+.quem-e-nophoto .ic-photo-sources {
+  flex-wrap: wrap;
+}
+
+.quem-e-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: var(--size-border-width) solid var(--color-line-border);
+}
+
+.quem-e-fact {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: var(--size-border-width) solid var(--color-line-border);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.quem-e-fact dt {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.quem-e-fact dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.quem-e-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.quem-e-actions > * {
+  flex: 1;
+}
+/* ====== QUEM É (DEC-354): FIM ====== */
