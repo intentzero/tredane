@@ -260,6 +260,7 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'ai_spend.alert': 'Alerta de gasto de IA',
   'cf_spend.alert': 'Alerta de gasto da Cloudflare',
   'worker_errors.alert': 'Alerta de erros do Worker',
+  'worker_errors.test': 'Enviou um aviso de teste de erros do Worker',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */

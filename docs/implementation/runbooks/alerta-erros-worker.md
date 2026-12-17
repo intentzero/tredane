@@ -24,6 +24,21 @@ O `ERROR_WATCH_SERVICE` já vem em `wrangler.jsonc` (produção). Falta o segred
    - `outcome: ok` — leu e não havia erros (ou estavam abaixo do mínimo);
    - `outcome: alerted` ou `alerted_migration` — enviou aviso.
 
+## Aviso de teste
+
+`POST /api/platform/error-alert-test` (superadmin, permissão de escrita) envia um aviso de **exemplo** («TESTE») a cada endereço da lista, para provar que o e-mail chega antes de haver um erro de verdade. Não mexe no vigia nem na repetição horária; audita `worker_errors.test` com a contagem de destinatários, não os endereços. Lista vazia devolve 409.
+
+Não há botão: o painel autentica com um token da sessão Clerk, por isso, com a sessão de superadmin aberta em `/admin`, na consola do navegador:
+
+```js
+await fetch('/api/platform/error-alert-test', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${await window.Clerk.session.getToken()}` },
+}).then((r) => r.json())
+```
+
+Resposta esperada: `{ emailed: 'sent', recipients: N }`. `failed` = o envio falhou (ver o log); `no_recipient` não ocorre aqui (a lista vazia dá 409). **Não testei esta chamada contra produção**: a função tem testes, mas `window.Clerk` na consola do painel é suposição minha.
+
 ## Limites conhecidos (Em aberto na DEC-355)
 
 - O formato da API de telemetria **não foi confirmado contra a API real**. O primeiro uso com o token confirma-o; até lá um `error` em `ops.error_watch` pode ser só o formato.
