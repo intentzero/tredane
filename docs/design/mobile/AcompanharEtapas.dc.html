@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Clientes — Em andamento (lista por etapa)</title>
+<title>Clientes — Em andamento (lista agrupada por etapa, DEC-357)</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -23,24 +23,15 @@ button{font-family:inherit}
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
       <div style="display: flex; flex-direction: column; gap: 2px">
         <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 500; font-size: 28px; line-height: 34px">Clientes</h1>
-        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #5E5168">{{summary}}</p>
       </div>
       <button type="button" aria-label="Buscar contato" style="width: 44px; height: 44px; border-radius: 20px; border: 0; background: #FFFFFF; box-shadow: 0 1px 2px rgba(33,19,57,.08), 0 2px 6px rgba(33,19,57,.06); display: flex; align-items: center; justify-content: center; color: #211339">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
       </button>
     </div>
-    <nav aria-label="Vista de Clientes" style="display: flex; gap: 24px; margin: 0 -16px; padding: 0 16px; border-bottom: 1px solid #E9E2F3">
-      <a href="AcompanharEtapas.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; margin-bottom: -1px; border-bottom: 3px solid #5C32C9; color: #211339; font-size: 16px; line-height: 22px; font-weight: 500; text-decoration: none">Em andamento</a>
-      <a href="ClientesEtiquetas.dc.html" style="display: flex; align-items: center; min-height: 44px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: #5E5168; font-size: 16px; line-height: 22px; font-weight: 500; text-decoration: none">Todas</a>
+    <nav aria-label="Vista de Clientes" style="display: flex; gap: 4px; padding: 4px; background: #E6DEF6; border-radius: 999px">
+      <a href="AcompanharEtapas.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(33,19,57,.08), 0 2px 6px rgba(33,19,57,.06); color: #211339; font-size: 16px; line-height: 22px; font-weight: 500; text-decoration: none">Em andamento</a>
+      <a href="ClientesEtiquetas.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 999px; color: #5E5168; font-size: 16px; line-height: 22px; font-weight: 500; text-decoration: none">Todas</a>
     </nav>
-    <div class="chips" role="tablist" aria-label="Etapas" style="display: flex; gap: 4px; padding: 4px; background: #E6DEF6; border-radius: 999px; overflow-x: auto; scrollbar-width: none">
-      <sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
-        <button type="button" role="tab" aria-selected="{{s.selected}}" onClick="{{s.pick}}" style="{{s.style}}">
-          <span>{{s.label}}</span>
-          <span style="{{s.countStyle}}">{{s.n}}</span>
-        </button>
-      </sc-for>
-    </div>
   </header>
 
   <main style="flex: 1; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px">
@@ -95,6 +86,23 @@ button{font-family:inherit}
         </div>
       </section>
     </sc-for>
+    <section aria-label="Encerrados" style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px">
+        <h2 style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5E5168">Encerrados</h2>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 20px; overflow: hidden; box-shadow: 0 1px 2px rgba(33,19,57,.08), 0 2px 6px rgba(33,19,57,.06)">
+        <a href="AcompanharEtapas.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 14px; color: #211339; text-decoration: none">
+          <span style="flex: 1; min-width: 0; font-size: 16px; line-height: 22px; font-weight: 500">Concluído <span style="font-weight: 400; color: #5E5168">· últimos 7 dias</span></span>
+          <span style="font-size: 14px; line-height: 20px; color: #5E5168">21</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: #5E5168"><path d="m9 6 6 6-6 6"></path></svg>
+        </a>
+        <a href="AcompanharEtapas.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 14px; color: #211339; text-decoration: none; border-top: 1px solid #E9E2F3">
+          <span style="flex: 1; min-width: 0; font-size: 16px; line-height: 22px; font-weight: 500">Perdido <span style="font-weight: 400; color: #5E5168">· últimos 30 dias</span></span>
+          <span style="font-size: 14px; line-height: 20px; color: #5E5168">4</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: #5E5168"><path d="m9 6 6 6-6 6"></path></svg>
+        </a>
+      </div>
+    </section>
     <p style="margin: 0; padding: 0 4px; font-size: 13px; line-height: 18px; color: #6A5A7A">{{footnote}}</p>
   </main>
 
@@ -114,7 +122,7 @@ button{font-family:inherit}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { stage: 'em_atendimento' }; }
+  constructor(p) { super(p); }
   renderVals() {
     const tones = [['#F9E1E8','#8C2F52'],['#EEE8FB','#4C259E'],['#DDF1E8','#17604A'],['#FFF1D6','#7A4B00']];
     const P = (name, what, age, opts) => Object.assign({ name, what, age, late: false, act: 'chat', back: '' }, opts || {});
@@ -150,43 +158,37 @@ class Component extends DCLogic {
           P('Diego Lima', 'Sem horário marcado', 'parou de responder há 6 dias'),
           P('Nina Barros', 'Faltou · seg 14:00', 'perdido há 2 dias') ] } ] }
     };
-    const labels = { novo_contato: 'Novo', em_atendimento: 'Em atendimento', agendado: 'Agendado', concluido: 'Concluído', perdido: 'Perdido' };
-    const cur = this.state.stage;
-    const stages = Object.keys(labels).map((id) => {
-      const sel = id === cur;
+    const order = [['novo_contato', 'Novo'], ['em_atendimento', 'Em atendimento'], ['agendado', 'Agendado']];
+    let k = 0;
+    const sections = order.map(([id, label]) => {
+      const sec = data[id];
+      const items = sec.sections[0].items;
+      // Quem precisa de você vem primeiro em cada secção (DEC-334 (3), DEC-357 (2)).
+      const sorted = items.filter((x) => x.late).concat(items.filter((x) => !x.late)).slice(0, id === 'em_atendimento' ? 4 : 3);
       return {
-        label: labels[id], n: data[id].n, selected: sel ? 'true' : 'false',
-        pick: () => this.setState({ stage: id }),
-        style: 'flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; cursor: pointer; white-space: nowrap; ' + (sel ? 'background: #FFFFFF; color: #211339; font-weight: 700; box-shadow: 0 1px 2px rgba(33,19,57,.1), 0 2px 6px rgba(33,19,57,.08)' : 'background: transparent; color: #5E5168; font-weight: 500'),
-        countStyle: 'min-width: 22px; padding: 0 6px; border-radius: 999px; font-size: 12px; line-height: 20px; text-align: center; box-sizing: border-box; ' + (sel ? 'background: #4C259E; color: #FFFFFF' : 'background: rgba(255,255,255,.7); color: #5E5168')
+        title: label, hint: String(sec.n),
+        titleStyle: 'margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5E5168',
+        cardStyle: 'background: #FFFFFF; border-radius: 20px; overflow: hidden; box-shadow: 0 1px 2px rgba(33,19,57,.08), 0 2px 6px rgba(33,19,57,.06)',
+        items: sorted.map((it, i) => {
+          const t = tones[(k++) % tones.length];
+          const ini = it.name.split(' ').map((w) => w[0]).slice(0, 2).join('');
+          const labelsA = { chat: 'Abrir conversa', cal: 'Ver horário' };
+          return Object.assign({}, it, {
+            initials: ini, calm: !it.late,
+            isChat: it.act === 'chat', isCal: it.act === 'cal', isSend: false, isBack: false,
+            actionLabel: labelsA[it.act],
+            rowStyle: 'display: flex; align-items: center; gap: 4px; padding-right: 10px; ' + (i > 0 ? 'border-top: 1px solid #E9E2F3' : ''),
+            avatarStyle: 'flex: none; width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; background: ' + t[0] + '; color: ' + t[1],
+            actionStyle: 'flex: none; width: 44px; height: 44px; border-radius: 20px; border: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #EEE8FB; color: #4C259E'
+          });
+        })
       };
     });
-    let k = 0;
-    const d = data[cur];
-    const sections = d.sections.map((s) => ({
-      title: s.title, hint: s.hint || '',
-      titleStyle: 'margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: ' + (s.urgent ? '#7A4B00' : '#5E5168'),
-      cardStyle: 'background: #FFFFFF; border-radius: 20px; overflow: hidden; box-shadow: ' + (s.urgent ? '0 2px 4px rgba(33,19,57,.08), 0 8px 20px rgba(33,19,57,.10)' : '0 1px 2px rgba(33,19,57,.08), 0 2px 6px rgba(33,19,57,.06)'),
-      items: s.items.map((it, i) => {
-        const t = tones[(k++) % tones.length];
-        const ini = it.name.split(' ').map((w) => w[0]).slice(0, 2).join('');
-        const labelsA = { chat: 'Abrir conversa', cal: 'Ver horário', send: 'Enviar agenda', back: 'Retorno marcado' };
-        return Object.assign({}, it, {
-          initials: ini, calm: !it.late,
-          isChat: it.act === 'chat', isCal: it.act === 'cal', isSend: it.act === 'send', isBack: it.act === 'back',
-          actionLabel: labelsA[it.act],
-          rowStyle: 'display: flex; align-items: center; gap: 4px; padding-right: 10px; ' + (i > 0 ? 'border-top: 1px solid #E9E2F3' : ''),
-          avatarStyle: 'flex: none; width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; background: ' + t[0] + '; color: ' + t[1],
-          actionStyle: 'flex: none; width: ' + (it.act === 'back' ? '56px' : '44px') + '; height: 44px; border-radius: 20px; border: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; ' + (it.act === 'send' ? 'background: #4C259E; color: #FFFFFF' : it.act === 'back' ? 'background: #DDF1E8; color: #17604A' : 'background: #EEE8FB; color: #4C259E')
-        });
-      })
-    }));
     const urgent = 3;
     return {
-      stages, sections,
-      homeLine: cur === 'em_atendimento' ? urgent + ' precisam de você' : '',
-      summary: '27 em andamento',
-      footnote: d.footnote || 'Os contatos mudam de etapa sozinhos conforme o atendimento avança.'
+      sections,
+      homeLine: urgent + ' precisam de você',
+      footnote: 'Os contatos mudam de etapa sozinhos conforme o atendimento avança.'
     };
   }
 }
