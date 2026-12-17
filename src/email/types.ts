@@ -88,6 +88,8 @@ export type ErrorAlertEmailPayload = {
   /** Algum erro fala de esquema ou migração: o aviso sai à parte e com o assunto marcado. */
   migration: boolean
   appBaseUrl: string
+  /** O aviso é sobre o próprio vigia (não leu os erros), não sobre erros do Worker. */
+  watchFailure?: { error: string; failedRuns: number }
 }
 
 export type EmailSendResult =

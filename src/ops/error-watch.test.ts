@@ -12,6 +12,7 @@ import { bootAdminDb } from '../db/test-db'
 import { asyncFromSync } from '../db/admin/async-store'
 import { createSimulatedEmailTransport } from '../email/simulated'
 import {
+  handleWatchFailure,
   ERROR_ALERT_REPEAT_MS,
   buildErrorQuery,
   errorMinFromEnv,
@@ -196,5 +197,82 @@ describe('runErrorWatch', () => {
     expect(out).toEqual({ ok: false, error: 'HTTP 403' })
     expect(email.mailbox).toHaveLength(0)
     expect(await db.all(`SELECT 1 FROM central_audit_events WHERE action = 'worker_errors.alert'`)).toEqual([])
+  })
+})
+
+describe('handleWatchFailure (o vigia falhou)', () => {
+  const setup = () => {
+    const db = asyncFromSync(bootAdminDb().db)
+    const email = createSimulatedEmailTransport()
+    const deps = (nowMs: number) => ({
+      db,
+      nowMs,
+      service: 'tredane-dev-production',
+      min: 1,
+      fetchErrors: async () => ({ ok: false as const, error: 'x' }),
+      email,
+      toEmails: ['ops@example.test'],
+      appBaseUrl: 'https://app.example.test',
+      newId,
+    })
+    return { db, email, deps }
+  }
+  const MIN10 = 10 * 60 * 1000
+
+  it('uma ou duas falhas seguidas só ficam na auditoria, sem e-mail', async () => {
+    const { db, email, deps } = setup()
+    expect(await handleWatchFailure(deps(NOW), 'HTTP 403: Forbidden')).toMatchObject({ failedRuns: 1, alerted: false })
+    expect(await handleWatchFailure(deps(NOW + MIN10), 'HTTP 403: Forbidden')).toMatchObject({ failedRuns: 2, alerted: false })
+    expect(email.mailbox).toHaveLength(0)
+    const n = await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM central_audit_events WHERE action = 'worker_errors.watch_failed'`)
+    expect(n?.n).toBe(2)
+  })
+
+  it('três falhas seguidas avisam uma vez e depois ficam caladas por 6 horas', async () => {
+    const { email, deps } = setup()
+    await handleWatchFailure(deps(NOW), 'HTTP 403: Forbidden')
+    await handleWatchFailure(deps(NOW + MIN10), 'HTTP 403: Forbidden')
+    const third = await handleWatchFailure(deps(NOW + 2 * MIN10), 'HTTP 403: Forbidden')
+    expect(third).toMatchObject({ failedRuns: 3, alerted: true, emailed: 'sent' })
+    const msg = email.mailbox[0]
+    expect(msg?.subject).toContain('O vigia de erros de tredane-dev-production falhou')
+    expect(msg?.template === 'worker_error_alert' ? msg.text : '').toContain('HTTP 403: Forbidden')
+    expect(await handleWatchFailure(deps(NOW + 3 * MIN10), 'HTTP 403: Forbidden')).toMatchObject({ alerted: false })
+    expect(email.mailbox).toHaveLength(1)
+    // 6 horas depois, ainda a falhar: avisa de novo.
+    const later = NOW + 6 * 60 * 60 * 1000 + MIN10
+    await handleWatchFailure(deps(later - MIN10), 'HTTP 403: Forbidden')
+    await handleWatchFailure(deps(later), 'HTTP 403: Forbidden')
+    const again = await handleWatchFailure(deps(later + MIN10), 'HTTP 403: Forbidden')
+    expect(again.alerted).toBe(true)
+    expect(email.mailbox).toHaveLength(2)
+  })
+
+  it('uma corrida boa no meio quebra a sequência', async () => {
+    const { email, deps } = setup()
+    await handleWatchFailure(deps(NOW), 'falha')
+    await handleWatchFailure(deps(NOW + MIN10), 'falha')
+    // corrida boa em NOW + 20 min (não regista nada); falha em NOW + 30 min: a janela de 25 min só cabe 3 corridas.
+    const out = await handleWatchFailure(deps(NOW + 3 * MIN10), 'falha')
+    expect(out).toMatchObject({ failedRuns: 2, alerted: false })
+    expect(email.mailbox).toHaveLength(0)
+  })
+
+  it('o texto do erro sai limpo (sem e-mail nem identificadores)', async () => {
+    const { db, deps } = setup()
+    await handleWatchFailure(deps(NOW), 'falhou para dono@example.test id 123456789012')
+    const row = await db.get<{ metadata_json: string }>(`SELECT metadata_json FROM central_audit_events WHERE action = 'worker_errors.watch_failed'`)
+    expect(row?.metadata_json).not.toContain('dono@example.test')
+    expect(row?.metadata_json).not.toContain('123456789012')
+  })
+
+  it('sem destinatários, regista o alerta sem e-mail', async () => {
+    const { db, deps } = setup()
+    const d = (n: number) => ({ ...deps(n), toEmails: [] as string[], email: null })
+    await handleWatchFailure(d(NOW), 'f')
+    await handleWatchFailure(d(NOW + MIN10), 'f')
+    expect(await handleWatchFailure(d(NOW + 2 * MIN10), 'f')).toMatchObject({ alerted: true, emailed: 'no_recipient' })
+    const n = await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM central_audit_events WHERE action = 'worker_errors.watch_alert'`)
+    expect(n?.n).toBe(1)
   })
 })
