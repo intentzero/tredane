@@ -1,5 +1,5 @@
 import { ChevronRight, Clock, MoreVertical, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { PanelApiError, type ClinicConfigSnapshot, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
@@ -22,6 +22,8 @@ import {
   type WeekDraft,
 } from './clinicHours'
 import { DayEditor } from './DayEditor'
+import { HoursQuickStart } from './HoursQuickStart'
+import { afterClinicHoursSaved, nextSetupStep } from './setupSteps'
 import { BLOCK_REASON_LABELS, dayLabel, formatMinutes } from './format'
 import { MonthCalendar, type CalendarEntry } from './MonthCalendar'
 import { WeekGrid, type GridPerson } from './WeekGrid'
@@ -80,6 +82,10 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const [removing, setRemoving] = useState<string | null>(null)
   const [confirmAll, setConfirmAll] = useState(false)
   const [showMonth, setShowMonth] = useState(false)
+  // «Outra semana» na escolha rápida: o editor dia a dia, com o rascunho dessa escolha.
+  const [custom, setCustom] = useState(false)
+  // Guardado o primeiro horário, segue para o passo que o servidor diz que falta.
+  const [continueAfterSave, setContinueAfterSave] = useState(false)
   const fo = { generation, expectGeneration: () => generation }
   const wide = useMediaQuery('(min-width: 1280px)')
   const tz = snap.settings.timezone
@@ -154,13 +160,28 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
     }
   }
 
-  async function saveHours() {
+  // Primeiro horário da clínica: guardar leva ao passo seguinte da configuração (proposta do
+  // passo Horário, Paulo 17/12/2026). Com horário já guardado, só guarda e fica.
+  const firstTime = noClinicHours
+  const next = firstTime ? nextSetupStep(afterClinicHoursSaved(snap), 'horario') : undefined
+
+  useEffect(() => {
+    if (!continueAfterSave || windowsOf(snap, CLINIC_SCOPE_ID).length === 0) return
+    setContinueAfterSave(false)
+    const step = nextSetupStep(snap, 'horario')
+    if (step) navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: step.section, entityId: step.entityId })
+  }, [continueAfterSave, snap, tenantId])
+
+  async function saveHours(week: WeekDraft = draft) {
     setSaving(true)
+    let ok = false
     await guard(async () => {
-      await api.setWeeklyWindows(tenantId, CLINIC_SCOPE_ID, fromWeekDraft(draft), fo)
+      await api.setWeeklyWindows(tenantId, CLINIC_SCOPE_ID, fromWeekDraft(week), fo)
       await onSaved()
+      ok = true
     }, 'Não foi possível salvar o horário. O que você editou continua aqui.')
     setSaving(false)
+    if (ok && firstTime) setContinueAfterSave(true)
   }
 
   async function followAll() {
@@ -194,6 +215,26 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
     changed.length === 1
       ? `${dayLabel(changed[0]!)} alterada`
       : `${changed.map((d) => SHORT[d]).join(', ')} alterados`
+
+  if (noClinicHours && !commonWeek && !custom) {
+    return (
+      <div className="clinic-stack clinic-form hours-screen">
+        <HoursQuickStart
+          saving={saving}
+          error={error}
+          nextLabel={next?.label}
+          onSave={(week) => {
+            setDraft(week)
+            void saveHours(week)
+          }}
+          onCustom={(week) => {
+            setDraft(week)
+            setCustom(true)
+          }}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="clinic-stack clinic-form hours-screen">
@@ -434,9 +475,10 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
                 Descartar
               </Button>
               <Button className="panel-btn panel-btn-primary" isDisabled={saving} onPress={() => void saveHours()}>
-                {saving ? 'Salvando…' : 'Salvar horário'}
+                {saving ? 'Salvando…' : next ? 'Salvar e continuar' : 'Salvar horário'}
               </Button>
             </div>
+            {next ? <p className="hours-quick-next">A seguir: {next.label.toLowerCase()}</p> : null}
           </div>
           <div className="panel-sticky-clearance" aria-hidden="true" />
         </>

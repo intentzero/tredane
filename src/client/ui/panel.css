@@ -28040,3 +28040,123 @@ button.quem-e-photo {
   align-self: center;
 }
 /* ====== FICHA COM MENOS PARA LER (DEC-358): FIM ====== */
+
+/* ====== PRIMEIRO HORÁRIO DA CLÍNICA (proposta do passo Horário, Paulo 17/12/2026) ======
+ * Semanas prontas em cartões, abertura e fecho, almoço e a semana em barras; um só botão que
+ * guarda e segue para o passo seguinte. Os campos são os do editor (.week-editor-window). */
+.hours-quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.hours-quick-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.hours-quick-lede {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.hours-quick-presets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hours-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: var(--size-touch);
+  padding: var(--space-3) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+  cursor: pointer;
+}
+
+.hours-preset strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.hours-preset span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.hours-preset[data-selected] {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-tint);
+  box-shadow: var(--elevation-e2);
+}
+
+.hours-preset[data-selected] strong {
+  color: var(--color-primary-ink);
+}
+
+.hours-preset[data-pressed] {
+  background: var(--color-primary-tint);
+}
+
+.hours-preset[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.hours-quick-preview {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.hours-quick-preview p {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.hours-quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hours-quick-next {
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+}
+/* Os dois campos enchem a sua coluna; o Safari do iOS só larga a largura nativa sem a aparência. */
+.hours-quick-times input[type='time'] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+
+.hours-quick-times input[type='time']::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+}
+/* ====== PRIMEIRO HORÁRIO DA CLÍNICA: FIM ====== */

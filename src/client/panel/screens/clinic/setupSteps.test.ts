@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClinicConfigSnapshot } from '../../api'
 import { CLINIC_SCOPE_ID } from './clinicHours'
-import { clinicSetupSteps } from './setupSteps'
+import { clinicSetupSteps, nextSetupStep } from './setupSteps'
 
 type Readiness = ClinicConfigSnapshot['readiness']
 type Window = NonNullable<ClinicConfigSnapshot['weeklyWindows']>[number]
@@ -70,5 +70,18 @@ describe('passos da configuração: cada passo lê o que se preenche nele', () =
       const next = steps.find((s) => !s.ok)
       if (input.clinicHours) expect(next?.key).not.toBe('horario')
     }
+  })
+})
+
+describe('próximo passo depois do horário', () => {
+  it('numa clínica vazia, o horário leva às profissionais (salas só se algum serviço pedir)', () => {
+    expect(nextSetupStep(snapFor({ clinicHours: false, pro: 'none' }), 'horario')?.key).toBe('profissionais')
+  })
+
+  it('sem nada a faltar depois, não há próximo passo', () => {
+    const s = snapFor({ clinicHours: true, pro: 'clinic' })
+    s.readiness.missing = []
+    s.readiness.counts.servicesActive = 1
+    expect(nextSetupStep(s, 'horario')).toBeUndefined()
   })
 })

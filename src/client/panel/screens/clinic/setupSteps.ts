@@ -89,3 +89,40 @@ export function clinicSetupSteps(
     },
   ]
 }
+
+/**
+ * O passo por fazer que vem depois de `after`, contando `after` como feito: é para onde leva
+ * «Salvar e continuar». `undefined` quando já não falta nada depois dele.
+ */
+export function nextSetupStep(
+  snap: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>,
+  after: SetupStepKey,
+): SetupStep | undefined {
+  const steps = clinicSetupSteps(snap)
+  const from = steps.findIndex((s) => s.key === after)
+  return steps.slice(from + 1).find((s) => !s.ok)
+}
+
+/**
+ * Como fica a prontidão logo depois de guardar o primeiro horário da clínica, para dizer
+ * «A seguir: …» antes de guardar. Segue a regra do servidor (`computeConfigReadiness`): uma
+ * profissional ativa que segue o horário da clínica passa a ter expediente. Só serve o rótulo:
+ * para onde se vai depois de guardar decide-o o snapshot que o servidor devolve.
+ */
+export function afterClinicHoursSaved(
+  snap: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows' | 'resources'>,
+): Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'> {
+  const followsClinic = snap.resources.some(
+    (r) => r.kind === 'professional' && r.active && r.hoursMode === 'clinic',
+  )
+  const marker = { resourceId: CLINIC_SCOPE_ID } as NonNullable<ClinicConfigSnapshot['weeklyWindows']>[number]
+  return {
+    weeklyWindows: [...(snap.weeklyWindows ?? []), marker],
+    readiness: {
+      ...snap.readiness,
+      missing: followsClinic
+        ? snap.readiness.missing.filter((m) => m !== 'weekly_availability')
+        : snap.readiness.missing,
+    },
+  }
+}
