@@ -26012,21 +26012,38 @@ button.hub-tile:focus-visible {
  * cima das duas listas (são links, cada vista tem o seu endereço). O lugar do Acompanhar na
  * barra é do «Agendar», em lima, no centro. Nas etapas em andamento o bloco «N precisam de
  * você» deu lugar a uma linha que leva à fila do Início (abaixo de 1280 px). */
-.clientes-view-switch {
+/* DEC-357 (Paulo, 17/12/2026): o título e um seletor de dois segmentos com 48 px, no trilho
+   afundado dos outros seletores (`.panel-segmented`). É o único nível de escolha no topo:
+   a faixa das etapas saiu de «Em andamento» e o chip «Todas» saiu dos filtros. */
+.clientes-view-head {
   flex: none;
   display: flex;
-  gap: var(--space-6);
-  border-bottom: var(--size-border-width) solid var(--color-line-border);
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) 0 var(--space-3);
 }
 
-/* Abas sublinhadas: a vista é o nível de cima; a faixa das etapas, em cápsula, é o de baixo. */
-.clientes-view-switch a {
+.clientes-view-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+  color: var(--color-text-primary);
+}
+
+.clientes-view-switch.panel-segmented {
+  margin: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+}
+
+.clientes-view-switch .panel-segmented-item {
   display: flex;
   align-items: center;
-  min-height: var(--size-touch);
-  margin-bottom: calc(-1 * var(--size-border-width));
-  border-bottom: 3px solid transparent;
-  color: var(--color-text-secondary);
+  justify-content: center;
+  min-height: 48px;
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-message);
   line-height: var(--line-height-message);
   font-weight: var(--font-weight-medium);
@@ -26034,31 +26051,128 @@ button.hub-tile:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 
-.clientes-view-switch a[aria-current='page'] {
-  border-bottom-color: var(--color-primary-base);
+.clientes-view-switch .panel-segmented-item:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+/* Clientes vai de borda a borda no celular: o cabeçalho da vista traz o gutter. */
+.clientes-mobile > .clientes-view-head {
+  padding-inline: var(--space-4);
+}
+
+/* Em «Em andamento» o shell já dá os 16 px à volta: só se anula o de cima, para o título
+   ficar no mesmo lugar nas duas vistas. */
+.panel-shell-main .acomp-root > .clientes-view-head {
+  margin-top: calc(-1 * var(--space-4));
+}
+
+/* Filtros de «Todas» no celular: 44 px, do tamanho do dedo, numa só fila que rola. */
+@media (max-width: 767.98px) {
+  .clientes-mobile .inbox-filters .panel-chip {
+    height: var(--size-touch);
+    min-height: var(--size-touch);
+    padding: 0 var(--space-4);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+/* «Em andamento» agrupada por etapa: o nome da etapa e a contagem por cima de cada cartão. */
+.acomp-root .acomp-m-stage {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
 
-.clientes-view-switch a:focus-visible {
-  outline: 2px solid var(--color-field-focus-border);
-  /* Por dentro: encostadas ao topo do `main`, por fora o anel era cortado. */
-  outline-offset: -2px;
+.acomp-root .acomp-m-stage-n {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Clientes vai de borda a borda no celular: o seletor traz o gutter. */
-.clientes-mobile > .clientes-view-switch {
-  padding-inline: var(--space-4);
+/* Concluído e Perdido, no fim da lista: duas linhas num cartão, cada uma abre a sua etapa. */
+.acomp-m-closed {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+  overflow: hidden;
 }
 
-/* Na vista «Em andamento» o shell tem 16 px à volta e em «Todas» não (lista de borda a borda):
-   o seletor anula o gutter para as abas ficarem no mesmo lugar nas duas vistas. */
-.panel-shell-main .acomp-root > .clientes-view-switch {
-  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
-  padding-inline: var(--space-4);
+.acomp-m-closed-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.acomp-root > .clientes-view-switch + .acomp-header--track {
-  padding-top: var(--space-3);
+.acomp-m-closed-row + .acomp-m-closed-row {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.acomp-m-closed-row:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(-1 * var(--size-focus-ring-width));
+}
+
+.acomp-m-closed-name {
+  font-weight: var(--font-weight-medium);
+}
+
+.acomp-m-closed-window {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.acomp-m-closed-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.acomp-m-reopen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-touch);
+  margin-left: calc(-1 * var(--space-1));
+  padding: 0 var(--space-2) 0 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-primary-ink);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.acomp-m-reopen:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
 }
 
 /* A linha que leva à fila do Início, no lugar do bloco «N precisam de você». */

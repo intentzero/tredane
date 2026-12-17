@@ -138,7 +138,10 @@ describe('prefetchAreas', () => {
         '/api/tenants/t1/inbox/contacts',
         '/api/tenants/t1/inbox/conversations?limit=50',
         '/api/tenants/t1/me/preferences',
+        // DEC-357: a lista estreita abre com as três etapas em andamento.
+        '/api/tenants/t1/pipeline/opportunities?stage=agendado&limit=100',
         '/api/tenants/t1/pipeline/opportunities?stage=em_atendimento&limit=100',
+        '/api/tenants/t1/pipeline/opportunities?stage=novo_contato&limit=100',
       ].sort(),
     )
   })

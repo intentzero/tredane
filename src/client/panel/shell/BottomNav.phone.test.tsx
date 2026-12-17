@@ -130,6 +130,17 @@ describe('«Em andamento · Todas» (DEC-334)', () => {
     await userEvent.setup().click(todas)
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ area: 'clientes', section: 'lista' }))
   })
+
+  it('DEC-357: título «Clientes» e dois segmentos no trilho dos seletores, o atual marcado', () => {
+    render(<ClientesViewSwitch tenantId="t" current="todas" />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Clientes' })).toBeTruthy()
+    const nav = screen.getByRole('navigation', { name: 'Vista de Clientes' })
+    expect(nav.className).toContain('panel-segmented')
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((l) => l.textContent)).toEqual(['Em andamento', 'Todas'])
+    expect(links.every((l) => l.className.includes('panel-segmented-item'))).toBe(true)
+    expect(links.map((l) => l.hasAttribute('data-selected'))).toEqual([false, true])
+  })
 })
 
 describe('toque repetido e Agendar marcado (DEC-338)', () => {

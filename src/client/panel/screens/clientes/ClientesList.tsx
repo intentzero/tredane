@@ -20,8 +20,9 @@ import { useChannelName } from '../../tenant/TenantContext'
 
 type Filter = 'all' | 'with_appointment' | 'blocked' | 'birthday_month' | ClientesListFilter
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'Todas' },
+// DEC-357: sem o chip «Todas»: nenhum filtro escolhido é a lista inteira, e tocar de novo no
+// filtro escolhido volta a ela. O «Todas» é só a vista, no seletor de cima.
+const FILTERS: { id: Exclude<Filter, 'all'>; label: string }[] = [
   { id: 'with_appointment', label: 'Com horário' },
   { id: 'blocked', label: 'Bloqueadas' },
   // DEC-251: quem tem algum ciclo concluído, também os que já saíram do quadro.
@@ -208,12 +209,13 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
               className="panel-chip"
               aria-pressed={selected}
               onPress={() => {
-                setFilter(f.id)
+                const next: Filter = selected ? 'all' : f.id
+                setFilter(next)
                 // O endereço acompanha «Concluídos», para o mesmo link voltar a aplicá-lo.
                 const inUrl = initialFilter === 'concluded'
-                if (!activeContactId && (f.id === 'concluded') !== inUrl) {
+                if (!activeContactId && (next === 'concluded') !== inUrl) {
                   navigatePanel(
-                    f.id === 'concluded'
+                    next === 'concluded'
                       ? { kind: 'area', area: 'clientes', tenantId, section: 'lista', filter: 'concluded' }
                       : { kind: 'area', area: 'clientes', tenantId, section: 'lista' },
                     true,

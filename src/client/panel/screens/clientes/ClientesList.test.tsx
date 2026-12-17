@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
@@ -72,6 +72,35 @@ describe('ClientesList (fase 1)', () => {
       expect.any(Object),
     )
     expect(screen.getByRole('button', { name: 'Concluídos' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('DEC-357: sem chip «Todas»; tocar de novo no filtro escolhido volta à lista inteira', async () => {
+    const user = userEvent.setup()
+    const api = mockApi([{ id: 'ctc_marina', waId: '5511999999102', displayName: 'Marina Alves' }])
+
+    render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} />)
+    await screen.findByText('Marina Alves')
+
+    const filters = within(screen.getByRole('toolbar', { name: 'Filtros de clientes' }))
+    expect(filters.queryByRole('button', { name: 'Todas' })).toBeNull()
+    expect(filters.getAllByRole('button').every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true)
+    expect(api.listInboxContacts).toHaveBeenLastCalledWith(
+      'clinic-demo-a',
+      expect.objectContaining({ filter: 'all' }),
+      expect.any(Object),
+    )
+
+    await user.click(filters.getByRole('button', { name: 'Com horário' }))
+    expect(filters.getByRole('button', { name: 'Com horário' }).getAttribute('aria-pressed')).toBe('true')
+    await user.click(filters.getByRole('button', { name: 'Com horário' }))
+    expect(filters.getByRole('button', { name: 'Com horário' }).getAttribute('aria-pressed')).toBe('false')
+    await waitFor(() =>
+      expect(api.listInboxContacts).toHaveBeenLastCalledWith(
+        'clinic-demo-a',
+        expect.objectContaining({ filter: 'all' }),
+        expect.any(Object),
+      ),
+    )
   })
 
   it('carrega o fuso da clínica activa ao abrir Clientes', async () => {

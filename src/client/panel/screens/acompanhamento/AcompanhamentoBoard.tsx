@@ -1,7 +1,7 @@
 import { useTabReset } from '../../shell/tabReselect'
 import { avatarTone } from '../inbox/format'
-import { Bell, CalendarDays, ChevronRight, MessageCircle, Send } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Bell, CalendarDays, ChevronLeft, ChevronRight, MessageCircle, Send } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type {
   OpportunityStage,
@@ -10,12 +10,11 @@ import type {
   PipelineOpportunity,
   PipelineStageCount,
 } from '../../api'
-import { BOARD_FIRST_STAGE, boardStageQuery } from '../../areaQueries'
+import { BOARD_CLOSED_STAGES, BOARD_OPEN_STAGES, boardStageQuery, type BoardClosedStage } from '../../areaQueries'
 import { useClinicTimezone } from '../../clinicTimezone'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import {
-  STAGE_ORDER,
   STAGE_TAB_LABELS,
   appointmentLine,
   linkedMissed,
@@ -47,15 +46,20 @@ type Props = {
   tenantId: string
   api: PanelApi
   generation: number
-  /** DEC-334: no celular, «Em andamento · Todas» por cima da faixa das etapas. */
+  /** DEC-334: no celular, «Em andamento · Todas» por cima da lista. */
   lead?: ReactNode
 }
+
+type StageGroup = { stage: OpportunityStage; cards: PipelineOpportunity[] }
 
 export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) {
   const channel = useChannelName()
   const staffName = useStaffLabel()
-  const [stage, setStage] = useState<OpportunityStage>(BOARD_FIRST_STAGE)
-  const [items, setItems] = useState<PipelineOpportunity[] | null>(null)
+  // DEC-357: as três etapas em andamento numa só lista; Concluído e Perdido abrem à parte.
+  const [closed, setClosed] = useState<BoardClosedStage | null>(null)
+  /** O que está à vista: fica até o pedido seguinte chegar, para a troca não piscar. */
+  const [data, setData] = useState<{ closed: BoardClosedStage | null; groups: StageGroup[] } | null>(null)
+  const loadSeq = useRef(0)
   const [counts, setCounts] = useState<PipelineStageCount[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -70,33 +74,12 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
   const names = useClinicNames(api, tenantId, generation)
   const [linkSent, setLinkSent] = useState<Record<string, string>>({})
   const [sendingId, setSendingId] = useState<string | null>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  // DEC-338 (3): tocar de novo na aba volta à primeira etapa com contatos.
+  // DEC-338 (3): tocar de novo na aba fecha a etapa encerrada e volta à lista em andamento.
   useTabReset('acompanhamento', () => {
-    const first = STAGE_ORDER.find((id) => ((counts ?? []).find((c) => c.stage === id)?.count ?? 0) > 0)
-    if (!first || first === stage) return false
-    setStage(first)
+    if (!closed) return false
+    setClosed(null)
     return true
   })
-  /** Setas, Home e End movem a etapa, como numa lista de abas. */
-  function onTrackKey(e: KeyboardEvent<HTMLDivElement>) {
-    const i = STAGE_ORDER.indexOf(stage)
-    const next =
-      e.key === 'ArrowRight' ? STAGE_ORDER[(i + 1) % STAGE_ORDER.length]
-      : e.key === 'ArrowLeft' ? STAGE_ORDER[(i - 1 + STAGE_ORDER.length) % STAGE_ORDER.length]
-      : e.key === 'Home' ? STAGE_ORDER[0]
-      : e.key === 'End' ? STAGE_ORDER[STAGE_ORDER.length - 1]
-      : null
-    if (!next) return
-    e.preventDefault()
-    setStage(next)
-    trackRef.current?.querySelector<HTMLElement>(`#acomp-stage-${next}`)?.focus()
-  }
-  // A faixa rola para o lado: a etapa escolhida fica sempre à vista.
-  useEffect(() => {
-    const chip = trackRef.current?.querySelector<HTMLElement>('[data-selected]')
-    chip?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-  }, [stage, items])
 
   // DEC-202 / DEC-251: a equipe envia «Abrir agenda» a quem concluiu e ainda não voltou a marcar.
   async function sendAgenda(card: PipelineOpportunity) {
@@ -124,25 +107,33 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
   async function load(opts?: { keep?: boolean }) {
     if (!opts?.keep) setLoading(true)
     setError(null)
+    const seq = ++loadSeq.current
+    const stages: OpportunityStage[] = closed ? [closed] : BOARD_OPEN_STAGES
     try {
-      const res = await api.listPipelineOpportunities(
-        tenantId,
-        boardStageQuery(stage),
-        { generation, expectGeneration: () => generation },
+      const results = await Promise.all(
+        stages.map((stage) =>
+          api.listPipelineOpportunities(tenantId, boardStageQuery(stage), {
+            generation,
+            expectGeneration: () => generation,
+          }),
+        ),
       )
-      setItems(res.opportunities)
-      setCounts(res.counts)
+      // Só a resposta do último pedido conta: trocar de vista a meio não a deixa para trás.
+      if (seq !== loadSeq.current) return
+      setData({ closed, groups: stages.map((stage, i) => ({ stage, cards: results[i]?.opportunities ?? [] })) })
+      setCounts(results[0]?.counts ?? [])
     } catch (err) {
+      if (seq !== loadSeq.current) return
       setError(friendlyError(err, 'Não conseguimos carregar. Tente de novo.'))
-      if (!opts?.keep) setItems(null)
+      if (!opts?.keep) setData(null)
     } finally {
-      setLoading(false)
+      if (seq === loadSeq.current) setLoading(false)
     }
   }
 
   useEffect(() => {
     void load()
-  }, [tenantId, generation, stage])
+  }, [tenantId, generation, closed])
 
   // Qualquer sinal aceite (mensagem/IA/etapa/compromisso/exclusão): refetch sem flash.
   useInboxRealtime((signals) => {
@@ -150,11 +141,11 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
     void load({ keep: true })
   }, 400)
 
-  if (loading && !items) {
+  if (loading && !data) {
     return <ListSkeleton label="Carregando acompanhamento…" />
   }
 
-  if (error && !items) {
+  if (error && !data) {
     return (
       <ErrorState
         title="Não foi possível carregar o Acompanhamento"
@@ -165,15 +156,19 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
     )
   }
 
-  const list = items ?? []
-  const countMap = new Map((counts ?? []).map((c) => [c.stage, c.count]))
-  const stageTotal = countMap.get(stage) ?? 0
-  const archivedCount = (counts ?? []).find((c) => c.stage === stage)?.archivedCount
-  const windowLabel = TERMINAL_WINDOW_LABEL[stage]
-  // A etapa inteira pelo servidor: a lista só traz até 100 cartões (sem servidor, os carregados).
-  const urgentCount = windowLabel
+  const shown = data?.closed ?? null
+  const groups = data?.groups ?? []
+  const stageCount = (id: OpportunityStage) => (counts ?? []).find((c) => c.stage === id)
+  /** A etapa inteira pelo servidor: a lista só traz até 100 cartões (sem servidor, os carregados). */
+  const totalOf = (g: StageGroup) => stageCount(g.stage)?.count ?? g.cards.length
+  const openGroups = shown ? [] : groups.filter((g) => g.cards.length > 0)
+  const urgentCount = shown
     ? 0
-    : ((counts ?? []).find((c) => c.stage === stage)?.needsYouCount ?? list.filter(isUrgent).length)
+    : groups.reduce((n, g) => n + (stageCount(g.stage)?.needsYouCount ?? g.cards.filter(isUrgent).length), 0)
+  const closedGroup = shown ? groups[0] : undefined
+  const closedList = closedGroup?.cards ?? []
+  const closedTotal = closedGroup ? totalOf(closedGroup) : 0
+  const windowLabel = shown ? TERMINAL_WINDOW_LABEL[shown] : undefined
 
   const openDetail = (card: PipelineOpportunity) =>
     navigatePanel({
@@ -365,105 +360,110 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
     )
   }
 
-  // DEC-334(3): uma só lista; quem precisa de você vem primeiro, com o motivo em âmbar na
+  // DEC-334(3): quem precisa de você vem primeiro em cada etapa, com o motivo em âmbar na
   // linha. O bloco «N precisam de você» saiu: essa fila é a do Início, a um toque.
-  const sorted = windowLabel ? [] : sortOpenCards(list)
   const homeRoute: PanelRoute = { kind: 'area', area: 'inicio', tenantId }
 
   return (
     <div className="acomp-root">
       {lead}
-      <header className="acomp-header acomp-header--track">
-        {/* As cinco etapas numa faixa que rola, com o nome inteiro e a contagem; a escolhida em branco. */}
-        {/* Botões nativos e não o Tab do React Aria: o Tab escolhe ao tocar, e deslizar a faixa
-            escolhia a etapa onde o dedo começou. O clique não dispara depois de rolar. */}
-        <div
-          ref={trackRef}
-          role="tablist"
-          aria-label="Etapas"
-          className="acomp-stage-track"
-          onKeyDown={onTrackKey}
-        >
-          {STAGE_ORDER.map((id) => {
-            const n = countMap.get(id) ?? 0
-            const selected = id === stage
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`acomp-stage-${id}`}
-                aria-selected={selected}
-                tabIndex={selected ? 0 : -1}
-                data-selected={selected ? 'true' : undefined}
-                className="acomp-stage-chip"
-                aria-label={`${STAGE_TAB_LABELS[id]}: ${n}`}
-                onClick={() => setStage(id)}
-              >
-                <span className="acomp-stage-label">{STAGE_TAB_LABELS[id]}</span>
-                <span className="acomp-stage-n">{n}</span>
-              </button>
-            )
-          })}
-        </div>
-      </header>
-
-      <div className="panel-scroll-sm acomp-list" role="tabpanel" aria-labelledby={`acomp-stage-${stage}`}>
-        {/* O nome da etapa já está na faixa: o título fica só para leitores de tela. */}
-        <h1 className="acomp-sr-only">
-          {STAGE_TAB_LABELS[stage]} · {stageTotal}
-        </h1>
-        {windowLabel ? <p className="acomp-window">{windowLabel.toLowerCase()}</p> : null}
-        {list.length === 0 ? (
-          <EmptyState
-            title={windowLabel ? `Ninguém nos ${windowLabel.toLowerCase()}` : 'Ninguém nesta etapa agora'}
-            description="Os contatos aparecem aqui conforme o atendimento avança."
-          />
-        ) : windowLabel ? (
-          groupByDay(list).map((g) => (
-            <section key={g.key} className="acomp-m-group" aria-label={g.label}>
-              <h2 className="acomp-m-day">{g.label}</h2>
-              <div className="acomp-m-list">
-                {g.cards.map((card) => (
-                  <Fragment key={card.boardKey ?? card.id}>{terminalRow(card)}</Fragment>
-                ))}
-              </div>
-            </section>
-          ))
-        ) : (
-          <>
-            {urgentCount > 0 ? (
-              <a
-                className="acomp-m-home-line"
-                href={panelHref(homeRoute)}
-                onClick={(e) => {
-                  e.preventDefault()
-                  navigatePanel(homeRoute)
-                }}
-              >
-                <Bell aria-hidden size={18} strokeWidth={2} />
-                <span className="acomp-m-home-line-text">
-                  {urgentCount === 1 ? '1 precisa de você' : `${urgentCount} precisam de você`}
-                </span>
-                <span className="acomp-m-home-line-go">Ver no Início</span>
-                <ChevronRight aria-hidden size={18} strokeWidth={2} />
-              </a>
-            ) : null}
-            <div className="acomp-m-list">
-              {sorted.map((card) => (
-                <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
-              ))}
-            </div>
-          </>
-        )}
-        {list.length > 0 && notLoadedText(stageTotal - list.length) ? (
-          <div className="acomp-archive-note" data-stage={stage}>
-            <p>{notLoadedText(stageTotal - list.length)}</p>
+      {shown ? (
+        <div className="panel-scroll-sm acomp-list" data-view="closed">
+          <div className="acomp-m-closed-head">
+            <button type="button" className="acomp-m-reopen" onClick={() => setClosed(null)}>
+              <ChevronLeft aria-hidden size={20} strokeWidth={2} />
+              Em andamento
+            </button>
+            <h2 className="acomp-m-stage">
+              {STAGE_TAB_LABELS[shown]}{' '}
+              <span className="acomp-m-stage-n">{closedTotal}</span>
+            </h2>
           </div>
-        ) : null}
-        <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archivedCount} />
-      </div>
+          {windowLabel ? <p className="acomp-window">{windowLabel.toLowerCase()}</p> : null}
+          {closedList.length === 0 ? (
+            <EmptyState
+              title={windowLabel ? `Ninguém nos ${windowLabel.toLowerCase()}` : 'Ninguém nesta etapa agora'}
+              description="Os contatos aparecem aqui conforme o atendimento avança."
+            />
+          ) : (
+            groupByDay(closedList).map((g) => (
+              <section key={g.key} className="acomp-m-group" aria-label={g.label}>
+                <h3 className="acomp-m-day">{g.label}</h3>
+                <div className="acomp-m-list">
+                  {g.cards.map((card) => (
+                    <Fragment key={card.boardKey ?? card.id}>{terminalRow(card)}</Fragment>
+                  ))}
+                </div>
+              </section>
+            ))
+          )}
+          {closedList.length > 0 && notLoadedText(closedTotal - closedList.length) ? (
+            <div className="acomp-archive-note" data-stage={shown}>
+              <p>{notLoadedText(closedTotal - closedList.length)}</p>
+            </div>
+          ) : null}
+          <TerminalWindowNote tenantId={tenantId} stage={shown} archivedCount={stageCount(shown)?.archivedCount} />
+        </div>
+      ) : (
+        <div className="panel-scroll-sm acomp-list" data-view="open">
+          {urgentCount > 0 ? (
+            <a
+              className="acomp-m-home-line"
+              href={panelHref(homeRoute)}
+              onClick={(e) => {
+                e.preventDefault()
+                navigatePanel(homeRoute)
+              }}
+            >
+              <Bell aria-hidden size={18} strokeWidth={2} />
+              <span className="acomp-m-home-line-text">
+                {urgentCount === 1 ? '1 precisa de você' : `${urgentCount} precisam de você`}
+              </span>
+              <span className="acomp-m-home-line-go">Ver no Início</span>
+              <ChevronRight aria-hidden size={18} strokeWidth={2} />
+            </a>
+          ) : null}
+          {openGroups.length === 0 ? (
+            <EmptyState
+              title="Ninguém em andamento agora"
+              description="Os contatos aparecem aqui conforme o atendimento avança."
+            />
+          ) : (
+            openGroups.map((g) => {
+              const total = totalOf(g)
+              return (
+                <section key={g.stage} className="acomp-m-group" aria-labelledby={`acomp-stage-${g.stage}`}>
+                  <h2 id={`acomp-stage-${g.stage}`} className="acomp-m-stage">
+                    {STAGE_TAB_LABELS[g.stage]}{' '}
+                    <span className="acomp-m-stage-n">{total}</span>
+                  </h2>
+                  <div className="acomp-m-list">
+                    {sortOpenCards(g.cards).map((card) => (
+                      <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
+                    ))}
+                  </div>
+                  {notLoadedText(total - g.cards.length) ? (
+                    <div className="acomp-archive-note" data-stage={g.stage}>
+                      <p>{notLoadedText(total - g.cards.length)}</p>
+                    </div>
+                  ) : null}
+                </section>
+              )
+            })
+          )}
+          {/* Concluído e Perdido fecham o ciclo: ficam no fim, a um toque, com a sua janela. */}
+          <nav className="acomp-m-closed" aria-label="Encerrados">
+            {BOARD_CLOSED_STAGES.map((id) => (
+              <button key={id} type="button" className="acomp-m-closed-row" onClick={() => setClosed(id)}>
+                <span className="acomp-m-closed-name">{STAGE_TAB_LABELS[id]}</span>
+                <span className="acomp-m-closed-window">{TERMINAL_WINDOW_LABEL[id]?.toLowerCase()}</span>
+                <span className="acomp-m-stage-n">{stageCount(id)?.count ?? 0}</span>
+                <ChevronRight aria-hidden size={18} strokeWidth={2} />
+              </button>
+            ))}
+          </nav>
+        </div>
+      )}
     </div>
   )
 }
-
