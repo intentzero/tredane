@@ -20,6 +20,7 @@ import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
 import { useContactPhotoBirthday } from './ContactPhotoBirthday'
 import { useStaffLabel } from '../../team/TeamDirectory'
+import { useContentEntry } from '../../../ui/stepMotion'
 
 type Props = {
   tenantId: string
@@ -132,6 +133,8 @@ export function InboxContactScreen({
   const [data, setData] = useState<InboxContactDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  // DEC-356: a ficha sobe como folha com o carregando; o conteúdo entra quando chega.
+  const contentEntry = useContentEntry(data !== null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -391,7 +394,7 @@ export function InboxContactScreen({
   }
 
   return (
-    <div className="inbox-contact">
+    <div className="inbox-contact" data-content-entry={contentEntry ? '' : undefined}>
       <header className="inbox-thread-header">
         <Button
           className="panel-icon-btn"

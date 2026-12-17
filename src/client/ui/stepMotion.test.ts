@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { stepEntry, tokenMs, useDetailEntry, useStepEntry, type StepRank } from './stepMotion'
+import { stepEntry, tokenMs, useContentEntry, useDetailEntry, useStepEntry, type StepRank } from './stepMotion'
 
 /*
  * DEC-324: movimento de passo e de coluna de detalhe. A direção vem da profundidade da vista,
@@ -43,6 +43,28 @@ describe('useStepEntry', () => {
     expect(result.current).toBe('forward')
     rerender({ view: 'cliente' })
     expect(result.current).toBe('back')
+  })
+})
+
+describe('useContentEntry (DEC-356)', () => {
+  it('anima só quando o conteúdo chega depois do carregando', () => {
+    const { result, rerender } = renderHook(({ ready }) => useContentEntry(ready), {
+      initialProps: { ready: false },
+    })
+    expect(result.current).toBe(false)
+    rerender({ ready: true })
+    expect(result.current).toBe(true)
+    rerender({ ready: true })
+    expect(result.current).toBe(true)
+  })
+
+  it('não anima quando o conteúdo já estava lá ao montar', () => {
+    const { result, rerender } = renderHook(({ ready }) => useContentEntry(ready), {
+      initialProps: { ready: true },
+    })
+    expect(result.current).toBe(false)
+    rerender({ ready: true })
+    expect(result.current).toBe(false)
   })
 })
 
@@ -106,5 +128,58 @@ describe('CSS do movimento (DEC-324)', () => {
       expect(reduced).toContain(sel)
     }
     expect(clientweb).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*\[data-step-entry\][^}]*animation: none/)
+  })
+})
+
+describe('Folhas e telas que sobem (DEC-356)', () => {
+  const panel = readFileSync(join(__dirname, 'panel.css'), 'utf8')
+  const ANIMATED = ['panel-sheet', 'conversas-agendar-sheet', 'block-contact-dialog', 'people-search']
+  /** Não sobem de baixo: o visor da foto abre por cima da tela inteira. */
+  const NOT_A_SHEET = ['ic-photo-viewer']
+
+  function tsxFiles(dir: string): string[] {
+    return readdirSync(dir).flatMap((name) => {
+      const p = join(dir, name)
+      if (statSync(p).isDirectory()) return tsxFiles(p)
+      return p.endsWith('.tsx') && !p.endsWith('.test.tsx') ? [p] : []
+    })
+  }
+
+  it('toda folha modal do painel leva uma classe que sobe e desce', () => {
+    const missing: string[] = []
+    let seen = 0
+    for (const file of tsxFiles(join(__dirname, '..', 'panel'))) {
+      const src = readFileSync(file, 'utf8')
+      if (!src.includes('<ModalOverlay')) continue
+      for (const m of src.matchAll(/<Dialog\b[^>]*?className="([^"]*)"/gs)) {
+        // Um Dialog dentro de um Popover (menu do desktop) não é folha.
+        const before = src.slice(0, m.index)
+        if (before.lastIndexOf('<Popover') > before.lastIndexOf('</Popover>')) continue
+        seen++
+        const classes = m[1]!.split(/\s+/)
+        if (classes.some((c) => ANIMATED.includes(c) || NOT_A_SHEET.includes(c))) continue
+        missing.push(`${file.split('/panel/')[1]}: ${m[1]}`)
+      }
+    }
+    expect(seen).toBeGreaterThan(20)
+    expect(missing).toEqual([])
+  })
+
+  it('a folha entra com o tempo e a curva da folha e sai no tempo slow', () => {
+    expect(panel).toMatch(/\.people-search \{\s*animation: panel-sheet-in var\(--panel-sheet-duration, var\(--motion-duration-sheet\)\) var\(--motion-easing-sheet\)/)
+    expect(panel).toMatch(/\[data-exiting\] :is\(\.panel-sheet[^)]*\) \{\s*animation: panel-sheet-out var\(--motion-duration-slow\) var\(--motion-easing-sheet\)/)
+    // O fundo e a folha saem no mesmo tempo: o React Aria desmonta no fim da animação do fundo.
+    expect(panel).toMatch(/\.people-search-overlay\)\[data-exiting\] \{[^}]*panel-overlay-out var\(--motion-duration-slow\)/)
+  })
+
+  it('a ficha e o Agendar sobem e descem com View Transition', () => {
+    expect(panel).toMatch(/\[data-nav='sheet-up'\]::view-transition-new\(root\) \{\s*animation: panel-sheet-in var\(--motion-duration-sheet\)/)
+    expect(panel).toMatch(/\[data-nav='sheet-down'\]::view-transition-old\(root\) \{[^}]*panel-sheet-out var\(--motion-duration-slow\)/)
+  })
+
+  it('o conteúdo que chega usa só fill backwards e desliga com «reduzir movimento»', () => {
+    expect(panel).toMatch(/\[data-content-entry\] \{\s*animation: [^;]*backwards;/)
+    const reduced = [...panel.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n')
+    expect(reduced).toContain('[data-content-entry]')
   })
 })

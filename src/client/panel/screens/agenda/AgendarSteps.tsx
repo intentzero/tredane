@@ -9,6 +9,7 @@ import { Input, SearchField } from 'react-aria-components'
 import type { InboxDirectoryContact, PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { InlineLoading } from '../../states/InlineLoading'
+import { useContentEntry } from '../../../ui/stepMotion'
 import { AvatarMark } from '../../ui/AvatarMark'
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { contactLabel, maskPhone } from '../inbox/format'
@@ -349,6 +350,8 @@ export function ClienteStep({
 
   // O diretório já filtra no servidor; a busca local só evita mostrar o que deixou de bater.
   const needle = foldText(q)
+  // DEC-356: a lista entra quando chega, em vez de trocar de uma vez com «Carregando clientes…».
+  const listEntry = useContentEntry(items !== null)
   const shown = (items ?? []).filter((c) => !needle || foldText(contactLabel(c)).includes(needle) || (c.waId ?? '').includes(needle))
 
   return (
@@ -366,7 +369,7 @@ export function ClienteStep({
         </p>
       ) : null}
       {shown.length > 0 ? (
-        <section aria-labelledby={labelId}>
+        <section aria-labelledby={labelId} data-content-entry={listEntry ? '' : undefined}>
           <h2 id={labelId} className="agd-label">
             {q.trim() ? 'Resultados' : 'Clientes'}
           </h2>

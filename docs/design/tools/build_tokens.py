@@ -32,9 +32,11 @@ for k, v in t['space'].items(): add('space-' + k, '%dpx' % v)
 for k, v in t['size'].items():
     add('size-' + kebab(k), '%dpx' % v)
 # Movimento (DEC-238): durações e curva das transições de tela.
-for k in ('fast', 'base', 'slow'):
+# DEC-356: `sheet` e a curva própria para o que sobe de baixo.
+for k in ('fast', 'base', 'slow', 'sheet'):
     add('motion-duration-' + k, '%dms' % t['motion']['duration%sMs' % k.capitalize()])
 add('motion-easing-standard', t['motion']['easingStandard'])
+add('motion-easing-sheet', t['motion']['easingSheet'])
 out.append('}')
 
 def dark_block(indent):

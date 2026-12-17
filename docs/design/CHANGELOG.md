@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 17/12/2026 — Movimento de folha, tokens v0.20.0 (DEC-356)
+
+- `tokens.json` ganha `motion.durationSheetMs` (380) e `motion.easingSheet` (`cubic-bezier(0.32, 0.72, 0, 1)`); `build_tokens.py` gera `--motion-duration-sheet` e `--motion-easing-sheet`. O uso de `slow` passa a ser a saída de uma folha e o passo de um fluxo.
+- Só movimento: nenhuma cor, tamanho ou mock muda. `check_contrast.py` (290 pares) e `check_mocks.py` passam.
+
 ## 16/12/2026 — Folha de trabalho, tokens v0.19.0 (DEC-351)
 
 - `tokens.json` ganha `color.surface.sheet`: `#FBF9FE` no claro (1,09:1 contra o chão, 1,05:1 contra o cartão) e `#170F27` no escuro, entre o chão e o cartão.
