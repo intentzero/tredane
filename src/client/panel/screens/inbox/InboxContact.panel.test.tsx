@@ -92,53 +92,67 @@ describe('InboxContact — painel simplificado', () => {
     expect(getInboxContact).toHaveBeenCalledTimes(2)
   })
 
-  it('não repete a conversa aberta e esconde seções vazias', async () => {
+  it('não repete a conversa aberta; as outras abrem numa folha', async () => {
     renderPanel({
       conversations: [conv('c1', 'open', null), conv('c0', 'closed', 'Bia')],
       appointments: { upcoming: [], past: [] },
     })
     await screen.findByRole('heading', { name: 'Mariana Fictícia' })
-    expect(screen.getByRole('heading', { name: 'Outras conversas' })).toBeTruthy()
-    // DEC-254: aberta sem responsável diz «Sem responsável»; a encerrada antiga, «Encerrada».
-    expect(screen.getAllByText('Sem responsável')).toHaveLength(1)
+    // DEC-358: uma linha com a contagem; a lista vive na folha.
+    expect(screen.queryByRole('heading', { name: 'Outras conversas' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Horários' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Acompanhamento' })).toBeNull()
     expect(screen.getByText('Ninguém assumiu')).toBeTruthy()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /^Outras conversas\s*1$/ }))
+    expect(await screen.findByRole('heading', { name: 'Outras conversas' })).toBeTruthy()
+    expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0)
   })
 
-  it('só pede os horários anteriores quando a atendente quer ver', async () => {
-    const appt = (id: string) => ({
+  it('horários e procedimentos abrem numa folha com o próximo em destaque', async () => {
+    const appt = (id: string, startsAt: number) => ({
       id,
-      startsAt: NOW + 86_400_000,
-      endsAt: NOW + 90_000_000,
+      startsAt,
+      endsAt: startsAt + 3_600_000,
       serviceName: 'Drenagem linfática',
       status: 'confirmed',
       professionalName: 'Bia',
       roomResourceName: null,
       changeReason: null,
+      attendance: id === 'a0' ? 'no_show' : null,
     })
     renderPanel({
       conversations: [conv('c1', 'open', 'Ana')],
-      appointments: { upcoming: [appt('a1')], past: [appt('a0')] },
+      appointments: { upcoming: [appt('a1', NOW + 86_400_000)], past: [appt('a0', NOW - 86_400_000 * 40)] },
     })
     await screen.findByRole('heading', { name: 'Mariana Fictícia' })
-    // DEC-162: até 3 horários anteriores aparecem sem clicar em «Ver N anteriores».
-    expect(screen.queryByRole('button', { name: 'Ver 1 anterior' })).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Anteriores' })).toBeTruthy()
+    // O próximo horário diz o serviço na própria ficha.
+    expect(screen.getByText('Drenagem linfática')).toBeTruthy()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /Ver horários e procedimentos/ }))
+    expect(await screen.findByRole('heading', { name: 'Próximo' })).toBeTruthy()
+    expect(screen.getByText('Faltou')).toBeTruthy()
+    await user.click(screen.getByRole('radio', { name: 'Procedimentos' }))
+    expect(await screen.findByText('O histórico ainda não está disponível.')).toBeTruthy()
   })
 
   it('todo o cartão do painel tem a mesma moldura (recuo lateral, borda, fundo)', async () => {
-    // Visto em staging a 12/12/2026: «Dispensar sinal neste cliente» não tinha o recuo dos outros
-    // cartões e passava da borda do painel. A moldura vem de .ic-card; as listas .ic-sec não são cartões.
+    // Visto em staging a 12/12/2026: um cartão sem o recuo dos outros passava da borda do painel.
+    // A moldura vem de .ic-card; as secções .ic-sec só agrupam título e cartão.
     renderPanel({ conversations: [conv('c1', 'closed', null)], appointments: { upcoming: [], past: [] } })
     await screen.findByRole('heading', { name: 'Mariana Fictícia' })
     const root = document.querySelector('.inbox-contact')!
     const cards = [...root.children].filter((el) => /^(SECTION|DL)$/.test(el.tagName) && !el.classList.contains('ic-sec'))
-    expect(cards.map((el) => el.className)).toContain('ic-card ic-signal-waive')
-    expect(cards.filter((el) => !el.classList.contains('ic-card')).map((el) => el.className)).toEqual([])
+    expect(cards.map((el) => el.className)).toContain('ic-card ic-now')
+    expect(
+      cards.filter((el) => !el.classList.contains('ic-card') && !el.classList.contains('ic-danger-rows')).map((el) => el.className),
+    ).toEqual([])
+    for (const sec of root.querySelectorAll(':scope > .ic-sec')) {
+      expect(sec.querySelector(':scope > .ic-card')).toBeTruthy()
+    }
   })
 
-  it('mostra Bloquear no documento; Excluir só para owner', async () => {
+  it('atendente vê só Bloquear; a responsável abre uma folha com as duas ações', async () => {
     renderPanel({ conversations: [conv('c1', 'open', 'Ana')], appointments: { upcoming: [], past: [] } })
     expect(await screen.findByRole('button', { name: 'Bloquear contato' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Excluir contato' })).toBeNull()
@@ -161,6 +175,8 @@ describe('InboxContact — painel simplificado', () => {
         isOwner
       />,
     )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Bloquear ou excluir contato' }))
     expect(await screen.findByRole('button', { name: 'Bloquear contato' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Excluir contato' })).toBeTruthy()
   })

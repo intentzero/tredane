@@ -329,12 +329,14 @@ function listAppointmentsForContact(
     default_duration_minutes: number | null
     applied_duration_minutes: number | null
     confirmed_by: string | null
+    attendance: string | null
   }>(
     `SELECT id, service_id, professional_id, room_resource_id,
             starts_at, ends_at, status, contact_label,
             contact_id, conversation_id, opportunity_id,
             version, change_reason, occupies_until,
-            default_duration_minutes, applied_duration_minutes, confirmed_by
+            default_duration_minutes, applied_duration_minutes, confirmed_by,
+            attendance
      FROM appointments
      WHERE tenant_id = ? AND contact_id = ?
      ORDER BY starts_at DESC, id
@@ -381,6 +383,8 @@ function listAppointmentsForContact(
         row.default_duration_minutes != null &&
         row.applied_duration_minutes !== row.default_duration_minutes,
       bookedByAi: row.confirmed_by === AI_AUTOBOOK_ACTOR,
+      // DEC-358: a folha «Horários e procedimentos» mostra Compareceu ou Faltou por horário.
+      attendance: row.attendance === 'arrived' || row.attendance === 'no_show' ? row.attendance : null,
     })
   }
 

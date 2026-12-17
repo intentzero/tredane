@@ -52,8 +52,8 @@ describe('chevron dos seletores', () => {
       const block = /([^{}]+)\{([^}]*)\}/g
       let m: RegExpExecArray | null
       while ((m = block.exec(text))) {
-        const selector = m[1].trim()
-        const body = m[2]
+        const selector = (m[1] ?? '').trim()
+        const body = m[2] ?? ''
         if (!/(^|[\s,>+~])select(?![-\w])/.test(selector)) continue
         if (selector.startsWith('.panel-root select:not([multiple])')) continue
         if (/(^|;|\s)(-webkit-)?appearance\s*:|background-image\s*:|background-position\s*:/.test(body)) {

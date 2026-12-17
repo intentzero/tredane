@@ -3176,6 +3176,8 @@ export type ContactAppointmentItem = {
   bookedByAi?: boolean
   /** DEC-304: último aviso da clínica sobre este horário (só nos próximos). */
   lastNotice?: AppointmentNoticeSummary | null
+  /** DEC-358: presença registada (só nos passados). */
+  attendance?: 'arrived' | 'no_show' | null
 }
 
 /** DEC-304 — estado do último aviso sobre um horário. */
