@@ -714,6 +714,45 @@ describe('ServiceForm — combos de variantes (DEC-080)', () => {
     expect(within(chipsAfter).getByRole('button', { name: /Axila/ })).toBeTruthy()
   })
 
+  it('variante inativa não é escolha nova; a que já está no combo é nomeada e sai com um toque', () => {
+    // Caso da produção: buço feminino em uso, buço masculino inativo e sem preço,
+    // dentro de um combo masculino.
+    const offBuco = { ...zone('z4', 'Buço', 0, 'masculino'), priceCents: null, active: false }
+    renderForm(
+      svc({
+        variantKind: 'Zona',
+        variantKindPlural: 'Zonas',
+        zones: [
+          zone('z1', 'Axila', 5000, 'ambos'),
+          zone('z2', 'Buço', 3500, 'feminino'),
+          zone('z3', 'Peitoral', 12000, 'masculino'),
+          offBuco,
+        ],
+        combos: [
+          { id: 'c1', name: 'Corpo', priceCents: 15000, zoneIds: ['z1', 'z3', 'z4'], active: true, sortOrder: 0 },
+          { id: 'c2', name: 'Peito', priceCents: 15000, zoneIds: ['z1', 'z3'], active: true, sortOrder: 1 },
+        ],
+      }),
+      {},
+    )
+    expect(screen.getByText(/Fora de uso: Buço \(masc\.\)/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /^Corpo/ }))
+    const chips = screen.getByRole('group', { name: /O que entra no combo/ })
+    const off = within(chips).getByRole('button', { name: /^Buço.*fora de uso/ })
+    fireEvent.click(off)
+    expect(within(chips).queryByRole('button', { name: /^Buço/ })).toBeNull()
+    expect(screen.queryByText(/Fora de uso: Buço/)).toBeNull()
+    expect(screen.getByText(/R\$\s?170,00/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Pronto' }))
+
+    // Noutro combo masculino o buço inativo nem aparece como escolha.
+    fireEvent.click(screen.getByRole('button', { name: /^Peito/ }))
+    const chipsOther = screen.getByRole('group', { name: /O que entra no combo/ })
+    expect(within(chipsOther).queryByRole('button', { name: /^Buço/ })).toBeNull()
+    expect(within(chipsOther).getByRole('button', { name: /^Peitoral/ })).toBeTruthy()
+  })
+
   it('avisa quando o combo não sai mais barato que a soma', () => {
     renderForm(base(), {})
     fireEvent.click(screen.getByRole('button', { name: /Buço \+ axila/ }))

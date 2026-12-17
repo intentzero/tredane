@@ -63,6 +63,18 @@ function comboZoneNames(combo: ComboDraft, zones: ZoneDraft[]): string[] {
     .filter((n): n is string => Boolean(n?.trim()))
 }
 
+const AUDIENCE_SHORT: Record<ZoneDraft['audience'], string> = {
+  feminino: 'fem.',
+  masculino: 'masc.',
+  ambos: '',
+}
+
+/** «buço (masc.)»: o nome sozinho não diz qual das variantes homónimas está fora de uso. */
+function zoneLabel(zone: ZoneDraft): string {
+  const short = AUDIENCE_SHORT[zone.audience]
+  return short ? `${zone.name.trim()} (${short})` : zone.name.trim()
+}
+
 function factsOf(combo: ComboDraft, zones: ZoneDraft[], lower: string, pluralLower: string): Facts {
   const members = combo.zoneKeys
     .map((key) => zones.find((z) => z.key === key))
@@ -75,7 +87,10 @@ function factsOf(combo: ComboDraft, zones: ZoneDraft[], lower: string, pluralLow
   const saveCents = listCents != null && priceCents != null ? listCents - priceCents : null
   let warn: string | null = null
   if (members.length < COMBO_MIN_ZONES) warn = `Escolha pelo menos ${COMBO_MIN_ZONES} ${pluralLower}.`
-  else if (members.some((z) => !z.active)) warn = `Inclui ${lower} fora de uso: o combo não aparece para marcar.`
+  else if (members.some((z) => !z.active)) {
+    const off = members.filter((z) => !z.active).map(zoneLabel).join(', ')
+    warn = `Fora de uso: ${off}. Tire do combo ou volte a ativar; até lá o combo não aparece para marcar.`
+  }
   else if (listCents == null) warn = `Toda ${lower} do combo precisa de preço.`
   else if (priceCents == null || priceCents <= 0) warn = 'Defina o preço do combo.'
   else if (saveCents != null && saveCents <= 0) warn = 'O combo não sai mais barato que a soma.'
@@ -89,7 +104,9 @@ export function ComboCatalog({ singular, plural, zones, combos, onCombos }: Prop
   const labels = variantKindLabels({ variantKind: singular, variantKindPlural: plural })
   const lower = labels.singular.toLocaleLowerCase('pt-BR')
   const pluralLower = labels.plural.toLocaleLowerCase('pt-BR')
-  const usable = zones.filter((z) => z.name.trim())
+  // Só variantes em uso entram como escolha nova; uma inativa já no combo continua à vista
+  // (marcada «fora de uso») para se poder tirar.
+  const usable = zones.filter((z) => z.name.trim() && z.active)
 
   function patch(key: string, change: Partial<ComboDraft>) {
     onCombos((prev) => prev.map((row) => (row.key === key ? { ...row, ...change } : row)))
@@ -155,7 +172,12 @@ export function ComboCatalog({ singular, plural, zones, combos, onCombos }: Prop
             const open = openKey === combo.key
             const facts = factsOf(combo, zones, lower, pluralLower)
             const names = comboZoneNames(combo, zones).join(' + ')
-            const visible = usable.filter((z) => zoneFitsComboGender(z.audience, combo.gender))
+            const visible = zones.filter(
+              (z) =>
+                z.name.trim() &&
+                zoneFitsComboGender(z.audience, combo.gender) &&
+                (z.active || combo.zoneKeys.includes(z.key)),
+            )
             return (
               <li
                 key={combo.key}
@@ -234,6 +256,7 @@ export function ComboCatalog({ singular, plural, zones, combos, onCombos }: Prop
                             >
                               {z.name}
                               {showTodos ? <span className="vc-chip-mini">Todos</span> : null}
+                              {!z.active ? <span className="vc-chip-mini">fora de uso</span> : null}
                             </ToggleButton>
                           )
                         })}
