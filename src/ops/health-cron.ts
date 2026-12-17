@@ -7,11 +7,12 @@ import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import { fromD1 } from '../db/admin/async-store'
 import type { WorkerBindings } from '../worker/bindings'
 import { refreshAllHealth } from './health-summary'
-import { emitOpsLog, newCorrelationId } from './log'
+import { emitOpsLog, newCorrelationId, type OpsLogEntry } from './log'
 import { listCostAlertRecipients } from '../costs/alert-recipients'
 import { runSpendWatch, spendThresholdsFromEnv } from '../costs/spend-watch'
 import { cfWarnUsdFromEnv, fetchCfUsage, runCfWatch } from '../costs/cf-usage'
-import { errorMinFromEnv, fetchWorkerErrors, runErrorWatch } from './error-watch'
+import { errorMinFromEnv, fetchWorkerErrors, handleWatchFailure, runErrorWatch, type ErrorWatchDeps } from './error-watch'
+import { runCronWatch } from './cron-watch'
 import { resolveAppBaseUrlFromEnv, resolveEmailTransport } from '../email/resolve'
 
 /** Tem de coincidir com `triggers.crons` em `wrangler.jsonc`. */
@@ -160,11 +161,12 @@ export async function runErrorWatchCron(
     emitOpsLog({ ...base, level: 'info', outcome: 'skipped', detail: { missing } })
     return
   }
+  let deps: ErrorWatchDeps | null = null
   try {
     const { min, invalid } = errorMinFromEnv(env.ERROR_WATCH_MIN)
     const db = fromD1(env.DB)
     const toEmails = await listCostAlertRecipients(db)
-    const result = await runErrorWatch({
+    deps = {
       db,
       nowMs,
       service,
@@ -174,9 +176,11 @@ export async function runErrorWatchCron(
       toEmails,
       appBaseUrl: resolveAppBaseUrlFromEnv(env),
       newId: () => crypto.randomUUID(),
-    })
+    }
+    const result = await runErrorWatch(deps)
     if (!result.ok) {
       emitOpsLog({ ...base, level: 'warn', outcome: 'error', detail: { error: result.error } })
+      await reportWatchFailure(deps, result.error, base)
       return
     }
     emitOpsLog({
@@ -184,6 +188,48 @@ export async function runErrorWatchCron(
       level: result.alerted || invalid ? 'warn' : 'info',
       outcome: result.alerted ? (result.migration ? 'alerted_migration' : 'alerted') : 'ok',
       detail: { service, total: result.total, min, invalidVar: invalid, emailed: result.emailed, recipients: toEmails.length },
+    })
+  } catch (err) {
+    const error = err instanceof Error ? err.message : 'erro'
+    emitOpsLog({ ...base, level: 'error', outcome: 'error', detail: { error } })
+    if (deps) await reportWatchFailure(deps, error, base)
+  }
+}
+
+/** DEC-355: o vigia falhou; regista e, com falhas seguidas, avisa. Nunca lança (o cron segue). */
+async function reportWatchFailure(
+  deps: ErrorWatchDeps,
+  error: string,
+  base: Pick<OpsLogEntry, 'channel' | 'event' | 'correlationId' | 'operation'>,
+): Promise<void> {
+  try {
+    const r = await handleWatchFailure(deps, error)
+    if (r.alerted) emitOpsLog({ ...base, level: 'error', outcome: 'watch_failed_alerted', detail: { failedRuns: r.failedRuns, emailed: r.emailed } })
+  } catch (err) {
+    emitOpsLog({ ...base, level: 'error', outcome: 'error', detail: { error: `registo da falha: ${err instanceof Error ? err.message : 'erro'}` } })
+  }
+}
+
+/** DEC-355: vigia do cron de 10 minutos, num gatilho à parte (só produção). Nunca lança. */
+export async function runCronWatchCron(env: WorkerBindings, nowMs = Date.now()): Promise<void> {
+  const base = { channel: 'ops' as const, event: 'ops.cron_watch', correlationId: newCorrelationId('cronwatch'), operation: 'ops.cron_watch' }
+  try {
+    const db = fromD1(env.DB)
+    const toEmails = await listCostAlertRecipients(db)
+    const out = await runCronWatch({
+      db,
+      nowMs,
+      service: env.ERROR_WATCH_SERVICE?.trim() || 'worker',
+      email: toEmails.length > 0 ? resolveEmailTransport(env) : null,
+      toEmails,
+      appBaseUrl: resolveAppBaseUrlFromEnv(env),
+      newId: () => crypto.randomUUID(),
+    })
+    emitOpsLog({
+      ...base,
+      level: out.state === 'stale' ? 'error' : 'info',
+      outcome: out.state === 'stale' ? (out.alerted ? 'alerted' : 'stale_repeat') : out.state,
+      detail: out.state === 'no_data' ? {} : { ageMin: out.ageMin },
     })
   } catch (err) {
     emitOpsLog({ ...base, level: 'error', outcome: 'error', detail: { error: err instanceof Error ? err.message : 'erro' } })

@@ -29,6 +29,11 @@ export const ERROR_WINDOW_MS = 11 * 60 * 1000
 export const ERROR_ALERT_REPEAT_MS = 60 * 60 * 1000
 export const DEFAULT_ERROR_MIN = 1
 const TOP_N = 3
+/** O vigia falhou nesta quantidade de corridas seguidas (cron de 10 min): avisa. */
+export const WATCH_FAIL_RUNS = 3
+/** Janela que só cabe `WATCH_FAIL_RUNS` corridas: três falhas dentro dela são três seguidas. */
+export const WATCH_FAIL_WINDOW_MS = 25 * 60 * 1000
+export const WATCH_ALERT_REPEAT_MS = 6 * 60 * 60 * 1000
 const MESSAGE_MAX = 160
 const EVENTS_LIMIT = 100
 
@@ -243,4 +248,83 @@ export async function runErrorWatch(deps: ErrorWatchDeps): Promise<ErrorWatchOut
     fields: { service: deps.service, total: fetched.total, groups: top.length, migration, emailed },
   })
   return { ok: true, total: fetched.total, alerted: true, migration, emailed }
+}
+
+export type WatchFailureOutcome = {
+  failedRuns: number
+  alerted: boolean
+  emailed: 'sent' | 'failed' | 'no_recipient' | null
+}
+
+/**
+ * O vigia falhou (API, token, formato da resposta ou erro interno): sem isto o ponto cego seria
+ * silencioso. Cada falha fica na auditoria; com `WATCH_FAIL_RUNS` seguidas (uma falha isolada da
+ * rede não acorda ninguém) avisa por e-mail e repete no máximo de 6 em 6 horas enquanto durar.
+ * A corrida boa seguinte não precisa de registo: a janela só cabe três corridas.
+ */
+export async function handleWatchFailure(deps: ErrorWatchDeps, rawError: string): Promise<WatchFailureOutcome> {
+  const { db, nowMs } = deps
+  const error = normalizeErrorMessage(rawError) || 'erro desconhecido'
+  const failure = centralAuditInsert({
+    id: deps.newId(),
+    occurredAt: nowMs,
+    actorClerkUserId: ERROR_WATCH_ACTOR,
+    tenantId: null,
+    action: 'worker_errors.watch_failed',
+    objectType: 'platform',
+    objectId: 'worker_errors:watch',
+    outcome: 'error',
+    metadataJson: JSON.stringify({ service: deps.service, error }),
+  })
+  await db.run(failure.sql, ...failure.params)
+
+  const failed = await db.get<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM central_audit_events
+      WHERE action = 'worker_errors.watch_failed' AND occurred_at > ?`,
+    nowMs - WATCH_FAIL_WINDOW_MS,
+  )
+  const failedRuns = Number(failed?.n ?? 0)
+  if (failedRuns < WATCH_FAIL_RUNS) return { failedRuns, alerted: false, emailed: null }
+  const recent = await db.get<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM central_audit_events
+      WHERE action = 'worker_errors.watch_alert' AND occurred_at > ?`,
+    nowMs - WATCH_ALERT_REPEAT_MS,
+  )
+  if (Number(recent?.n ?? 0) > 0) return { failedRuns, alerted: false, emailed: null }
+
+  let emailed: 'sent' | 'failed' | 'no_recipient' = 'no_recipient'
+  if (deps.email) {
+    const email = deps.email
+    emailed = await deliverToRecipients(deps.toEmails, (toEmail) =>
+      email.sendErrorAlert({
+        toEmail,
+        service: deps.service,
+        windowMinutes: Math.round(WATCH_FAIL_WINDOW_MS / 60_000),
+        total: 0,
+        top: [],
+        migration: false,
+        appBaseUrl: deps.appBaseUrl,
+        watchFailure: { error, failedRuns },
+      }),
+    )
+  }
+  const alert = centralAuditInsert({
+    id: deps.newId(),
+    occurredAt: nowMs,
+    actorClerkUserId: ERROR_WATCH_ACTOR,
+    tenantId: null,
+    action: 'worker_errors.watch_alert',
+    objectType: 'platform',
+    objectId: 'worker_errors:watch',
+    outcome: emailed === 'failed' ? 'error' : 'success',
+    metadataJson: JSON.stringify({ service: deps.service, error, failedRuns, emailed }),
+  })
+  await db.run(alert.sql, ...alert.params)
+  emitOpsAlert({
+    kind: 'worker.errors',
+    severity: 'warning',
+    outcome: 'warn',
+    fields: { service: deps.service, watcherFailed: true, failedRuns, emailed },
+  })
+  return { failedRuns, alerted: true, emailed }
 }

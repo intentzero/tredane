@@ -261,6 +261,9 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'cf_spend.alert': 'Alerta de gasto da Cloudflare',
   'worker_errors.alert': 'Alerta de erros do Worker',
   'worker_errors.test': 'Enviou um aviso de teste de erros do Worker',
+  'worker_errors.watch_failed': 'O vigia de erros do Worker falhou',
+  'worker_errors.watch_alert': 'Alerta de falha do vigia de erros',
+  'worker_errors.cron_stalled': 'Alerta de cron de saúde parado',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */

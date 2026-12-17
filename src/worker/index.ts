@@ -11,7 +11,8 @@ import { runReviewSamplesPurge } from '../review-samples'
 import { purgeExpiredClientWebRows } from '../clientweb/cleanup'
 import { purgeSupportRecords } from '../support/retention'
 import { systemClock } from '../db/clock'
-import { HEALTH_CRON, runCfWatchCron, runErrorWatchCron, runHealthRefresh, runSpendWatchCron } from '../ops/health-cron'
+import { HEALTH_CRON, runCfWatchCron, runCronWatchCron, runErrorWatchCron, runHealthRefresh, runSpendWatchCron } from '../ops/health-cron'
+import { CRON_WATCH_CRON } from '../ops/cron-watch'
 import type { WorkerBindings } from './bindings'
 import type { InboundQueueMessage } from '../whatsapp/queue-types'
 import { syncAllClinicTemplatesFromMeta } from '../whatsapp/template-sync'
@@ -47,6 +48,11 @@ const worker = {
     env: WorkerBindings,
   ): Promise<void> {
     // Dois crons em `wrangler.jsonc`: o diário (purge, DEC-159) e o de 10 min (saúde, DEC-193).
+    // DEC-355: o vigia do cron de 10 min corre à parte (só produção), para poder avisar se ele parar.
+    if (controller.cron === CRON_WATCH_CRON) {
+      await runCronWatchCron(env)
+      return
+    }
     if (controller.cron === HEALTH_CRON) {
       try {
         await runHealthRefresh(env)

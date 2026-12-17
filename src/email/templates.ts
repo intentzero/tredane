@@ -187,6 +187,51 @@ export function renderSpendAlertEmail(payload: SpendAlertEmailPayload): Rendered
 /** DEC-355: aviso de erros do Worker de produção ao superadmin. */
 export function renderErrorAlertEmail(payload: ErrorAlertEmailPayload): RenderedEmail {
   const service = sanitizeEmailSubjectPart(payload.service) || 'worker'
+  if (payload.cronStalled) {
+    const head = `O cron de saúde de ${service} parou`
+    const lines = [
+      `${head}.`,
+      '',
+      `- Sem leitura de saúde das clínicas há ${payload.cronStalled.minutes} minutos (o normal é no máximo 10)`,
+      '',
+      'Com o cron parado, os vigias de custo e de erros também não correm. Veja o Workers Logs (ops.health.refresh) e os gatilhos do Worker no painel da Cloudflare. Este aviso repete no máximo de 6 em 6 horas.',
+    ]
+    return {
+      subject: sanitizeEmailSubjectPart(`Tredane — ${head}`),
+      text: lines.join('\n'),
+      html: [
+        htmlParagraphs(`${head}.`),
+        `<ul>${lines
+          .filter((l) => l.startsWith('- '))
+          .map((l) => `<li>${escapeHtml(l.slice(2))}</li>`)
+          .join('')}</ul>`,
+        htmlParagraphs(lines[lines.length - 1] ?? ''),
+      ].join(''),
+    }
+  }
+  if (payload.watchFailure) {
+    const head = `O vigia de erros de ${service} falhou`
+    const lines = [
+      `${head}.`,
+      '',
+      `- ${payload.watchFailure.failedRuns} corridas seguidas sem conseguir ler os erros`,
+      `- ${sanitizeEmailSubjectPart(payload.watchFailure.error)}`,
+      '',
+      'Enquanto isto durar, erros do Worker não geram aviso. Confira o segredo CF_OBSERVABILITY_TOKEN e o log ops.error_watch. Este aviso repete no máximo de 6 em 6 horas.',
+    ]
+    return {
+      subject: sanitizeEmailSubjectPart(`Tredane — ${head}`),
+      text: lines.join('\n'),
+      html: [
+        htmlParagraphs(`${head}.`),
+        `<ul>${lines
+          .filter((l) => l.startsWith('- '))
+          .map((l) => `<li>${escapeHtml(l.slice(2))}</li>`)
+          .join('')}</ul>`,
+        htmlParagraphs(lines[lines.length - 1] ?? ''),
+      ].join(''),
+    }
+  }
   const head = payload.migration
     ? `Erro de esquema ou migração em ${service}`
     : `Erros em ${service}`

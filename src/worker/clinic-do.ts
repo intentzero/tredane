@@ -1639,7 +1639,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#assertInstanceTenant(workerCaller(input.tenantId))
     if (!sessionOwnsConversation(this.#db, input)) return null
     const { updateClientWebDetails } = await import('../clientweb/details')
-    return updateClientWebDetails(this.#db, input.tenantId, input.contactId, input.patch, this.#clock)
+    const result = updateClientWebDetails(this.#db, input.tenantId, input.contactId, input.patch, this.#clock)
+    if ('details' in result) await this.#emitContactProfileChanged(workerCaller(input.tenantId), input.contactId)
+    return result
   }
 
   /** DEC-349 — a cliente põe, troca ou remove a sua foto (o ficheiro já está no R2). */
@@ -1657,7 +1659,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#assertInstanceTenant(caller)
     if (!sessionOwnsConversation(this.#db, input)) return null
     const { setClientWebPhoto } = await import('../clientweb/details')
-    return setClientWebPhoto(this.#db, caller, input, this.#clock)
+    const result = setClientWebPhoto(this.#db, caller, input, this.#clock)
+    await this.#emitContactProfileChanged(caller, input.contactId)
+    return result
   }
 
   /** DEC-349 — id da foto da cliente da sessão (a página só a vê por aqui). */
@@ -2831,7 +2835,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
     const { setContactSexOp } = await import('../clinic/profile/contact-sex')
-    return setContactSexOp(this.#db, caller, input, this.#clock)
+    const result = setContactSexOp(this.#db, caller, input, this.#clock)
+    await this.#emitContactProfileChanged(caller, input.contactId)
+    return result
   }
 
   /** DEC-349 — aniversário escrito pela equipe na ficha. */
@@ -2842,7 +2848,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
     const { setContactBirthdayOp } = await import('../clinic/profile/contact-details')
-    return setContactBirthdayOp(this.#db, caller, input, this.#clock)
+    const result = setContactBirthdayOp(this.#db, caller, input, this.#clock)
+    await this.#emitContactProfileChanged(caller, input.contactId)
+    return result
   }
 
   /** DEC-349 — foto do contato (o ficheiro já está no R2; devolve o id anterior para apagar). */
@@ -2853,7 +2861,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
     const { setContactPhotoOp } = await import('../clinic/profile/contact-details')
-    return setContactPhotoOp(this.#db, caller, input, this.#clock)
+    const result = setContactPhotoOp(this.#db, caller, input, this.#clock)
+    await this.#emitContactProfileChanged(caller, input.contactId)
+    return result
   }
 
   /** DEC-349 — id da foto atual (a rota do ficheiro só serve a foto em vigor). */
@@ -3995,6 +4005,20 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     }
 
     return { live, revoked, skippedUnavailable }
+  }
+
+  /**
+   * O perfil do contato (foto, aniversário, sexo, nome de tratamento) mudou, pela equipe ou pela
+   * cliente na página. Cada tela do painel guarda a sua cópia do contato (ficha, cabeçalho da
+   * conversa, lista): sem este sinal só relia quem fez a mudança. Sem PII no payload. Best-effort:
+   * a mudança já está gravada e nunca falha por causa do aviso.
+   */
+  async #emitContactProfileChanged(caller: ClinicCaller, contactId: string): Promise<void> {
+    try {
+      await this.#fanoutConfigEvent(caller, 'contact.profile_changed', 'contact', contactId, { contactId })
+    } catch {
+      /* best-effort */
+    }
   }
 
   async #fanoutConfigEvent(
