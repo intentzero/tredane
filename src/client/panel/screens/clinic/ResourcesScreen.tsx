@@ -549,7 +549,8 @@ export function ResourceForm({
       }
       setFutureApts(null)
       await onSaved()
-      const parts = [`${existing.name} foi desativado para novos agendamentos. O histórico foi mantido.`]
+      // Sem particípio a concordar com o nome: profissional, sala ou equipamento, de qualquer género.
+      const parts = [`${existing.name} já não recebe novos agendamentos. O histórico foi mantido.`]
       if (row.reassigned.length > 0) parts.push(`${row.reassigned.length} compromisso(s) remanejado(s).`)
       if (row.keptAppointmentIds.length > 0) {
         parts.push(
