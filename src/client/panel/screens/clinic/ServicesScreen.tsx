@@ -636,7 +636,13 @@ export function ServiceForm({
     )
   }, [continueAfterSave, snap, tenantId])
 
-  async function save(where?: { space: 'none' | 'rooms'; roomIds: string[] }) {
+  // `where` fixa o espaço sem o pôr no estado; `continueSetup` diz que se veio do passo rápido e
+  // se segue para o passo que falta. São coisas à parte: o passo rápido com salas não dá `where`.
+  async function save(opts?: {
+    where?: { space: 'none' | 'rooms'; roomIds: string[] }
+    continueSetup?: boolean
+  }) {
+    const where = opts?.where
     setFormError(null)
     setSpaceError(null)
     const space_ = where?.space ?? space
@@ -814,7 +820,7 @@ export function ServiceForm({
       await onSaved()
       dirtyRef.current = false
       // Do primeiro serviço segue-se para o passo que falta, quando o snapshot já o tiver.
-      if (where) setContinueAfterSave(true)
+      if (opts?.continueSetup) setContinueAfterSave(true)
       else navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
     } catch (err) {
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
@@ -875,7 +881,12 @@ export function ServiceForm({
           saving={saving || continueAfterSave}
           error={formError}
           nextLabel={nextLabel}
-          onSave={() => void save(quickAsksRooms ? undefined : { space: 'none', roomIds: [] })}
+          onSave={() =>
+            void save({
+              continueSetup: true,
+              where: quickAsksRooms ? undefined : { space: 'none', roomIds: [] },
+            })
+          }
           onMore={() => {
             // A ficha completa abre com o que já se escolheu aqui; sem salas, «Sem espaço definido».
             if (!quickAsksRooms) {
