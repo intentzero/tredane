@@ -21,6 +21,7 @@ import { HoldSelect } from './HoldSelect'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
 import { InlineLoading } from '../../states/InlineLoading'
 import { useChannelName } from '../../tenant/TenantContext'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   open: boolean
@@ -532,9 +533,9 @@ export function ReservarBlocoSheet(props: Props) {
 
           <div className="hold-sheet-footer">
           {error ? (
-            <div className="inbox-notice" role="alert">
-              {error}
-            </div>
+            <Banner tone="error" inline>
+              <p>{error}</p>
+            </Banner>
           ) : null}
 
           <Button className="panel-btn-primary" isDisabled={!canSubmit} onPress={() => void submit()}>

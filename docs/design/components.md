@@ -15,8 +15,8 @@ Padrões que se repetem nos mocks. Implemente cada um **uma vez** como component
 | **Estado de envio** | M-02, M-07 | Enviando (relógio), Enviada (1 visto), Entregue (2), Lida (2, primary.ink), **Não enviada** (alerta + **Tentar de novo**), **Verificando envio…** (interrogação, sem nova tentativa). Falha e incerto: balão com fundo e borda de danger/warning |
 | **Bloco de IA** | M-02, M-03, M-07 | Borda **tracejada** 1,5px ai.border, fundo ai.tint, rótulo “Sugestão da IA — revise antes de enviar” ou “Resumo da IA”. Sem botão de enviar dentro do bloco. Indisponível: borda cinza tracejada e “Você pode responder normalmente” |
 | **Compositor** | M-02, M-07, M-11 | Botão de IA 44 à esquerda, campo 44+ com raio 22, enviar 44 à direita. Acompanha o teclado virtual. Fora da janela de 24 h: campo `disabled` e botão **Escolher modelo** |
-| **Faixa de aviso (banner)** | M-04, M-07, M-11, M-15, M-19, M-24 | Ícone + título (o que aconteceu) + texto (o que fazer) + no máximo uma ação. Variantes `error` (danger, `role="alert"`: algo parou), `warn` (warning), `ok` (success: só depois de concluir algo) e `info` (primary). Código técnico nunca no texto: vai em “Detalhes para o suporte”. Componente `Banner` |
-| **Estado vazio / erro / bloqueio** | todas as telas com lista | Ícone de 28 em quadrado de 64 (raio 16): `primary.tint` (vazio), `danger.tint` (erro), `warning.tint` (acesso encerrado), `surface.sunken` (sem permissão). Título, uma frase do que vai aparecer ou do que fazer, e uma ação só se ela resolver. Erro aceita “Detalhes para o suporte”. Ferramentas de teste nunca ficam aqui: ver `TestOnly` |
+| **Faixa de aviso (banner)** | M-04, M-07, M-11, M-15, M-19, M-24 | Ícone + título (o que aconteceu) + texto (o que fazer) + no máximo uma ação. Variantes `error` (danger, `role="alert"`: algo parou), `warn` (warning), `ok` (success: só depois de concluir algo) e `info` (primary). Código técnico nunca no texto: vai em “Detalhes para o suporte”. Componente `Banner`; dentro de folha, cartão ou junto de um campo, `Banner inline` (recuo menor, título opcional, nunca de borda a borda no celular). É o único aviso em caixa: ver «Um componente por padrão» |
+| **Estado vazio / erro / bloqueio** | todas as telas com lista | Ícone de 28 em quadrado de 64 (raio 16): `primary.tint` (vazio), `danger.tint` (erro), `warning.tint` (acesso encerrado), `surface.sunken` (sem permissão). Título, uma frase do que vai aparecer ou do que fazer, e uma ação só se ela resolver. Erro aceita “Detalhes para o suporte”. Ferramentas de teste nunca ficam aqui: ver `TestOnly`. `EmptyState` aceita o ícone da tela (`icon`) e conteúdo por baixo da frase (atalhos, um link); ainda não tem forma compacta para a linha vazia de uma lista |
 | **Esqueleto de lista** | M-01, M-05, M-06 | Linhas de 64px com avatar e duas barras `surface.sunken` pulsando (desliga com `prefers-reduced-motion`). Rótulo só para leitor de tela (`role="status"`, `aria-busy`). Substitui o texto solto “Carregando…” em listas |
 | **Aviso com Desfazer** | M-05 | Faixa escura (`nav.base`) com uma frase e, só quando a ação se desfaz por inteiro, **Desfazer** em lima. Camada `--layer-toast`, por cima da barra inferior no celular e no rodapé no desktop. Some em 8 s; para de contar com o ponteiro ou o foco nele. `role="status"`, sem roubar o foco. Componente `UndoToast` (DEC-272) |
 | **Carregando em linha** | M-02, M-05 | Ícone que gira (16) e a frase em `text.secondary`, `role="status"`. Dentro de folha, campo ou lista curta; tela inteira usa esqueleto. Componente `InlineLoading` (DEC-272) |
@@ -43,6 +43,20 @@ Padrões que se repetem nos mocks. Implemente cada um **uma vez** como component
 | `Banner`, `Badge`, `ListSkeleton`, `OfflineStrip`, `TestOnly`, `EmptyState`/`ErrorState` | `src/client/panel/states/` |
 
 Regras do botão: um primário por tela ou bloco; primário, secundário e perigo ocupam a largura toda (use `panel-btn-compact` para botão em linha: 36px visuais no desktop e 44px no toque, largura mínima e área de toque de 44px); em aparelho de toque o primário tem 48px e o secundário/perigo 44px (DEC-168); fantasma é só texto na cor `primary.ink`.
+
+## Um componente por padrão
+
+Um padrão que o painel já tem como componente não se redesenha numa tela com uma classe própria em `panel.css`. A cerca `src/client/ui/component-fence.test.ts` conta, por arquivo, as classes feitas à mão de cinco famílias e só deixa descer (`component-fence.baseline.json`; desce com `COMPONENT_FENCE_SHRINK=1 npx vitest run src/client/ui/component-fence.test.ts`).
+
+| Família | Referência | Classes feitas à mão que a cerca conta |
+| --- | --- | --- |
+| Aviso em linha | `Banner` (`inline` dentro de folha ou cartão) | `inbox-notice`, `panel-alert`, `clinic-banner`, `clinic-warn`, `acomp-alert`, `words-warn`, `panel-auth-warn`, `panel-warn-text`, `clinic-footnote-warn`, `contact-agenda-notice` |
+| Estado vazio | `EmptyState` | `clinic-empty`, `conferir-empty`, `agd-empty`, `agenda-dayfoot-empty`, `clientes-empty-pane`, `conversas-empty-pane` |
+| Interruptor | **Em aberto**: sem componente partilhado (o `Switch` do React Aria não desenha nada; cada tela põe a pista) | `clinic-switch`, `kn-switch`, `week-switch`, `bday-switch`, `panel-switch` |
+| Seletor de segmentos | **Em aberto**: a classe base `panel-segmented`, sem componente React | `vc-seg`, `contact-agenda-segment`, `agenda-view-toggle`, `agenda-layout-toggle`, `clientes-view-switch`, `acomp-strip-seg` |
+| «Salvar» da Clínica | **Em aberto**: três lugares (`DraftSaveBar` fixo, rodapé do cartão `CardNotice`, rodapé do formulário) | `clinic-footer-actions`, `clinic-card-footer`, `hours-savebar`, `setup-quick-actions`, `hours-setup-save` |
+
+Nas três famílias **Em aberto** a cerca só impede uma pele nova; a escolha da referência é do Paulo. O vazio do dia na Agenda (`agenda-empty-day`, boneco da DEC-333) é desenho próprio e fica fora da cerca.
 
 ## Estados dos componentes interativos
 

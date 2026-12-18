@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import { Users } from 'lucide-react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Badge } from './Badge'
 import { Banner } from './Banner'
@@ -38,6 +39,31 @@ describe('Banner', () => {
       <Banner tone="warn" title="T" action={<button type="button">Reconectar</button>} />,
     )
     expect(screen.getByRole('button', { name: 'Reconectar' })).toBeTruthy()
+  })
+
+  it('aviso em linha: sem título não tem cabeçalho nem nome vazio', () => {
+    render(
+      <Banner tone="error" inline>
+        <p>Não foi possível guardar.</p>
+      </Banner>,
+    )
+    const region = screen.getByRole('alert')
+    expect(region.className).toContain('panel-banner--inline')
+    expect(region.hasAttribute('aria-labelledby')).toBe(false)
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(region.textContent).toBe('Não foi possível guardar.')
+  })
+})
+
+describe('EmptyState', () => {
+  it('aceita o ícone da tela e conteúdo por baixo da frase', () => {
+    render(
+      <EmptyState icon={Users} title="Escolha um cliente" description="A ficha aparece aqui.">
+        <button type="button">Ver atalhos</button>
+      </EmptyState>,
+    )
+    expect(screen.getByRole('heading', { name: 'Escolha um cliente' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ver atalhos' })).toBeTruthy()
   })
 })
 

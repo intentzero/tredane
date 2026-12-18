@@ -10,6 +10,7 @@ import type { PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { parsePriceToCents } from '../clinic/format'
 import { MoneyField } from '../clinic/MoneyField'
+import { Banner } from '../../states/Banner'
 
 export type ChargedPromptTarget = { appointmentId: string; contactLabel: string | null }
 
@@ -87,9 +88,9 @@ export function ChargedPrompt({ api, tenantId, generation, target, onSaved, onCl
         </div>
       </form>
       {error ? (
-        <p className="panel-alert" role="alert">
-          {error}
-        </p>
+        <Banner tone="error" inline>
+          <p>{error}</p>
+        </Banner>
       ) : null}
     </section>
   )
