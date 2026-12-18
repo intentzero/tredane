@@ -228,6 +228,7 @@ function renderArea(route: ShellAreaRoute) {
           conversationId={route.conversationId}
           contactId={route.contactId}
           filter={route.filter}
+          fromOpportunityId={route.fromOpportunityId}
         />
       )
     case 'acompanhamento':

@@ -86,6 +86,11 @@ export type PanelRoute =
       contactId?: string
       /** DEC-271(a): «N conversas com você» do Início abre a lista já em «Minhas» (`?filtro=minhas`). */
       filter?: 'mine'
+      /**
+       * Ficha aberta a partir do contato em andamento (folha da etapa, `?etapa=<id>`): o «Voltar»
+       * da ficha devolve a essa folha e não à conversa (Paulo, 18/12/2026, «para onde vim»).
+       */
+      fromOpportunityId?: string
     }
   | {
       kind: 'area'
@@ -290,7 +295,9 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
   }
   if (area === 'conversas') {
     const parsed = parseConversasRest(match[3])
-    const filtro = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('filtro')
+    const query = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+    const filtro = query.get('filtro')
+    const etapa = query.get('etapa')?.trim()
     return {
       kind: 'area',
       area: 'conversas',
@@ -299,6 +306,7 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
       conversationId: parsed.conversationId,
       contactId: parsed.contactId,
       ...(parsed.section === 'lista' && filtro === 'minhas' ? { filter: 'mine' as const } : {}),
+      ...(parsed.section === 'contato' && etapa ? { fromOpportunityId: etapa } : {}),
     }
   }
   if (area === 'acompanhamento') {
@@ -394,11 +402,14 @@ export function panelHref(route: PanelRoute): string {
       if (route.area === 'avisos' || route.area === 'inicio') return base
       if (route.area === 'conversas') {
         if (route.section === 'lista') return route.filter === 'mine' ? `${base}?filtro=minhas` : base
+        const from = route.fromOpportunityId
+          ? `?etapa=${encodeURIComponent(route.fromOpportunityId)}`
+          : ''
         if (route.section === 'contato' && route.contactId && !route.conversationId) {
-          return `${base}/contato/${encodeURIComponent(route.contactId)}`
+          return `${base}/contato/${encodeURIComponent(route.contactId)}${from}`
         }
         if (route.section === 'contato' && route.conversationId) {
-          return `${base}/${encodeURIComponent(route.conversationId)}/contato`
+          return `${base}/${encodeURIComponent(route.conversationId)}/contato${from}`
         }
         if (route.conversationId) {
           return `${base}/${encodeURIComponent(route.conversationId)}`
