@@ -20,6 +20,7 @@ import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
 import { ChargedSection } from './ChargedSection'
 import { useChannelName } from '../../tenant/TenantContext'
+import { prefetchFicha } from '../inbox/fichaPrefetch'
 
 type Props = {
   tenantId: string
@@ -335,6 +336,9 @@ export function CompromissoScreen({
           {detail.contactId ? (
             <Button
               className="appt-card-row appt-card-row--link"
+              onPressStart={() =>
+                prefetchFicha({ api, tenantId, generation, contactId: detail.contactId! })
+              }
               onPress={() =>
                 navigatePanel({
                   kind: 'area',

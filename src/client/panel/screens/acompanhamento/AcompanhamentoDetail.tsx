@@ -23,6 +23,7 @@ import { useClinicTimezone } from '../../clinicTimezone'
 import { friendlyError } from '../../copy/errors'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { useStaffLabel } from '../../team/TeamDirectory'
+import { prefetchFicha } from '../inbox/fichaPrefetch'
 
 type Props = {
   tenantId: string
@@ -185,7 +186,17 @@ export function AcompanhamentoDetail({
       section: 'thread',
       conversationId: data.conversationId,
     })
-  const openContact = () =>
+  // DEC-359 (ii): a ficha pede os dados ao carregar em «Ver contato», antes de largar.
+  const prefetchContact = () =>
+    prefetchFicha({
+      api,
+      tenantId,
+      generation,
+      contactId: data.contactId,
+      conversationId: data.conversationId,
+    })
+  const openContact = () => {
+    prefetchContact()
     navigatePanel({
       kind: 'area',
       area: 'conversas',
@@ -195,6 +206,7 @@ export function AcompanhamentoDetail({
       contactId: data.contactId,
       fromOpportunityId: opportunityId,
     })
+  }
 
   return (
     <div className="acomp-detail acomp-detail--v2">
@@ -348,7 +360,7 @@ export function AcompanhamentoDetail({
       </div>
 
       <footer className="acomp-d-foot">
-        <Button className="acomp-d-round" aria-label={`Ver contato de ${name}`} onPress={openContact}>
+        <Button className="acomp-d-round" aria-label={`Ver contato de ${name}`} onPressStart={prefetchContact} onPress={openContact}>
           <UserRound aria-hidden size={20} strokeWidth={2} />
         </Button>
         <Button className="panel-btn-primary acomp-d-main" onPress={openConversation}>
