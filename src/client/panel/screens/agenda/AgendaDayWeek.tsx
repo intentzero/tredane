@@ -36,7 +36,8 @@ import { AgendaNeedsStrip } from './AgendaNeedsStrip'
 import { AgendaSheet } from './AgendaSheet'
 import { AgendaWeekGrid } from './AgendaWeekGrid'
 import { AgendaWeekRuler } from './AgendaWeekRuler'
-import { ChargedPrompt, type ChargedPromptTarget } from './ChargedPrompt'
+import { ChargedPrompt } from './ChargedPrompt'
+import { useChargePrompt } from './useChargePrompt'
 import { arrivedLabel, AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
 import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
@@ -167,7 +168,8 @@ export function AgendaDayWeek({
   const agendarRoot = useRef<HTMLDivElement | null>(null)
   const [blockOpen, setBlockOpen] = useState(false)
   // DEC-327 (5)(c): o campo rápido do valor depois de «Chegou» (só a responsável).
-  const [chargePrompt, setChargePrompt] = useState<ChargedPromptTarget | null>(null)
+  const charge = useChargePrompt(isOwner)
+  const chargePrompt = charge.target
   const [date, setDate] = useState(
     () =>
       (isCivilDateParam(focusDate) ? focusDate : null) ??
@@ -282,11 +284,7 @@ export function AgendaDayWeek({
       // O valor cobrado sai com a presença (DEC-326 (6)(vi)).
       chargedCents: attendance === 'arrived' ? a.chargedCents : null,
     }))
-    if (isOwner && attendance === 'arrived') {
-      if (before?.chargedCents == null) setChargePrompt({ appointmentId: id, contactLabel: before?.contactLabel ?? null })
-    } else if (chargePrompt?.appointmentId === id) {
-      setChargePrompt(null)
-    }
+    charge.afterAttendance(id, attendance, before)
     try {
       const result = await api.setAppointmentAttendance(tenantId, id, attendance, {
         generation,
@@ -307,7 +305,7 @@ export function AgendaDayWeek({
       pendingAttendance.current.delete(id)
       // Falhou: volta ao que estava e o próximo load corrige o resto.
       if (before) patchAttendance(id, (a) => ({ ...a, attendance: before.attendance, chargedCents: before.chargedCents }))
-      setChargePrompt((cur) => (cur?.appointmentId === id ? null : cur))
+      charge.attendanceFailed(id)
       void load()
     }
   }
@@ -1357,7 +1355,7 @@ export function AgendaDayWeek({
           tenantId={tenantId}
           generation={generation}
           target={chargePrompt}
-          onClose={() => setChargePrompt(null)}
+          onClose={charge.close}
           onSaved={(appointmentId, chargedCents) =>
             setData((cur) =>
               cur
