@@ -110,6 +110,25 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
   // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-240).
   const phoneColumns = areas.filter((a) => a !== 'clinica').length + (showAgendar ? 1 : 0)
 
+  // DEC-284: quem espera por uma pessoa, numa linha (só desktop). Abre o grupo do fundo do menu,
+  // por cima da Clínica e da conta: assim o aviso, quando aparece, não desloca nenhum dos dois.
+  const attention =
+    desktop && homeQueue > 0 && !agendaOnly ? (
+      <a
+        className="panel-nav-attention"
+        href={panelHref(areaRoute(tenantId, 'inicio'))}
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={(e) => {
+          e.preventDefault()
+          navigatePanel(areaRoute(tenantId, 'inicio'))
+        }}
+      >
+        <Bell aria-hidden="true" size={18} strokeWidth={2} />
+        {homeQueue === 1 ? '1 precisa de você' : `${homeQueue} precisam de você`}
+      </a>
+    ) : null
+
   return (
     <nav
       className={`panel-nav panel-nav-${phoneColumns}`}
@@ -150,6 +169,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
         const route = tabRoute(area)
         return (
           <Fragment key={area}>
+            {area === 'clinica' ? attention : null}
             {showAgendar && area === 'agenda' ? (
               <a
                 className="panel-nav-agendar"
@@ -223,23 +243,9 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
           </Fragment>
         )
       })}
-      {/* DEC-284: quem espera por uma pessoa, numa linha, por cima da conta (só desktop). */}
-      {desktop && homeQueue > 0 && !agendaOnly ? (
-        <a
-          className="panel-nav-attention"
-          href={panelHref(areaRoute(tenantId, 'inicio'))}
-          aria-hidden="true"
-          tabIndex={-1}
-          onClick={(e) => {
-            e.preventDefault()
-            navigatePanel(areaRoute(tenantId, 'inicio'))
-          }}
-        >
-          <Bell aria-hidden="true" size={18} strokeWidth={2} />
-          {homeQueue === 1 ? '1 precisa de você' : `${homeQueue} precisam de você`}
-        </a>
-      ) : null}
-      {/* Desktop ≥ 1280: sino + conta no fundo do menu; a busca passa para o cabeçalho (DEC-284). */}
+      {areas.includes('clinica') ? null : attention}
+      {/* Desktop ≥ 1280: a conta fecha o grupo do fundo do menu, em todas as áreas; a busca passa
+          para o cabeçalho (DEC-284). */}
       <ShellActions
         className="panel-nav-actions"
         tenantId={tenantId}

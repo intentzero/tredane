@@ -25641,27 +25641,6 @@ button.hub-tile:focus-visible {
 }
 
 /*
- * Início no desktop (DEC-331, canvas): o avatar da conta fica à direita do «Agendar», no cabeçalho
- * (com «Avisos» no menu, DEC-338 (5)); o do fundo do menu lateral esconde-se. Só no Início: nas outras áreas o cabeçalho do shell some ou
- * muda, e a conta continua no menu.
- */
-@media (min-width: 1280px) {
-  .panel-app[data-area='inicio'] .panel-shell-header .panel-shell-actions {
-    display: flex;
-    flex: none;
-    margin-left: var(--space-3);
-  }
-
-  .panel-app[data-area='inicio'] .panel-shell-header .panel-shell-actions > :not(.panel-avatar-btn) {
-    display: none;
-  }
-
-  .panel-app[data-area='inicio'] .panel-nav-actions .panel-avatar-btn {
-    display: none;
-  }
-}
-
-/*
  * Início entre 768 e 1279 px (DEC-331): a saudação e as ações numa só linha, a saudação à esquerda
  * e as ações à direita. A regra da barra da Agenda (`.panel-shell-slot:not(:empty)` na segunda
  * linha) apanhava também a saudação, e as ações ficavam sozinhas numa linha por cima, à esquerda.
@@ -26948,13 +26927,23 @@ button.hub-tile:focus-visible {
     color: inherit;
   }
 
-  /* A Clínica desce para o fundo, por cima do aviso e da conta. */
-  .panel-nav a.panel-nav-rail-only {
+  /*
+   * Grupo do fundo do menu (DEC-370): aviso «precisam de você», Clínica e conta, nesta ordem e em
+   * todas as áreas. Só o primeiro do grupo empurra com `margin-top: auto`; com duas margens
+   * automáticas o espaço livre dividia-se e a Clínica ficava a meio, mais acima ou mais abaixo
+   * conforme a área. O aviso entra por cima e não desloca a Clínica nem a conta.
+   */
+  .panel-nav a.panel-nav-rail-only,
+  .panel-nav-actions {
     margin-top: auto;
   }
 
-  .panel-nav a.panel-nav-rail-only ~ .panel-nav-attention {
+  .panel-nav-attention + a.panel-nav-rail-only {
     margin-top: var(--space-2);
+  }
+
+  .panel-nav :is(.panel-nav-rail-only, .panel-nav-attention) ~ .panel-nav-actions {
+    margin-top: 0;
   }
 
   /* «Seu dia» é o cartão principal: e2, como o próximo (DEC-313). */
