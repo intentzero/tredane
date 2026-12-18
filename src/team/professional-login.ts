@@ -183,6 +183,64 @@ function alignMembership(
 }
 
 /**
+ * DEC-371: anula o convite que esta ficha mandou, se ainda está pendente e a ficha deixou de pedir
+ * aquele e-mail (`keepEmail` diferente, ou a ficha sai). Só o convite gravado na ficha: um convite
+ * da Equipe para o mesmo e-mail nunca é tocado.
+ */
+function cancelLoginInvitation(
+  db: AdminDb,
+  clock: Clock,
+  input: { tenantId: string; resourceId: string; actorClerkUserId: string; keepEmail?: string },
+): boolean {
+  const row = db.get<{ invitation_id: string | null; normalized_email: string }>(
+    `SELECT invitation_id, normalized_email FROM professional_logins
+     WHERE tenant_id = ? AND resource_id = ?`,
+    input.tenantId,
+    input.resourceId,
+  )
+  if (!row?.invitation_id) return false
+  if (input.keepEmail !== undefined && row.normalized_email === input.keepEmail) return false
+  const done = db.run(
+    `UPDATE tenant_invitations
+     SET status = 'cancelled', cancelled_at = ?, cancelled_by_clerk_user_id = ?
+     WHERE id = ? AND tenant_id = ? AND status = 'pending'`,
+    clock.nowMs(),
+    input.actorClerkUserId,
+    row.invitation_id,
+    input.tenantId,
+  )
+  db.run(
+    `UPDATE professional_logins SET invitation_id = NULL WHERE tenant_id = ? AND resource_id = ?`,
+    input.tenantId,
+    input.resourceId,
+  )
+  if (done.changes !== 1) return false
+  writeAudit(db, clock, {
+    actorClerkUserId: input.actorClerkUserId,
+    tenantId: input.tenantId,
+    action: 'invitation.cancel',
+    objectType: 'tenant_invitation',
+    objectId: row.invitation_id,
+    outcome: 'success',
+    metadata: { via: 'professional_login', resourceId: input.resourceId },
+  })
+  return true
+}
+
+/** DEC-371: grava na ficha o convite que ela acabou de mandar. */
+export function recordLoginInvitation(
+  db: AdminDb,
+  input: { tenantId: string; resourceId: string; invitationId: string },
+): void {
+  db.run(
+    `UPDATE professional_logins SET invitation_id = ? WHERE tenant_id = ? AND resource_id = ?`,
+    input.invitationId,
+    input.tenantId,
+    input.resourceId,
+  )
+}
+
+/**
  * Liga a ficha a um **membro activo** da Equipe (DEC-204 revista 19/11/2026) ou, pela DEC-371,
  * guarda o e-mail de quem ainda não entrou (`clerk_user_id` vazio). Não envia convite: quem
  * chama (a rota) emite-o, e o aceite liga a ficha pelo e-mail.
@@ -262,6 +320,14 @@ export async function linkProfessionalLogin(
     })
   }
 
+  // Trocar o e-mail anula o convite que a ficha mandou para o e-mail anterior.
+  cancelLoginInvitation(db, clock, {
+    tenantId: input.tenantId,
+    resourceId: input.resourceId,
+    actorClerkUserId: input.actorClerkUserId,
+    keepEmail: email,
+  })
+
   db.run(
     `INSERT INTO professional_logins (
        tenant_id, resource_id, normalized_email, clerk_user_id, also_attendant
@@ -306,6 +372,12 @@ export function releaseProfessionalLogin(
   const row = getProfessionalLogin(db, input.tenantId, input.resourceId)
   if (!row) return { revoked: false }
   let revoked = false
+  // Desativar ou excluir a ficha anula o convite que ela mandou e ainda não foi aceite.
+  cancelLoginInvitation(db, clock, {
+    tenantId: input.tenantId,
+    resourceId: input.resourceId,
+    actorClerkUserId: input.actorClerkUserId,
+  })
   if (row.clerkUserId) {
     const membership = getMembership(db, input.tenantId, row.clerkUserId)
     if (membership?.status === 'active' && membership.role === 'professional') {

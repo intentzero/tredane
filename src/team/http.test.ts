@@ -660,6 +660,66 @@ describe('HTTP — Equipe e convites (#25)', () => {
     }
   })
 
+  it('DEC-371: a ficha anula o convite dela ao trocar o e-mail ou ao sair, nunca o da Equipe', async () => {
+    const ctx = testTeamApp()
+    const status = (email: string) =>
+      ctx.boot.db
+        .all<{ status: string }>(
+          `SELECT status FROM tenant_invitations
+           WHERE tenant_id = 'clinic-demo-a' AND normalized_email = ? ORDER BY issued_at`,
+          email,
+        )
+        .map((r) => r.status)
+    const link = (resourceId: string, email: string) =>
+      ctx.app.request(
+        `http://localhost/api/tenants/clinic-demo-a/professional-logins/${resourceId}`,
+        ctx.auth('user_synth_owner_a', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, alsoAttendant: false }),
+        }),
+      )
+    const release = (resourceId: string) =>
+      ctx.app.request(
+        `http://localhost/api/tenants/clinic-demo-a/professional-logins/${resourceId}/release`,
+        ctx.auth('user_synth_owner_a', { method: 'POST' }),
+      )
+    try {
+      // Trocar o e-mail: o convite antigo é anulado e sai um para o novo.
+      expect((await link('pro_a', 'errado@example.test')).status).toBe(200)
+      expect(status('errado@example.test')).toEqual(['pending'])
+      expect(await (await link('pro_a', 'certo@example.test')).json()).toMatchObject({
+        invitationSent: true,
+      })
+      expect(status('errado@example.test')).toEqual(['cancelled'])
+      expect(status('certo@example.test')).toEqual(['pending'])
+      // Salvar de novo com o mesmo e-mail não anula nada.
+      expect((await link('pro_a', 'certo@example.test')).status).toBe(200)
+      expect(status('certo@example.test')).toEqual(['pending'])
+      // Desativar ou excluir a ficha anula o convite dela.
+      expect((await release('pro_a')).status).toBe(200)
+      expect(status('certo@example.test')).toEqual(['cancelled'])
+
+      // Convite da Equipe para o mesmo e-mail: a ficha usa-o e nunca o anula.
+      await invite(ctx, 'equipe@example.test')
+      expect(await (await link('pro_b', 'equipe@example.test')).json()).toMatchObject({
+        invitationSent: false,
+      })
+      expect((await link('pro_b', 'outro@example.test')).status).toBe(200)
+      expect(status('equipe@example.test')).toEqual(['pending'])
+      expect((await release('pro_b')).status).toBe(200)
+      expect(status('equipe@example.test')).toEqual(['pending'])
+      expect(status('outro@example.test')).toEqual(['cancelled'])
+
+      const cancels = ctx.boot.db.all<{ action: string }>(
+        `SELECT action FROM central_audit_events WHERE tenant_id = 'clinic-demo-a' AND action = 'invitation.cancel'`,
+      )
+      expect(cancels).toHaveLength(3)
+    } finally {
+      ctx.close()
+    }
+  })
+
   it('DEC-103: convidar owner, promover e despromover com last_owner_protected', async () => {
     const ctx = testTeamApp()
     try {

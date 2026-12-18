@@ -668,8 +668,8 @@ function EquipeScreenInner({
             <div>
               <dt>Profissional</dt>
               <dd>
-                Não se cria neste ⋮: primeiro o convite na Equipe, depois a ficha em Profissionais
-                (atalho «Também executa serviços…»). Vê o dia inteiro da agenda, com a coluna dela em
+                Convida-se pela ficha, em Profissionais, ou, para quem já é membro, com «Também
+                executa serviços…». Vê o dia inteiro da agenda, com a coluna dela em
                 destaque. Não vê conversas nem marca horários. Com «Também atende no {channel}» na
                 ficha, a conta continua de atendente.
               </dd>
