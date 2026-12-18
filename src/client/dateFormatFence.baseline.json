@@ -48,9 +48,6 @@
   "src/client/panel/screens/agenda/AgendarSteps.tsx": {
     "intl": 1
   },
-  "src/client/panel/screens/agenda/AttendanceBar.tsx": {
-    "toLocale": 1
-  },
   "src/client/panel/screens/agenda/CompromissoScreen.tsx": {
     "toLocale": 2
   },
