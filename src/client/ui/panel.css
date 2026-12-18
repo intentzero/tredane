@@ -28028,6 +28028,12 @@ button.quem-e-photo {
   font-weight: var(--font-weight-medium);
 }
 
+/* DEC-163: sem semana da clínica, mas cada profissional com o seu horário: informa, não alarma. */
+.hours-setup-flag[data-tone='info'] {
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+}
+
 .hours-setup-title {
   margin: 0;
   font-size: var(--font-size-title);

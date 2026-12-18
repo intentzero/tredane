@@ -27,6 +27,7 @@ import {
 } from './hubSummary'
 import { NavRow } from './NavRow'
 import { clinicSetupSteps } from './setupSteps'
+import { coverageNote, hoursCoverage } from './hoursCoverage'
 
 type Props = {
   tenantId: string
@@ -401,7 +402,8 @@ export function ClinicHub({
                 </>
               ) : (
                 <span className="hub-tile-note">
-                  Sem horário da clínica · cada profissional tem o seu
+                  {/* DEC-163: a mesma frase da tela do Horário (`coverageNote`). */}
+                  {coverageNote(hoursCoverage(snap))?.text}
                   {!hoursOk ? <Badge tone="wait">Falta</Badge> : null}
                 </span>
               )}
