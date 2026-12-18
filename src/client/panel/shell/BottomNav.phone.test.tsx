@@ -126,23 +126,21 @@ describe('«Em andamento · Todas» (DEC-334)', () => {
   it('marca a vista atual e navega para a outra', async () => {
     const spy = vi.spyOn(routes, 'navigatePanel').mockImplementation(() => undefined)
     render(<ClientesViewSwitch tenantId="t" current="andamento" />)
-    const nav = screen.getByRole('navigation', { name: 'Vista de Clientes' })
-    expect(within(nav).getByRole('link', { name: 'Em andamento' }).getAttribute('aria-current')).toBe('page')
-    const todas = within(nav).getByRole('link', { name: 'Todas' })
-    expect(todas.getAttribute('href')).toBe('/c/t/clientes')
-    await userEvent.setup().click(todas)
+    const group = screen.getByRole('radiogroup', { name: 'Vista de Clientes' })
+    expect(within(group).getByRole('radio', { name: 'Em andamento' }).getAttribute('aria-checked')).toBe('true')
+    await userEvent.setup().click(within(group).getByRole('radio', { name: 'Todas' }))
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ area: 'clientes', section: 'lista' }))
   })
 
-  it('DEC-357: título «Clientes» e dois segmentos no trilho dos seletores, o atual marcado', () => {
+  it('DEC-357 / DEC-377 (2): título «Clientes» e dois segmentos no seletor partilhado, o atual marcado', () => {
     render(<ClientesViewSwitch tenantId="t" current="todas" />)
     expect(screen.getByRole('heading', { level: 1, name: 'Clientes' })).toBeTruthy()
-    const nav = screen.getByRole('navigation', { name: 'Vista de Clientes' })
-    expect(nav.className).toContain('panel-segmented')
-    const links = within(nav).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(['Em andamento', 'Todas'])
-    expect(links.every((l) => l.className.includes('panel-segmented-item'))).toBe(true)
-    expect(links.map((l) => l.hasAttribute('data-selected'))).toEqual([false, true])
+    const group = screen.getByRole('radiogroup', { name: 'Vista de Clientes' })
+    expect(group.className).toContain('panel-segmented')
+    const items = within(group).getAllByRole('radio')
+    expect(items.map((l) => l.textContent)).toEqual(['Em andamento', 'Todas'])
+    expect(items.every((l) => l.className.includes('panel-segmented-item'))).toBe(true)
+    expect(items.map((l) => l.hasAttribute('data-selected'))).toEqual([false, true])
   })
 })
 

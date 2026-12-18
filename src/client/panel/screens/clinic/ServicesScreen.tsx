@@ -1,7 +1,8 @@
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { MEDIA } from '../../ui/breakpoints'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Button, Input, Label, NumberField, Radio, RadioGroup, SearchField, TextArea, TextField } from 'react-aria-components'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Button, Input, Label, NumberField, SearchField, TextArea, TextField } from 'react-aria-components'
+import { Segmented, type SegmentedOption } from '../../ui/Segmented'
 import { Check, ChevronRight, MessageSquareText, Minus, Search, TriangleAlert } from 'lucide-react'
 import {
   suggestVariantKindPlural,
@@ -270,6 +271,18 @@ export function ServicesList({ tenantId, snap, suggestions }: ListProps) {
   )
 }
 
+const CHOICE_MODES: ReadonlyArray<SegmentedOption<'unica' | 'uma' | 'varias'>> = [
+  { id: 'unica', label: 'Só um' },
+  { id: 'uma', label: 'Uma opção' },
+  { id: 'varias', label: 'Várias juntas' },
+]
+
+const AUDIENCES: ReadonlyArray<SegmentedOption<'qualquer' | 'feminino' | 'masculino'>> = [
+  { id: 'qualquer', label: 'Qualquer' },
+  { id: 'feminino', label: 'Feminino' },
+  { id: 'masculino', label: 'Masculino' },
+]
+
 type FormProps = {
   tenantId: string
   entityId: string
@@ -313,6 +326,7 @@ export function ServiceForm({
   const [name, setName] = useState(existing?.name ?? '')
   const [duration, setDuration] = useState(existing?.durationMinutes ?? 60)
   const [buffer, setBuffer] = useState(existing?.bufferMinutes ?? 15)
+  const audienceLabelId = useId()
   const [audiencia, setAudiencia] = useState<'feminino' | 'masculino' | 'qualquer'>(
     existing?.audiencia === 'feminino' || existing?.audiencia === 'masculino'
       ? existing.audiencia
@@ -961,30 +975,19 @@ export function ServiceForm({
         <h2 id="svc-price" className="clinic-section-title">
           Como o cliente escolhe
         </h2>
-        <RadioGroup
-          className="vc-seg svc-mode"
+        <Segmented
           aria-label="Como o cliente escolhe"
-          orientation="horizontal"
+          options={CHOICE_MODES}
           value={withVariants ? variantSelection : 'unica'}
           onChange={(v) => {
             if (v === 'unica') {
               setWithVariants(false)
-            } else {
+            } else if (v) {
               setWithVariants(true)
-              setVariantSelection(v === 'uma' ? 'uma' : 'varias')
+              setVariantSelection(v)
             }
           }}
-        >
-          <Radio value="unica" className="vc-seg-item">
-            Só um
-          </Radio>
-          <Radio value="uma" className="vc-seg-item">
-            Uma opção
-          </Radio>
-          <Radio value="varias" className="vc-seg-item">
-            Várias juntas
-          </Radio>
-        </RadioGroup>
+        />
         <p className="clinic-footnote svc-mode-note">
           {!withVariants
             ? 'Sempre o mesmo preço e a mesma duração.'
@@ -993,27 +996,19 @@ export function ServiceForm({
               : 'O cliente junta opções na mesma visita. Preço e tempo somam. Ex.: zonas de depilação.'}
         </p>
         <div className="svc-who-for">
-          <RadioGroup
-            className="svc-aud"
-            orientation="horizontal"
-            value={audiencia}
-            onChange={(v) => {
-              if (v === 'feminino' || v === 'masculino' || v === 'qualquer') setAudiencia(v)
-            }}
-          >
-            <Label className="vc-label">Para quem</Label>
-            <div className="vc-seg">
-              <Radio value="qualquer" className="vc-seg-item">
-                Qualquer
-              </Radio>
-              <Radio value="feminino" className="vc-seg-item">
-                Feminino
-              </Radio>
-              <Radio value="masculino" className="vc-seg-item">
-                Masculino
-              </Radio>
-            </div>
-          </RadioGroup>
+          <div className="svc-aud">
+            <span className="vc-label" id={audienceLabelId}>
+              Para quem
+            </span>
+            <Segmented
+              aria-labelledby={audienceLabelId}
+              options={AUDIENCES}
+              value={audiencia}
+              onChange={(v) => {
+                if (v) setAudiencia(v)
+              }}
+            />
+          </div>
           {audienceConflict ? (
             <div className="svc-conflict" role="status">
               <TriangleAlert aria-hidden size={16} />

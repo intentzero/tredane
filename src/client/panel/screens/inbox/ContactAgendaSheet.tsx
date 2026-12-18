@@ -34,6 +34,7 @@ import { PanelSelect } from "../../ui/PanelSelect";
 import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
 import { useChannelName } from "../../tenant/TenantContext";
 import { Banner } from "../../states/Banner";
+import { Segmented, type SegmentedOption } from "../../ui/Segmented";
 
 /**
  * DEC-274 (M-115, M-116, M-117) — agenda do contato aberta da conversa.
@@ -88,6 +89,12 @@ type Props = {
 };
 
 type Purpose = "agendar" | "remarcar" | "cancelar";
+
+const PURPOSES: ReadonlyArray<SegmentedOption<Purpose>> = [
+  { id: "agendar", label: "Marcar" },
+  { id: "remarcar", label: "Remarcar" },
+  { id: "cancelar", label: "Cancelar" },
+];
 
 /** DEC-310: aprovado na Meta por tipo de aviso; ausente = não aprovado. */
 export type NoticeTemplateApprovals = Partial<Record<AppointmentNoticeSummary["kind"], boolean>>;
@@ -362,6 +369,7 @@ function ClientWebRequestRow(
 
 function SendLink(props: Props & { titleId: string; onBack: () => void }) {
   const { upcoming, timezone: tz, contactFirstName: name } = props;
+  const purposeLabelId = useId();
   const [purpose, setPurpose] = useState<Purpose>(upcoming.length > 0 ? "remarcar" : "agendar");
   const [apptId, setApptId] = useState<string | null>(upcoming[0]?.id ?? null);
   const [sending, setSending] = useState(false);
@@ -420,19 +428,19 @@ function SendLink(props: Props & { titleId: string; onBack: () => void }) {
         </p>
         {/* Sem horários marcados só há «Marcar»: Remarcar e Cancelar nem aparecem. */}
         {upcoming.length > 0 ? (
-          <RadioGroup
-            className="contact-agenda-radios"
-            value={purpose}
-            onChange={(v) => setPurpose(v as Purpose)}
-            orientation="horizontal"
-          >
-            <Label className="contact-agenda-section">O botão serve para</Label>
-            <div className="contact-agenda-segment">
-              <Radio value="agendar">Marcar</Radio>
-              <Radio value="remarcar">Remarcar</Radio>
-              <Radio value="cancelar">Cancelar</Radio>
-            </div>
-          </RadioGroup>
+          <div className="contact-agenda-radios">
+            <span className="contact-agenda-section" id={purposeLabelId}>
+              O botão serve para
+            </span>
+            <Segmented
+              aria-labelledby={purposeLabelId}
+              options={PURPOSES}
+              value={purpose}
+              onChange={(v) => {
+                if (v) setPurpose(v)
+              }}
+            />
+          </div>
         ) : null}
         {needsAppt && upcoming.length > 1 ? (
           <RadioGroup
