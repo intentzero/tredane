@@ -2,6 +2,7 @@ import { useTabReset } from '../../shell/tabReselect'
 import { avatarTone } from '../inbox/format'
 import { Bell, CalendarDays, ChevronLeft, ChevronRight, MessageCircle, Send } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { isUpcoming } from '../../upcoming'
 import { Button } from 'react-aria-components'
 import type {
   OpportunityStage,
@@ -343,7 +344,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
           <span className="acomp-m-sent" role="status">
             {sendState}
           </span>
-        ) : card.nextAppointmentStartsAt != null ? (
+        ) : isUpcoming(card.nextAppointmentStartsAt, Date.now()) ? (
           <span className="acomp-m-back">Volta {shortDate(card.nextAppointmentStartsAt)}</span>
         ) : card.stage === 'concluido' ? (
           <Button

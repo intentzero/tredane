@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { isUpcoming } from '../../upcoming'
 import type { ClientesListFilter } from '../../routes'
 import { Button, Input, SearchField } from 'react-aria-components'
 import type { InboxDirectoryContact, PanelApi } from '../../api'
@@ -82,8 +83,10 @@ function shortDate(ms: number, timeZone: string): string {
 export function visitLine(
   c: InboxDirectoryContact,
   timeZone: string,
+  nowMs: number = Date.now(),
 ): { text: string; next: boolean } {
-  if (c.nextVisit) {
+  // «Próximo» só o que ainda não começou: a lista fica aberta e a resposta envelhece.
+  if (c.nextVisit && isUpcoming(c.nextVisit.startsAt, nowMs)) {
     return {
       text: `Próximo: ${shortWhen(c.nextVisit.startsAt, timeZone)} · ${c.nextVisit.serviceName}`,
       next: true,

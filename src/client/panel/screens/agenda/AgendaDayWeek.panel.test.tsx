@@ -111,29 +111,50 @@ const dayRoute = expect.objectContaining({
 /** DEC-262: com várias profissionais o Dia é uma linha por profissional (`.agenda-dteam`). */
 const dayView = () => document.querySelector('.agenda-grid, .agenda-dteam') as HTMLElement
 
-describe('Agenda — compromisso em painel por cima no desktop (DEC-069)', () => {
-  it('com um compromisso na rota, abre o painel ao lado da grade', async () => {
+describe('Agenda — o horário aberto no Dia do desktop (DEC-372 (1))', () => {
+  it('abre por baixo da linha do tempo, ao lado de «Precisa de você», sem tapar o dia', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a1" />)
-    const panel = await screen.findByRole('complementary', { name: 'Compromisso' })
+    const panel = await screen.findByRole('region', { name: 'Horário' })
     expect(await within(panel).findByText('Depilação a laser')).toBeTruthy()
+    expect(within(panel).getByRole('heading', { name: 'Horário' })).toBeTruthy()
     expect(dayView()).toBeTruthy()
     expect(panel.getAttribute('tabindex')).toBe('-1')
+    expect(panel.closest('.agenda-dayfoot')).toBeTruthy()
+    // Nada por cima: nem o painel fixo nem a coluna do mês.
+    expect(document.querySelector('.agenda-panel')).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'Contexto da agenda' })).toBeNull()
+    expect(screen.getByRole('heading', { name: /Precisa de você/ })).toBeTruthy()
   })
 
-  it('× e Esc fecham o painel e voltam à rota do dia', async () => {
+  it('× e Esc fecham o horário e voltam à rota do dia', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a1" />)
-    const panel = await screen.findByRole('complementary', { name: 'Compromisso' })
-    fireEvent.click(await within(panel).findByRole('button', { name: 'Fechar compromisso' }))
+    const panel = await screen.findByRole('region', { name: 'Horário' })
+    fireEvent.click(await within(panel).findByRole('button', { name: 'Fechar horário' }))
     expect(navigatePanel).toHaveBeenLastCalledWith(dayRoute)
     navigatePanel.mockClear()
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(navigatePanel).toHaveBeenLastCalledWith(dayRoute)
   })
 
+  it('Esc devolve o foco ao bloco que abriu o horário', async () => {
+    const api = mockApi()
+    const view = render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
+    await waitFor(() => expect(dayView()).toBeTruthy())
+    const block = await within(dayView()).findByLabelText(/^09:00, Laura Pires/)
+    block.focus()
+    fireEvent.click(block)
+    expect(navigatePanel).toHaveBeenLastCalledWith(expect.objectContaining({ section: 'compromisso', appointmentId: 'a1' }))
+    view.rerender(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" openId="a1" />)
+    const panel = await screen.findByRole('region', { name: 'Horário' })
+    await waitFor(() => expect(document.activeElement).toBe(panel))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(navigatePanel).toHaveBeenLastCalledWith(dayRoute)
+    expect(document.activeElement).toBe(block)
+  })
+
   it('tocar de novo no item aberto fecha; noutro item abre esse', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a1" />)
-    await screen.findByRole('complementary', { name: 'Contexto da agenda' })
-    await screen.findByRole('complementary', { name: 'Compromisso' })
+    await screen.findByRole('region', { name: 'Horário' })
     const grid = dayView()
     fireEvent.click(within(grid).getByLabelText(/Laura Pires/))
     expect(navigatePanel).toHaveBeenLastCalledWith(dayRoute)
@@ -143,11 +164,76 @@ describe('Agenda — compromisso em painel por cima no desktop (DEC-069)', () =>
     )
   })
 
+  it('na Semana o horário continua no painel ao lado (a Semana não muda)', async () => {
+    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" openId="a1" />)
+    const panel = await screen.findByRole('complementary', { name: 'Marcação' })
+    expect(await within(panel).findByRole('button', { name: 'Fechar marcação' })).toBeTruthy()
+    expect(screen.getByRole('complementary', { name: 'Contexto da agenda' })).toBeTruthy()
+  })
+
   it('abaixo de 1280 px não há painel por cima', async () => {
     wideScreen = false
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a1" />)
     await waitFor(() => expect(dayView()).toBeTruthy())
-    expect(screen.queryByRole('complementary', { name: 'Compromisso' })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'Marcação' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Horário' })).toBeNull()
+  })
+})
+
+describe('Agenda — o horário aberto traz a ação que o estado pede (DEC-372 (1))', () => {
+  const detail = (over: Record<string, unknown>) => ({
+    id: 'a1',
+    status: 'confirmed',
+    version: 1,
+    serviceName: 'Depilação a laser',
+    professionalName: 'Dra. Paula',
+    roomResourceName: 'Sala 1',
+    contactLabel: 'Laura Pires',
+    conversationId: 'cv_1',
+    startsAt: at(9, 0),
+    endsAt: at(9, 30),
+    attendance: null,
+    events: [],
+    ...over,
+  })
+  const withDetail = (over: Record<string, unknown>) => {
+    const api = mockApi() as unknown as Record<string, unknown>
+    api.getAppointment = vi.fn(async () => detail(over))
+    api.setAppointmentAttendance = vi.fn(async () => ({ id: 'a1', attendance: 'arrived', version: 2 }))
+    return api as unknown as PanelApi
+  }
+  const open = async (api: PanelApi) => {
+    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" openId="a1" canMarkAttendance />)
+    const panel = await screen.findByRole('region', { name: 'Horário' })
+    await within(panel).findByText('Depilação a laser')
+    return panel
+  }
+
+  it('presença por marcar: «Chegou» e «Não veio», e depois Abrir conversa, Remarcar e Cancelar horário', async () => {
+    const api = withDetail({})
+    const panel = await open(api)
+    const presence = within(panel).getByRole('region', { name: 'Presença' })
+    expect(within(presence).getByRole('button', { name: /Chegou/ })).toBeTruthy()
+    expect(within(presence).getByRole('button', { name: /Não veio/ })).toBeTruthy()
+    for (const name of ['Abrir conversa', 'Remarcar', 'Cancelar horário']) {
+      expect(within(panel).getByRole('button', { name })).toBeTruthy()
+    }
+    expect(within(panel).queryByRole('button', { name: 'Reagendar' })).toBeNull()
+    fireEvent.click(within(presence).getByRole('button', { name: /Chegou/ }))
+    await waitFor(() =>
+      expect(api.setAppointmentAttendance).toHaveBeenCalledWith('t', 'a1', 'arrived', expect.anything()),
+    )
+  })
+
+  it.each([
+    ['ainda não começou', { startsAt: at(11, 0), endsAt: at(11, 30) }],
+    ['já marcada «Chegou»', { attendance: 'arrived' }],
+    ['já marcada «Não veio»', { attendance: 'no_show' }],
+    ['cancelada', { status: 'cancelled' }],
+  ])('sem presença por marcar (%s), não oferece «Chegou» nem «Não veio»', async (_label, over) => {
+    const panel = await open(withDetail(over))
+    expect(within(panel).queryByRole('button', { name: /^Chegou$/ })).toBeNull()
+    expect(within(panel).queryByRole('button', { name: /^Não veio$/ })).toBeNull()
   })
 })
 

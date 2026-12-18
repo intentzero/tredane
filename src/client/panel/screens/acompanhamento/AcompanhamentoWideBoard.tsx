@@ -1,5 +1,6 @@
 import { ArrowRightLeft, CalendarDays, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { isUpcoming } from '../../upcoming'
 import { Button, Input, Menu, MenuItem, MenuTrigger, Popover, SearchField } from 'react-aria-components'
 import type { OpportunityStage, PanelApi, PipelineOpportunity, PipelineStageCount } from '../../api'
 import { getClinicTimezone, useClinicTimezone } from '../../clinicTimezone'
@@ -39,6 +40,7 @@ import {
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useDetailEntry } from '../../../ui/stepMotion'
+import { DetailDrawer } from '../../ui/DetailDrawer'
 import { BOARD_MAIN_STAGES, boardStageQuery } from '../../areaQueries'
 
 /** Etapas com coluna própria, incluindo o destino terminal DEC-228. */
@@ -226,20 +228,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
     }
   }, [api, tenantId, generation])
 
-  // Esc fecha o painel.
-  useEffect(() => {
-    if (!openId) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closePanel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [openId])
-
-  // Foco no painel ao abrir.
-  useEffect(() => {
-    if (openId) panelRef.current?.focus({ preventScroll: true })
-  }, [openId])
+  // Esc, foco ao abrir e volta do foco ao cartão: a gaveta comum (`DetailDrawer`, DEC-372 (3)).
 
   function openCard(card: PipelineOpportunity, el: HTMLElement | null) {
     if (openId === card.id) {
@@ -652,7 +641,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                           <span className="acomp-chip-pix">Aguardando Pix</span>
                         ) : null}
                         {(card.stage === 'concluido' || card.stage === 'perdido') &&
-                        card.nextAppointmentStartsAt != null ? (
+                        isUpcoming(card.nextAppointmentStartsAt, Date.now()) ? (
                           <span className="acomp-m-back">Volta {shortDate(card.nextAppointmentStartsAt)}</span>
                         ) : null}
                         {terminal ? null : !needsPerson && !pendingPix && isAiActorId(card.assigneeClerkUserId) ? (
@@ -730,12 +719,13 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
       </div>
 
       {openId ? (
-        <aside
+        <DetailDrawer
           id="acomp-panel"
           ref={panelRef}
-          tabIndex={-1}
           className="acomp-panel"
-          aria-label="Contato em andamento"
+          label="Contato em andamento"
+          onClose={closePanel}
+          returnFocus={returnFocus}
         >
           <AcompanhamentoDetail
             key={openId}
@@ -746,7 +736,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
             onClose={closePanel}
             onChanged={() => void load()}
           />
-        </aside>
+        </DetailDrawer>
       ) : null}
       <UndoToast toast={notice.toast} onDismiss={notice.dismiss} />
     </div>

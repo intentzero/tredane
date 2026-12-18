@@ -47,6 +47,22 @@
   opacity: 0.64;
 }
 
+/*
+ * Resposta ao ponteiro (DEC-372 (3), quadro 5). Tudo o que tem estado premido responde também
+ * ao passar o rato: antes, as linhas de Conversas, Clientes, Serviços, Equipe e da fila do
+ * Início não mudavam, e só os cartões do Acompanhar respondiam. Um véu por dentro (sombra
+ * `inset`, nunca elevação) com 6 % da tinta do texto: escurece um pouco no tema claro e clareia
+ * no escuro, sobre qualquer preenchimento, sem mexer no contraste do texto (DEC-339) nem na
+ * camada (DEC-313). Especificidade zero: a regra de hover de um componente, ou uma sombra
+ * própria (cartão com elevação), ganha. `shell/pressFeedback.test.ts` confere esta base.
+ */
+@media (hover: hover) {
+  :where(.panel-root)
+    :where(button, a[href], summary, [role='button'], [role='link'], [role='tab'], [role='option'], [role='menuitem']):where(:hover, [data-hovered]):where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  }
+}
+
 /* Painel operacional: preenche o #root trancado e não deixa o documento rolar. */
 .panel-root:has(> .panel-app),
 .panel-root:has(.panel-app) {
@@ -2557,11 +2573,11 @@ button.panel-auth-inline-link {
 }
 
 .clinic-banner {
-  background: var(--color-warning-tint, #fff7ea);
-  border: var(--size-border-width) solid var(--color-warning-border, #ebcb94);
+  background: var(--color-warning-tint);
+  border: var(--size-border-width) solid var(--color-warning-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  color: var(--color-warning-ink, #6e4200);
+  color: var(--color-warning-ink);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -2582,9 +2598,9 @@ button.panel-auth-inline-link {
 }
 
 .clinic-banner-ok {
-  background: var(--color-success-tint, #EAF5EF);
+  background: var(--color-success-tint);
   border-color: var(--color-line-border);
-  color: var(--color-success-ink, #1f7a4d);
+  color: var(--color-success-ink);
 }
 
 .clinic-banner-inline {
@@ -2624,7 +2640,7 @@ button.panel-auth-inline-link {
 }
 
 .clinic-footnote-warn {
-  color: var(--color-warning-ink, #6e4200);
+  color: var(--color-warning-ink);
 }
 
 /* DEC-179 — M-33 prazo do Pix: presets + Outro… */
@@ -2897,7 +2913,7 @@ button.panel-auth-inline-link {
   gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  border: var(--size-border-width) solid #A2D9CB;
+  border: var(--size-border-width) solid var(--color-primary-border);
   background: var(--color-primary-tint);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
@@ -2908,7 +2924,7 @@ button.panel-auth-inline-link {
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   background: var(--color-surface-card);
-  border: var(--size-border-width) solid #A2D9CB;
+  border: var(--size-border-width) solid var(--color-primary-border);
   color: var(--color-primary-ink);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
@@ -2947,7 +2963,7 @@ button.panel-auth-inline-link {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--color-primary-tint);
-  border: var(--size-border-width) solid #A2D9CB;
+  border: var(--size-border-width) solid var(--color-primary-border);
   display: flex;
   gap: 10px;
   align-items: flex-start;
@@ -3022,7 +3038,7 @@ button.panel-auth-inline-link {
 
 .ic-signal-waive-pill[aria-pressed='true'] {
   background: var(--color-text-primary);
-  color: #fff;
+  color: var(--color-text-on-primary);
   border-color: var(--color-text-primary);
   font-weight: var(--font-weight-semibold);
 }
@@ -3096,7 +3112,7 @@ button.panel-auth-inline-link {
   padding: var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--color-primary-tint);
-  color: var(--color-primary-ink, #00665F);
+  color: var(--color-primary-ink);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
@@ -3136,8 +3152,8 @@ button.panel-auth-inline-link {
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--color-danger-tint, #FDF1F0);
-  color: var(--color-danger-ink, #b42318);
+  background: var(--color-danger-tint);
+  color: var(--color-danger-ink);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
@@ -3558,9 +3574,9 @@ button.panel-auth-inline-link {
 }
 
 .inbox-notice-ok {
-  background: var(--color-primary-tint, #D6F4E8);
+  background: var(--color-primary-tint);
   color: var(--color-text-primary);
-  border: var(--size-border-width) solid var(--color-primary-border, #A2D9CB);
+  border: var(--size-border-width) solid var(--color-primary-border);
 }
 
 .inbox-contact-danger {
@@ -3923,7 +3939,7 @@ button.panel-auth-inline-link {
 .acomp-banner-error {
   margin: 0;
   padding: var(--space-2) var(--space-4);
-  background: var(--color-danger-tint, #FDF1F0);
+  background: var(--color-danger-tint);
   color: var(--color-danger-ink);
   font-size: var(--font-size-caption, 0.875rem);
   line-height: var(--line-height-caption);
@@ -3943,12 +3959,12 @@ button.panel-auth-inline-link {
   margin: var(--space-3) var(--space-4);
   padding: var(--space-3);
   border-radius: var(--radius-lg);
-  background: var(--color-warning-tint, #FFF7EA);
+  background: var(--color-warning-tint);
   color: var(--color-text-primary);
 }
 
 .acomp-alert-ok {
-  background: var(--color-primary-tint, #D6F4E8);
+  background: var(--color-primary-tint);
 }
 
 .acomp-alert p {
@@ -4038,7 +4054,7 @@ button.panel-auth-inline-link {
 
 .clinic-banner-warn {
   background: var(--color-warning-tint);
-  border: var(--size-border-width) solid var(--color-warning-ink, #6e4200);
+  border: var(--size-border-width) solid var(--color-warning-ink);
 }
 
 .clinic-check {
@@ -4422,7 +4438,7 @@ button.panel-auth-inline-link {
 .panel-muted-sm {
   display: block;
   font-size: 14px;
-  color: var(--color-text-secondary, #435A53);
+  color: var(--color-text-secondary);
 }
 
 .panel-checkbox {
@@ -4465,7 +4481,7 @@ button.panel-auth-inline-link {
 
 .panel-muted {
   margin: 0;
-  color: var(--color-text-secondary, #52645F);
+  color: var(--color-text-secondary);
   font-size: 16px;
 }
 
@@ -5065,6 +5081,17 @@ button.panel-auth-inline-link {
 
 .panel-live--offline .panel-live-dot {
   background: var(--color-danger-ink);
+}
+
+/* O tempo real religa com a rede de pé: o mesmo estado do aviso do Início (connectionStatus.tsx),
+ * em âmbar; `--offline` continua a marcar «não está ao vivo» (texto sempre visível). */
+.panel-live--reconnecting,
+.panel-live--reconnecting .panel-live-dot {
+  color: var(--color-warning-ink);
+}
+
+.panel-live--reconnecting .panel-live-dot {
+  background: var(--color-warning-ink);
 }
 
 .panel-strip-offline {
@@ -8422,6 +8449,11 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
+/* DEC-369: «Fechar · Horário diferente» por cima do formulário da folha. */
+.week-mode + .block-form {
+  margin-top: var(--space-3);
+}
+
 .block-form {
   display: flex;
   flex-direction: column;
@@ -8784,7 +8816,7 @@ button.panel-auth-inline-link {
 }
 
 .conferir-card[data-ready='false'] {
-  border: var(--size-border-width) solid var(--color-warning-border, #ebcb94);
+  border: var(--size-border-width) solid var(--color-warning-border);
 }
 
 /* DEC-112: aviso informativo — não muda o estado ready. Tokens: warning.* */
@@ -9677,6 +9709,9 @@ button.panel-auth-inline-link {
   box-shadow: inset 3px 0 0 var(--color-warning-ink);
 }
 
+/* Gaveta do detalhe no desktop (DEC-372 (3), `ui/DetailDrawer.tsx`): Acompanhar e edição da
+ * Clínica; `.agenda-panel` tem o mesmo desenho até a Agenda passar à gaveta comum. */
+.detail-drawer,
 .acomp-panel,
 .agenda-panel,
 .clinic-panel {
@@ -9710,11 +9745,18 @@ button.panel-auth-inline-link {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .detail-drawer,
   .acomp-panel,
   .agenda-panel,
   .clinic-panel {
     animation: none;
   }
+}
+
+/* Coluna ao lado (DEC-372 (3)): recebe o foco ao abrir só para o Esc e a volta do foco; o anel
+ * fica nos controlos de dentro. */
+.clientes-2col-ficha:focus {
+  outline: none;
 }
 
 /* O quadro do Acompanhar (desktop) ocupa toda a altura da área: o painel do contato
@@ -10449,6 +10491,256 @@ button.panel-auth-inline-link {
   }
 }
 
+/*
+ * DEC-372 (1) — Agenda do dia no desktop (quadro 4): o dia ocupa a largura toda (o mês e os
+ * filtros abrem no cabeçalho), a linha do tempo mostra o expediente sem rolar (AgendaDayTeam
+ * `fit`) e, por baixo, «Precisa de você» à esquerda e o horário aberto à direita, sem tapar
+ * o dia. Com uma só linha (horas na vertical), a fila e o horário ficam numa coluna ao lado.
+ */
+@media (min-width: 1280px) {
+  .agenda-wide--day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agenda-daywide {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .agenda-daywide > .agenda-dteam {
+    margin: 0;
+  }
+
+  .agenda-daywide--column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    align-items: start;
+  }
+
+  .agenda-daywide--column > .agenda-dayfoot {
+    position: sticky;
+    top: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agenda-dayfoot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .agenda-dayfoot-needs,
+  .agenda-dayfoot-detail {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    padding: var(--space-4);
+    background: var(--color-surface-card);
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--elevation-e1);
+  }
+
+  /* Sem horário aberto, a próxima marcação é o próprio cartão (já tem superfície e sombra). */
+  .agenda-dayfoot-detail:has(> .agenda-next) {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* Na largura do desktop a linha lê-se de uma vez: quem e quando à esquerda, a ação à direita. */
+  .agenda-dayfoot .agenda-needs-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-items: center;
+  }
+
+  .agenda-dayfoot .agenda-needs-item > :not(.agenda-needs-actions) {
+    grid-column: 1;
+  }
+
+  .agenda-dayfoot .agenda-needs-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+
+  /* O horário aberto é o escolhido: um degrau acima (DEC-313). */
+  .agenda-dayfoot-detail.is-open {
+    box-shadow: var(--elevation-e2);
+  }
+
+  .agenda-dayfoot-detail:focus {
+    outline: none;
+  }
+
+  .agenda-dayfoot-detail:focus-visible {
+    outline: var(--size-focus-ring-width) solid var(--color-primary-ink);
+    outline-offset: var(--size-focus-ring-offset);
+  }
+
+  .agenda-dayfoot-empty,
+  .agenda-dayfoot-hint {
+    margin: 0;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    color: var(--color-text-secondary);
+  }
+
+  .panel-root .agenda-dayfoot-more {
+    align-self: flex-start;
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-card);
+    color: var(--color-primary-ink);
+    font: inherit;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .panel-root .agenda-dayfoot-more:hover {
+    background: var(--color-primary-tint);
+  }
+
+  .agenda-dayfoot-holds .agenda-list {
+    padding-bottom: 0;
+  }
+
+  /* O detalhe dentro do cartão: sem a altura e a rolagem próprias do painel por cima. */
+  .agenda-detail--inline {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .agenda-detail--inline > .panel-header {
+    padding: 0;
+  }
+
+  .agenda-detail--inline > .panel-scroll {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .agenda-detail--inline .appt-when {
+    padding: var(--space-2) 0;
+  }
+
+  .agenda-detail--inline .appt-actions {
+    padding-inline: 0;
+  }
+
+  .appt-attendance {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+  }
+
+  .appt-attendance-ask {
+    margin: 0;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-warning-ink);
+  }
+
+  /* A data no cabeçalho abre o mês; os filtros abrem num popover ao lado de Dia · Semana. O
+   * título deixa de cortar (o botão é que encurta o texto), para o anel de foco não ser cortado. */
+  .agenda-bar-title.agenda-bar-title--pick {
+    overflow: visible;
+  }
+
+  .panel-root .agenda-bar-datebtn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: 36px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .panel-root .agenda-bar-datebtn[data-hovered],
+  .panel-root .agenda-bar-datebtn[data-pressed] {
+    background: var(--color-primary-tint);
+  }
+
+  .panel-root .agenda-bar-datebtn[data-focus-visible] {
+    outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+    outline-offset: var(--size-focus-ring-offset);
+  }
+
+  .agenda-bar-filter {
+    gap: var(--space-1);
+  }
+
+  .agenda-bar-filter.is-on {
+    border-color: var(--color-primary-base);
+    color: var(--color-primary-ink);
+  }
+
+  .agenda-bar-filter-count {
+    min-width: 20px;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-base);
+    color: var(--color-surface-card);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  .agenda-pop {
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-e2);
+  }
+
+  .agenda-pop-dialog {
+    outline: none;
+  }
+
+  .agenda-pop-filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 280px;
+  }
+
+  .agenda-pop-filters .agenda-context-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
+/* Linha do tempo que cabe na largura: sem barra de rolagem por um píxel de arredondamento. */
+.agenda-dteam--fit {
+  overflow-x: hidden;
+}
+
+/* Linha do tempo que cabe: blocos curtos com 4 px de recheio, para a hora caber inteira (DEC-270). */
+.panel-root .agenda-dteam-block--tight {
+  padding: 0 var(--space-1);
+}
+
 /* ——— Clínica no desktop (≥ 1280 px, #211/#226): coluna de contexto + área de trabalho ———
  * A coluna (360 px) agrupa as áreas; o conteúdo fica em até 720 px. Abaixo de 1280 px a
  * Clínica continua com a navegação do hub e as abas do celular. */
@@ -11044,7 +11336,7 @@ button.panel-auth-inline-link {
 
 .vc-chip[data-selected] .vc-chip-mini {
   background: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  color: var(--color-primary-on-fill);
 }
 
 .vc-chip[data-selected] {
@@ -11819,11 +12111,6 @@ button.panel-auth-inline-link {
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.inbox-dock-pills > .inbox-window-banner--soon {
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
 }
 
 .inbox-dock-pills > .inbox-ai-status {
@@ -15648,7 +15935,9 @@ button.panel-auth-inline-link {
   box-shadow: var(--elevation-e1);
 }
 
-/* ——— DEC-183 (Paulo, 14/11/2026): Clínica no desktop, título, contexto e ação no cabeçalho ——— */
+/* ——— DEC-183 (Paulo, 14/11/2026): Clínica no desktop, título e contexto no cabeçalho ———
+ * Revisto pela DEC-372 (3): o título é o nome da sub-tela (bloco «CABEÇALHO DA SUB-TELA DA
+ * CLÍNICA» no fim do ficheiro) e a ação e a busca da lista descem para junto da lista. */
 @media (min-width: 1280px) {
   .panel-shell-slot:has(.clinic-bar-title) {
     justify-content: flex-start;
@@ -15670,15 +15959,6 @@ button.panel-auth-inline-link {
     padding-left: var(--space-8);
   }
 
-  .clinic-bar-title {
-    margin: 0;
-    flex: none;
-    font-size: var(--font-size-title);
-    font-weight: var(--font-weight-semibold);
-    line-height: 1.25;
-    white-space: nowrap;
-  }
-
   .clinic-bar-action {
     margin-left: auto;
     flex: none;
@@ -15688,19 +15968,6 @@ button.panel-auth-inline-link {
     width: auto;
   }
 
-  .panel-shell-slot .clinic-list-header {
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-
-  .panel-shell-slot .clinic-list-meta {
-    flex-wrap: nowrap;
-  }
-
-  .panel-shell-slot .clinic-list-count {
-    white-space: nowrap;
-  }
 }
 
 @media (min-width: 1280px) {
@@ -16071,24 +16338,6 @@ button.panel-auth-inline-link {
   margin: 0;
 }
 
-@media (min-width: 1280px) {
-  .panel-shell-slot .clinic-list-search {
-    flex: 1 1 220px;
-    min-width: 160px;
-    max-width: 340px;
-  }
-
-  /* A busca no cabeçalho preenche o slot; o Add não encolhe. */
-  .panel-shell-slot .clinic-list-search .inbox-search {
-    width: 100%;
-    margin-inline: 0;
-  }
-
-  .panel-shell-slot .clinic-list-header .clinic-list-add {
-    flex: none;
-  }
-}
-
 /* Modo de suporte do Clinic App (#853, ADR-0017): vista só de leitura com banner permanente. */
 .support-banner {
   position: sticky;
@@ -16350,7 +16599,6 @@ button.panel-auth-inline-link {
 .kn-summary { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .kn-summary dt { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
 .kn-summary dd { margin: 0; font-size: var(--font-size-body); line-height: var(--line-height-body); color: var(--color-text-primary); overflow-wrap: anywhere; }
-.clinic-bar-back { gap: var(--space-1); margin-right: var(--space-2); }
 .kn-sug-list { display: flex; flex-direction: column; gap: var(--space-2); }
 .kn-sug { border: var(--size-border-width) solid var(--color-line-border); border-radius: var(--radius-lg); background: var(--color-surface-card); }
 .kn-sug:hover { border-color: var(--color-primary-base); background: var(--color-surface-sunken); }
@@ -16379,7 +16627,7 @@ button.panel-auth-inline-link {
 .kn-switch-row { padding: var(--space-3) var(--space-4); }
 .kn-switch { display: flex; align-items: center; gap: var(--space-3); width: 100%; cursor: pointer; }
 .kn-switch-track { order: 2; flex: none; width: 52px; height: 32px; padding: 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--color-line-control); display: flex; align-items: center; transition: background var(--motion-duration-fast) var(--motion-easing-standard); }
-.kn-switch-knob { width: 24px; height: 24px; border-radius: var(--radius-pill); background: #fff; box-shadow: var(--elevation-e1); transition: transform var(--motion-duration-fast) var(--motion-easing-standard); }
+.kn-switch-knob { width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--color-surface-card); box-shadow: var(--elevation-e1); transition: transform var(--motion-duration-fast) var(--motion-easing-standard); }
 .kn-switch[data-selected] .kn-switch-track { background: var(--color-primary-fill); }
 .kn-switch[data-selected] .kn-switch-knob { transform: translateX(20px); }
 .kn-switch[data-focus-visible] .kn-switch-track { outline: var(--size-focus-ring-width) solid var(--color-primary-base); outline-offset: var(--size-focus-ring-offset); }
@@ -27024,6 +27272,7 @@ button.hub-tile:focus-visible {
     .inbox-contact > .inbox-thread-header .panel-icon-btn,
     .acomp-card,
     .inicio-queue-main,
+    .inicio-queue-all,
     .inicio-glance-row,
     .inicio-line,
     .inicio-link,
@@ -28268,3 +28517,128 @@ button.quem-e-photo {
   scroll-padding-block: var(--space-3);
 }
 /* ====== HORÁRIO DA CLÍNICA (DEC-360): FIM ====== */
+
+/* ——— CABEÇALHO DA SUB-TELA DA CLÍNICA E DETALHE (DEC-372 (3), quadro 5, Paulo 18/12/2026) ———
+ * Desktop: o nome da sub-tela é o título do cabeçalho (Fraunces, o papel do título do shell),
+ * com «Clínica ›» por cima como caminho de volta e o estado curto ao lado («9 ativos»);
+ * «Clínica» deixa de ser o título. A busca da lista e a ação principal ficam por cima da lista;
+ * o cabeçalho fica com uma só busca, a global. Celular e tablet não mudam. */
+@media (min-width: 1280px) {
+  .panel-app[data-area='clinica'] .panel-shell-header:has(.clinic-bar-heading) .panel-shell-lead {
+    display: none;
+  }
+
+  .panel-app[data-area='clinica'] .panel-shell-header:has(.clinic-bar-heading) .panel-shell-slot {
+    padding-left: 0;
+    align-items: flex-end;
+  }
+
+  .clinic-bar-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .clinic-bar-crumbs {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .clinic-bar-crumb {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-control-sm);
+    margin: 0 calc(var(--space-1) * -1);
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-primary-ink);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .clinic-bar-crumb + svg {
+    margin-left: var(--space-1);
+  }
+
+  .clinic-bar-titlerow {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .panel-shell-slot .clinic-bar-title {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-jumbo);
+    line-height: var(--line-height-jumbo);
+    letter-spacing: var(--letter-spacing-hero);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .clinic-bar-state {
+    flex: none;
+    font-size: var(--font-size-message);
+    line-height: var(--line-height-message);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+
+  /* Frase da tela e, se houver, a ação principal na mesma linha, por cima do conteúdo. */
+  .clinic-page-lead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .clinic-page-lead > .clinic-page-desc {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .clinic-page-lead-action {
+    flex: none;
+  }
+
+  .clinic-page-lead-action :is(.panel-btn-primary, .panel-btn-secondary) {
+    width: auto;
+  }
+
+  /* Busca da lista, chave e ação numa linha por cima da lista. */
+  .clinic-list-header--desk {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+
+  .clinic-list-header--desk > .clinic-list-search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .clinic-list-header--desk .clinic-list-search .inbox-search {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .clinic-list-header--desk > .clinic-switch {
+    flex: none;
+  }
+
+  .clinic-list-header--desk > .clinic-list-add {
+    flex: none;
+  }
+}
