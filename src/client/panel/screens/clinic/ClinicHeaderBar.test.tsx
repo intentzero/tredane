@@ -137,41 +137,22 @@ describe('Clínica: cabeçalho da sub-tela (DEC-372 (3), quadro 5)', () => {
   })
 
   /**
-   * Revisão do desktop (17/12/2026): em 1440 px a busca passava por cima de «9 serviços ativos».
-   * O cabeçalho mede o lugar que tem; sem lugar para a busca, ela desce para a linha própria.
+   * Revisão do desktop (17/12/2026): em 1440 px a busca passava por cima de «9 serviços ativos»
+   * no cabeçalho do shell. Pela DEC-372 (3) nada da lista sobe para o cabeçalho: a busca, a chave
+   * e o «Adicionar» ficam numa linha por cima da lista, e a contagem vai para o lado do título.
    */
-  it.each([
-    [234, false],
-    [394, false],
-    [579, false],
-    [580, true],
-    [874, true],
-  ])('desktop com %ipx no cabeçalho: busca no cabeçalho = %s', (width, inHeader) => {
+  it('desktop: nada da lista no cabeçalho do shell, e uma só busca', () => {
     viewport(true)
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    )
-    const rect = vi
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: HTMLElement) {
-        return { width: this.classList.contains('clinic-list-header') ? width : 0 } as DOMRect
-      })
     render(
       <Shell>
-        <ClinicListHeader count="9 serviços ativos" switchLabel="Mostrar inativos" showInactive={false} onShowInactive={() => {}} addLabel="Adicionar serviço" onAdd={() => {}} search={<input aria-label="Buscar serviço" />} />
+        <Page title="Serviços">{list(<input aria-label="Buscar serviço" />)}</Page>
       </Shell>,
     )
     const slot = screen.getByTestId('slot')
-    // Sempre uma só busca à vista, no cabeçalho ou fora dele.
+    expect(within(slot).queryByLabelText('Buscar serviço')).toBeNull()
+    expect(within(slot).queryByRole('button', { name: 'Adicionar serviço' })).toBeNull()
+    expect(within(slot).queryByText('9 serviços ativos')).toBeNull()
     expect(screen.getAllByLabelText('Buscar serviço')).toHaveLength(1)
-    expect(within(slot).queryByLabelText('Buscar serviço') !== null).toBe(inHeader)
-    // A ação mantém o nome mesmo quando, estreita, fica só com o «+».
-    expect(within(slot).getByRole('button', { name: 'Adicionar serviço' })).toBeTruthy()
-    rect.mockRestore()
   })
 })
 
