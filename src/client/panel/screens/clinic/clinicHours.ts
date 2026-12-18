@@ -3,7 +3,7 @@
  * Puro, sem React. O escopo `__clinic__` guarda o horário e os fechamentos
  * da clínica inteira nas mesmas tabelas de horários e bloqueios.
  */
-import type { ClinicBlock, ClinicConfigSnapshot, ClinicWeeklyWindow } from '../../api'
+import type { ClinicBlock, ClinicConfigSnapshot, ClinicDateHours, ClinicWeeklyWindow } from '../../api'
 import { civilMinuteToEpoch } from '../holds/holdFormat'
 import { formatMinutes } from './format'
 
@@ -16,6 +16,46 @@ export type WeekDraft = Record<number, DayWindows>
 export function windowsOf(snap: ClinicConfigSnapshot, resourceId: string): ClinicWeeklyWindow[] {
   if (!snap.weeklyWindows) return []
   return snap.weeklyWindows.filter((w) => w.resourceId === resourceId)
+}
+
+/** DEC-369: datas com horário diferente de um recurso, por data (AAAA-MM-DD). */
+export type DatedHours = ReadonlyMap<string, DayWindows>
+
+export function datedOf(snap: ClinicConfigSnapshot, resourceId: string): DatedHours {
+  const out = new Map<string, DayWindows>()
+  for (const w of snap.dateHours ?? ([] as ClinicDateHours[])) {
+    if (w.resourceId !== resourceId) continue
+    const list = out.get(w.civilDate) ?? []
+    list.push({ startMinute: w.startMinute, endMinute: w.endMinute })
+    out.set(w.civilDate, list)
+  }
+  for (const list of out.values()) list.sort((a, b) => a.startMinute - b.startMinute)
+  return out
+}
+
+/** Dia da semana de uma data civil: 1 = segunda … 7 = domingo. */
+export function weekdayOfIso(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number]
+  const js = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  return js === 0 ? 7 : js
+}
+
+/** Faixas de uma data: as da data com horário diferente, senão as do seu dia da semana. */
+export function dayWindowsOn(week: WeekDraft, dated: DatedHours, iso: string): DayWindows {
+  return dated.get(iso) ?? week[weekdayOfIso(iso)] ?? []
+}
+
+const DATE_SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+
+/** «Sáb, 20/12» */
+export function dateShortLabel(iso: string): string {
+  const [, m, d] = iso.split('-')
+  return `${DATE_SHORT[weekdayOfIso(iso)]}, ${d}/${m}`
+}
+
+/** «abre 09:00–13:00», «abre 09:00–12:00 e 13:00–18:00». */
+export function describeDateHours(list: DayWindows): string {
+  return `abre ${list.map((w) => `${formatMinutes(w.startMinute)}–${formatMinutes(w.endMinute)}`).join(' e ')}`
 }
 
 export function blocksOf(snap: ClinicConfigSnapshot, resourceId: string): ClinicBlock[] {
@@ -174,12 +214,15 @@ export function openNow(
   ms: number,
   tz: string,
   clinicBlocks: ReadonlyArray<{ startsAt: number; endsAt: number }> = [],
+  dated: DatedHours = new Map(),
 ): { open: boolean; closesAt?: number } {
   if (clinicBlocks.some((b) => b.startsAt <= ms && ms < b.endsAt)) {
     return { open: false }
   }
-  const { day, minute } = civilClock(ms, tz)
-  const w = (week[day] ?? []).find((x) => minute >= x.startMinute && minute < x.endMinute)
+  const { minute } = civilClock(ms, tz)
+  const w = dayWindowsOn(week, dated, civilOf(ms, tz)).find(
+    (x) => minute >= x.startMinute && minute < x.endMinute,
+  )
   return w ? { open: true, closesAt: w.endMinute } : { open: false }
 }
 
