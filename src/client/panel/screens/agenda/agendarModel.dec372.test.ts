@@ -100,7 +100,15 @@ describe('DEC-372 (2): um dia sem vagas diz porquê', () => {
     { resourceId: 'p1', dayOfWeek: isoDayOfWeek(thu), startMinute: 8 * 60, endMinute: 18 * 60 },
     { resourceId: 'p2', dayOfWeek: isoDayOfWeek(thu), startMinute: 10 * 60, endMinute: 20 * 60 },
   ]
-  const input = { date: thu, today: thu, durationMinutes: 60, professionalIds: ['p1', 'p2'], windows }
+  const config = { resources: [], weeklyWindows: windows.map((w, i) => ({ id: `w${i}`, ...w })), dateHours: [], blocks: [] }
+  const input = {
+    date: thu,
+    today: thu,
+    durationMinutes: 60,
+    professionalIds: ['p1', 'p2'],
+    timeZone: 'America/Sao_Paulo',
+    config,
+  }
 
   it('ISO: quinta é 4 e domingo 7, como o servidor', () => {
     expect(isoDayOfWeek(thu)).toBe(4)
@@ -123,6 +131,91 @@ describe('DEC-372 (2): um dia sem vagas diz porquê', () => {
     expect(emptyDayText('full')).toBe('Sem horários livres neste dia.')
   })
   it('sem expediente no cadastro não inventa motivo', () => {
-    expect(emptyDayReason({ ...input, windows: [], nowMinute: 23 * 60 })).toBe('full')
+    expect(emptyDayReason({ ...input, config: { ...config, weeklyWindows: [] }, nowMinute: 23 * 60 })).toBe('full')
+  })
+})
+
+describe('DEC-369: o dia vazio lê as datas com horário próprio', () => {
+  // Quinta 17/12 e sábado 19/12 de 2026; a clínica abre seg a sex, 09:00–18:00.
+  const tz = 'America/Sao_Paulo'
+  const thu = '2026-12-17'
+  const sat = '2026-12-19'
+  const week = (resourceId: string, start: number, end: number) =>
+    [1, 2, 3, 4, 5].map((d) => ({ id: `${resourceId}${d}`, resourceId, dayOfWeek: d, startMinute: start, endMinute: end }))
+  const pro = (id: string, hoursMode: 'clinic' | 'own') => ({
+    id,
+    kind: 'professional' as const,
+    name: id,
+    category: null,
+    active: true,
+    hoursMode,
+    futureAppointmentCount: 0,
+  })
+  const base = {
+    resources: [pro('segue', 'clinic'), pro('propria', 'own')],
+    weeklyWindows: [...week('__clinic__', 9 * 60, 18 * 60), ...week('propria', 8 * 60, 17 * 60)],
+    dateHours: [] as Array<{ id: string; resourceId: string; civilDate: string; startMinute: number; endMinute: number }>,
+    blocks: [] as Array<{ id: string; resourceId: string; startsAt: number; endsAt: number; reason: string; note: null; createdAt: number }>,
+  }
+  // 17/12/2026 00:00 em São Paulo (UTC−3).
+  const thuStart = Date.UTC(2026, 11, 17, 3, 0)
+  const DAY = 86_400_000
+  const closure = (resourceId: string) => ({
+    id: 'b1',
+    resourceId,
+    startsAt: thuStart,
+    endsAt: thuStart + DAY,
+    reason: 'feriado',
+    note: null,
+    createdAt: 0,
+  })
+  const ask = (over: Partial<Parameters<typeof emptyDayReason>[0]>) =>
+    emptyDayReason({
+      date: thu,
+      today: undefined,
+      nowMinute: 0,
+      durationMinutes: 60,
+      professionalIds: ['segue'],
+      timeZone: tz,
+      config: base,
+      ...over,
+    })
+
+  it('dia normal: quem segue a clínica herda a semana dela; sem expediente é o dia da semana', () => {
+    expect(ask({})).toBe('full')
+    expect(ask({ date: sat })).toBe('no_hours')
+    expect(ask({ professionalIds: ['propria'] })).toBe('full')
+  })
+
+  it('data fechada por exceção (fechamento da clínica): «ninguém atende nesta data», não «cheio»', () => {
+    const config = { ...base, blocks: [closure('__clinic__')] }
+    expect(ask({ config })).toBe('date_closed')
+    expect(ask({ config, professionalIds: ['segue', 'propria'] })).toBe('date_closed')
+    expect(emptyDayText('date_closed')).toBe('Ninguém atende nesta data.')
+    // A folga de uma só profissional fecha a data só para ela.
+    const folga = { ...base, blocks: [closure('propria')] }
+    expect(ask({ config: folga, professionalIds: ['propria'] })).toBe('date_closed')
+    expect(ask({ config: folga, professionalIds: ['segue', 'propria'] })).toBe('full')
+  })
+
+  it('data com horário reduzido sem vagas: hoje fecha pelo fim da data, não da semana', () => {
+    const config = {
+      ...base,
+      dateHours: [{ id: 'd1', resourceId: '__clinic__', civilDate: thu, startMinute: 9 * 60, endMinute: 11 * 60 }],
+    }
+    // 10:30 de quinta: a semana ainda iria até às 18:00, mas nesta data a clínica fecha às 11:00.
+    expect(ask({ config, today: thu, nowMinute: 10 * 60 + 30 })).toBe('today_closed')
+    expect(ask({ config: base, today: thu, nowMinute: 10 * 60 + 30 })).toBe('full')
+    // Noutro dia, o horário reduzido sem vagas é «cheio».
+    expect(ask({ config, today: '2026-12-16', nowMinute: 0 })).toBe('full')
+  })
+
+  it('data com horário diferente num dia em que costuma fechar: não diz «ninguém atende»', () => {
+    const config = {
+      ...base,
+      dateHours: [{ id: 'd2', resourceId: '__clinic__', civilDate: sat, startMinute: 9 * 60, endMinute: 13 * 60 }],
+    }
+    expect(ask({ config, date: sat })).toBe('full')
+    expect(ask({ config: base, date: sat })).toBe('no_hours')
   })
 })

@@ -4,8 +4,9 @@
  */
 import type { AvailabilitySlot } from '../../api'
 import type { PanelRoute } from '../../routes'
-import { formatDayLabel, formatSlotTime } from './format'
-import { minuteOfDay } from '../../format/dates'
+import { formatSlotTime } from './format'
+import { civilParts, formatCivilShortDate, minuteOfDay } from '../../format/dates'
+import { resourceWindowsOn, weekdayOfIso, type HoursSnapshot } from '../clinic/clinicHours'
 
 export type ScheduleContext = {
   conversationId?: string
@@ -334,8 +335,8 @@ export async function findEarliestFree(
 /* ====== DEC-372 (2) (Paulo, 18/12/2026): o «Tudo certo?» com um só resumo ====== */
 
 function nextCivil(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString().slice(0, 10)
+  const [y, m, d] = civilParts(iso)
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
 }
 
 /**
@@ -350,12 +351,9 @@ export function whenLabel(
   startsAt: number,
   endsAt: number,
 ): string {
-  const { weekday } = formatDayLabel(date, timeZone)
-  const [, m, d] = date.split('-')
+  const short = formatCivilShortDate(date)
   const relative = today && date === today ? 'Hoje' : today && date === nextCivil(today) ? 'Amanhã' : null
-  const day = relative
-    ? `${relative}, ${weekday}. ${d}/${m}`
-    : `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}. ${d}/${m}`
+  const day = relative ? `${relative}, ${short}` : `${short.charAt(0).toUpperCase()}${short.slice(1)}`
   return `${day} · ${formatSlotTime(startsAt, timeZone)} – ${formatSlotTime(endsAt, timeZone)}`
 }
 
@@ -424,13 +422,11 @@ export function autoDay(input: {
   return earliest.date > current ? earliest.date : current
 }
 
-export type EmptyDayReason = 'today_closed' | 'no_hours' | 'full'
+export type EmptyDayReason = 'today_closed' | 'no_hours' | 'date_closed' | 'full'
 
 /** ISO: segunda = 1 … domingo = 7, como `clinicDayOfWeek` do servidor. */
 export function isoDayOfWeek(date: string): number {
-  const [y, m, d] = date.split('-').map(Number)
-  const wd = new Date(Date.UTC(y!, m! - 1, d!, 12)).getUTCDay()
-  return wd === 0 ? 7 : wd
+  return weekdayOfIso(date)
 }
 
 /** Minuto do dia no fuso da clínica. */
@@ -440,9 +436,12 @@ export function minuteOfDayInZone(ms: number, timeZone: string): number {
 
 /**
  * Porque um dia não tem horário livre (DEC-372 (2)): hoje já fechou (nenhum horário cabe até
- * ao fim do expediente), ninguém do filtro atende nesse dia da semana, ou está cheio (ou
- * bloqueado). Lê o expediente semanal do cadastro; uma data com horário diferente (DEC-369)
- * cai em «cheio», que continua verdadeiro: não há vaga.
+ * ao fim do expediente), ninguém do filtro atende nesse dia da semana, ninguém atende nessa
+ * data por exceção (fechamento, folga ou horário diferente), ou está cheio.
+ *
+ * O expediente de cada profissional nessa data vem de `resourceWindowsOn` (DEC-369), a mesma
+ * regra do «Aberta agora» da Clínica: a data com horário diferente substitui a semana, os
+ * fechamentos e as folgas tiram tempo, e quem segue o horário da clínica herda o da clínica.
  */
 export function emptyDayReason(input: {
   date: string
@@ -450,15 +449,17 @@ export function emptyDayReason(input: {
   nowMinute: number
   durationMinutes: number
   professionalIds: readonly string[]
-  windows: ReadonlyArray<{ resourceId: string; dayOfWeek: number; startMinute: number; endMinute: number }>
+  timeZone: string
+  config: HoursSnapshot
 }): EmptyDayReason {
-  const dow = isoDayOfWeek(input.date)
-  const ids = new Set(input.professionalIds)
-  const theirs = input.windows.filter((w) => ids.has(w.resourceId))
+  const hours = input.professionalIds.map((id) =>
+    resourceWindowsOn(input.config, id, input.date, input.timeZone),
+  )
+  const known = hours.filter((h) => h.configured)
   // Sem expediente no cadastro não há como dizer mais do que «sem vagas».
-  if (theirs.length === 0) return 'full'
-  const day = theirs.filter((w) => w.dayOfWeek === dow)
-  if (day.length === 0) return 'no_hours'
+  if (known.length === 0) return 'full'
+  const day = known.flatMap((h) => h.windows)
+  if (day.length === 0) return known.some((h) => h.exception) ? 'date_closed' : 'no_hours'
   if (input.today && input.date === input.today) {
     const lastEnd = Math.max(...day.map((w) => w.endMinute))
     if (input.nowMinute + input.durationMinutes > lastEnd) return 'today_closed'
@@ -469,5 +470,6 @@ export function emptyDayReason(input: {
 export function emptyDayText(reason: EmptyDayReason): string {
   if (reason === 'today_closed') return 'Hoje já fechou: o expediente acabou.'
   if (reason === 'no_hours') return 'Ninguém atende neste dia da semana.'
+  if (reason === 'date_closed') return 'Ninguém atende nesta data.'
   return 'Sem horários livres neste dia.'
 }
