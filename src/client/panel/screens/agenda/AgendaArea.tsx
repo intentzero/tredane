@@ -8,7 +8,9 @@ import { EmptyState, LoadingState } from '../../states/StatusScreens'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { AgendarScreen } from './AgendarScreen'
 import { AgendaDayWeek } from './AgendaDayWeek'
+import { ChargedPrompt } from './ChargedPrompt'
 import { CompromissoScreen } from './CompromissoScreen'
+import { useChargePrompt } from './useChargePrompt'
 
 type Props = {
   tenantId: string
@@ -104,6 +106,8 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate, fromWe
  * DEC-372 (1): no tablet o horário abre em tela cheia, sem a agenda por trás. A presença marca-se
  * aqui como no desktop e no celular; a responsável e a atendente marcam (a profissional não abre
  * esta tela). Se a gravação falha, a tela relê o horário em vez de ficar com o que não gravou.
+ * Depois de «Chegou», a responsável vê o campo rápido do valor cobrado como no desktop e no
+ * celular (DEC-327 (5)(c), regra em `useChargePrompt`); o valor guardado aparece no detalhe.
  */
 export function TabletCompromisso({
   tenantId,
@@ -119,22 +123,39 @@ export function TabletCompromisso({
   isOwner: boolean
 }) {
   const [reload, setReload] = useState(0)
+  const charge = useChargePrompt(isOwner)
   return (
-    <CompromissoScreen
-      key={reload}
-      tenantId={tenantId}
-      appointmentId={appointmentId}
-      api={api}
-      generation={generation}
-      isOwner={isOwner}
-      onSetAttendance={(id, attendance) => {
-        api
-          .setAppointmentAttendance(tenantId, id, attendance, {
-            generation,
-            expectGeneration: () => generation,
-          })
-          .catch(() => setReload((n) => n + 1))
-      }}
-    />
+    <>
+      <CompromissoScreen
+        key={reload}
+        tenantId={tenantId}
+        appointmentId={appointmentId}
+        api={api}
+        generation={generation}
+        isOwner={isOwner}
+        onSetAttendance={(id, attendance, before) => {
+          charge.afterAttendance(id, attendance, before)
+          api
+            .setAppointmentAttendance(tenantId, id, attendance, {
+              generation,
+              expectGeneration: () => generation,
+            })
+            .catch(() => {
+              charge.attendanceFailed(id)
+              setReload((n) => n + 1)
+            })
+        }}
+      />
+      {charge.target ? (
+        <ChargedPrompt
+          key={charge.target.appointmentId}
+          api={api}
+          tenantId={tenantId}
+          generation={generation}
+          target={charge.target}
+          onClose={charge.close}
+        />
+      ) : null}
+    </>
   )
 }

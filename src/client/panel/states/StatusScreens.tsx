@@ -13,6 +13,8 @@ import { Button } from 'react-aria-components'
 type Props = {
   title: string
   description: string
+  /** Só no vazio: o que mais a tela põe por baixo da frase (atalhos, um link). */
+  children?: ReactNode
   actionLabel?: string
   onAction?: () => void
   /** Código técnico, só dentro de «Detalhes para o suporte». */
@@ -27,6 +29,7 @@ function Frame({
   actionLabel,
   onAction,
   detail,
+  children,
 }: Props & { icon: ReactNode; tone?: 'empty' | 'error' | 'blocked' | 'warn' }) {
   return (
     <div className="panel-status" role="status">
@@ -35,6 +38,7 @@ function Frame({
       </div>
       <h2 className="panel-title">{title}</h2>
       <p className="panel-status-desc">{description}</p>
+      {children}
       {actionLabel && onAction ? (
         <Button className="panel-btn-primary panel-status-action" onPress={onAction}>
           {actionLabel}
@@ -98,11 +102,15 @@ export function resetLoadingChainForTests(): void {
   lastLoader = null
 }
 
-export function EmptyState(props: Props) {
+/**
+ * Vazio de lista ou de painel. É o único vazio do painel: não desenhar outro em `panel.css`
+ * (`ui/component-fence.test.ts`). O ícone por defeito é a caixa; a tela pode passar o seu.
+ */
+export function EmptyState({ icon: Icon = Inbox, ...props }: Props & { icon?: LucideIcon }) {
   return (
     <Frame
       {...props}
-      icon={<Inbox aria-hidden="true" size={28} strokeWidth={2} />}
+      icon={<Icon aria-hidden="true" size={28} strokeWidth={2} />}
     />
   )
 }

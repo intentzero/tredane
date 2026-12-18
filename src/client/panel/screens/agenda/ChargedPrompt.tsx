@@ -10,15 +10,30 @@ import type { PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { parsePriceToCents } from '../clinic/format'
 import { MoneyField } from '../clinic/MoneyField'
+import { Banner } from '../../states/Banner'
 
 export type ChargedPromptTarget = { appointmentId: string; contactLabel: string | null }
+
+type ChargedListener = (appointmentId: string, chargedCents: number | null) => void
+const chargedListeners = new Set<ChargedListener>()
+
+/**
+ * O valor guardado no campo rápido chega a quem mostra o mesmo horário (o detalhe aberto ao lado,
+ * na folha ou em tela cheia), sem cada lugar que monta o campo ter de o passar à mão.
+ */
+export function onChargedSaved(listener: ChargedListener): () => void {
+  chargedListeners.add(listener)
+  return () => {
+    chargedListeners.delete(listener)
+  }
+}
 
 type Props = {
   api: PanelApi
   tenantId: string
   generation: number
   target: ChargedPromptTarget
-  onSaved: (appointmentId: string, chargedCents: number | null) => void
+  onSaved?: (appointmentId: string, chargedCents: number | null) => void
   onClose: () => void
 }
 
@@ -41,7 +56,8 @@ export function ChargedPrompt({ api, tenantId, generation, target, onSaved, onCl
         generation,
         expectGeneration: () => generation,
       })
-      onSaved(target.appointmentId, res.chargedCents)
+      onSaved?.(target.appointmentId, res.chargedCents)
+      for (const l of chargedListeners) l(target.appointmentId, res.chargedCents)
       onClose()
     } catch (err) {
       setError(friendlyError(err, 'Não conseguimos guardar o valor. Tente de novo.'))
@@ -72,9 +88,9 @@ export function ChargedPrompt({ api, tenantId, generation, target, onSaved, onCl
         </div>
       </form>
       {error ? (
-        <p className="panel-alert" role="alert">
-          {error}
-        </p>
+        <Banner tone="error" inline>
+          <p>{error}</p>
+        </Banner>
       ) : null}
     </section>
   )

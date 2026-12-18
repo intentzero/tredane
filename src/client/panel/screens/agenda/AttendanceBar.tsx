@@ -19,9 +19,9 @@ export function attendancePending(item: Pick<AttendanceItem, 'status' | 'attenda
 }
 
 /**
- * DEC-327 (5)(b): o valor cobrado como selo ao lado de «Chegou» («R$ 180,00», «R$ 180,50»), com a
- * forma de dinheiro do painel: centavos sempre (Paulo, 18/12/2026, revê o Proposto «sem centavos
- * quando são zero»). Só vem na API para a responsável, por isso para os outros papéis é `null`.
+ * DEC-327 (5)(b): o valor cobrado como selo curto ao lado de «Chegou» («R$ 180,00»). Sempre com
+ * centavos, como o resto do painel (`format/money.ts`; Paulo, 18/12/2026).
+ * Só vem na API para a responsável, por isso para os outros papéis é sempre `null`.
  */
 export function chargedShort(item: Pick<AttendanceItem, 'attendance' | 'chargedCents'>): string | null {
   if (item.attendance !== 'arrived' || item.chargedCents == null) return null

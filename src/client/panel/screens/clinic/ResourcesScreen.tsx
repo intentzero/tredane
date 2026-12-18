@@ -53,6 +53,7 @@ import { memberLabel } from '../../team/memberLabel'
 import { useChannelName } from '../../tenant/TenantContext'
 import { SetupTop } from './SetupTop'
 import { canResendNow, pendingInvitationFor, resendButtonLabel } from './inviteResend'
+import { Banner } from '../../states/Banner'
 
 type ListProps = {
   tenantId: string
@@ -1351,9 +1352,9 @@ export function ResourceForm({
       ) : null}
 
       {notice ? (
-        <p className="clinic-banner clinic-banner-inline" role="status">
-          {notice}
-        </p>
+        <Banner tone="warn" role="status" inline>
+          <p>{notice}</p>
+        </Banner>
       ) : null}
       {formError ? (
         <p className="clinic-form-error" role="alert">

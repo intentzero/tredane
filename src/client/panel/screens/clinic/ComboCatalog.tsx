@@ -21,6 +21,7 @@ import { ClinicCheck } from './ClinicCheck'
 import { formatPriceCents, parsePriceToCents } from './format'
 import { MoneyField } from './MoneyField'
 import type { ZoneDraft } from './VariantCatalog'
+import { Banner } from '../../states/Banner'
 
 export type ComboDraft = {
   key: string
@@ -227,9 +228,9 @@ export function ComboCatalog({ singular, plural, zones, combos, onCombos }: Prop
                       <p className="clinic-footnote">{GENDER_HELP[combo.gender]}</p>
                     </RadioGroup>
                     {genderToastKey === combo.key ? (
-                      <p className="clinic-warn" role="status">
-                        {GENDER_DROP_TOAST}
-                      </p>
+                      <Banner tone="warn" role="status" inline>
+                        <p>{GENDER_DROP_TOAST}</p>
+                      </Banner>
                     ) : null}
                     <div
                       className="vc-audience"
@@ -281,9 +282,9 @@ export function ComboCatalog({ singular, plural, zones, combos, onCombos }: Prop
                       </div>
                     </dl>
                     {facts.warn ? (
-                      <p className="clinic-warn" role="status">
-                        {facts.warn}
-                      </p>
+                      <Banner tone="warn" role="status" inline>
+                        <p>{facts.warn}</p>
+                      </Banner>
                     ) : null}
                     <ClinicCheck
                       className="clinic-check"

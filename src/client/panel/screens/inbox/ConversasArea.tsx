@@ -9,7 +9,7 @@ import {
   synthStaffFirstName,
 } from '../../auth/staffDisplayName'
 import { useTenant } from '../../tenant/TenantContext'
-import { ErrorState, LoadingState } from '../../states/StatusScreens'
+import { EmptyState, ErrorState, LoadingState } from '../../states/StatusScreens'
 import type { ConversasSection } from '../../routes'
 import { InboxContactScreen } from './InboxContact'
 import { fichaContactOf } from './fichaPrefetch'
@@ -863,16 +863,19 @@ function ConversasListHead({ onShowShortcuts }: { onShowShortcuts: () => void })
 /** Área de trabalho de `/conversas` sem conversa aberta: a moldura não muda ao abrir uma. */
 function ConversasEmptyPane({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   return (
-    <div className="conversas-empty-pane">
-      <MessageCircle aria-hidden size={40} strokeWidth={1.6} />
-      <h2>Escolha uma conversa</h2>
-      <p>A lista fica no mesmo lugar quando uma conversa abre.</p>
-      <p className="conversas-empty-keys">
-        <kbd className="panel-kbd">↓</kbd> abre a primeira · <kbd className="panel-kbd">?</kbd> mostra os atalhos
-      </p>
-      <button type="button" className="panel-link-btn" onClick={onShowShortcuts}>
-        Ver atalhos de teclado
-      </button>
+    <div className="conversas-3col-empty">
+      <EmptyState
+        icon={MessageCircle}
+        title="Escolha uma conversa"
+        description="A lista fica no mesmo lugar quando uma conversa abre."
+      >
+        <p className="conversas-empty-keys">
+          <kbd className="panel-kbd">↓</kbd> abre a primeira · <kbd className="panel-kbd">?</kbd> mostra os atalhos
+        </p>
+        <button type="button" className="panel-link-btn" onClick={onShowShortcuts}>
+          Ver atalhos de teclado
+        </button>
+      </EmptyState>
     </div>
   )
 }
