@@ -4,7 +4,7 @@ import { Button } from 'react-aria-components'
 import type { ClinicConfigReview, PanelApi } from '../../api'
 import { navigatePanel } from '../../routes'
 import { Banner } from '../../states/Banner'
-import { ErrorState } from '../../states/StatusScreens'
+import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import { ClinicSkeleton } from './ClinicSkeleton'
 import { friendlyError } from '../../copy/errors'
 import { formatDateTime } from '../../format/dates'
@@ -120,9 +120,11 @@ export function ConferirScreen({ tenantId, api, generation }: Props) {
             <span>Estado</span>
           </div>
           {shown.length === 0 ? (
-            <p className="conferir-empty">
-              {filter === 'corrigir' ? 'Nada a corrigir.' : 'Nenhum serviço pronto ainda.'}
-            </p>
+            <EmptyState
+              compact
+              inset
+              description={filter === 'corrigir' ? 'Nada a corrigir.' : 'Nenhum serviço pronto ainda.'}
+            />
           ) : null}
           <ul className="conferir-rows">
             {shown.map((s) => {

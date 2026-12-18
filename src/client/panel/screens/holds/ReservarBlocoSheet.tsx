@@ -453,7 +453,9 @@ export function ReservarBlocoSheet(props: Props) {
                 </div>
                 ) : null}
                 {!durationValid ? (
-                  <span className="hold-warn">A duração precisa ser múltipla de 15 min e caber no período.</span>
+                  <Banner tone="warn" plain>
+                    A duração precisa ser múltipla de 15 min e caber no período.
+                  </Banner>
                 ) : null}
               </div>
 
@@ -464,9 +466,9 @@ export function ReservarBlocoSheet(props: Props) {
                 ) : slots == null ? (
                   <InlineLoading label="Carregando horários livres…" />
                 ) : slots.length === 0 ? (
-                  <span className="hold-warn">
+                  <Banner tone="warn" plain>
                     {professional.name} não tem {durationLabel(duration)} livres neste período. Escolha outro dia ou período.
-                  </span>
+                  </Banner>
                 ) : (
                   <div className="hold-options hold-grid-4">
                     {slots.map((x) => (
@@ -518,10 +520,10 @@ export function ReservarBlocoSheet(props: Props) {
                   </div>
                 )}
                 {!windowOpen ? (
-                  <span className="hold-warn">
+                  <Banner tone="warn" plain>
                     Passaram 24 h desde a última mensagem da cliente: o horário é reservado, mas a mensagem não vai.
                     Copie o texto ou use um modelo aprovado.
-                  </span>
+                  </Banner>
                 ) : null}
                 </>
                 ) : (

@@ -54,6 +54,7 @@ import {
   serviceClaims,
 } from './variantGroups'
 import { SetupTop } from './SetupTop'
+import { EmptyState } from '../../states/StatusScreens'
 
 /** Preço que o sinal percentual enxerga: a linha, ou a soma das variantes em uso. */
 function signalBaseCents(withVariants: boolean, price: string, zones: ZoneDraft[]): number | null {
@@ -257,13 +258,17 @@ export function ServicesList({ tenantId, snap, suggestions }: ListProps) {
           )
         })}
         {items.length === 0 ? (
-          <li className="clinic-empty">
-            {needle
-              ? 'Nenhum serviço com esse nome.'
-              : inactiveCount > 0 && !showInactive
-              ? 'Nenhum serviço ativo. Ligue «Mostrar inativos» para ver o histórico.'
-              : 'Nenhum serviço cadastrado ainda.'}
-          </li>
+          <EmptyState
+            compact
+            as="li"
+            description={
+              needle
+                ? 'Nenhum serviço com esse nome.'
+                : inactiveCount > 0 && !showInactive
+                  ? 'Nenhum serviço ativo. Ligue «Mostrar inativos» para ver o histórico.'
+                  : 'Nenhum serviço cadastrado ainda.'
+            }
+          />
         ) : null}
       </ul>
       {/* DEC-176: as sugestões chegam num segundo pedido; no fim, não empurram a lista. */}

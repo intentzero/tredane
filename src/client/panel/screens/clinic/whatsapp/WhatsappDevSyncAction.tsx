@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { Button } from 'react-aria-components'
 import type { PanelApi } from '../../../api'
 import { friendlyError } from '../../../copy/errors'
+import { Banner } from '../../../states/Banner'
 
 export const DEV_SYNC_BUTTON_LABEL = 'Marcar WhatsApp de teste como conectado'
 
@@ -103,9 +104,9 @@ export function WhatsappDevSyncAction({
         {busy ? 'Atualizando…' : DEV_SYNC_BUTTON_LABEL}
       </Button>
       {error ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
+        <Banner tone="error" plain>
           {error}
-        </p>
+        </Banner>
       ) : null}
       {result ? (
         <div role="status">

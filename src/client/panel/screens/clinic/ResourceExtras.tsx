@@ -29,6 +29,7 @@ import { BLOCK_REASON_LABELS } from './format'
 import { Segmented } from './Segmented'
 import { WeekEditor } from './WeekEditor'
 import { useChannelName } from '../../tenant/TenantContext'
+import { EmptyState } from '../../states/StatusScreens'
 
 type Common = {
   tenantId: string
@@ -156,7 +157,7 @@ function BlocksSection({
         <>
           <ul className="clinic-rows">
             {blocks.length === 0 && dated.length === 0 ? (
-              <li className="clinic-empty">Nada marcado daqui para a frente.</li>
+              <EmptyState compact as="li" description="Nada marcado daqui para a frente." />
             ) : null}
             {dated.map(([civilDate, windows]) => (
               <li key={civilDate} className="clinic-row">

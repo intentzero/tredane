@@ -3,6 +3,7 @@ import { Button } from 'react-aria-components'
 import { PanelApiError, type AppointmentPresence, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { formatPresenceWhen, PresenceChip, presenceMark } from './presence'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   tenantId: string
@@ -131,9 +132,9 @@ export function PresenceSection({
         </p>
       ) : null}
       {error ? (
-        <p className="appt-presence-note appt-presence-note--error" role="alert">
+        <Banner tone="error" plain>
           {error}
-        </p>
+        </Banner>
       ) : null}
       {canConfirm || canReask ? (
         <div className="appt-presence-actions">

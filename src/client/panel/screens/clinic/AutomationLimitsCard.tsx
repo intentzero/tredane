@@ -3,6 +3,7 @@ import { ClinicSkeletonLines } from './ClinicSkeleton'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import { PanelApiError, type AbuseLimitsDto, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
+import { Banner } from '../../states/Banner'
 import { Switch } from '../../../ui/Switch'
 
 type Props = {
@@ -241,9 +242,9 @@ export function AutomationLimitsCard({ tenantId, api, generation }: Props) {
         </p>
       ) : null}
       {error ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
+        <Banner tone="error" plain>
           {error}
-        </p>
+        </Banner>
       ) : null}
     </section>
   )

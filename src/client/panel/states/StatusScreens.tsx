@@ -105,13 +105,56 @@ export function resetLoadingChainForTests(): void {
 /**
  * Vazio de lista ou de painel. É o único vazio do painel: não desenhar outro em `panel.css`
  * (`ui/component-fence.test.ts`). O ícone por defeito é a caixa; a tela pode passar o seu.
+ * `compact` é a linha vazia de uma lista curta dentro de cartão ou folha (DEC-377 (4)).
  */
-export function EmptyState({ icon: Icon = Inbox, ...props }: Props & { icon?: LucideIcon }) {
+export function EmptyState(props: (Props & { icon?: LucideIcon; compact?: false }) | CompactEmptyProps) {
+  if (props.compact) return <CompactEmpty {...props} />
+  const { icon: Icon = Inbox, title, description, children, actionLabel, onAction, detail } = props
   return (
     <Frame
-      {...props}
+      title={title}
+      description={description}
+      actionLabel={actionLabel}
+      onAction={onAction}
+      detail={detail}
       icon={<Icon aria-hidden="true" size={28} strokeWidth={2} />}
-    />
+    >
+      {children}
+    </Frame>
+  )
+}
+
+type CompactEmptyProps = {
+  /**
+   * Vazio compacto (DEC-377 (4)): uma linha em texto secundário, sem ícone nem título, para
+   * uma lista curta dentro de um cartão ou folha. A tela ou a coluna vazia usa a forma grande.
+   */
+  compact: true
+  description: string
+  /** Ação opcional, em botão fantasma ao lado da frase. */
+  actionLabel?: string
+  onAction?: () => void
+  /**
+   * `li` quando a linha vazia fica dentro da própria lista (`<ul>`); leva o recuo de uma linha.
+   * Fora da lista, `p` (anuncia-se como `status`).
+   */
+  as?: 'p' | 'li'
+  /** Recuo de linha de lista fora de um `<ul>` (ex.: por baixo do cabeçalho de uma tabela). */
+  inset?: boolean
+}
+
+function CompactEmpty({ description, actionLabel, onAction, as = 'p', inset }: CompactEmptyProps) {
+  const Tag = as
+  const cls = `panel-empty-compact${as === 'li' || inset ? ' panel-empty-compact--inset' : ''}`
+  return (
+    <Tag className={cls} role={as === 'li' ? undefined : 'status'}>
+      <span>{description}</span>
+      {actionLabel && onAction ? (
+        <Button className="panel-btn-ghost panel-btn-compact" onPress={onAction}>
+          {actionLabel}
+        </Button>
+      ) : null}
+    </Tag>
   )
 }
 

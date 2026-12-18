@@ -1,68 +1,6 @@
 {
-  "panel/auth/AuthParts.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/AvisosScreen.tsx": {
-    "aviso": 2
-  },
-  "panel/screens/agenda/AgendaDayFoot.tsx": {
-    "vazio": 1
-  },
-  "panel/screens/agenda/AgendarScreen.tsx": {
-    "aviso": 1,
-    "vazio": 1
-  },
   "panel/screens/agenda/CompromissoScreen.tsx": {
     "aviso": 2
-  },
-  "panel/screens/clinic/AiAssistCard.tsx": {
-    "aviso": 4
-  },
-  "panel/screens/clinic/AutomationLimitsCard.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/ClientFeedbackScreen.tsx": {
-    "aviso": 2
-  },
-  "panel/screens/clinic/ClinicHoursScreen.tsx": {
-    "vazio": 1
-  },
-  "panel/screens/clinic/ClinicHub.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/ConferirScreen.tsx": {
-    "vazio": 1
-  },
-  "panel/screens/clinic/KnowledgeScreen.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/OnlineAgendaCard.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/PresenceAskCard.tsx": {
-    "aviso": 2
-  },
-  "panel/screens/clinic/ResourceExtras.tsx": {
-    "vazio": 1
-  },
-  "panel/screens/clinic/ResourcesScreen.tsx": {
-    "vazio": 1
-  },
-  "panel/screens/clinic/ServiceWords.tsx": {
-    "aviso": 1,
-    "vazio": 1
-  },
-  "panel/screens/clinic/ServicesScreen.tsx": {
-    "vazio": 1
-  },
-  "panel/screens/clinic/UnmatchedTermsCard.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/whatsapp/WhatsappDevSyncAction.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/whatsapp/WhatsappScreen.tsx": {
-    "aviso": 5
   },
   "panel/screens/inbox/ContactAgendaSheet.tsx": {
     "aviso": 1

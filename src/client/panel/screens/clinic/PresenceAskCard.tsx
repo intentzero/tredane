@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { PanelApiError, type ClinicPresenceSettings, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { useChannelName } from '../../tenant/TenantContext'
+import { Banner } from '../../states/Banner'
 
 const OPTIONS = [
   { minutes: 720, label: '12 h' },
@@ -115,9 +116,9 @@ export function PresenceAskCard({
                 ))}
               </fieldset>
               {settings.templateApproved !== true ? (
-                <p className="clinic-footnote clinic-footnote-warn" role="note">
+                <Banner tone="warn" plain role="note">
                   A pergunta ainda espera a aprovação da Meta. Até lá, nenhuma sai.
-                </p>
+                </Banner>
               ) : null}
               <p className="panel-muted-sm">
                 A pergunta sai {hoursLabel(totalMinutes)} antes do horário, sempre entre 8h e 20h.
@@ -129,9 +130,9 @@ export function PresenceAskCard({
         </>
       ) : null}
       {error ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
+        <Banner tone="error" plain>
           {error}
-        </p>
+        </Banner>
       ) : null}
     </section>
   )

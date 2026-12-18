@@ -7,6 +7,7 @@ import { CircleAlert, CircleCheck, MailWarning } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from 'react-aria-components'
 import { emailFitsInviteMask } from './invitePreview'
+import { Banner } from '../states/Banner'
 
 /** Forma mínima de um e-mail antes de chamar o Clerk. */
 export const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -215,13 +216,10 @@ export function InviteEmailNote({
   if (!mask) return null
   if (warned) {
     return (
-      <p id={id} className="panel-auth-warn" role="alert" data-testid="invite-email-warn">
-        <MailWarning size={18} aria-hidden="true" />
-        <span>
-          Este não é o e-mail do convite, enviado para <strong>{mask}</strong>. Com outro e-mail
-          você não entra nesta clínica.
-        </span>
-      </p>
+      <Banner id={id} tone="warn" plain icon={MailWarning} role="alert" testId="invite-email-warn">
+        Este não é o e-mail do convite, enviado para <strong>{mask}</strong>. Com outro e-mail você
+        não entra nesta clínica.
+      </Banner>
     )
   }
   return (

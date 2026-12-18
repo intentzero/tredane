@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button } from 'react-aria-components'
 import { PanelApiError, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
+import { Banner } from '../../states/Banner'
 
 /**
  * DEC-202/DEC-212: «Pausar a agenda online». Corta o link «Abrir agenda» e o marcar, remarcar e
@@ -79,9 +80,9 @@ export function OnlineAgendaCard({
         ) : null}
       </div>
       {error ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
+        <Banner tone="error" plain>
           {error}
-        </p>
+        </Banner>
       ) : null}
     </section>
   )

@@ -28,6 +28,7 @@ import {
 import { NavRow } from './NavRow'
 import { clinicHoursOk, clinicSetupSteps, professionalsOk } from './setupSteps'
 import { coverageNote, hoursCoverage } from './hoursCoverage'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   tenantId: string
@@ -516,9 +517,9 @@ export function ClinicHub({
         agenda, sem alterar as configurações.
       </p>
       {!readiness.schedulingAllowed ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="status">
+        <Banner tone="warn" plain role="status">
           Marcações ainda não liberadas: configuração incompleta.
-        </p>
+        </Banner>
       ) : null}
     </div>
   )

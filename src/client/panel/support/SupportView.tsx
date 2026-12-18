@@ -16,7 +16,7 @@ import {
 import { Banner } from '../states/Banner'
 import { getClinicTimezone } from '../clinicTimezone'
 import { formatDateTime } from '../format/dates'
-import { AccessEndedState, ErrorState, LoadingState } from '../states/StatusScreens'
+import { AccessEndedState, EmptyState, ErrorState, LoadingState } from '../states/StatusScreens'
 
 /** Revalida a sessão no servidor com esta cadência; o relógio local só serve de contagem decrescente. */
 const REVALIDATE_MS = 30_000
@@ -231,7 +231,7 @@ export function SupportView({ context, api, goToAdmin, now = Date.now, createSoc
                 }}
               />
             ) : null}
-            {list.phase === 'ready' && list.items.length === 0 ? <p>Sem conversas nesta clínica.</p> : null}
+            {list.phase === 'ready' && list.items.length === 0 ? <EmptyState compact description="Sem conversas nesta clínica." /> : null}
             {list.phase === 'ready' ? (
               <ul>
                 {list.items.map((c) => (

@@ -54,6 +54,7 @@ import { useChannelName } from '../../tenant/TenantContext'
 import { SetupTop } from './SetupTop'
 import { canResendNow, pendingInvitationFor, resendButtonLabel } from './inviteResend'
 import { Banner } from '../../states/Banner'
+import { EmptyState } from '../../states/StatusScreens'
 import { Switch } from '../../../ui/Switch'
 
 type ListProps = {
@@ -186,13 +187,17 @@ export function ResourcesList({ tenantId, snap, tab = 'professional' }: ListProp
           )
         })}
         {items.length === 0 ? (
-          <li className="clinic-empty">
-            {inactiveCount > 0 && !showInactive
-              ? `${tab === 'professional' ? 'Nenhuma profissional ativa' : 'Nenhuma sala ativa'}. Ligue «Mostrar inativas» para ver o histórico.`
-              : tab === 'professional'
-                ? 'Nenhuma profissional cadastrada ainda.'
-                : 'Nenhuma sala cadastrada ainda.'}
-          </li>
+          <EmptyState
+            compact
+            as="li"
+            description={
+              inactiveCount > 0 && !showInactive
+                ? `${tab === 'professional' ? 'Nenhuma profissional ativa' : 'Nenhuma sala ativa'}. Ligue «Mostrar inativas» para ver o histórico.`
+                : tab === 'professional'
+                  ? 'Nenhuma profissional cadastrada ainda.'
+                  : 'Nenhuma sala cadastrada ainda.'
+            }
+          />
         ) : null}
       </ul>
     </div>

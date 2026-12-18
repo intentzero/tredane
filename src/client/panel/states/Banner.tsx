@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Clock, Info } from 'lucide-react'
+import { CircleAlert, CircleCheck, Clock, Info, type LucideIcon } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 
 export type BannerTone = 'error' | 'warn' | 'ok' | 'info'
@@ -12,9 +12,9 @@ const ICONS = {
 
 type Props = {
   tone: BannerTone
-  /** Diz o que aconteceu. Um aviso de uma frase só (`inline`) pode ir sem título. */
+  /** Diz o que aconteceu. Um aviso de uma frase só (`inline`, `plain`) pode ir sem título. */
   title?: string
-  /** Diz o que fazer. Pode ter parágrafos, listas e links. */
+  /** Diz o que fazer. Pode ter parágrafos, listas e links (em `plain`, só uma frase). */
   children?: ReactNode
   /** No máximo uma ação principal. */
   action?: ReactNode
@@ -22,26 +22,57 @@ type Props = {
   role?: 'alert' | 'status' | 'note'
   /**
    * Aviso em linha: dentro de uma folha, de um cartão ou ao lado de um campo. Recuo e raio
-   * menores e nunca vai de borda a borda no celular (a faixa da tela vai, DEC-307).
+   * menores e nunca vai de borda a borda no celular (a faixa da tela vai, DEC-307). É a caixa
+   * tingida para o aviso que pede ação.
    */
   inline?: boolean
+  /**
+   * Aviso só texto (DEC-377 (5)): ícone pequeno e uma frase na cor do tom, sem fundo nem
+   * contorno. Para a nota por baixo de um campo ou no pé de um cartão; o que pede ação vai
+   * em `inline`. Sem título.
+   */
+  plain?: boolean
+  /** Ícone próprio do caso (ex.: e-mail errado); o do tom por defeito. */
+  icon?: LucideIcon
+  /** Para `aria-describedby` de um campo. */
+  id?: string
+  testId?: string
 }
 
 /**
  * Aviso de estado dentro da tela. Erro = algo parou e pede ação; aviso = vai
  * parar ou pede atenção; ok = só depois de concluir algo; info = explicação.
  * Código técnico nunca entra aqui (use «Detalhes para o suporte»).
- * É o único aviso em caixa do painel: não desenhar outro em `panel.css`
+ * É o único aviso do painel, em caixa ou só texto: não desenhar outro em `panel.css`
  * (`ui/component-fence.test.ts`).
  */
-export function Banner({ tone, title, children, action, role, inline }: Props) {
+export function Banner({ tone, title, children, action, role, inline, plain, icon, id, testId }: Props) {
   const titleId = useId()
-  const Icon = ICONS[tone]
+  const Icon = icon ?? ICONS[tone]
+  const resolvedRole = role ?? (tone === 'error' ? 'alert' : undefined)
+  if (plain) {
+    return (
+      <p
+        id={id}
+        className={`panel-banner panel-banner-${tone} panel-banner--plain`}
+        role={resolvedRole}
+        data-testid={testId}
+      >
+        <Icon className="panel-banner-icon" aria-hidden size={16} strokeWidth={2} />
+        <span className="panel-banner-body">
+          {children}
+          {action ? <> {action}</> : null}
+        </span>
+      </p>
+    )
+  }
   return (
     <section
+      id={id}
       className={`panel-banner panel-banner-${tone}${inline ? ' panel-banner--inline' : ''}`}
       aria-labelledby={title ? titleId : undefined}
-      role={role ?? (tone === 'error' ? 'alert' : undefined)}
+      role={resolvedRole}
+      data-testid={testId}
     >
       <Icon className="panel-banner-icon" aria-hidden size={20} strokeWidth={2} />
       <div className="panel-banner-body">
