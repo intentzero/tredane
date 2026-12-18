@@ -72,6 +72,8 @@ export type WorkerBindings = {
   ERROR_WATCH_SERVICE?: string
   /** Erros na janela que disparam o aviso (inteiro, padrão 1). */
   ERROR_WATCH_MIN?: string
+  /** DEC-355: `status.json` do vigia externo; só em produção. Sem ela, o vigia do vigia não corre. */
+  UPTIME_STATUS_URL?: string
   /**
    * Binding Wrangler `send_email` nomeado `EMAIL` (Cloudflare Email Sending).
    * Ausente em development local — aí o transporte fica `simulated`.

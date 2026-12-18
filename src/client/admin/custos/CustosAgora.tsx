@@ -360,7 +360,8 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
 }
 
 /**
- * Destinatários dos avisos de custo (DEC-285, Paulo 13/12/2026): um endereço por linha, até 10.
+ * Destinatários dos avisos por e-mail (DEC-285, Paulo 13/12/2026; alargada pela DEC-355 a erros do
+ * Worker, vigias parados e produção fora do ar): um endereço por linha, até 10.
  * Guardar com a caixa vazia desliga os e-mails; o aviso continua na auditoria e em «Avisos de hoje».
  */
 function AlertRecipients() {
@@ -458,7 +459,7 @@ function AlertRecipients() {
             ) : null}
           </label>
           <span className="admin-muted">
-            Recebem o aviso de gasto de IA, o teto que desligou uma clínica e o aviso da Cloudflare. Vazio = sem e-mail; o aviso continua em «Avisos de hoje» e na auditoria. O e-mail leva só valores e o nome da clínica, nunca mensagens.
+            Recebem os avisos de custo (gasto de IA, teto que desligou uma clínica, Cloudflare) e os de operação: erros do Worker, vigia de erros ou cron parados e produção fora do ar ou de volta. Vazio = sem e-mail; o aviso continua em «Avisos de hoje» e na auditoria. O e-mail leva só valores, nomes de clínica e textos de erro limpos, nunca mensagens.
           </span>
           {error ? (
             <span className="admin-field-error" role="alert">
