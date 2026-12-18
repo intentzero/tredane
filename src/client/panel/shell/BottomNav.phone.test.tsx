@@ -204,3 +204,39 @@ describe('toque repetido e Agendar marcado (DEC-338)', () => {
     expect(spy).not.toHaveBeenCalled()
   })
 })
+
+/**
+ * DEC-372 (2), quadro 6: com o fluxo do Agendar aberto, o menu marca o «Agendar» e não a Agenda,
+ * em toda largura que tem um «Agendar» no menu (celular e desktop). No tablet não há «Agendar»
+ * no menu lateral e a Agenda continua marcada. Uma só área marcada de cada vez.
+ */
+describe('Agendar aberto: o menu marca o Agendar (DEC-372 (2))', () => {
+  const agendar = { kind: 'area', area: 'agenda', tenantId: 't', section: 'agendar' } as const
+  const agenda = { kind: 'area', area: 'agenda', tenantId: 't', section: 'dia' } as const
+  const current = (nav: HTMLElement) =>
+    within(nav)
+      .getAllByRole('link')
+      .filter((a) => a.getAttribute('aria-current') === 'page')
+      .map((a) => a.querySelector('.panel-nav-label')?.textContent)
+
+  it.each([
+    [390, agendar, ['Agendar']],
+    [390, agenda, ['Agenda']],
+    [1024, agendar, ['Agenda']],
+    [1024, agenda, ['Agenda']],
+    [1440, agendar, ['Agendar']],
+    [1440, agenda, ['Agenda']],
+  ] as const)('a %ipx em %o marca %o', (px, route, expected) => {
+    setWidth(px)
+    render(<BottomNav tenantId="t" active="agenda" showClinica route={route} />)
+    expect(current(screen.getByRole('navigation', { name: 'Áreas' }))).toEqual(expected)
+  })
+
+  it('no desktop, tocar de novo no Agendar aberto não navega', async () => {
+    setWidth(1440)
+    const go = vi.spyOn(routes, 'navigatePanel').mockImplementation(() => undefined)
+    render(<BottomNav tenantId="t" active="agenda" showClinica route={agendar} />)
+    await userEvent.click(screen.getByRole('link', { name: 'Agendar' }))
+    expect(go).not.toHaveBeenCalled()
+  })
+})
