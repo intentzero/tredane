@@ -4,7 +4,8 @@
  * React vivas depois do teardown davam «window is not defined» (AccountMenu).
  */
 import { cleanup, configure } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterAll, afterEach } from 'vitest'
+import { trackTimers } from './pendingTimers'
 
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = function scrollIntoView() {}
@@ -18,4 +19,11 @@ configure({ asyncUtilTimeout: 4000 })
 
 afterEach(() => {
   cleanup()
+})
+
+// Temporizadores de módulo agendados durante o ficheiro (ex.: a abertura solta no `cleanup`) não
+// podem disparar depois de o jsdom ser desmontado: cancela-os no fim de cada ficheiro.
+const timers = trackTimers()
+afterAll(() => {
+  timers.clearAll()
 })
