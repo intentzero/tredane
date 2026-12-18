@@ -36,7 +36,7 @@ export async function putCostAlertRecipients(db: AsyncAdminDb, body: unknown, ct
 }
 
 /**
- * DEC-355 (**Proposto**): aviso de erros de **teste** à lista de destinatários, para provar que o
+ * DEC-355 (**Confirmado**): aviso de erros de **teste** à lista de destinatários, para provar que o
  * e-mail chega antes de haver um erro de verdade. O texto diz TESTE, não toca no vigia nem na
  * deduplicação (`worker_errors.alert`) e grava só `worker_errors.test` na auditoria, com a contagem
  * de destinatários e não os endereços.

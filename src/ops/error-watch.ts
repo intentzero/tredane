@@ -1,5 +1,5 @@
 /**
- * Vigia dos erros do Worker de produção (DEC-355, **Proposto**). Corre no cron de 10 minutos.
+ * Vigia dos erros do Worker de produção (DEC-355, **Confirmado**). Corre no cron de 10 minutos.
  *
  * Lê o Workers Observability da Cloudflare (eventos com `$metadata.error` do Worker de produção
  * nos últimos minutos) e avisa por e-mail, aos mesmos endereços dos avisos de custo (alargados

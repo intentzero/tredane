@@ -1,0 +1,96 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ClinicConfigSnapshot, PanelApi } from '../../api'
+
+vi.mock('../../routes', () => ({ navigatePanel: vi.fn() }))
+vi.mock('../../ui/useMediaQuery', () => ({ useMediaQuery: () => false }))
+
+import { ClinicHoursScreen } from './ClinicHoursScreen'
+import { coverageNote, hoursCoverage } from './hoursCoverage'
+
+/*
+ * DEC-163: a tela do Horário dizia «ninguém consegue agendar» e «Fechada agora» sempre que a
+ * clínica não tinha semana própria, enquanto o hub dizia «Pronta para atender» e a agenda
+ * marcava com as profissionais de horário próprio. Classe: dois factos («a clínica tem semana»
+ * e «alguém pode ser marcado») lidos como um só. A matriz cobre todas as combinações de semana
+ * da clínica e de modo e horário de cada profissional, e confere as frases contra a regra do
+ * servidor (`computeConfigReadiness`, reproduzida em `serverBookable`).
+ */
+
+afterEach(cleanup)
+
+type Pro = { name: string; mode: 'clinic' | 'own'; hasOwn: boolean }
+
+const win = (resourceId: string, dayOfWeek: number) => ({
+  id: `${resourceId}-${dayOfWeek}`, resourceId, dayOfWeek, startMinute: 540, endMinute: 1080,
+})
+
+/** A regra do servidor: uma profissional ativa com janelas, próprias ou da clínica. */
+function serverBookable(clinicWeek: boolean, pros: Pro[]): boolean {
+  return pros.some((p) => (p.mode === 'clinic' ? clinicWeek : p.hasOwn))
+}
+
+function snapOf(clinicWeek: boolean, pros: Pro[]): ClinicConfigSnapshot {
+  return {
+    settings: { timezone: 'America/Sao_Paulo' },
+    services: [],
+    resources: pros.map((p, i) => ({
+      id: `p${i}`, kind: 'professional', name: p.name, category: null, active: true, hoursMode: p.mode,
+      futureAppointmentCount: 0, hasAppointmentHistory: false,
+    })),
+    weeklyWindows: [
+      ...(clinicWeek ? [1, 2, 3, 4, 5].map((d) => win('__clinic__', d)) : []),
+      ...pros.flatMap((p, i) => (p.hasOwn ? [win(`p${i}`, 2)] : [])),
+    ],
+    blocks: [],
+    readiness: { missing: serverBookable(clinicWeek, pros) ? [] : ['weekly_availability'], counts: {} },
+  } as unknown as ClinicConfigSnapshot
+}
+
+const api = {} as PanelApi
+
+/** Cada profissional pode seguir a clínica ou ter horário próprio, com ou sem janelas. */
+const KINDS: Pro[] = [
+  { name: 'Ana', mode: 'clinic', hasOwn: false },
+  { name: 'Bia', mode: 'own', hasOwn: true },
+  { name: 'Caio', mode: 'own', hasOwn: false },
+]
+const teams: Pro[][] = [[]]
+for (const a of KINDS) {
+  teams.push([a])
+  for (const b of KINDS) if (b.name !== a.name) teams.push([a, b])
+}
+
+describe('quem pode ser marcado, dito igual em todas as telas (DEC-163)', () => {
+  for (const clinicWeek of [false, true]) {
+    for (const team of teams) {
+      const label = `${clinicWeek ? 'com' : 'sem'} semana da clínica; ${team.map((p) => `${p.name} (${p.mode}${p.mode === 'own' ? (p.hasOwn ? ', com horário' : ', vazio') : ''})`).join(' e ') || 'sem profissionais'}`
+      it(label, () => {
+        const snap = snapOf(clinicWeek, team)
+        const c = hoursCoverage(snap)
+        const note = coverageNote(c)
+        const bookable = serverBookable(clinicWeek, team)
+
+        // «Ninguém consegue agendar» só quando o servidor também diz que falta horário.
+        expect(note?.text.includes('ninguém consegue agendar') ?? false).toBe(!clinicWeek && !bookable)
+        // Os nomes sem marcações são exatamente quem não tem janelas.
+        const expected = team.filter((p) => (p.mode === 'clinic' ? !clinicWeek : !p.hasOwn)).map((p) => p.name)
+        expect(c.blocked).toEqual(expected)
+        if (note && bookable) for (const n of expected) expect(note.text).toContain(n)
+
+        render(<ClinicHoursScreen tenantId="t" snap={snap} api={api} generation={1} onSaved={async () => undefined} />)
+        const text = document.body.textContent ?? ''
+        // Sem semana da clínica nunca se diz «Fechada agora».
+        if (!clinicWeek) {
+          expect(text).not.toContain('Fechada agora')
+          expect(text).toContain('Sem horário da clínica')
+          expect(screen.getByText(note!.text)).toBeTruthy()
+        } else {
+          expect(text).not.toContain('Sem horário da clínica')
+          expect(text).not.toContain('ninguém consegue agendar')
+        }
+      })
+    }
+  }
+})
