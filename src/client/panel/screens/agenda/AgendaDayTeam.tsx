@@ -303,6 +303,7 @@ export function AgendaDayTeam({
                       key={item.id}
                       type="button"
                       role="listitem"
+                      data-appointment-id={item.id}
                       className={`agenda-dteam-block${toneOfItem && !isRoom ? ` ${toneClass(toneOfItem(item))}` : ''}${item.endsAt <= now ? ' agenda-dteam-block--past' : ''}${fitted && px < TIGHT_PX ? ' agenda-dteam-block--tight' : ''}`}
                       style={{
                         left: `${at.left}%`,

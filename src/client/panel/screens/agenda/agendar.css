@@ -978,3 +978,49 @@ button.agd-answer::before { content: ''; position: absolute; inset: -6px 0; }
   .agd-success-icon svg path { animation: none; }
 }
 /* ====== FLUXO DIRETO: FIM ====== */
+
+/* ====== REVISAR COM UM SÓ RESUMO (DEC-372 (2), Paulo, 18/12/2026) ======
+ * O aviso diz o que acontece com a mensagem à cliente e porquê: verde quando sai, âmbar quando a
+ * equipe tem de avisar por outro meio. Depois de confirmar, a marcação nova na agenda ao lado
+ * ganha um anel que aparece e se desfaz uma vez (só transform e opacidade, tempos dos tokens;
+ * nada com «reduzir movimento»). */
+.agd-notice-line {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: var(--size-border-width) solid var(--color-warning-border);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+.agd-notice-line[data-sends] {
+  border-color: var(--color-line-border);
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+.agd-notice-line div { display: flex; flex-direction: column; gap: 2px; }
+.agd-notice-line strong { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
+.agd-notice-line span { color: var(--color-text-secondary); font-size: var(--font-size-small); line-height: var(--line-height-small); }
+.agd-notice-line svg { flex: none; margin-top: 2px; }
+
+.agenda-with-agendar [data-just-booked]::after {
+  content: '';
+  position: absolute;
+  /* Por dentro: o bloco pode cortar o que passa da borda (overflow). */
+  inset: 0;
+  border: 2px solid var(--color-primary-base);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  animation: agenda-booked-ring var(--motion-duration-slow) var(--motion-easing-standard);
+}
+@keyframes agenda-booked-ring {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agenda-with-agendar [data-just-booked]::after { animation: none; }
+}
+/* ====== REVISAR COM UM SÓ RESUMO: FIM ====== */
