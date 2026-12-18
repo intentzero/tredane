@@ -1,5 +1,5 @@
 /**
- * DEC-361 — horário diferente numa data. As janelas de uma data substituem, só nesse dia, as do
+ * DEC-369 — horário diferente numa data. As janelas de uma data substituem, só nesse dia, as do
  * horário semanal do recurso (`__clinic__` ou uma profissional com horário próprio); os bloqueios
  * continuam a tirar tempo por cima. Fechar o dia inteiro continua a ser um bloqueio. Lê-se só por
  * `src/clinic/config/working-hours.ts`.

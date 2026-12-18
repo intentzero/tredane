@@ -1,5 +1,5 @@
 /**
- * Expediente por data (DEC-361): o único sítio que responde «que horas atende este recurso
+ * Expediente por data (DEC-369): o único sítio que responde «que horas atende este recurso
  * nesta data». Quem decide se uma data ou um instante está aberto (oferta de horários, agenda,
  * reservas por bloco, «aberta agora», próxima abertura, página da cliente) lê daqui; a cerca
  * `working-hours-fence.test.ts` recusa ler o horário semanal à parte.

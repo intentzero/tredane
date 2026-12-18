@@ -1,11 +1,11 @@
 /**
- * Horário diferente numa data (DEC-361). As janelas de uma data substituem, só nesse dia, as do
+ * Horário diferente numa data (DEC-369). As janelas de uma data substituem, só nesse dia, as do
  * dia da semana; sem janelas a data volta ao horário semanal. Fechar o dia inteiro continua a ser
  * um bloqueio (`blocks.ts`). Vale para a clínica (`__clinic__`, herdado por quem segue o horário
- * da clínica) e para a profissional com horário próprio (DEC-361 (a)).
+ * da clínica) e para a profissional com horário próprio (DEC-369 (a)).
  *
- * Gravar nunca desmarca: devolve os horários marcados que ficam fora das novas horas (DEC-361 (4))
- * e, para a clínica, se ninguém da equipe atende nesse dia (DEC-361 (b)); `dryRun` só pré-visualiza.
+ * Gravar nunca desmarca: devolve os horários marcados que ficam fora das novas horas (DEC-369 (4))
+ * e, para a clínica, se ninguém da equipe atende nesse dia (DEC-369 (b)); `dryRun` só pré-visualiza.
  */
 import type { Clock } from '../../db/clock'
 import { NotFoundError, ValidationError } from '../errors'
@@ -170,7 +170,7 @@ export function setDateHours(
             return !windowsCover(dayFor(a.professionalId), start, minutes)
           })
 
-  // DEC-361 (b): a clínica abre e ninguém da equipe ativa atende nesse dia.
+  // DEC-369 (b): a clínica abre e ninguém da equipe ativa atende nesse dia.
   const nobodyAttends =
     resourceId === CLINIC_SCOPE_ID
     && windows.length > 0

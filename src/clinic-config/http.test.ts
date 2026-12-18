@@ -226,7 +226,7 @@ describe('HTTP — configuração da clínica (#28)', () => {
     }
   })
 
-  it('DEC-361: horário diferente numa data pela rota, só com permissão de configurar', async () => {
+  it('DEC-369: horário diferente numa data pela rota, só com permissão de configurar', async () => {
     const { app, close, auth } = testConfigApp()
     try {
       const url = 'http://localhost/api/tenants/clinic-demo-a/config/resources/__clinic__/dates/2099-01-04'
