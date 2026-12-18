@@ -1,10 +1,10 @@
 /**
- * Expediente por data (DEC-361): o único sítio que responde «que horas atende este recurso
+ * Expediente por data (DEC-369): o único sítio que responde «que horas atende este recurso
  * nesta data». Quem decide se uma data ou um instante está aberto (oferta de horários, agenda,
  * reservas por bloco, «aberta agora», próxima abertura, página da cliente) lê daqui; a cerca
  * `working-hours-fence.test.ts` recusa ler o horário semanal à parte.
  *
- * Hoje a data só repete o padrão semanal do seu dia da semana. A DEC-361 põe aqui o horário de
+ * Hoje a data só repete o padrão semanal do seu dia da semana. A DEC-369 põe aqui o horário de
  * uma data (abrir num dia que costuma fechar, mudar as horas de um dia), e todos os leitores o
  * veem ao mesmo tempo. Os bloqueios (`resource_blocks`) continuam a tirar tempo por cima.
  */

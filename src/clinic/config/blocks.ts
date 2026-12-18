@@ -75,7 +75,7 @@ export type BlockSpanSql = {
 
 /**
  * Bloqueios que tocam [startsAt, endsAt): de um recurso e os da clínica inteira, ou de todos os
- * recursos quando `resourceId` é null. Fora de `config/` lê-se bloqueios só por aqui (DEC-361).
+ * recursos quando `resourceId` é null. Fora de `config/` lê-se bloqueios só por aqui (DEC-369).
  */
 export function listBlockSpansOverlapping(
   db: ClinicDb,

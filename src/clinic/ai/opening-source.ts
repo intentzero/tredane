@@ -1,7 +1,7 @@
 /**
  * Expediente que o handoff, a resposta determinística e o contexto da IA leem.
  * União das janelas dos profissionais (salas não contam) e fechamento `__clinic__`.
- * O que decide se uma data está aberta lê `onDate` (DEC-361); `weekly` só descreve a semana.
+ * O que decide se uma data está aberta lê `onDate` (DEC-369); `weekly` só descreve a semana.
  */
 import type { Clock } from '../../db/clock'
 import { listBlocks } from '../config/blocks'
@@ -22,7 +22,7 @@ export type OpeningWindow = {
 export type ClinicOpening = {
   /** Padrão semanal (união das profissionais). Só para descrever («seg a sex, 9h às 18h»). */
   readonly weekly: OpeningWindow[]
-  /** Janelas das profissionais nesta data civil, antes dos fechamentos (DEC-361). */
+  /** Janelas das profissionais nesta data civil, antes dos fechamentos (DEC-369). */
   onDate(civilDate: string): DayWindow[]
 }
 

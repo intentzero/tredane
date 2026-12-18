@@ -11,7 +11,7 @@ const row = (resourceId: string, dayOfWeek: number, startMinute: number, endMinu
   endMinute,
 })
 
-describe('expediente por data (DEC-361)', () => {
+describe('expediente por data (DEC-369)', () => {
   const hours = workingHoursFromWeekly([
     row('ana', 3, 13 * 60, 18 * 60),
     row('ana', 3, 9 * 60, 12 * 60),

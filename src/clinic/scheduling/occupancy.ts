@@ -338,7 +338,7 @@ export function resourceBusyReasons(
   tenantId: string,
   resourceId: string,
   /**
-   * Expediente do recurso na data do candidato (`WorkingHours.dayWindows`, DEC-361).
+   * Expediente do recurso na data do candidato (`WorkingHours.dayWindows`, DEC-369).
    * null = recurso sem expediente (sala/equipamento, decisão 28/10/2026).
    */
   dayWindows: DayWindow[] | null,
