@@ -14,6 +14,8 @@ import {
   type WebSocketLike,
 } from '../realtime/connection'
 import { Banner } from '../states/Banner'
+import { getClinicTimezone } from '../clinicTimezone'
+import { formatDateTime } from '../format/dates'
 import { AccessEndedState, ErrorState, LoadingState } from '../states/StatusScreens'
 
 /** Revalida a sessão no servidor com esta cadência; o relógio local só serve de contagem decrescente. */
@@ -43,7 +45,7 @@ function sessionGone(err: unknown): boolean {
 
 function fmtDate(ms: number | null): string {
   if (!ms) return ''
-  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(ms))
+  return formatDateTime(ms, getClinicTimezone())
 }
 
 /**

@@ -2,20 +2,18 @@ import { Clock } from 'lucide-react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import type { PixChargeDetail } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
+import { formatTime } from '../../format/dates'
+import { formatMoney } from '../../format/money'
 import { useChannelName } from '../../tenant/TenantContext'
 
 export function formatPixAmount(cents: number): string {
-  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  return formatMoney(cents)
 }
 
 /** «12:10» no fuso da clínica (DEC-008), nunca em UTC. */
 export function formatPixDeadline(expiresAt: number | null): string | null {
   if (expiresAt == null) return null
-  return new Date(expiresAt).toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: getClinicTimezone(),
-  })
+  return formatTime(expiresAt, getClinicTimezone())
 }
 
 type BarProps = { charge: PixChargeDetail; onDetails: () => void }

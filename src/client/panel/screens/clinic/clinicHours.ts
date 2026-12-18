@@ -6,6 +6,7 @@
 import type { ClinicBlock, ClinicConfigSnapshot, ClinicDateHours, ClinicWeeklyWindow } from '../../api'
 import { civilMinuteToEpoch } from '../holds/holdFormat'
 import { formatMinutes } from './format'
+import { civilDateKey, zonedParts } from '../../format/dates'
 
 export const CLINIC_SCOPE_ID = '__clinic__'
 
@@ -104,7 +105,7 @@ export function describeWeek(draft: WeekDraft): string {
 }
 
 export function civilOf(ms: number, tz: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms))
+  return civilDateKey(ms, tz)
 }
 
 function dm(iso: string): string {
@@ -193,16 +194,8 @@ export function changedDays(a: WeekDraft, b: WeekDraft): number[] {
 
 /** Dia da semana (1 = segunda … 7 = domingo) e minuto do dia em `tz`. */
 export function civilClock(ms: number, tz: string): { day: number; minute: number } {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date(ms))
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
-  const day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(get('weekday')) + 1
-  return { day, minute: Number(get('hour')) * 60 + Number(get('minute')) }
+  const p = zonedParts(ms, tz)
+  return { day: p.weekday === 0 ? 7 : p.weekday, minute: p.hour * 60 + p.minute }
 }
 
 /**

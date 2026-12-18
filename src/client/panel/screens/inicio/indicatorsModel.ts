@@ -3,6 +3,7 @@
  * compara a janela atual com a média das anteriores e se desenha a linha.
  */
 import type { HomeIndicators, HomeTrendWindow } from '../../api'
+import { formatMoneyEstimate } from '../../format/money'
 
 /** Janelas anteriores que fazem a média de comparação (igual ao servidor). */
 export const TREND_BASELINE = 4
@@ -70,7 +71,7 @@ export function shareOfRecorded(w: HomeTrendWindow, key: 'arrived' | 'noShows'):
 
 export function formatIndicatorValue(key: IndicatorKey, value: number): string {
   // Reais inteiros: é uma estimativa, e o número grande cabe no cartão estreito.
-  return key === 'revenue' ? `R$ ${Math.round(value / 100).toLocaleString('pt-BR')}` : String(value)
+  return key === 'revenue' ? formatMoneyEstimate(value) : String(value)
 }
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']

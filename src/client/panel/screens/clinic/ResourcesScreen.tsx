@@ -16,6 +16,7 @@ import { friendlyError } from '../../copy/errors'
 import { navigatePanel } from '../../routes'
 import { PanelSelect } from '../../ui/PanelSelect'
 import { avatarTone } from '../inbox/format'
+import { formatDateTime } from '../../format/dates'
 import {
   ProfessionalExtras,
   RoomExtras,
@@ -734,17 +735,9 @@ export function ResourceForm({
         )
       }
       if (row.overCapacity && row.overCapacity.length > 0) {
-        const fmt = new Intl.DateTimeFormat('pt-BR', {
-          timeZone,
-          weekday: 'short',
-          day: '2-digit',
-          month: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
         const list = row.overCapacity
           .slice(0, 10)
-          .map((o) => `${fmt.format(o.startsAt)} (${o.count} pessoas)`)
+          .map((o) => `${formatDateTime(o.startsAt, timeZone)} (${o.count} pessoas)`)
           .join('; ')
         const more = row.overCapacity.length > 10 ? ` e mais ${row.overCapacity.length - 10}` : ''
         notes.push(

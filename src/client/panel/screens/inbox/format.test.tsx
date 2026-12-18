@@ -61,7 +61,7 @@ describe('relativeTime', () => {
     expect(relativeTime(Date.UTC(2026, 9, 27, 2, 30), NOW)).toBe('ontem')
     expect(relativeTime(Date.UTC(2026, 9, 24, 18, 0), NOW)).toMatch(/^sáb/)
     expect(relativeTime(Date.UTC(2026, 8, 12, 18, 0), NOW)).toBe('12/09')
-    expect(relativeTime(Date.UTC(2025, 8, 12, 18, 0), NOW)).toBe('12/09/25')
+    expect(relativeTime(Date.UTC(2025, 8, 12, 18, 0), NOW)).toBe('12/09/2025')
     expect(relativeTime(null, NOW)).toBe('')
   })
 })

@@ -1,6 +1,7 @@
 import { contactDisplayLabel } from '../../../../clinic/inbox/contact-label'
 import type { OpportunityStage } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
+import { formatDateTime, formatShortDate } from '../../format/dates'
 import { isUpcoming } from '../../upcoming'
 
 export const STAGE_ORDER: OpportunityStage[] = [
@@ -41,11 +42,7 @@ export function relativeTime(ms: number | null): string {
   if (delta < 3_600_000) return `há ${Math.floor(delta / 60_000)} min`
   if (delta < 86_400_000) return `há ${Math.floor(delta / 3_600_000)} h`
   if (delta < 2 * 86_400_000) return 'ontem'
-  return new Date(ms).toLocaleDateString('pt-BR', {
-    timeZone: getClinicTimezone(),
-    day: '2-digit',
-    month: 'short',
-  })
+  return formatShortDate(ms, getClinicTimezone())
 }
 
 /**
@@ -65,25 +62,11 @@ export function appointmentLine(
   missed = false,
 ): string {
   if (missed && startsAt != null) {
-    const when = new Date(startsAt).toLocaleString('pt-BR', {
-      timeZone: getClinicTimezone(),
-      weekday: 'short',
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    const when = formatDateTime(startsAt, getClinicTimezone())
     return `Não compareceu · ${when}`
   }
   if (missing || startsAt == null) return 'Sem horário marcado'
-  return new Date(startsAt).toLocaleString('pt-BR', {
-    timeZone: getClinicTimezone(),
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatDateTime(startsAt, getClinicTimezone())
 }
 
 /**

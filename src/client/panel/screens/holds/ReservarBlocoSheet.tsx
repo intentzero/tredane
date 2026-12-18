@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import type { AvailabilitySlot, ClinicConfigSnapshot, PanelApi } from '../../api'
 import { setClinicTimezone } from '../../clinicTimezone'
+import { formatTime, zonedParts } from '../../format/dates'
 import { friendlyError } from '../../copy/errors'
 import '../agenda/agendar.css'
 import { formatDayLabel, formatLongDate, upcomingCivilDates } from '../agenda/format'
@@ -50,9 +51,7 @@ function hasActiveVariants(s: { zones?: Array<{ active: boolean }> }): boolean {
 }
 
 function slotTime(ms: number, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
-    new Date(ms),
-  )
+  return formatTime(ms, timeZone)
 }
 
 export function ReservarBlocoSheet(props: Props) {
@@ -117,13 +116,7 @@ export function ReservarBlocoSheet(props: Props) {
           setEditDetails(true)
         }
         // Mesmo começo do Agendar: hoje; depois das 18h já não há o que reservar, vai para amanhã.
-        const hour = Number(
-          new Intl.DateTimeFormat('en-US', {
-            timeZone: snap.settings.timezone,
-            hour: '2-digit',
-            hourCycle: 'h23',
-          }).format(new Date()),
-        )
+        const hour = zonedParts(Date.now(), snap.settings.timezone).hour
         const dayIdx = hour >= 18 ? 1 : 0
         setDate(initialDate || upcomingCivilDates(snap.settings.timezone, Date.now(), 2)[dayIdx]!)
         if (hour >= 12 && hour < 18) setPeriod('tarde')

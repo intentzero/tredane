@@ -9,6 +9,15 @@ import {
   type AttendanceKind,
 } from '../../../../clinic/inbox/attendance'
 import { contactDisplayLabel, maskPhone } from '../../../../clinic/inbox/contact-label'
+import { getClinicTimezone } from '../../clinicTimezone'
+import {
+  civilDateKey,
+  civilDayDiff,
+  formatDayMonth,
+  formatDayMonthLong,
+  formatTime,
+  formatWeekdayShort,
+} from '../../format/dates'
 
 export { maskPhone }
 
@@ -19,7 +28,7 @@ export function contactLabel(c: { displayName: string | null; waId: string }): s
 /**
  * Hora da última mensagem na lista (estilo WhatsApp, no fuso da clínica):
  * «agora», «N min» (< 1 h), «14:05» (hoje), «ontem», «seg.» (últimos 7 dias),
- * «12/10» (este ano) ou «12/10/25».
+ * «12/10» (este ano) ou «12/10/2025».
  */
 export function relativeTime(ms: number | null, now = Date.now()): string {
   if (ms == null) return ''
@@ -28,28 +37,11 @@ export function relativeTime(ms: number | null, now = Date.now()): string {
   if (min < 1) return 'agora'
   if (min < 60) return `${min} min`
   const timeZone = getClinicTimezone()
-  const day = civilDay(ms)
-  if (day === civilDay(now)) {
-    return new Intl.DateTimeFormat('pt-BR', {
-      timeZone,
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).format(new Date(ms))
-  }
-  if (day === civilDay(now - 86_400_000)) return 'ontem'
-  if (diff < 6 * 86_400_000) {
-    return new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'short' }).format(new Date(ms))
-  }
-  const sameYear =
-    new Intl.DateTimeFormat('en', { timeZone, year: 'numeric' }).format(new Date(ms)) ===
-    new Intl.DateTimeFormat('en', { timeZone, year: 'numeric' }).format(new Date(now))
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    day: '2-digit',
-    month: '2-digit',
-    ...(sameYear ? {} : { year: '2-digit' as const }),
-  }).format(new Date(ms))
+  const days = civilDayDiff(now, ms, timeZone)
+  if (days === 0) return formatTime(ms, timeZone)
+  if (days === 1) return 'ontem'
+  if (diff < 6 * 86_400_000) return formatWeekdayShort(ms, timeZone)
+  return formatDayMonth(ms, timeZone, now)
 }
 
 /**
@@ -211,15 +203,8 @@ export function avatarTone(label: string): 1 | 2 | 3 | 4 {
   return ((h % 4) + 1) as 1 | 2 | 3 | 4
 }
 
-import { getClinicTimezone } from '../../clinicTimezone'
-
 function civilDay(ms: number): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: getClinicTimezone(),
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(ms))
+  return civilDateKey(ms, getClinicTimezone())
 }
 
 /** «Hoje», «Ontem» ou «27 de outubro», no fuso da clínica. */
@@ -227,11 +212,7 @@ export function dayLabel(ms: number, now: number = Date.now()): string {
   const day = civilDay(ms)
   if (day === civilDay(now)) return 'Hoje'
   if (day === civilDay(now - 86_400_000)) return 'Ontem'
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone: getClinicTimezone(),
-    day: 'numeric',
-    month: 'long',
-  }).format(new Date(ms))
+  return formatDayMonthLong(ms, getClinicTimezone())
 }
 
 export function sameDay(a: number, b: number): boolean {
@@ -241,12 +222,7 @@ export function sameDay(a: number, b: number): boolean {
 /** «Você pode responder livremente até hoje às 12:33.» */
 export function windowHint(closesAt: number | null, now: number = Date.now()): string | null {
   if (closesAt == null || closesAt <= now) return null
-  const time = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: getClinicTimezone(),
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(closesAt))
+  const time = formatTime(closesAt, getClinicTimezone())
   const when = civilDay(closesAt) === civilDay(now) ? 'hoje' : 'amanhã'
   return `Você pode responder livremente até ${when} às ${time}.`
 }
@@ -257,12 +233,7 @@ export function windowHint(closesAt: number | null, now: number = Date.now()): s
  */
 export function windowHintShort(closesAt: number | null, now: number = Date.now()): string | null {
   if (closesAt == null || closesAt <= now) return null
-  const time = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: getClinicTimezone(),
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(closesAt))
+  const time = formatTime(closesAt, getClinicTimezone())
   const when = civilDay(closesAt) === civilDay(now) ? 'hoje' : 'amanhã'
   return `Janela 24 h · até ${when} ${time}`
 }

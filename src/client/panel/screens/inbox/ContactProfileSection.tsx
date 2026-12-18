@@ -3,12 +3,9 @@ import { ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import type { ContactProfile } from '../../api'
 import { isRoleOnlyDisplayName } from '../../../../clinic/inbox/human-prefix'
 import { Badge } from '../../states/Badge'
+import { formatMoney } from '../../format/money'
 
 type Sex = 'feminino' | 'masculino'
-
-function money(cents: number): string {
-  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 
 function times(n: number): string {
   return n === 1 ? '1 vez' : `${n} vezes`
@@ -78,7 +75,7 @@ export function ContactProfileSection({
             <div className="ic-profile-wide">
               <dt>Gasto em procedimentos realizados</dt>
               <dd>
-                {money(profile.spentCents)}
+                {formatMoney(profile.spentCents)}
                 {(profile.attendedWithoutPrice ?? 0) > 0 ? (
                   <span className="ic-profile-sub">
                     {' '}
