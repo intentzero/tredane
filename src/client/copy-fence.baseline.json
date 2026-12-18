@@ -2,26 +2,14 @@
   "panel/screens/agenda/AgendaArea.tsx": {
     "pt-PT": 1
   },
-  "panel/screens/agenda/AgendaDayWeek.tsx": {
-    "glossario": 2
-  },
-  "panel/screens/agenda/AgendarScreen.tsx": {
-    "glossario": 6,
-    "jargao": 3
-  },
   "panel/screens/agenda/CompromissoScreen.tsx": {
-    "glossario": 16,
     "pt-PT": 2
   },
   "panel/screens/agenda/PresenceSection.tsx": {
     "pt-PT": 1
   },
   "panel/screens/agenda/SelfBlockSheet.tsx": {
-    "glossario": 2,
     "pt-PT": 1
-  },
-  "panel/screens/agenda/format.ts": {
-    "glossario": 1
   },
   "panel/screens/inbox/InboxContact.tsx": {
     "jargao": 1
