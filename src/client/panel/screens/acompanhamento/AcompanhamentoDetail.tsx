@@ -89,7 +89,7 @@ export function AcompanhamentoDetail({
     })
     if (gone) {
       setData(null)
-      setError('Este contato foi excluído. O acompanhamento já não está disponível.')
+      setError('Este cliente foi excluído. O andamento dele já não está disponível.')
       return
     }
     if (signals.length === 0) return
@@ -106,7 +106,7 @@ export function AcompanhamentoDetail({
       const res = await api.movePipelineStage(
         tenantId,
         opportunityId,
-        { toStage, expectedUpdatedAt: data.updatedAt, ...(undo ? { note: 'Desfeito no contato' } : {}) },
+        { toStage, expectedUpdatedAt: data.updatedAt, ...(undo ? { note: 'Desfeito na ficha do cliente' } : {}) },
         { generation, expectGeneration: () => generation },
       )
       setData(res.opportunity)
@@ -121,7 +121,7 @@ export function AcompanhamentoDetail({
     } catch (err) {
       setData(previous)
       setMoveError(
-        friendlyError(err, 'Não foi possível mover. O contato continua na etapa anterior.'),
+        friendlyError(err, 'Não foi possível mover. O cliente continua na etapa anterior.'),
       )
     } finally {
       setMoveBusy(false)
@@ -129,11 +129,11 @@ export function AcompanhamentoDetail({
   }
   handleMoveRef.current = handleMove
 
-  if (loading && !data) return <LoadingState label="Abrindo contato em andamento…" />
+  if (loading && !data) return <LoadingState label="Abrindo cliente em andamento…" />
   if (error && !data) {
     return (
       <ErrorState
-        title="Contato em andamento indisponível"
+        title="Cliente em andamento indisponível"
         description={error}
         actionLabel="Voltar"
         onAction={() =>
@@ -207,7 +207,7 @@ export function AcompanhamentoDetail({
         {onClose ? null : (
           <Button
             className="panel-icon-btn"
-            aria-label="Voltar ao Acompanhamento"
+            aria-label="Voltar ao Acompanhar"
             onPress={() =>
               navigatePanel({
                 kind: 'area',
@@ -231,7 +231,7 @@ export function AcompanhamentoDetail({
           <span className="acomp-d-sub">{subtitle}</span>
         </div>
         {onClose ? (
-          <Button className="panel-icon-btn acomp-d-close" aria-label="Fechar contato" onPress={onClose}>
+          <Button className="panel-icon-btn acomp-d-close" aria-label="Fechar cliente" onPress={onClose}>
             <X aria-hidden size={20} strokeWidth={2} />
           </Button>
         ) : null}
@@ -272,7 +272,7 @@ export function AcompanhamentoDetail({
             ))}
           </ol>
           <p className="acomp-d-hint">
-            {data.cycleNumber > 1 ? `${data.cycleNumber}.ª vez em acompanhamento` : 'Primeira vez em acompanhamento'}
+            {data.cycleNumber > 1 ? `${data.cycleNumber}.ª vez em andamento` : 'Primeira vez em andamento'}
           </p>
         </section>
 
@@ -282,7 +282,7 @@ export function AcompanhamentoDetail({
             <dd>
               {data.assigneeClerkUserId || data.assigneeDisplayName
                 ? staffName(data.assigneeClerkUserId, data.assigneeDisplayName, 'Equipe')
-                : 'Sem responsável'}
+                : 'Sem ninguém a atender'}
             </dd>
           </div>
           <div>
@@ -355,7 +355,7 @@ export function AcompanhamentoDetail({
       </div>
 
       <footer className="acomp-d-foot">
-        <Button className="acomp-d-round" aria-label={`Ver contato de ${name}`} onPressStart={prefetchContact} onPress={openContact}>
+        <Button className="acomp-d-round" aria-label={`Ver ficha de ${name}`} onPressStart={prefetchContact} onPress={openContact}>
           <UserRound aria-hidden size={20} strokeWidth={2} />
         </Button>
         <Button className="panel-btn-primary acomp-d-main" onPress={openConversation}>

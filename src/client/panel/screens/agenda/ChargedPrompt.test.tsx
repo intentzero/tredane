@@ -30,10 +30,10 @@ describe('campo rápido do valor depois de «Chegou» (DEC-327 (5)(c))', () => {
   it('pergunta pelo nome, grava em centavos e fecha', async () => {
     const { setAppointmentCharged, onSaved, onClose } = setup()
     expect(screen.getByText('Quanto Bia Souza pagou?')).toBeTruthy()
-    const guardar = screen.getByRole('button', { name: 'Guardar' })
+    const guardar = screen.getByRole('button', { name: 'Salvar' })
     expect(guardar.hasAttribute('disabled') || guardar.getAttribute('data-disabled') === 'true').toBe(true)
     fireEvent.change(screen.getByRole('textbox', { name: /Valor cobrado/ }), { target: { value: '180,50' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(setAppointmentCharged).toHaveBeenCalledWith('t', 'a1', 18050, expect.anything())
     expect(onSaved).toHaveBeenCalledWith('a1', 18050)

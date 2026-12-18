@@ -51,11 +51,11 @@ describe('InboxContactScreen — exclusão', () => {
         isOwner
       />,
     )
-    await screen.findByText('Informações do contato')
+    await screen.findByText('Informações do cliente')
     // DEC-358: Bloquear e Excluir numa só linha, que abre a folha com as duas.
-    await user.click(screen.getByRole('button', { name: 'Bloquear ou excluir contato' }))
-    await user.click(await screen.findByRole('button', { name: 'Excluir contato' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Excluir contato?' })
+    await user.click(screen.getByRole('button', { name: 'Bloquear ou excluir cliente' }))
+    await user.click(await screen.findByRole('button', { name: 'Excluir cliente' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Excluir cliente?' })
     expect(dialog).toBeTruthy()
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: 'Cancelar' }),
@@ -68,7 +68,7 @@ describe('InboxContactScreen — exclusão', () => {
         expect.any(Object),
       )
     })
-    await screen.findByText(/Contato excluído/)
+    await screen.findByText(/Cliente excluído/)
     expect(screen.queryByText('5511999000111')).toBeNull()
   })
 
@@ -84,11 +84,11 @@ describe('InboxContactScreen — exclusão', () => {
         isOwner
       />,
     )
-    await screen.findByText('Informações do contato')
+    await screen.findByText('Informações do cliente')
     // DEC-358: Bloquear e Excluir numa só linha, que abre a folha com as duas.
-    await user.click(screen.getByRole('button', { name: 'Bloquear ou excluir contato' }))
-    await user.click(await screen.findByRole('button', { name: 'Excluir contato' }))
-    await screen.findByRole('alertdialog', { name: 'Excluir contato?' })
+    await user.click(screen.getByRole('button', { name: 'Bloquear ou excluir cliente' }))
+    await user.click(await screen.findByRole('button', { name: 'Excluir cliente' }))
+    await screen.findByRole('alertdialog', { name: 'Excluir cliente?' })
     await user.keyboard('{Escape}')
     await waitFor(() => {
       expect(screen.queryByRole('alertdialog')).toBeNull()
@@ -107,9 +107,9 @@ describe('InboxContactScreen — exclusão', () => {
         isOwner={false}
       />,
     )
-    await screen.findByText('Informações do contato')
+    await screen.findByText('Informações do cliente')
     expect(screen.queryByRole('heading', { name: 'Zona de risco' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Excluir contato' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Excluir cliente' })).toBeNull()
   })
 
   it('erro de permissão é genérico (sem PII)', async () => {
@@ -128,13 +128,13 @@ describe('InboxContactScreen — exclusão', () => {
         isOwner
       />,
     )
-    await screen.findByText('Informações do contato')
+    await screen.findByText('Informações do cliente')
     // DEC-358: Bloquear e Excluir numa só linha, que abre a folha com as duas.
-    await user.click(screen.getByRole('button', { name: 'Bloquear ou excluir contato' }))
-    await user.click(await screen.findByRole('button', { name: 'Excluir contato' }))
+    await user.click(screen.getByRole('button', { name: 'Bloquear ou excluir cliente' }))
+    await user.click(await screen.findByRole('button', { name: 'Excluir cliente' }))
     await user.click(screen.getByRole('button', { name: 'Excluir permanentemente' }))
     const msg = await screen.findByRole('alert')
-    expect(msg.textContent).toContain('Só o responsável pode excluir contatos.')
+    expect(msg.textContent).toContain('Só o responsável pode excluir clientes.')
     expect(msg.textContent).not.toContain('Ana')
     expect(msg.textContent).not.toContain('5511')
   })

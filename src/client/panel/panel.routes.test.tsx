@@ -200,7 +200,7 @@ describe('panel routes (#22)', () => {
 
   it('rótulo curto Acompanhar e título Acompanhamento (DEC-045)', () => {
     expect(areaNavLabel('acompanhamento')).toBe('Acompanhar')
-    expect(areaTitle('acompanhamento')).toBe('Acompanhamento')
+    expect(areaTitle('acompanhamento')).toBe('Acompanhar')
     expect(
       panelHref({
         kind: 'area',

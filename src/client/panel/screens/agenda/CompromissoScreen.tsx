@@ -393,7 +393,7 @@ export function CompromissoScreen({
           ) : (
             <div className="appt-card-row">
               <span className="appt-card-main">
-                <strong>{detail.contactLabel ?? 'Contato removido'}</strong>
+                <strong>{detail.contactLabel ?? 'Cliente excluído'}</strong>
               </span>
             </div>
           )}

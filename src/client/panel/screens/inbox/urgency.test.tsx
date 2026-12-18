@@ -23,7 +23,7 @@ function conv(over: Partial<InboxConversation>): InboxConversation {
 }
 
 describe('urgencyGroup (DEC-162)', () => {
-  it('sem responsável vem primeiro, mesmo com resposta da equipe', () => {
+  it('sem ninguém a atender vem primeiro, mesmo com resposta da equipe', () => {
     expect(urgencyGroup(conv({ assigneeClerkUserId: null, status: 'new' }))).toBe('unassigned')
   })
   it('com responsável e última mensagem do cliente espera resposta', () => {
@@ -32,7 +32,7 @@ describe('urgencyGroup (DEC-162)', () => {
   it('equipe falou por último fica em dia', () => {
     expect(urgencyGroup(conv({ lastMessageDirection: 'outbound' }))).toBe('ok')
   })
-  it('encerrada fica em dia, mesmo sem responsável', () => {
+  it('encerrada fica em dia, mesmo sem ninguém a atender', () => {
     expect(urgencyGroup(conv({ status: 'closed', assigneeClerkUserId: null }))).toBe('ok')
   })
 })

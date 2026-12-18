@@ -80,7 +80,7 @@ export function BlockContactDialog({
               {hasPendingPix ? (
                 <Banner tone="warn" role="note" inline>
                   <p>
-                    Este contato tem um Pix pendente. O Pix continua válido e não
+                    Este cliente tem um Pix pendente. O Pix continua válido e não
                     será cancelado.
                   </p>
                 </Banner>
@@ -113,7 +113,7 @@ export function BlockContactDialog({
                   isDisabled={busy}
                   onPress={() => onConfirm(reason)}
                 >
-                  {busy ? "Bloqueando…" : "Bloquear contato"}
+                  {busy ? "Bloqueando…" : "Bloquear cliente"}
                 </Button>
                 <Button
                   className="panel-btn-secondary"

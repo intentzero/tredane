@@ -489,17 +489,17 @@ export function ReservarBlocoSheet(props: Props) {
                 {windowOpen ? (
                   <label className="agd-check">
                     <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-                    <span>Avisar a paciente pelo {channel}</span>
+                    <span>Avisar a cliente pelo {channel}</span>
                   </label>
                 ) : null}
                 {!windowOpen || notify ? (
                 <>
-                <span className="hold-label">Mensagem que a paciente vai receber</span>
+                <span className="hold-label">Mensagem que a cliente vai receber</span>
                 {editing ? (
                   <textarea
                     className="panel-textarea"
                     autoComplete="off"
-                    aria-label="Mensagem que a paciente vai receber"
+                    aria-label="Mensagem que a cliente vai receber"
                     rows={5}
                     value={message}
                     onChange={(e) => {
@@ -519,13 +519,13 @@ export function ReservarBlocoSheet(props: Props) {
                 )}
                 {!windowOpen ? (
                   <span className="hold-warn">
-                    Passaram 24 h desde a última mensagem da paciente: o horário é reservado, mas a mensagem não vai.
+                    Passaram 24 h desde a última mensagem da cliente: o horário é reservado, mas a mensagem não vai.
                     Copie o texto ou use um modelo aprovado.
                   </span>
                 ) : null}
                 </>
                 ) : (
-                  <p className="panel-meta">A paciente não será avisada. O horário fica só na agenda.</p>
+                  <p className="panel-meta">A cliente não será avisada. O horário fica só na agenda.</p>
                 )}
               </div>
             </>

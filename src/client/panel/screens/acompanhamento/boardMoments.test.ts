@@ -32,7 +32,7 @@ describe('boardMoments (DEC-305)', () => {
     for (const s of ['novo_contato', 'em_atendimento', 'concluido']) expect(momentFor(s)).toBeNull()
   })
 
-  it('conversa ativa: Novo contato e Em atendimento, mensagem dentro da janela, nunca o gémeo', () => {
+  it('conversa ativa: Novo cliente e Em atendimento, mensagem dentro da janela, nunca o gémeo', () => {
     expect(isActiveNow(card({}), NOW)).toBe(true)
     expect(isActiveNow(card({ stage: 'novo_contato' }), NOW)).toBe(true)
     expect(isActiveNow(card({ lastInteractionAt: NOW - ACTIVE_WINDOW_MS - 1 }), NOW)).toBe(false)

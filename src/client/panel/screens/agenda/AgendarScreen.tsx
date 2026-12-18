@@ -1866,7 +1866,7 @@ function ReviewStep(p: ReviewProps) {
           p.reschedule
             ? 'Esse horário acabou de ser ocupado. O horário anterior continua marcado.'
             : p.paidSignalMode
-              ? 'Esse horário acabou de ser ocupado. Nada foi reservado. O sinal pago continua guardado.'
+              ? 'Esse horário acabou de ser ocupado. Nada foi reservado. O sinal pago continua valendo.'
               : 'Esse horário acabou de ser ocupado. Nada foi reservado.',
         )
       } else {
@@ -2260,7 +2260,7 @@ export function ReviewSummary(p: {
   onEdit: (row: FichaRow) => void
   canChangeClient: boolean
 }) {
-  const clientValue = p.client.name ?? p.client.phone ?? 'Contato sem nome'
+  const clientValue = p.client.name ?? p.client.phone ?? 'Cliente sem nome'
   const clientDetail = p.client.name && p.client.phone ? p.client.phone : null
   return (
     <dl className="agd-review-rows" aria-label="Resumo">
@@ -2341,11 +2341,11 @@ function NoticeField(p: {
       <NoticeLine notice={notice} />
       <label className="agd-check">
         <input type="checkbox" checked={p.notify} onChange={(e) => p.setNotify(e.target.checked)} />
-        <span>Enviar confirmação ao contato pelo {channel}</span>
+        <span>Enviar confirmação ao cliente pelo {channel}</span>
       </label>
       {p.notify ? (
         <TextField className="panel-field" value={p.message} onChange={p.setMessage}>
-          <Label>Mensagem para o contato ({channel})</Label>
+          <Label>Mensagem para o cliente ({channel})</Label>
           <TextArea className="agd-textarea" rows={4} />
           <span className="panel-field-hint">Enviada ao confirmar. Você pode editar o texto.</span>
         </TextField>

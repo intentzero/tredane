@@ -54,14 +54,14 @@ export function queueRow(
       return {
         key: item.key,
         who: item.contactLabel,
-        what: item.needsPerson ? 'Precisa de alguém' : 'Sem responsável',
+        what: item.needsPerson ? 'Precisa de alguém' : 'Sem ninguém a atender',
         due: `espera há ${waitLabel(now - item.since)}`,
         late: item.needsPerson || (item.waitAlertAt != null && now >= item.waitAlertAt),
         route: thread(item.conversationId),
         action: { kind: 'assume', label: 'Assumir' },
         title: item.needsPerson
           ? `${item.contactLabel} quer falar com alguém`
-          : `${item.contactLabel} está sem responsável`,
+          : `${item.contactLabel} está sem ninguém a atender`,
         sub: `Há ${waitLabel(now - item.since)}`,
         tone: 'talk',
       }

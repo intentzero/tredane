@@ -312,7 +312,7 @@ describe('AcompanhamentoBoard — cartões ao vivo', () => {
     const api = { listPipelineOpportunities: list } as unknown as PanelApi
     render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
     await screen.findByText('Ana Silva')
-    expect(screen.getByText(/sem responsável/)).toBeTruthy()
+    expect(screen.getByText(/sem ninguém a atender/)).toBeTruthy()
     expect(lastDebounceMs).toBe(400)
     // Cada carga pede as três etapas em andamento.
     expect(list).toHaveBeenCalledTimes(3)

@@ -111,14 +111,14 @@ export function ClinicPanel({ title, onClose, children }: Props) {
         </header>
         {confirming ? (
           <div className="clinic-panel-confirm" role="alertdialog" aria-label="Alterações não salvas">
-            <p>Alterações não salvas. Pode gravar, descartar ou continuar a editar.</p>
+            <p>Alterações não salvas. Pode salvar, descartar ou continuar a editar.</p>
             <div className="clinic-actions">
               <Button
                 className="panel-btn-primary"
                 isDisabled={saving}
                 onPress={() => void saveAndClose()}
               >
-                {saving ? 'Salvando…' : 'Gravar'}
+                {saving ? 'Salvando…' : 'Salvar'}
               </Button>
               <Button
                 className="panel-btn-secondary"

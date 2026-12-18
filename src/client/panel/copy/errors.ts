@@ -40,8 +40,8 @@ const BY_CODE: Record<string, string> = {
   // DEC-304: avisos sobre um horário
   notice_too_soon: 'Este aviso já saiu nas últimas 24 horas. Espere a resposta antes de insistir.',
   notice_not_applicable: 'Este horário já passou ou foi cancelado: não há o que avisar.',
-  notice_no_conversation: 'Este horário não tem conversa com o contato.',
-  contact_stopped: 'O contato pediu para não receber mensagens automáticas.',
+  notice_no_conversation: 'Este horário não tem conversa com o cliente.',
+  contact_stopped: 'O cliente pediu para não receber mensagens automáticas.',
 
   // dados
   invalid_body: CHECK_DATA,
@@ -66,7 +66,7 @@ const BY_CODE: Record<string, string> = {
 
   // DEC-210 — regras gerais vs Recebimento (frase completa vem do painel via heurística local)
   reschedule_policy_conflicts_with_signal:
-    'Este texto fala de prazos ou regras do sinal. Apague ou reescreva só atraso e falta.',
+    'Este texto fala de prazos ou regras do sinal. Tire ou reescreva o que não for atraso e falta.',
   invalid_google_business_url: 'Link da localização inválido. Use um link https:// curto do Google Maps.',
 
   // agenda e sinal
@@ -101,7 +101,7 @@ const BY_CODE: Record<string, string> = {
   meta_account_offboarded:
     'O número foi registrado de novo no WhatsApp ou passou para outro aparelho. Toque em Reconectar WhatsApp para voltar a atender por aqui.',
   meta_account_deleted:
-    'A conta do WhatsApp da clínica foi apagada na Meta. Para voltar, conecte um número de novo.',
+    'A conta do WhatsApp da clínica foi excluída na Meta. Para voltar, conecte um número de novo.',
   meta_account_disabled:
     'A Meta desativou a conta do WhatsApp da clínica por não seguir as regras dela. Veja o aviso na conta da Meta antes de reconectar.',
 

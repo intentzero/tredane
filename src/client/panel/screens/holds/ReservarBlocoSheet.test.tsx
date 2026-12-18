@@ -129,7 +129,7 @@ describe('ReservarBlocoSheet', () => {
 
   it('aviso à paciente vem ligado e envia o texto ao reservar', async () => {
     const { onReserved, createHold } = setup()
-    const notify = await screen.findByRole('checkbox', { name: 'Avisar a paciente pelo WhatsApp' })
+    const notify = await screen.findByRole('checkbox', { name: 'Avisar a cliente pelo WhatsApp' })
     expect((notify as HTMLInputElement).checked).toBe(true)
     await userEvent.click(await screen.findByRole('button', { name: /09:00 até 10:00/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Reservar horário' }))
@@ -140,8 +140,8 @@ describe('ReservarBlocoSheet', () => {
 
   it('com o aviso desligado reserva sem mensagem', async () => {
     const { onReserved, createHold } = setup()
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Avisar a paciente pelo WhatsApp' }))
-    expect(screen.getByText('A paciente não será avisada. O horário fica só na agenda.')).toBeTruthy()
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Avisar a cliente pelo WhatsApp' }))
+    expect(screen.getByText('A cliente não será avisada. O horário fica só na agenda.')).toBeTruthy()
     await userEvent.click(await screen.findByRole('button', { name: /09:00 até 10:00/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Reservar horário' }))
     await waitFor(() => expect(createHold).toHaveBeenCalled())
@@ -151,7 +151,7 @@ describe('ReservarBlocoSheet', () => {
   it('fora da janela de 24 h não oferece o aviso', async () => {
     setup({ windowOpen: false })
     await screen.findByText('Procedimento 1 · Dra. Ana')
-    expect(screen.queryByRole('checkbox', { name: 'Avisar a paciente pelo WhatsApp' })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Avisar a cliente pelo WhatsApp' })).toBeNull()
   })
 
   it('DEC-150: duração padrão é a do cadastro', async () => {

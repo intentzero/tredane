@@ -12,7 +12,7 @@ import { StagingDestructiveConfirmDialog } from './StagingDestructiveConfirmDial
 export function describeResetResult(status: number, body: unknown): string {
   const b = (body ?? {}) as Record<string, unknown>
   if (status === 200 && b.ok === true) {
-    return `Pronto: ${String(b.totalDeleted)} registros operacionais apagados. Configuração, salas, equipe e WhatsApp foram mantidos.`
+    return `Pronto: ${String(b.totalDeleted)} registros operacionais excluídos. Configuração, salas, equipe e WhatsApp foram mantidos.`
   }
   if (status === 404) return 'Indisponível neste ambiente (só staging).'
   if (status === 403) return 'Só o dono da clínica pode fazer isto.'
@@ -60,12 +60,12 @@ export function StagingResetCard({ tenantId, api, generation, onDone }: Props) {
           Staging: repor clínica ao estado inicial
         </h3>
         <p className="clinic-footnote">
-          Apaga conversas, contatos, pipeline, marcações, cobranças Pix de teste e filas da IA
+          Exclui conversas, clientes, pipeline, marcações, cobranças Pix de teste e filas da IA
           desta clínica. Mantém a conta, a equipe, serviços, salas, horários e o WhatsApp. Não dá
           para desfazer.
         </p>
         <Button className="panel-btn-secondary" onPress={() => setDialogOpen(true)}>
-          Apagar dados operacionais
+          Excluir dados operacionais
         </Button>
         {message ? (
           <p className="clinic-footnote" role="status">
@@ -78,14 +78,14 @@ export function StagingResetCard({ tenantId, api, generation, onDone }: Props) {
         busy={busy}
         title="Repor clínica ao estado inicial?"
         confirmLabel="Confirmar"
-        confirmBusyLabel="Apagando…"
+        confirmBusyLabel="Excluindo…"
         onClose={() => setDialogOpen(false)}
         onConfirm={() => void onConfirm()}
         description={
           <>
-            <p style={{ margin: '0 0 8px' }}>Será apagado desta clínica (só staging):</p>
+            <p style={{ margin: '0 0 8px' }}>Será excluído desta clínica (só staging):</p>
             <ul style={{ margin: '0 0 8px', paddingLeft: '1.25rem' }}>
-              <li>Contatos e conversas (mensagens, anexos, eventos)</li>
+              <li>Clientes e conversas (mensagens, anexos, eventos)</li>
               <li>Pipeline (oportunidades e histórico de etapas)</li>
               <li>Marcações, holds, propostas e sessões de marcação</li>
               <li>Cobranças Pix de teste e alertas associados</li>

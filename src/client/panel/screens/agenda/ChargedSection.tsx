@@ -38,7 +38,7 @@ export function ChargedSection({ api, tenantId, appointmentId, generation, charg
       setValue(formatPriceAmount(res.chargedCents))
       setEditing(false)
     } catch (err) {
-      setError(friendlyError(err, 'Não conseguimos guardar o valor. Tente de novo.'))
+      setError(friendlyError(err, 'Não conseguimos salvar o valor. Tente de novo.'))
     } finally {
       setBusy(false)
     }
@@ -60,7 +60,7 @@ export function ChargedSection({ api, tenantId, appointmentId, generation, charg
           <MoneyField label="Quanto a cliente pagou" value={value} onChange={setValue} isDisabled={busy} />
           <div className="appt-charged-actions">
             <Button type="submit" className="panel-btn-primary" isDisabled={busy}>
-              Guardar
+              Salvar
             </Button>
             <Button
               className="panel-btn-secondary"

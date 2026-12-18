@@ -98,7 +98,7 @@ export function AiAssistCard({
         <summary>Como funciona e o que acontece com as mensagens</summary>
         <p className="panel-muted-sm">
           Marcar, remarcar e cancelar são só na agenda online do cliente; o chat informa e envia o
-          botão «Abrir agenda». As mensagens não ficam guardadas pelo provedor de IA nem são usadas
+          botão «Abrir agenda». As mensagens não ficam salvas no provedor de IA nem são usadas
           para treinar modelos.
         </p>
       </details>

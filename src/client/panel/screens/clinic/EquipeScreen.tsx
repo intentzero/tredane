@@ -847,7 +847,7 @@ function EquipeScreenInner({
                     : 'A pessoa deixa de ser responsável e fica só como atendente. A clínica precisa manter pelo menos um responsável.'
                 }
                 return hasLinkedFicha(pendingAction.member)
-                  ? 'A pessoa perde o acesso a esta clínica na hora — inclusive conversas e agenda em tempo real. A ficha de profissional não é apagada; horários futuros mantêm-se. A conta no Tredane e outras clínicas não mudam.'
+                  ? 'A pessoa perde o acesso a esta clínica na hora — inclusive conversas e agenda em tempo real. A ficha de profissional não é excluída; horários futuros mantêm-se. A conta no Tredane e outras clínicas não mudam.'
                   : 'A pessoa perde o acesso a esta clínica na hora — inclusive conversas e agenda em tempo real. A conta dela no Tredane e o acesso a outras clínicas não mudam. Você pode convidar de novo depois.'
               })()}
             </p>

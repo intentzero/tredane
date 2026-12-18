@@ -28,7 +28,7 @@ export function firstNameOf(label: string | null | undefined): string | null {
  * nunca um pedaço do telefone («+55»). Toda frase do painel que põe o contato no meio usa isto.
  */
 export function contactCallName(label: string | null | undefined, address: string | null | undefined): string {
-  return firstNameOf(label) ?? phoneTail(address) ?? 'o contato'
+  return firstNameOf(label) ?? phoneTail(address) ?? 'o cliente'
 }
 
 /**

@@ -50,7 +50,7 @@ describe('StagingClearAppointmentsCard — UI', () => {
         generation={1}
       />,
     )
-    const openBtn = screen.getByRole('button', { name: /Apagar todas as marcações/i })
+    const openBtn = screen.getByRole('button', { name: /Excluir todas as marcações/i })
     await user.click(openBtn)
     expect(screen.getByRole('alertdialog', { name: 'Limpar agenda?' })).toBeTruthy()
     expect(screen.getByText(/Agendado que tinha marcação volta a Em atendimento/i)).toBeTruthy()

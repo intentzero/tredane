@@ -166,7 +166,7 @@ function SheetHeader({
   return (
     <div className="contact-agenda-head">
       {onBack ? (
-        <Button className="panel-icon-btn" aria-label="Voltar à agenda do contato" onPress={onBack}>
+        <Button className="panel-icon-btn" aria-label="Voltar à agenda do cliente" onPress={onBack}>
           <ChevronLeft aria-hidden size={22} strokeWidth={2} />
         </Button>
       ) : null}

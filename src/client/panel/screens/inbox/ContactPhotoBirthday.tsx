@@ -42,7 +42,7 @@ function photoErrorText(err: unknown): string {
   if (code === 'photo_too_small') return 'A foto é pequena demais. Use uma com pelo menos 96 px.'
   if (code === 'photo_format') return 'Use uma foto em PNG, JPEG ou WebP.'
   if (code === 'photo_too_large') return 'A foto passa de 8 MB.'
-  return 'Não foi possível guardar a foto agora. Tente de novo.'
+  return 'Não foi possível salvar a foto agora. Tente de novo.'
 }
 
 /** «Tirada pela equipe · Bruna · 12/12/2026». */
@@ -69,7 +69,7 @@ export function deletionRequestText(requestedAt: number, nowMs: number, fmt: (ms
   const left = Math.ceil((deadline - nowMs) / DAY_MS)
   const when =
     left > 1 ? `faltam ${left} dias` : left === 1 ? 'falta 1 dia' : left === 0 ? 'vence hoje' : `passou há ${-left} ${left === -1 ? 'dia' : 'dias'}`
-  return `Pediu para apagar os dados em ${fmt(requestedAt)}. Prazo: ${fmt(deadline)} (${when}).`
+  return `Pediu a exclusão dos dados em ${fmt(requestedAt)}. Prazo: ${fmt(deadline)} (${when}).`
 }
 
 export function useContactPhotoBirthday({
@@ -315,7 +315,7 @@ export function useContactPhotoBirthday({
               </Banner>
             ) : null}
             <Button className="panel-btn-primary" isDisabled={busy} onPress={() => void confirmUpload()}>
-              {busy ? 'Guardando…' : 'Usar foto'}
+              {busy ? 'Salvando…' : 'Usar foto'}
             </Button>
             <Button className="panel-btn-secondary" isDisabled={busy} onPress={() => setPending(null)}>
               Cancelar
@@ -386,7 +386,7 @@ export function useContactPhotoBirthday({
             <Heading slot="title" id="ic-photo-remove-title" className="panel-title">
               Remover a foto de {first}?
             </Heading>
-            <p className="ic-profile-note">A ficha volta às iniciais e a foto é apagada.</p>
+            <p className="ic-profile-note">A ficha volta às iniciais e a foto é excluída.</p>
             <Button className="panel-btn-danger" isDisabled={busy} onPress={() => void confirmRemove()}>
               {busy ? 'Removendo…' : 'Remover'}
             </Button>
@@ -565,7 +565,7 @@ export function BirthdaySheet({
       onDetails(res.details)
       onClose()
     } catch {
-      setError('Não foi possível guardar agora. Tente de novo.')
+      setError('Não foi possível salvar agora. Tente de novo.')
     } finally {
       setBusy(false)
     }

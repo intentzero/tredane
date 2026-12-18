@@ -70,7 +70,7 @@ export function contactSinceLine(
   timeZone: string,
   nowMs = Date.now(),
 ): string {
-  if (!hasAppointments) return `Contato novo · chegou em ${formatDayMonth(createdAt, timeZone, nowMs)}`
+  if (!hasAppointments) return `Cliente novo · chegou em ${formatDayMonth(createdAt, timeZone, nowMs)}`
   return `Cliente desde ${formatMonthYear(createdAt, timeZone)}`
 }
 
@@ -81,16 +81,16 @@ function plural(n: number, one: string, many: string): string {
 function deleteErrorMessage(err: unknown): string {
   if (err instanceof PanelApiError) {
     if (err.code === 'permission_denied' || err.status === 403) {
-      return 'Só o responsável pode excluir contatos.'
+      return 'Só o responsável pode excluir clientes.'
     }
     if (err.status === 404) {
-      return 'Contato já não está disponível.'
+      return 'Cliente já não está disponível.'
     }
     if (err.status === 409) {
       return 'Não foi possível excluir agora. Tente de novo.'
     }
   }
-  return 'Não foi possível excluir o contato. Tente de novo.'
+  return 'Não foi possível excluir o cliente. Tente de novo.'
 }
 
 export function InboxContactScreen({
@@ -204,7 +204,7 @@ export function InboxContactScreen({
         }
       } catch (err) {
         if (!cancelled) {
-          setError(friendlyError(err, 'Não foi possível abrir este contato.'))
+          setError(friendlyError(err, 'Não foi possível abrir este cliente.'))
           setData(null)
         }
       } finally {
@@ -245,11 +245,11 @@ export function InboxContactScreen({
     )
   }
 
-  if (loading && !data) return <LoadingState label="Carregando contato…" />
+  if (loading && !data) return <LoadingState label="Carregando cliente…" />
   if (error && !data) {
     return (
       <ErrorState
-        title="Contato indisponível"
+        title="Cliente indisponível"
         description={error}
         actionLabel="Voltar"
         onAction={() =>
@@ -383,7 +383,7 @@ export function InboxContactScreen({
       })
       // Sem PII — só contagens e id de auditoria.
       setDeleteSuccess(
-        `Contato excluído. ${result.deletedMessageCount} mensagem(ns) e ${result.deletedAttachmentCount} anexo(s) removidos` +
+        `Cliente excluído. ${result.deletedMessageCount} mensagem(ns) e ${result.deletedAttachmentCount} anexo(s) excluídos` +
           (result.anonymizedAppointmentCount > 0
             ? `; ${result.anonymizedAppointmentCount} marcação(ões) anonimizada(s)`
             : '') +
@@ -416,7 +416,7 @@ export function InboxContactScreen({
         </Button>
         <div className="inbox-thread-title">
           <span className="inbox-thread-name">{label}</span>
-          <span className="inbox-thread-sub">Informações do contato</span>
+          <span className="inbox-thread-sub">Informações do cliente</span>
         </div>
         <MenuTrigger>
           <Button className="panel-icon-btn" aria-label="Mais ações">
@@ -425,7 +425,7 @@ export function InboxContactScreen({
           <Popover className="panel-popover" placement="bottom end">
             <Menu
               className="panel-menu"
-              aria-label="Mais ações do contato"
+              aria-label="Mais ações do cliente"
               onAction={(key) => {
                 if (key === 'acomp') {
                   navigatePanel({
@@ -438,7 +438,7 @@ export function InboxContactScreen({
               }}
             >
               <MenuItem id="acomp" className="panel-menu-item">
-                Ver no Acompanhamento
+                Ver no Acompanhar
                 <ChevronRight aria-hidden size={16} />
               </MenuItem>
             </Menu>
@@ -487,7 +487,7 @@ export function InboxContactScreen({
           {deletionRequestText(data.details.dataDeletionRequestedAt, Date.now(), (ms) =>
             formatShortDate(ms, timeZone),
           )}{' '}
-          Confirme com {first} antes de excluir o contato.
+          Confirme com {first} antes de excluir o cliente.
         </p>
       ) : null}
 
@@ -551,7 +551,7 @@ export function InboxContactScreen({
       {data.contact.blockedAt != null ? (
         <div className="ic-card ic-blocked" role="status">
           <p className="ic-blocked-text">
-            <strong>Contato bloqueado.</strong> Bloqueado por{' '}
+            <strong>Cliente bloqueado.</strong> Bloqueado por{' '}
             {data.contact.blockedByDisplayName ?? 'uma pessoa da equipe'}. Mensagens novas não
             aparecem e ninguém consegue responder.
           </p>
@@ -565,7 +565,7 @@ export function InboxContactScreen({
             isDisabled={blockBusy}
             onPress={() => void handleUnblock()}
           >
-            {blockBusy ? 'Desbloqueando…' : 'Desbloquear contato'}
+            {blockBusy ? 'Desbloqueando…' : 'Desbloquear cliente'}
           </Button>
         </div>
       ) : null}
@@ -613,7 +613,7 @@ export function InboxContactScreen({
             {data.profile && data.profile.booked > 0 ? (
               <dl className="ic-figures">
                 <div>
-                  <dt>{plural(data.profile.attended, 'vez veio', 'vezes veio')}</dt>
+                  <dt>{plural(data.profile.attended, 'presença', 'presenças')}</dt>
                   <dd>{data.profile.attended}</dd>
                 </div>
                 <div>
@@ -690,7 +690,7 @@ export function InboxContactScreen({
         cabeçalho está oculto, por isso ficam aqui.
       */}
       {canBlock || isOwner ? (
-        <section className="ic-danger-rows" aria-label="Ações sobre o contato">
+        <section className="ic-danger-rows" aria-label="Ações sobre o cliente">
           {blockError && data.contact.blockedAt == null ? (
             <p className="inbox-notice" role="alert">
               {blockError}
@@ -711,7 +711,7 @@ export function InboxContactScreen({
               else setConfirmOpen(true)
             }}
           >
-            <span>{canBlock && isOwner ? 'Bloquear ou excluir contato' : canBlock ? 'Bloquear contato' : 'Excluir contato'}</span>
+            <span>{canBlock && isOwner ? 'Bloquear ou excluir cliente' : canBlock ? 'Bloquear cliente' : 'Excluir cliente'}</span>
             <ChevronRight aria-hidden size={18} />
           </Button>
         </section>
@@ -887,7 +887,7 @@ export function InboxContactScreen({
               setBlockOpen(true)
             }}
           >
-            <span>Bloquear contato</span>
+            <span>Bloquear cliente</span>
             <ChevronRight aria-hidden size={18} />
           </Button>
           <Button
@@ -897,7 +897,7 @@ export function InboxContactScreen({
               setConfirmOpen(true)
             }}
           >
-            <span>Excluir contato</span>
+            <span>Excluir cliente</span>
             <ChevronRight aria-hidden size={18} />
           </Button>
         </div>

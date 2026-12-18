@@ -20,7 +20,7 @@ export function describeDevSyncResult(status: number, body: unknown): string {
   }
   if (status === 404 && b.error === 'not_found') return 'Indisponível neste ambiente (só staging).'
   if (b.error === 'token_key_mismatch') {
-    return 'A credencial guardada não decifra com a chave deste servidor. Nada foi alterado.'
+    return 'A credencial salva não decifra com a chave deste servidor. Nada foi alterado.'
   }
   if (b.error === 'no_active_binding') return 'Não há vínculo WhatsApp ativo para esta clínica.'
   if (status === 401) return 'Sessão expirada — entre de novo.'

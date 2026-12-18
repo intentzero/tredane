@@ -101,7 +101,7 @@ describe('InboxContact — painel simplificado', () => {
     // DEC-358: uma linha com a contagem; a lista vive na folha.
     expect(screen.queryByRole('heading', { name: 'Outras conversas' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Horários' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Acompanhamento' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Acompanhar' })).toBeNull()
     expect(screen.getByText('Ninguém assumiu')).toBeTruthy()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /^Outras conversas\s*1$/ }))
@@ -154,8 +154,8 @@ describe('InboxContact — painel simplificado', () => {
 
   it('atendente vê só Bloquear; a responsável abre uma folha com as duas ações', async () => {
     renderPanel({ conversations: [conv('c1', 'open', 'Ana')], appointments: { upcoming: [], past: [] } })
-    expect(await screen.findByRole('button', { name: 'Bloquear contato' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Excluir contato' })).toBeNull()
+    expect(await screen.findByRole('button', { name: 'Bloquear cliente' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Excluir cliente' })).toBeNull()
 
     cleanup()
     const api = {
@@ -176,9 +176,9 @@ describe('InboxContact — painel simplificado', () => {
       />,
     )
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Bloquear ou excluir contato' }))
-    expect(await screen.findByRole('button', { name: 'Bloquear contato' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Excluir contato' })).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'Bloquear ou excluir cliente' }))
+    expect(await screen.findByRole('button', { name: 'Bloquear cliente' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Excluir cliente' })).toBeTruthy()
   })
 
   it('volta a mascarar o telefone ao trocar de contato (mesma instância)', async () => {

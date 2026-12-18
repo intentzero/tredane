@@ -19,13 +19,13 @@ import {
 } from './indicatorsModel'
 
 const TITLES: Record<IndicatorKey, string> = {
-  arrived: 'Comparências',
+  arrived: 'Presenças',
   noShows: 'Faltas',
   revenue: 'Faturamento estimado',
 }
 
 const DETAIL_TITLES: Record<IndicatorKey, string> = {
-  arrived: 'Comparências por semana',
+  arrived: 'Presenças por semana',
   noShows: 'Faltas por semana',
   revenue: 'Faturamento estimado por semana',
 }
@@ -165,9 +165,9 @@ function IndicatorDetail({
         <p className="inicio-figure-sub">{subline(indicators, which)}</p>
         <p className="inicio-figure-sub">
           {which === 'revenue'
-            ? `${formatBrl(total)} em 8 semanas: o valor cobrado, quando registrado, e senão o preço do cadastro, dos atendimentos com comparência registrada.`
+            ? `${formatBrl(total)} em 8 semanas: o valor cobrado, quando registrado, e senão o preço do cadastro, dos atendimentos com presença registrada.`
             : which === 'arrived'
-              ? `${total} ${total === 1 ? 'comparência registrada' : 'comparências registradas'} em 8 semanas.`
+              ? `${total} ${total === 1 ? 'presença registrada' : 'presenças registradas'} em 8 semanas.`
               : `${total} ${total === 1 ? 'falta registrada' : 'faltas registradas'} em 8 semanas.`}
         </p>
       </div>

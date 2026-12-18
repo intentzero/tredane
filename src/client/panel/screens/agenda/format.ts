@@ -6,7 +6,7 @@ import {
 import { isMissedAppointment } from '../../../../clinic/scheduling/outcome'
 
 /**
- * Nome do motivo de cancelamento ou remarcação para a tela («Contato desistiu»).
+ * Nome do motivo de cancelamento ou remarcação para a tela («Cliente desistiu»).
  * É o único caminho do código (`contato_desistiu`) até ao texto: um código que a tabela
  * não conhece não aparece (devolve `null`), em vez de chegar cru à pessoa.
  * `changeReason.test.ts` recusa ler `.changeReason` no painel para mostrar sem passar aqui.
@@ -156,7 +156,7 @@ export function reasonLabel(code: string): string {
     case 'scheduling_not_allowed':
       return 'Agenda da clínica ainda não configurada'
     case 'hold_conflict':
-      return 'Ocuparia o bloco reservado de outra paciente'
+      return 'Ocuparia o bloco reservado de outro cliente'
     case 'past_slot':
       return 'Horário já passou'
     default:

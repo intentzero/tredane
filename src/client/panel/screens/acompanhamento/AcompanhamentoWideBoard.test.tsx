@@ -103,7 +103,7 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     const board = await screen.findByRole('group', { name: 'Quadro por etapa' })
     const cols = within(board).getAllByRole('region')
     expect(cols.map((c) => c.getAttribute('aria-label'))).toEqual([
-      'Novo contato, 1',
+      'Novo cliente, 1',
       'Em atendimento, 2',
       'Agendado, 1',
       'Concluído, 0',
@@ -119,7 +119,7 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
       listPipelineOpportunities: vi.fn(async (_t: string, q: { stage: string }) => ({
         opportunities: DATA[q.stage] ?? [],
         counts: [
-          { stage: 'novo_contato', label: 'Novo contato', count: 1, needsPersonCount: 0, unassignedCount: 1, mineCount: 0 },
+          { stage: 'novo_contato', label: 'Novo cliente', count: 1, needsPersonCount: 0, unassignedCount: 1, mineCount: 0 },
           { stage: 'em_atendimento', label: 'Em atendimento', count: 378, needsPersonCount: 188, unassignedCount: 300, mineCount: 4 },
           { stage: 'agendado', label: 'Agendado', count: 1, needsPersonCount: 0, unassignedCount: 0, mineCount: 1 },
           { stage: 'concluido', label: 'Concluído', count: 0, archivedCount: 0 },
@@ -132,7 +132,7 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     const col = await screen.findByRole('region', { name: 'Em atendimento, 378' })
     expect(within(col).getByText('Mais 376 nesta etapa, mais antigos, fora do quadro.')).toBeTruthy()
     expect(within(col).getByText('188 esperam a equipe')).toBeTruthy()
-    expect(screen.getByText('380 contatos em andamento')).toBeTruthy()
+    expect(screen.getByText('380 clientes em andamento')).toBeTruthy()
   })
 
   it('pede ao servidor as oportunidades encerradas só para Concluído e Perdido', async () => {
@@ -157,7 +157,7 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     const board = await screen.findByRole('group', { name: 'Quadro por etapa' })
     const maria = within(board).getByRole('button', { name: 'Abrir Maria Souza' })
     expect(maria.querySelector('.inbox-avatar')?.textContent).toBe('MS')
-    expect(maria.querySelector('.acomp-card-unassigned')?.textContent).toBe('Sem responsável')
+    expect(maria.querySelector('.acomp-card-unassigned')?.textContent).toBe('Sem ninguém a atender')
     // DEC-305 (revê a DEC-259 no quadro largo): cada coluna tem o seu ponto de cor no título.
     expect(board.querySelectorAll('.acomp-col-dot')).toHaveLength(5)
     const heads = Array.from(board.querySelectorAll('.acomp-col')).map((c) => c.getAttribute('data-stage'))
@@ -235,7 +235,7 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     }
   })
 
-  it('filtros: Minhas e Sem responsável (sem «Parados há mais de 2 dias» — DEC-208)', async () => {
+  it('filtros: Minhas e Sem ninguém a atender (sem «Parados há mais de 2 dias» — DEC-208)', async () => {
     mount()
     const user = userEvent.setup()
     await screen.findByText('Maria Souza')
@@ -247,7 +247,7 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     expect(screen.queryByText('Fernanda Araújo')).toBeNull()
     expect(screen.queryByText('Maria Souza')).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: /^Sem responsável/ }))
+    await user.click(screen.getByRole('button', { name: /^Sem ninguém a atender/ }))
     expect(screen.getByText('Maria Souza')).toBeTruthy()
     expect(screen.queryByText('Sérgio Teixeira')).toBeNull()
   })
@@ -256,7 +256,7 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     mount()
     const user = userEvent.setup()
     await screen.findByText('Maria Souza')
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar contato' }), 'carla')
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar cliente' }), 'carla')
     expect(screen.getByText('Carla Mendes')).toBeTruthy()
     expect(screen.queryByText('Maria Souza')).toBeNull()
   })
@@ -361,8 +361,8 @@ describe('AcompanhamentoWideBoard — filtro «Profissional» (#254)', () => {
     const user = userEvent.setup()
     await screen.findByText('Maria Souza')
     await user.click(screen.getByRole('button', { name: /Dra\. Paula/ }))
-    await user.click(screen.getByRole('button', { name: /^Sem responsável/ }))
-    // Carla tem responsável (user_eu): some com «Sem responsável».
+    await user.click(screen.getByRole('button', { name: /^Sem ninguém a atender/ }))
+    // Carla tem responsável (user_eu): some com «Sem ninguém a atender».
     expect(screen.queryByText('Carla Mendes')).toBeNull()
   })
 
@@ -530,14 +530,14 @@ describe('AcompanhamentoWideBoard — cartões ao vivo', () => {
         'region',
       )
       expect(cols.map((c) => c.getAttribute('aria-label'))).toEqual([
-        'Novo contato, 0',
+        'Novo cliente, 0',
         'Em atendimento, 1',
         'Agendado, 1',
         'Concluído, 0',
         'Perdido, 1',
       ])
       // Mesmo contacto nas duas colunas → «1 contato em andamento».
-      expect(screen.getByText('1 contatos em andamento')).toBeTruthy()
+      expect(screen.getByText('1 clientes em andamento')).toBeTruthy()
       const agendado = within(
         screen.getByRole('region', { name: 'Agendado, 1' }),
       ).getByRole('button', { name: 'Abrir Carla Mendes' })
@@ -625,7 +625,7 @@ describe('AcompanhamentoWideBoard — arrastar e «Mover» (DEC-271(g))', () => 
         expect.anything(),
       ),
     )
-    expect(await screen.findByText('Maria Souza voltou para Novo contato.')).toBeTruthy()
+    expect(await screen.findByText('Maria Souza voltou para Novo cliente.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull()
   })
 
@@ -696,8 +696,8 @@ describe('AcompanhamentoWideBoard — arrastar e «Mover» (DEC-271(g))', () => 
       ),
     )
     expect(await screen.findByRole('alert')).toBeTruthy()
-    // A releitura do servidor devolve a Maria a Novo contato.
-    await waitFor(() => expect(within(column(/^Novo contato/)).getByText('Maria Souza')).toBeTruthy())
+    // A releitura do servidor devolve a Maria a Novo cliente.
+    await waitFor(() => expect(within(column(/^Novo cliente/)).getByText('Maria Souza')).toBeTruthy())
   })
 
   it('o botão «Mover» abre o mesmo menu e Agendar horário… abre o Agendar', async () => {

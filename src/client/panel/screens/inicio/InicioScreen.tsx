@@ -816,7 +816,7 @@ function WeekGlance({ indicators, children }: { indicators: HomeIndicatorsData; 
         </svg>
         <span className="inicio-glance-text">
           <strong>
-            7 dias: {current} {current === 1 ? 'comparência' : 'comparências'}
+            7 dias: {current} {current === 1 ? 'presença' : 'presenças'}
           </strong>
           <span data-tone={delta.tone}>
             {delta.text} · {noShows} {noShows === 1 ? 'falta' : 'faltas'}

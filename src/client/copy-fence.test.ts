@@ -1,9 +1,11 @@
 /**
- * Cerca da língua dos textos (DEC-372 (4), Paulo 18/12/2026; reforça `panel/copy.guard.test.tsx`).
+ * Cerca da língua dos textos (DEC-372 (4) e DEC-375, Paulo 18/12/2026; reforça `panel/copy.guard.test.tsx`).
  *
  * Classe: um texto que a pessoa lê sai da língua e do vocabulário do produto — forma de
  * Portugal num painel em português do Brasil («ficheiro», «registar», «A carregar…»), palavra
- * fora do glossário («Reagendar», «Compromisso», «agendamento» no texto da equipe), jargão
+ * fora do glossário («Reagendar», «Compromisso», «agendamento» no texto da equipe; pela DEC-375
+ * «contato», «paciente», «Sem responsável», «Comparências», «Acompanhamento», «Guardar»,
+ * «Gravar» e «apagar» no texto da equipe), jargão
  * interno («thread», «owner», «handoff») ou concordância trocada («O cliente foi avisada»).
  * Camada: os literais de texto de `src/client`, espalhados pelas telas.
  *
@@ -20,6 +22,8 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { join, relative, sep } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { APPOINTMENT_CHANGE_REASON_LABELS, OPPORTUNITY_STAGE_LABELS } from '../clinic/constants'
+import { CONTACT_SIGNAL_WAIVE_REASONS } from '../clinic/pix/signal-waive-reasons'
 
 const clientDir = __dirname
 const BASELINE_PATH = join(clientDir, 'copy-fence.baseline.json')
@@ -35,7 +39,7 @@ const SCOPE_DIRS: Record<Scope, string[]> = {
   equipe: ['panel/', 'ui/'],
 }
 
-type Rule = 'pt-PT' | 'glossario' | 'jargao' | 'concordancia'
+type Rule = 'pt-PT' | 'glossario' | 'dec375' | 'jargao' | 'concordancia'
 
 /** Letra antes ou depois, ou `-`/`_` colado: a palavra faz parte de outra coisa. */
 const B = '(?<![\\p{L}\\-_])'
@@ -64,6 +68,15 @@ const RULES: ReadonlyArray<{ rule: Rule; scope: Scope; re: RegExp; label: string
   { rule: 'glossario', scope: 'cliente-e-equipe', re: w('reagend\\p{L}*'), label: '«Reagendar» (use «Remarcar»)' },
   { rule: 'glossario', scope: 'equipe', re: w('compromissos?'), label: '«Compromisso» (use «marcação»)' },
   { rule: 'glossario', scope: 'equipe', re: w('agendamentos?'), label: '«agendamento» no texto da equipe (use «marcação»)' },
+  // Glossário do painel (DEC-375, Paulo 18/12/2026): só no texto da equipe; a página da cliente
+  // e o canal não mudam, e o Platform Admin fica fora.
+  { rule: 'dec375', scope: 'equipe', re: w('contatos?|pacientes?'), label: '«contato», «paciente» (use «cliente»)' },
+  { rule: 'dec375', scope: 'equipe', re: w('sem respons\u00e1vel'), label: '«Sem responsável» (use «Sem ninguém a atender»)' },
+  { rule: 'dec375', scope: 'equipe', re: w('comparecimentos?|comparências?|vez(?:es)? veio'), label: '«Comparecimentos», «Comparências», «vezes veio» (use «Presenças»)' },
+  { rule: 'dec375', scope: 'equipe', re: w('acompanhamentos?'), label: '«Acompanhamento» (use «Acompanhar»)' },
+  { rule: 'dec375', scope: 'equipe', re: w('guard(?:ar|ad[oa]s?|ando|e|em|ou|amos|a|am)'), label: '«Guardar» (use «Salvar»)' },
+  { rule: 'dec375', scope: 'equipe', re: w('grav(?:ar|ad[oa]s?|ando|e|em|ou|amos|a|am)'), label: '«Gravar» (use «Salvar»)' },
+  { rule: 'dec375', scope: 'equipe', re: w('apag(?:ar|ad[oa]s?|ando|ue|uem|ou|amos|a|am)'), label: '«apagar» (use «Excluir» ou «Remover»)' },
   // Jargão interno.
   { rule: 'jargao', scope: 'cliente-e-equipe', re: w('thread|threads|owner|owners|handoff'), label: '«thread», «owner», «handoff»' },
   { rule: 'jargao', scope: 'cliente-e-equipe', re: /Contato da conversa|Ciclo n\.?\s*º/u, label: '«Contato da conversa», «Ciclo n.º»' },
@@ -208,6 +221,18 @@ describe('cerca da língua dos textos (DEC-372)', () => {
     ).toBe('')
   })
 
+  // Rótulos que o servidor manda ao painel e que a equipe lê tal como vêm (etapa, motivo de
+  // cancelar ou remarcar, motivo de dispensar o sinal): o mesmo glossário, sem linha de base.
+  it('os rótulos do servidor que o painel mostra seguem o mesmo glossário (DEC-375)', () => {
+    const labels = [
+      ...Object.values(OPPORTUNITY_STAGE_LABELS),
+      ...Object.values(APPOINTMENT_CHANGE_REASON_LABELS),
+      ...CONTACT_SIGNAL_WAIVE_REASONS,
+    ]
+    const bad = labels.filter((t) => copyHits(t, 'panel/').length > 0)
+    expect(bad).toEqual([])
+  })
+
   it('a linha de base desce quando o código desce', () => {
     const stale: string[] = []
     for (const [file, byRule] of Object.entries(baseline)) {
@@ -232,7 +257,7 @@ describe('cerca da língua dos textos (DEC-372)', () => {
     // Textos que existiam antes desta cerca.
     expect(rules('Escolher ficheiro…')).toEqual(['pt-PT'])
     expect(rules('Este aparelho não estava registado. Já registámos; toque de novo.')).toEqual(['pt-PT'])
-    expect(rules('Gerir no Contato', 'panel/x.tsx', true)).toEqual(['pt-PT'])
+    expect(rules('Gerir no Contato', 'panel/x.tsx', true)).toEqual(['pt-PT', 'dec375'])
     expect(rules('Deixe a palavra num sítio só.')).toEqual(['pt-PT'])
     expect(rules('A carregar os serviços…', 'clientweb/x.tsx', true)).toEqual(['pt-PT'])
     expect(rules('Nenhum dado continua a ser apresentado.')).toEqual(['pt-PT'])
@@ -261,5 +286,60 @@ describe('cerca da língua dos textos (DEC-372)', () => {
     expect(rules('Avisos ativos.')).toEqual([])
     // «agendamento» só é recusado no texto da equipe; a página da cliente fica fora dessa regra.
     expect(rules('Agendamento confirmado', 'clientweb/x.tsx')).toEqual([])
+  })
+
+  it('recusa as formas da DEC-375 no texto da equipe e deixa o resto', () => {
+    const rules = (text: string, rel = 'panel/x.tsx', jsx = false) =>
+      isCopy(text, jsx) ? copyHits(text, rel).map((h) => h.rule) : []
+    // (1) «cliente»: saem «contato» e «paciente».
+    expect(rules('Bloquear contato', 'panel/x.tsx', true)).toEqual(['dec375'])
+    expect(rules('Os contatos aparecem aqui.')).toEqual(['dec375'])
+    expect(rules('Mensagem que a paciente vai receber', 'panel/x.tsx', true)).toEqual(['dec375'])
+    expect(rules('Pacientes de hoje', 'ui/x.tsx', true)).toEqual(['dec375'])
+    // (2) «Quem atende»: sai «Sem responsável»; «Responsável» como papel fica.
+    expect(rules('Sem responsável')).toEqual(['dec375'])
+    expect(rules('está sem responsável')).toEqual(['dec375'])
+    expect(rules('Responsável')).toEqual([])
+    expect(rules('Só o responsável pode excluir clientes.')).toEqual([])
+    expect(rules('Sem ninguém a atender')).toEqual([])
+    // (3) Presenças e Faltas: saem «Comparências», «Comparecimentos», «vezes veio».
+    expect(rules('Comparências por semana')).toEqual(['dec375'])
+    expect(rules('Comparecimentos')).toEqual(['dec375'])
+    expect(rules('vezes veio')).toEqual(['dec375'])
+    expect(rules('vez veio', 'panel/x.tsx', true)).toEqual(['dec375'])
+    expect(rules('Presenças por semana')).toEqual([])
+    expect(rules('Chegou', 'panel/x.tsx', true)).toEqual([])
+    expect(rules('Não veio', 'panel/x.tsx', true)).toEqual([])
+    // (4) «Acompanhar»: sai «Acompanhamento».
+    expect(rules('Voltar ao Acompanhamento')).toEqual(['dec375'])
+    expect(rules('Carregando acompanhamento…')).toEqual(['dec375'])
+    expect(rules('Ver no Acompanhar', 'panel/x.tsx', true)).toEqual([])
+    expect(rules('Acompanhar')).toEqual([])
+    // (5) «Salvar», «Excluir», «Remover»: saem «Guardar», «Gravar», «apagar».
+    expect(rules('Guardar', 'panel/x.tsx', true)).toEqual(['dec375'])
+    expect(rules('Guardando…')).toEqual(['dec375'])
+    expect(rules('As regras ficam guardadas.')).toEqual(['dec375'])
+    expect(rules('Gravar', 'panel/x.tsx', true)).toEqual(['dec375'])
+    expect(rules('Importação gravada: 2 serviços.')).toEqual(['dec375'])
+    expect(rules('Apagar serviço', 'panel/x.tsx', true)).toEqual(['dec375'])
+    expect(rules('Apagando…')).toEqual(['dec375'])
+    expect(rules('a foto é apagada.')).toEqual(['dec375'])
+    expect(rules('Salvando…')).toEqual([])
+    expect(rules('Salvar alterações')).toEqual([])
+    expect(rules('Excluir serviço')).toEqual([])
+    expect(rules('Remover da lista')).toEqual([])
+    // Falsos positivos: outras palavras com o mesmo começo, chaves e classes.
+    expect(rules('Guarda-chuva', 'panel/x.tsx', true)).toEqual([])
+    expect(rules('Gravidez é cuidado.')).toEqual([])
+    expect(rules('Gravação da chamada')).toEqual([])
+    expect(rules('Apague', 'panel/x.tsx', true)).toEqual(['dec375'])
+    expect(rules('contato')).toEqual([])
+    expect(rules('novo_contato')).toEqual([])
+    expect(rules('inbox-contato-card')).toEqual([])
+    expect(rules('Contatar a clínica')).toEqual([])
+    expect(rules('Acompanhante', 'panel/x.tsx', true)).toEqual([])
+    // Fora do painel: a página da cliente e o Platform Admin não mudam (DEC-375 «Impacto»).
+    expect(rules('Contato da clínica', 'clientweb/x.tsx', true)).toEqual([])
+    expect(rules('Guardar', 'admin/x.tsx', true)).toEqual([])
   })
 })
