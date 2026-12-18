@@ -106,4 +106,43 @@ describe('Clínica: título, contexto e ação no cabeçalho (DEC-183)', () => {
     )
     expect(screen.queryByLabelText('Buscar serviço')).toBeNull()
   })
+
+  /**
+   * Revisão do desktop (17/12/2026): em 1440 px a busca passava por cima de «9 serviços ativos».
+   * O cabeçalho mede o lugar que tem; sem lugar para a busca, ela desce para a linha própria.
+   */
+  it.each([
+    [234, false],
+    [394, false],
+    [579, false],
+    [580, true],
+    [874, true],
+  ])('desktop com %ipx no cabeçalho: busca no cabeçalho = %s', (width, inHeader) => {
+    viewport(true)
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return { width: this.classList.contains('clinic-list-header') ? width : 0 } as DOMRect
+      })
+    render(
+      <Shell>
+        <ClinicListHeader count="9 serviços ativos" switchLabel="Mostrar inativos" showInactive={false} onShowInactive={() => {}} addLabel="Adicionar serviço" onAdd={() => {}} search={<input aria-label="Buscar serviço" />} />
+      </Shell>,
+    )
+    const slot = screen.getByTestId('slot')
+    // Sempre uma só busca à vista, no cabeçalho ou fora dele.
+    expect(screen.getAllByLabelText('Buscar serviço')).toHaveLength(1)
+    expect(within(slot).queryByLabelText('Buscar serviço') !== null).toBe(inHeader)
+    // A ação mantém o nome mesmo quando, estreita, fica só com o «+».
+    expect(within(slot).getByRole('button', { name: 'Adicionar serviço' })).toBeTruthy()
+    rect.mockRestore()
+  })
 })
+

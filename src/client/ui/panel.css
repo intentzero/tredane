@@ -2557,11 +2557,11 @@ button.panel-auth-inline-link {
 }
 
 .clinic-banner {
-  background: var(--color-warning-tint, #fff7ea);
-  border: var(--size-border-width) solid var(--color-warning-border, #ebcb94);
+  background: var(--color-warning-tint);
+  border: var(--size-border-width) solid var(--color-warning-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  color: var(--color-warning-ink, #6e4200);
+  color: var(--color-warning-ink);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -2582,9 +2582,9 @@ button.panel-auth-inline-link {
 }
 
 .clinic-banner-ok {
-  background: var(--color-success-tint, #EAF5EF);
+  background: var(--color-success-tint);
   border-color: var(--color-line-border);
-  color: var(--color-success-ink, #1f7a4d);
+  color: var(--color-success-ink);
 }
 
 .clinic-banner-inline {
@@ -2624,7 +2624,7 @@ button.panel-auth-inline-link {
 }
 
 .clinic-footnote-warn {
-  color: var(--color-warning-ink, #6e4200);
+  color: var(--color-warning-ink);
 }
 
 /* DEC-179 — M-33 prazo do Pix: presets + Outro… */
@@ -2897,7 +2897,7 @@ button.panel-auth-inline-link {
   gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  border: var(--size-border-width) solid #A2D9CB;
+  border: var(--size-border-width) solid var(--color-primary-border);
   background: var(--color-primary-tint);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
@@ -2908,7 +2908,7 @@ button.panel-auth-inline-link {
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   background: var(--color-surface-card);
-  border: var(--size-border-width) solid #A2D9CB;
+  border: var(--size-border-width) solid var(--color-primary-border);
   color: var(--color-primary-ink);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
@@ -2947,7 +2947,7 @@ button.panel-auth-inline-link {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--color-primary-tint);
-  border: var(--size-border-width) solid #A2D9CB;
+  border: var(--size-border-width) solid var(--color-primary-border);
   display: flex;
   gap: 10px;
   align-items: flex-start;
@@ -3022,7 +3022,7 @@ button.panel-auth-inline-link {
 
 .ic-signal-waive-pill[aria-pressed='true'] {
   background: var(--color-text-primary);
-  color: #fff;
+  color: var(--color-text-on-primary);
   border-color: var(--color-text-primary);
   font-weight: var(--font-weight-semibold);
 }
@@ -3096,7 +3096,7 @@ button.panel-auth-inline-link {
   padding: var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--color-primary-tint);
-  color: var(--color-primary-ink, #00665F);
+  color: var(--color-primary-ink);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
@@ -3136,8 +3136,8 @@ button.panel-auth-inline-link {
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--color-danger-tint, #FDF1F0);
-  color: var(--color-danger-ink, #b42318);
+  background: var(--color-danger-tint);
+  color: var(--color-danger-ink);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
@@ -3558,9 +3558,9 @@ button.panel-auth-inline-link {
 }
 
 .inbox-notice-ok {
-  background: var(--color-primary-tint, #D6F4E8);
+  background: var(--color-primary-tint);
   color: var(--color-text-primary);
-  border: var(--size-border-width) solid var(--color-primary-border, #A2D9CB);
+  border: var(--size-border-width) solid var(--color-primary-border);
 }
 
 .inbox-contact-danger {
@@ -3923,7 +3923,7 @@ button.panel-auth-inline-link {
 .acomp-banner-error {
   margin: 0;
   padding: var(--space-2) var(--space-4);
-  background: var(--color-danger-tint, #FDF1F0);
+  background: var(--color-danger-tint);
   color: var(--color-danger-ink);
   font-size: var(--font-size-caption, 0.875rem);
   line-height: var(--line-height-caption);
@@ -3943,12 +3943,12 @@ button.panel-auth-inline-link {
   margin: var(--space-3) var(--space-4);
   padding: var(--space-3);
   border-radius: var(--radius-lg);
-  background: var(--color-warning-tint, #FFF7EA);
+  background: var(--color-warning-tint);
   color: var(--color-text-primary);
 }
 
 .acomp-alert-ok {
-  background: var(--color-primary-tint, #D6F4E8);
+  background: var(--color-primary-tint);
 }
 
 .acomp-alert p {
@@ -4038,7 +4038,7 @@ button.panel-auth-inline-link {
 
 .clinic-banner-warn {
   background: var(--color-warning-tint);
-  border: var(--size-border-width) solid var(--color-warning-ink, #6e4200);
+  border: var(--size-border-width) solid var(--color-warning-ink);
 }
 
 .clinic-check {
@@ -4422,7 +4422,7 @@ button.panel-auth-inline-link {
 .panel-muted-sm {
   display: block;
   font-size: 14px;
-  color: var(--color-text-secondary, #435A53);
+  color: var(--color-text-secondary);
 }
 
 .panel-checkbox {
@@ -4465,7 +4465,7 @@ button.panel-auth-inline-link {
 
 .panel-muted {
   margin: 0;
-  color: var(--color-text-secondary, #52645F);
+  color: var(--color-text-secondary);
   font-size: 16px;
 }
 
@@ -5065,6 +5065,17 @@ button.panel-auth-inline-link {
 
 .panel-live--offline .panel-live-dot {
   background: var(--color-danger-ink);
+}
+
+/* O tempo real religa com a rede de pé: o mesmo estado do aviso do Início (connectionStatus.tsx),
+ * em âmbar; `--offline` continua a marcar «não está ao vivo» (texto sempre visível). */
+.panel-live--reconnecting,
+.panel-live--reconnecting .panel-live-dot {
+  color: var(--color-warning-ink);
+}
+
+.panel-live--reconnecting .panel-live-dot {
+  background: var(--color-warning-ink);
 }
 
 .panel-strip-offline {
@@ -8784,7 +8795,7 @@ button.panel-auth-inline-link {
 }
 
 .conferir-card[data-ready='false'] {
-  border: var(--size-border-width) solid var(--color-warning-border, #ebcb94);
+  border: var(--size-border-width) solid var(--color-warning-border);
 }
 
 /* DEC-112: aviso informativo — não muda o estado ready. Tokens: warning.* */
@@ -11044,7 +11055,7 @@ button.panel-auth-inline-link {
 
 .vc-chip[data-selected] .vc-chip-mini {
   background: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  color: var(--color-primary-on-fill);
 }
 
 .vc-chip[data-selected] {
@@ -11819,11 +11830,6 @@ button.panel-auth-inline-link {
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.inbox-dock-pills > .inbox-window-banner--soon {
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
 }
 
 .inbox-dock-pills > .inbox-ai-status {
@@ -16087,6 +16093,54 @@ button.panel-auth-inline-link {
   .panel-shell-slot .clinic-list-header .clinic-list-add {
     flex: none;
   }
+
+  /*
+   * Revisão do desktop (17/12/2026): em 1440 px «9 serviços ativos» passava por baixo de
+   * «Buscar serviço». A contagem e a chave encolhiam (`min-width: 0`) e a busca ocupava o
+   * lugar delas. Agora a contagem, a chave e a ação nunca encolhem abaixo do conteúdo; o
+   * cabeçalho ocupa o lugar livre e mede-se: sem 580 px a busca desce para a linha própria
+   * (`ClinicListHeader.tsx`); estreito, a contagem fica por cima da chave e a ação fica só com
+   * o «+» (1280 px).
+   */
+  .panel-shell-slot .clinic-list-header {
+    container: clinic-list-header / inline-size;
+    flex: 1 1 0;
+  }
+
+  .panel-shell-slot .clinic-list-meta {
+    flex: none;
+  }
+
+  /* Só a busca encolhe; a 580 px dela desce para a linha própria (nunca passa por cima). */
+  .panel-shell-slot .clinic-list-search {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+}
+
+@container clinic-list-header (max-width: 560px) {
+  .clinic-list-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+
+@container clinic-list-header (max-width: 360px) {
+  .clinic-list-header .clinic-list-add {
+    width: var(--size-control-default);
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  .clinic-list-add-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 /* Modo de suporte do Clinic App (#853, ADR-0017): vista só de leitura com banner permanente. */
@@ -16379,7 +16433,7 @@ button.panel-auth-inline-link {
 .kn-switch-row { padding: var(--space-3) var(--space-4); }
 .kn-switch { display: flex; align-items: center; gap: var(--space-3); width: 100%; cursor: pointer; }
 .kn-switch-track { order: 2; flex: none; width: 52px; height: 32px; padding: 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--color-line-control); display: flex; align-items: center; transition: background var(--motion-duration-fast) var(--motion-easing-standard); }
-.kn-switch-knob { width: 24px; height: 24px; border-radius: var(--radius-pill); background: #fff; box-shadow: var(--elevation-e1); transition: transform var(--motion-duration-fast) var(--motion-easing-standard); }
+.kn-switch-knob { width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--color-surface-card); box-shadow: var(--elevation-e1); transition: transform var(--motion-duration-fast) var(--motion-easing-standard); }
 .kn-switch[data-selected] .kn-switch-track { background: var(--color-primary-fill); }
 .kn-switch[data-selected] .kn-switch-knob { transform: translateX(20px); }
 .kn-switch[data-focus-visible] .kn-switch-track { outline: var(--size-focus-ring-width) solid var(--color-primary-base); outline-offset: var(--size-focus-ring-offset); }

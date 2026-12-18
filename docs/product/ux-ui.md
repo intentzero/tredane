@@ -528,7 +528,7 @@ Os quatro números com «falta a consulta» pedem um endpoint de resumo do Iníc
 
 | Estado | Gatilho | Interface |
 | --- | --- | --- |
-| Conectado | WebSocket ativo e estado reconciliado | Ponto discreto “Ao vivo” no cabeçalho; nenhuma faixa. |
+| Conectado | WebSocket ativo e estado reconciliado | Ponto discreto “Ao vivo” no cabeçalho; nenhuma faixa. O indicador e as faixas leem um só estado (rede + tempo real, `realtime/connectionStatus.tsx`, 18/12/2026): nunca “Ao vivo” com “Reconectando…” à vista; a religar, o indicador diz “Reconectando…” em âmbar. |
 | Reconectando | Queda da conexão ou hibernação sem retomada imediata | Após 3 s (**Proposto**, evita piscar em quedas curtas): faixa “Reconectando… as informações podem estar desatualizadas.” Ações continuam pela API; resultados ficam como “salvando” até resposta. |
 | Sincronizando | Conexão retomada; nova leitura do estado canônico | Faixa “Atualizando…” até a releitura terminar; itens duplicados por eventos repetidos não aparecem (REQ-041, AC-11). |
 | Desconectado prolongado | Falhas repetidas (limite **Proposto**: 60 s) | Faixa “Sem conexão em tempo real.” com ação **Atualizar agora**. |
