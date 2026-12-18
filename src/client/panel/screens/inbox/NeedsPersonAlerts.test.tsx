@@ -7,8 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 import { NeedsPersonAlerts } from './NeedsPersonAlerts'
 import { resetNeedsPersonCounts, useNeedsPersonCount } from './needsPersonCount'
+import { usePanelDocumentTitle } from '../../shell/documentTitle'
 
+/** O título do separador escreve-se no shell (`usePanelDocumentTitle`), com a contagem publicada. */
 function CountProbe({ tenantId }: { tenantId: string }) {
+  usePanelDocumentTitle({ kind: 'area', area: 'inicio', tenantId }, 'Clínica Demo')
   return <output data-testid="np-count">{useNeedsPersonCount(tenantId)}</output>
 }
 
@@ -109,7 +112,7 @@ describe('NeedsPersonAlerts — título do separador e selo da aba (DEC-156 E, D
     })
   })
 
-  it('restaura o título por omissão quando needsPerson = 0', async () => {
+  it('sem ninguém à espera, o título volta a ser o da tela', async () => {
     const api = makeApi({ needsPerson: 0 })
     render(
       <>
@@ -118,7 +121,7 @@ describe('NeedsPersonAlerts — título do separador e selo da aba (DEC-156 E, D
       </>,
     )
     await waitFor(() =>
-      expect(document.title).toBe('Tredane | Atendimento inteligente'),
+      expect(document.title).toBe('Início · Clínica Demo · Tredane'),
     )
     expect(screen.getByTestId('np-count').textContent).toBe('0')
   })
