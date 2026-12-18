@@ -23395,16 +23395,18 @@ button.hub-tile:focus-visible {
     margin-left: 0;
   }
 
+  /* DEC-361: o cabeçalho do celular tem 8 px à direita (o botão de 44 px da conta ocupa o resto);
+     o seletor «Dia · Semana» ficava a 8 px da borda em vez dos 16 px do gutter (DEC-307). */
   .panel-shell-slot > .agenda-dhead,
   .panel-shell-slot-part > .agenda-dhead {
-    padding: 0 0 0 var(--space-2);
+    padding: 0 var(--space-2);
     background: transparent;
     border-bottom: 0;
   }
 
   .panel-shell-header[data-compact] .panel-shell-slot > .agenda-dhead,
   .panel-shell-header[data-compact] .panel-shell-slot-part > .agenda-dhead {
-    padding-left: 0;
+    padding-inline: 0;
   }
 
   .panel-shell-header[data-compact] .agenda-dhead-sub,
@@ -26421,6 +26423,24 @@ button.hub-tile:focus-visible {
   .panel-app:is([data-area='conversas'], [data-area='clientes'], [data-area='acompanhamento']) .panel-shell-header:not([data-compact]) .panel-shell-clinic > .panel-live {
     justify-self: start;
     padding: 0 var(--space-2);
+  }
+}
+/* DEC-361 (Paulo, 17/12/2026) revê a DEC-347 só em Conversas: a lista do celular volta a ter o
+   título «Conversas», no mesmo tamanho e lugar que «Clientes» (DEC-357). Só no celular. */
+.inbox-phone-title {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .inbox-phone-title {
+    display: block;
+    margin: 0;
+    padding-inline: var(--space-4);
+    font-family: var(--font-family-display);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-display);
+    line-height: var(--line-height-display);
+    color: var(--color-text-primary);
   }
 }
 /* ====== SEM TÍTULO NAS ABAS: FIM ====== */

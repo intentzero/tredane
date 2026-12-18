@@ -25,7 +25,7 @@ type Props = {
 }
 
 /**
- * Primeiro serviço da clínica (DEC-363): só nome,
+ * Primeiro serviço da clínica (DEC-364): só nome,
  * duração e preço. O resto fica com um padrão que se vê antes de guardar, e «Mais opções» abre a
  * ficha completa com o que já foi escrito.
  */
