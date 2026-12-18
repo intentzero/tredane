@@ -9709,11 +9709,10 @@ button.panel-auth-inline-link {
   box-shadow: inset 3px 0 0 var(--color-warning-ink);
 }
 
-/* Gaveta do detalhe no desktop (DEC-372 (3), `ui/DetailDrawer.tsx`): Acompanhar e edição da
- * Clínica; `.agenda-panel` tem o mesmo desenho até a Agenda passar à gaveta comum. */
+/* Gaveta do detalhe no desktop (DEC-372 (3), `ui/DetailDrawer.tsx`): Acompanhar, edição da
+ * Clínica e o horário aberto da Agenda fora do Dia largo. */
 .detail-drawer,
 .acomp-panel,
-.agenda-panel,
 .clinic-panel {
   position: fixed;
   top: 0;
@@ -9747,7 +9746,6 @@ button.panel-auth-inline-link {
 @media (prefers-reduced-motion: reduce) {
   .detail-drawer,
   .acomp-panel,
-  .agenda-panel,
   .clinic-panel {
     animation: none;
   }

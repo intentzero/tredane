@@ -62,7 +62,7 @@ describe('painéis laterais (CSS)', () => {
 
   it.each([
     '\\.conversas-3col > \\.conversas-3col-contact',
-    '\\.acomp-panel,\\s*\\.agenda-panel,\\s*\\.clinic-panel',
+    '\\.detail-drawer,\\s*\\.acomp-panel,\\s*\\.clinic-panel',
   ])('%s é fixo, do topo ao fundo da janela', (sel) => {
     const body = css.match(new RegExp(`${sel}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
     expect(body).toMatch(/position:\s*fixed/)
