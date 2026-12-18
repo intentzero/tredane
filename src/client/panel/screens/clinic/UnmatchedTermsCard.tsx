@@ -65,10 +65,10 @@ export function UnmatchedTermsCard({ tenantId, api, generation, services, onSave
         expectGeneration: () => generation,
       })
       setItems((list) => (list ?? []).filter((i) => i.id !== item.id))
-      setNote(`«${item.term}» gravado em ${row.name}.`)
+      setNote(`«${item.term}» salvo em ${row.name}.`)
       onSaved()
     } catch (err) {
-      setError({ id: item.id, text: friendlyError(err, 'Não foi possível gravar. Tente de novo.') })
+      setError({ id: item.id, text: friendlyError(err, 'Não foi possível salvar. Tente de novo.') })
     } finally {
       setBusyId(null)
     }
@@ -97,7 +97,7 @@ export function UnmatchedTermsCard({ tenantId, api, generation, services, onSave
         Palavras que a assistente não reconheceu
       </h2>
       <p className="panel-muted-sm">
-        Grave como nome popular de um serviço e a assistente passa a entender. Os clientes
+        Salve como nome popular de um serviço e a assistente passa a entender. Os clientes
         continuam vendo o nome do serviço.
       </p>
       <ul className="unmatched-terms-list">
@@ -128,7 +128,7 @@ export function UnmatchedTermsCard({ tenantId, api, generation, services, onSave
                   onPress={() => void save(item)}
                   isDisabled={busy || !target}
                 >
-                  {target ? `Gravar em ${target}` : 'Gravar'}
+                  {target ? `Salvar em ${target}` : 'Salvar'}
                 </Button>
                 <Button
                   className="panel-btn panel-btn-ghost"

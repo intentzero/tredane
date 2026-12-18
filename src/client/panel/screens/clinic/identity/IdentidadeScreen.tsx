@@ -114,11 +114,11 @@ export function IdentidadeScreen({
       const logoUrl = await api.uploadClinicLogo(tenantId, file);
       setBrand((b) => (b ? { ...b, logoUrl } : b));
       setSuggested(await suggestAccentFromImage(file));
-      setLogoNotice({ tone: "ok", text: "Logotipo guardado." });
+      setLogoNotice({ tone: "ok", text: "Logotipo salvo." });
     } catch (err) {
       setLogoNotice({
         tone: "error",
-        text: errorText(err, "Não foi possível guardar o logotipo."),
+        text: errorText(err, "Não foi possível salvar o logotipo."),
       });
     } finally {
       setBusy(null);
@@ -152,11 +152,11 @@ export function IdentidadeScreen({
     try {
       await api.setClinicAccent(tenantId, accent);
       setBrand((b) => (b ? { ...b, accent } : b));
-      setAccentNotice({ tone: "ok", text: "Cor de destaque guardada." });
+      setAccentNotice({ tone: "ok", text: "Cor de destaque salva." });
     } catch (err) {
       setAccentNotice({
         tone: "error",
-        text: errorText(err, "Não foi possível guardar a cor."),
+        text: errorText(err, "Não foi possível salvar a cor."),
       });
     } finally {
       setBusy(null);

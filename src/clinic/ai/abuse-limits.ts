@@ -337,12 +337,12 @@ export function countPendingProposalsForContact(
 }
 
 const MESSAGES: Record<string, string> = {
-  autoDraftsPerContact: 'Limite de rascunhos automáticos para este contato atingido. Responda manualmente.',
+  autoDraftsPerContact: 'Limite de rascunhos automáticos para este cliente atingido. Responda manualmente.',
   futureAppointmentsPerContact: 'Esta cliente já tem várias marcações à frente. A equipe confirma antes de marcar outra.',
   pendingPixPerContact: 'Esta cliente já tem sinais Pix por pagar. Pague ou deixe expirar antes de marcar outro horário.',
   pendingProposalsPerContact:
-    'Já existe uma proposta de horário pendente para este contato. Aguarde resposta ou substitua a proposta atual.',
-  proposalsPerContact: 'Limite de propostas automáticas para este contato atingido. Continue pelo painel, se fizer sentido.',
+    'Já existe uma proposta de horário pendente para este cliente. Aguarde resposta ou substitua a proposta atual.',
+  proposalsPerContact: 'Limite de propostas automáticas para este cliente atingido. Continue pelo painel, se fizer sentido.',
   proposalsPerClinic: 'Limite diário de propostas automáticas da clínica atingido. Continue pelo painel.',
 }
 

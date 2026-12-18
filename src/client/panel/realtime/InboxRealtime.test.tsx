@@ -372,7 +372,7 @@ describe('InboxRealtimeProvider + InboxThread', () => {
         payload: { contactId: 'ct_1', conversationIds: ['cnv_1'] },
       })
     })
-    await screen.findByText(/Este contato foi excluído/)
+    await screen.findByText(/Este cliente foi excluído/)
     expect(screen.queryByText('antes')).toBeNull()
   })
 })

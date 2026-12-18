@@ -821,7 +821,7 @@ export function setPresenceByTeamOp(
         sent.reason === 'no_conversation'
           ? 'Este horário não tem conversa de WhatsApp'
           : sent.reason === 'blocked'
-            ? 'Este contato está bloqueado'
+            ? 'Este cliente está bloqueado'
             : 'Não foi possível enviar a pergunta agora',
         { reason: sent.reason },
       )

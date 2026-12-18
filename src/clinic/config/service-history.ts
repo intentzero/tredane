@@ -10,7 +10,7 @@ export type ServiceDeleteBlocker = {
   message: string
 }
 
-const KEEP = 'Desative-o para tirá-lo de novos agendamentos e manter o histórico.'
+const KEEP = 'Desative-o para tirá-lo de novas marcações e manter o histórico.'
 
 function tableExists(db: ClinicDb, table: string): boolean {
   const row = db.get<{ n: number }>(
@@ -49,7 +49,7 @@ export function serviceDeleteBlocker(
   if (count(db, 'appointments', tenantId, serviceId) > 0) {
     return {
       code: 'service_has_appointments',
-      message: `Não é possível apagar: este serviço já teve marcações. ${KEEP}`,
+      message: `Não é possível excluir: este serviço já teve marcações. ${KEEP}`,
     }
   }
   const pendingPix =
@@ -58,7 +58,7 @@ export function serviceDeleteBlocker(
   if (pendingPix > 0) {
     return {
       code: 'service_has_pending_pix',
-      message: `Não é possível apagar: há um Pix pendente ligado a este serviço. ${KEEP}`,
+      message: `Não é possível excluir: há um Pix pendente ligado a este serviço. ${KEEP}`,
     }
   }
   const pendingProposal =
@@ -73,7 +73,7 @@ export function serviceDeleteBlocker(
   if (pendingProposal > 0) {
     return {
       code: 'service_has_pending_proposal',
-      message: `Não é possível apagar: há uma proposta de horário pendente para este serviço. ${KEEP}`,
+      message: `Não é possível excluir: há uma proposta de horário pendente para este serviço. ${KEEP}`,
     }
   }
   const history =
@@ -84,7 +84,7 @@ export function serviceDeleteBlocker(
   if (history > 0) {
     return {
       code: 'service_has_history',
-      message: `Não é possível apagar: este serviço já tem histórico de cobranças ou propostas. ${KEEP}`,
+      message: `Não é possível excluir: este serviço já tem histórico de cobranças ou propostas. ${KEEP}`,
     }
   }
   return null

@@ -109,7 +109,7 @@ describe('WhatsappScreen main — dev-sync de staging', () => {
     await screen.findByText('Conectado')
     const facts = Array.from(document.querySelectorAll('.whatsapp-facts dt')).map((n) => n.textContent)
     expect(facts).toEqual(expect.arrayContaining(['Número', 'Conectado em', 'Última mensagem']))
-    expect(document.body.textContent).toContain('ficam guardados com segurança e não aparecem aqui')
+    expect(document.body.textContent).toContain('ficam salvos com segurança e não aparecem aqui')
     expect(screen.getByRole('heading', { name: 'Gerenciar' })).toBeTruthy()
   })
 

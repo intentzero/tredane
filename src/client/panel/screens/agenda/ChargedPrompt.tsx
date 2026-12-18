@@ -60,7 +60,7 @@ export function ChargedPrompt({ api, tenantId, generation, target, onSaved, onCl
       for (const l of chargedListeners) l(target.appointmentId, res.chargedCents)
       onClose()
     } catch (err) {
-      setError(friendlyError(err, 'Não conseguimos guardar o valor. Tente de novo.'))
+      setError(friendlyError(err, 'Não conseguimos salvar o valor. Tente de novo.'))
       setBusy(false)
     }
   }
@@ -80,7 +80,7 @@ export function ChargedPrompt({ api, tenantId, generation, target, onSaved, onCl
         <MoneyField label="Valor cobrado (opcional)" value={value} onChange={setValue} isDisabled={busy} />
         <div className="agenda-charged-prompt-actions">
           <Button type="submit" className="panel-btn-primary" isDisabled={busy || !value.trim()}>
-            Guardar
+            Salvar
           </Button>
           <Button className="panel-btn-secondary" isDisabled={busy} onPress={onClose}>
             Agora não

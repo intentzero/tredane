@@ -282,7 +282,7 @@ export function sendStaffAppointmentNotice(
     throw new ConflictError('notice_not_applicable', 'Só dá para avisar sobre um horário futuro confirmado')
   }
   if (!apt.conversation_id) {
-    throw new ConflictError('notice_no_conversation', 'Este horário não tem conversa com o contato')
+    throw new ConflictError('notice_no_conversation', 'Este horário não tem conversa com o cliente')
   }
   const blocked = db.get<{ blocked_at: number | null }>(
     `SELECT c.blocked_at FROM conversations v JOIN contacts c
@@ -292,10 +292,10 @@ export function sendStaffAppointmentNotice(
     apt.conversation_id,
   )
   if (blocked?.blocked_at != null) {
-    throw new ValidationError('contact_blocked', 'Este contato está bloqueado.')
+    throw new ValidationError('contact_blocked', 'Este cliente está bloqueado.')
   }
   if (isStopRequested(db, tenantId, apt.conversation_id)) {
-    throw new ConflictError('contact_stopped', 'O contato pediu para não receber mensagens automáticas.')
+    throw new ConflictError('contact_stopped', 'O cliente pediu para não receber mensagens automáticas.')
   }
   const recent = db.get<{ sent_at: number }>(
     `SELECT sent_at FROM appointment_notices

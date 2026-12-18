@@ -37,7 +37,7 @@ describe('StagingResetCard — UI', () => {
     render(
       <StagingResetCard tenantId="clinic-demo-a" api={mockApi(reset)} generation={1} />,
     )
-    await user.click(screen.getByRole('button', { name: /Apagar dados operacionais/i }))
+    await user.click(screen.getByRole('button', { name: /Excluir dados operacionais/i }))
     expect(screen.getByRole('alertdialog')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: /^Confirmar$/i }))
     expect(reset).toHaveBeenCalledWith(

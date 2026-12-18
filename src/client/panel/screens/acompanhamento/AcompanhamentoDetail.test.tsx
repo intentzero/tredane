@@ -176,7 +176,7 @@ describe('AcompanhamentoDetail — ao vivo', () => {
     render(
       <AcompanhamentoDetail tenantId="t" opportunityId="opp_1" api={api} generation={1} />,
     )
-    await screen.findByText('Sem responsável')
+    await screen.findByText('Sem ninguém a atender')
     expect(lastDetailDebounceMs).toBe(400)
 
     await act(async () => {
@@ -220,11 +220,11 @@ describe('AcompanhamentoDetail — Desfazer (DEC-272)', () => {
       expect(movePipelineStage).toHaveBeenLastCalledWith(
         't',
         'opp_1',
-        { toStage: 'novo_contato', expectedUpdatedAt: 2, note: 'Desfeito no contato' },
+        { toStage: 'novo_contato', expectedUpdatedAt: 2, note: 'Desfeito na ficha do cliente' },
         expect.anything(),
       ),
     )
-    expect(await screen.findByText('Paulo voltou para Novo contato.')).toBeTruthy()
+    expect(await screen.findByText('Paulo voltou para Novo cliente.')).toBeTruthy()
   })
 
   it('fechar o ciclo não oferece Desfazer', async () => {

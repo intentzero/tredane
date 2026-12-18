@@ -581,7 +581,7 @@ export function assignConversationOp(
     // aviso ao contato (`handoverKindForAssignment`).
     let systemBody: string
     if (!input.assigneeClerkUserId) {
-      systemBody = `${actorLabel} removeu o responsável`
+      systemBody = `${actorLabel} deixou a conversa sem ninguém a atender`
     } else if (input.assigneeClerkUserId === input.actorClerkUserId) {
       systemBody = `${actorLabel} assumiu a conversa`
     } else if (before.assigneeClerkUserId) {
@@ -942,7 +942,7 @@ export function blockContactOp(
         meta.tenantId,
         input.contactId,
       )
-      const systemBody = `${input.actorDisplayName} bloqueou este contato`
+      const systemBody = `${input.actorDisplayName} bloqueou este cliente`
       for (const row of open) {
         setConversationStatus(db, {
           tenantId: meta.tenantId,
@@ -1349,7 +1349,7 @@ export function sendOutboundMessageOp(
     if (sendContact?.blockedAt != null) {
       throw new ValidationError(
         'contact_blocked',
-        'Este contato está bloqueado. Desbloqueie para enviar mensagens.',
+        'Este cliente está bloqueado. Desbloqueie para enviar mensagens.',
       )
     }
 

@@ -25,7 +25,7 @@ export function UnsavedChangesDialog({
   onContinue,
   discardLabel = 'Descartar',
   continueLabel = 'Continuar a editar',
-  message = 'Se sair agora, as alterações desta ficha perdem-se. Pode gravar, descartar ou continuar a editar.',
+  message = 'Se sair agora, as alterações desta ficha se perdem. Pode salvar, descartar ou continuar a editar.',
 }: Props) {
   return (
     <ModalOverlay
@@ -52,7 +52,7 @@ export function UnsavedChangesDialog({
                 isDisabled={busy}
                 onPress={onSave}
               >
-                {busy ? 'Salvando…' : 'Gravar'}
+                {busy ? 'Salvando…' : 'Salvar'}
               </Button>
             ) : (
               <Button

@@ -414,7 +414,7 @@ export function RoomExtras({
             ))}
           </div>
           <p className="clinic-footnote">
-            Marcar muda «Onde acontece» no serviço. Só grava ao Salvar.
+            Marcar muda «Onde acontece» no serviço. Só vale depois de Salvar.
           </p>
         </section>
       ) : null}

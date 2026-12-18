@@ -117,7 +117,7 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
       )
       setPendingDoc(parsed)
       setPreview(result)
-      setMessage(`Pré-visualização: ${summarizePlan(result)}. Confirme para gravar.`)
+      setMessage(`Pré-visualização: ${summarizePlan(result)}. Confirme para salvar.`)
     } catch (err) {
       setMessage(friendlyError(err, 'Arquivo inválido ou importação recusada.'))
     } finally {
@@ -142,7 +142,7 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
       )
       setPreview(result)
       setPendingDoc(null)
-      setMessage(`Importação gravada: ${summarizePlan(result)}.`)
+      setMessage(`Importação salva: ${summarizePlan(result)}.`)
       onApplied?.()
     } catch (err) {
       setMessage(friendlyError(err, 'Não deu para aplicar a importação.'))
@@ -158,10 +158,10 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
       </h3>
       <p className="clinic-footnote">
         Copia a configuração para um arquivo JSON, por exemplo de staging para produção, e traz
-        de volta com pré-visualização antes de gravar. O horário e as regras do arquivo
+        de volta com pré-visualização antes de salvar. O horário e as regras do arquivo
         substituem os desta clínica; serviços e base de conhecimento juntam-se ao que já existe,
-        sem apagar nada. Não inclui salas, agenda, contatos, conta Pix, WhatsApp nem a IA ligada.
-        Nomes de profissionais são dados pessoais — guarde o arquivo com cuidado.
+        sem excluir nada. Não inclui salas, agenda, clientes, conta Pix, WhatsApp nem a IA ligada.
+        Nomes de profissionais são dados pessoais — mantenha o arquivo em lugar seguro.
       </p>
       <div className="clinic-stack" role="group" aria-label="O que incluir">
         <p className="clinic-footnote">O que incluir</p>

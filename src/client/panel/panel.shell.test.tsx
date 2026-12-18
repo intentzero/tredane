@@ -216,7 +216,7 @@ describe('panel shell (#22)', () => {
     expect(within(nav).getByText('Clínica')).toBeTruthy()
 
     await user.click(within(nav).getByText('Acompanhar'))
-    expect(await screen.findByRole('heading', { name: 'Acompanhamento' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Acompanhar' })).toBeTruthy()
 
     await user.click(within(nav).getByText('Clientes'))
     expect(await screen.findByRole('heading', { name: 'Clientes' })).toBeTruthy()

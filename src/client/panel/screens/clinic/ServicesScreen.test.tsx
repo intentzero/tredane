@@ -193,14 +193,14 @@ describe('ServiceForm — duração e variantes', () => {
 })
 
 describe('ServiceForm — apagar serviço', () => {
-  it('sem marcações: «Apagar serviço» abre confirmação e apaga', async () => {
+  it('sem marcações: «Excluir serviço» abre confirmação e apaga', async () => {
     const deleteService = vi.fn(async () => ({ ok: true as const, id: 'svc_1' }))
     const { onSaved } = renderForm(svc({}), { deleteService } as Partial<PanelApi>)
-    fireEvent.click(screen.getByRole('button', { name: 'Apagar serviço' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir serviço' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText(/não pode ser desfeita/)).toBeTruthy()
     expect(deleteService).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Apagar permanentemente' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Excluir permanentemente' }))
     await waitFor(() => expect(deleteService).toHaveBeenCalledWith('t', 'svc_1', expect.anything()))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
   })
@@ -208,7 +208,7 @@ describe('ServiceForm — apagar serviço', () => {
   it('cancelar no diálogo não apaga', async () => {
     const deleteService = vi.fn()
     renderForm(svc({}), { deleteService } as Partial<PanelApi>)
-    fireEvent.click(screen.getByRole('button', { name: 'Apagar serviço' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir serviço' }))
     const dialog = await screen.findByRole('alertdialog')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
@@ -217,7 +217,7 @@ describe('ServiceForm — apagar serviço', () => {
 
   it('com marcações: sem botão, explica que basta desativar', () => {
     renderForm(svc({ deletable: false }), {})
-    expect(screen.queryByRole('button', { name: 'Apagar serviço' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Excluir serviço' })).toBeNull()
     expect(screen.getByText(/Basta desativá-lo/)).toBeTruthy()
   })
 
@@ -226,9 +226,9 @@ describe('ServiceForm — apagar serviço', () => {
       throw new PanelApiError(409, 'Não é possível apagar: este serviço já teve marcações. Desative-o.' as never)
     })
     renderForm(svc({}), { deleteService } as Partial<PanelApi>)
-    fireEvent.click(screen.getByRole('button', { name: 'Apagar serviço' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir serviço' }))
     const dialog = await screen.findByRole('alertdialog')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Apagar permanentemente' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Excluir permanentemente' }))
     await within(dialog).findByText(/já teve marcações/)
   })
 })

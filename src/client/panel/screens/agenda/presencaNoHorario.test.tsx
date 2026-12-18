@@ -186,7 +186,7 @@ describe('valor cobrado depois de «Chegou» no tablet (DEC-327 (5)(c))', () => 
     await chegou()
     const prompt = await screen.findByRole('region', { name: 'Quanto Laura Pires pagou?' })
     fireEvent.change(within(prompt).getByRole('textbox'), { target: { value: '180,00' } })
-    fireEvent.click(within(prompt).getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(within(prompt).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(api.setAppointmentCharged).toHaveBeenCalledWith('t', 'a1', 18000, expect.anything()))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Quanto Laura Pires pagou?' })).toBeNull())
     const section = screen.getByRole('region', { name: 'Valor cobrado' })

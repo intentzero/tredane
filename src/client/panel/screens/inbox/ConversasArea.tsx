@@ -200,8 +200,8 @@ function ConversasSectionView({
     if (!resolvedContactId) {
       return (
         <ErrorState
-          title="Contato em falta"
-          description="Não foi possível abrir as informações do contato."
+          title="Cliente em falta"
+          description="Não foi possível abrir as informações do cliente."
         />
       )
     }
@@ -465,7 +465,7 @@ export function ConversasThreeCol({
           ref={asideRef}
           tabIndex={-1}
           className="conversas-3col-contact"
-          aria-label="Contato"
+          aria-label="Cliente"
           aria-hidden={panelOpen ? undefined : true}
           inert={!panelOpen}
         >
@@ -473,7 +473,7 @@ export function ConversasThreeCol({
             <button
               type="button"
               className="panel-icon-btn"
-              aria-label="Fechar contato"
+              aria-label="Fechar cliente"
               onClick={() => setOpen(false)}
             >
               <X aria-hidden size={20} strokeWidth={2} />
@@ -810,9 +810,9 @@ function ContactViaConversation({
   }, [api, tenantId, conversationId, generation])
 
   if (error) {
-    return <ErrorState title="Contato indisponível" description={error} />
+    return <ErrorState title="Cliente indisponível" description={error} />
   }
-  if (!contactId) return <LoadingState label="Abrindo contato…" />
+  if (!contactId) return <LoadingState label="Abrindo cliente…" />
   return (
     <InboxContactScreen
       tenantId={tenantId}

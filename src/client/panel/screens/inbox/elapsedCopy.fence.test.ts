@@ -51,8 +51,8 @@ describe('contactCallName', () => {
       expect(contactCallName(label, '5500900008727')).toBe('••8727')
     }
   })
-  it('sem nome nem número, diz «o contato»', () => {
-    expect(contactCallName(null, null)).toBe('o contato')
+  it('sem nome nem número, diz «o cliente»', () => {
+    expect(contactCallName(null, null)).toBe('o cliente')
   })
 })
 

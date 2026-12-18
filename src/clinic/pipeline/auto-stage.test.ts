@@ -92,7 +92,7 @@ describe('Etapa automática (DEC-062, DEC-228)', () => {
       )
       expect(detail.opportunity).toMatchObject({
         stage: 'novo_contato',
-        label: 'Novo contato',
+        label: 'Novo cliente',
       })
     } finally {
       ctx.close()

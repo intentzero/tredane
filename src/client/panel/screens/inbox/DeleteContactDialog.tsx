@@ -52,14 +52,14 @@ export function DeleteContactDialog({
                 className="panel-title"
                 style={{ margin: '8px 0 2px' }}
               >
-                Excluir contato?
+                Excluir cliente?
               </Heading>
               <p
                 id="delete-contact-desc"
                 className="panel-subtitle"
                 style={{ margin: '0 0 12px' }}
               >
-                Remove mensagens e anexos de <strong>{contactLabel}</strong>.
+                Exclui mensagens e anexos de <strong>{contactLabel}</strong>.
                 As marcações ficam anonimizadas. Esta ação não pode ser
                 desfeita.
               </p>

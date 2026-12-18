@@ -105,8 +105,8 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
     expect(await screen.findByRole('textbox', { name: 'Mensagem' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções da conversa' }))
     expect(await screen.findByRole('menuitem', { name: 'Encerrar conversa' })).toBeTruthy()
-    expect((await screen.findByRole('menuitem', { name: 'Bloquear contato' }))).toBeTruthy()
-    expect(screen.queryByRole('menuitem', { name: 'Excluir contato' })).toBeNull()
+    expect((await screen.findByRole('menuitem', { name: 'Bloquear cliente' }))).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Excluir cliente' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Resumo da IA' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Desbloquear contato' })).toBeNull()
   })
@@ -126,8 +126,8 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
     renderThread(api, { isOwner: true })
     await screen.findByRole('textbox', { name: 'Mensagem' })
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções da conversa' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Excluir contato' }))
-    const dialog = await screen.findByRole('alertdialog', { name: 'Excluir contato?' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Excluir cliente' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Excluir cliente?' })
     expect(dialog.textContent).toMatch(/Paulo Fictício/)
     expect(api.deleteContact).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Excluir permanentemente' }))
@@ -146,10 +146,10 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
     renderThread(api)
     await screen.findByRole('textbox', { name: 'Mensagem' })
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções da conversa' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Bloquear contato' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Bloquear cliente' }))
     expect(await screen.findByRole('heading', { name: 'Bloquear Paulo Fictício?' })).toBeTruthy()
     expect(api.blockInboxContact).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Bloquear contato' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear cliente' }))
     await waitFor(() =>
       expect(api.blockInboxContact).toHaveBeenCalledWith(
         'clinic-demo-a',
@@ -164,7 +164,7 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
     const state = { blocked: true }
     const api = mockApi(state)
     renderThread(api)
-    expect(await screen.findByText(/Contato bloqueado\./)).toBeTruthy()
+    expect(await screen.findByText(/Cliente bloqueado\./)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Desbloquear' }))
     await waitFor(() => expect(api.unblockInboxContact).toHaveBeenCalled())
     expect(await screen.findByRole('textbox', { name: 'Mensagem' })).toBeTruthy()
@@ -177,18 +177,18 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
     expect(screen.getByRole('button', { name: 'Agendar horário' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções da conversa' }))
     expect(await screen.findByRole('menuitem', { name: 'Encerrar conversa' })).toBeTruthy()
-    expect((await screen.findByRole('menuitem', { name: 'Bloquear contato' }))).toBeTruthy()
+    expect((await screen.findByRole('menuitem', { name: 'Bloquear cliente' }))).toBeTruthy()
     expect(screen.queryByRole('menuitem', { name: 'Reservar bloco' })).toBeNull()
   })
 
   it('contato bloqueado (encerrada): sem Bloquear; owner ainda vê Excluir; Desbloquear no aviso', async () => {
     const api = mockApi({ blocked: true })
     renderThread(api, { isOwner: true })
-    expect(await screen.findByText(/Contato bloqueado\./)).toBeTruthy()
+    expect(await screen.findByText(/Cliente bloqueado\./)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções da conversa' }))
-    expect(await screen.findByRole('menuitem', { name: 'Excluir contato' })).toBeTruthy()
-    expect(screen.queryByRole('menuitem', { name: 'Bloquear contato' })).toBeNull()
+    expect(await screen.findByRole('menuitem', { name: 'Excluir cliente' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Bloquear cliente' })).toBeNull()
   })
 
   it('Transferir: lista só membros ativos (sem você) e atribui à pessoa escolhida', async () => {
@@ -211,7 +211,7 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
     )
   })
 
-  it('celular: folha ⋮ com Ver contato, Transferir, Encerrar e Bloquear — sem Reservar bloco nem Resumo', async () => {
+  it('celular: folha ⋮ com Ver ficha, Transferir, Encerrar e Bloquear — sem Reservar bloco nem Resumo', async () => {
     const mm = vi.fn((q: string) => ({
       matches: q.includes('max-width: 767'),
       media: q,
@@ -226,11 +226,11 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
       fireEvent.click(screen.getByRole('button', { name: 'Mais opções da conversa' }))
       const sheet = await screen.findByRole('dialog', { name: /Conversa com/ })
       for (const name of [
-        'Ver contato',
+        'Ver ficha',
         'Transferir para outra pessoa',
         'Encerrar conversa',
-        'Bloquear contato',
-        'Excluir contato',
+        'Bloquear cliente',
+        'Excluir cliente',
       ]) {
         expect(Array.from(sheet.querySelectorAll('button')).some((b) => b.textContent === name)).toBe(true)
       }

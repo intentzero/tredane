@@ -65,7 +65,7 @@ export function AcompanhamentoArea({ tenantId, section, opportunityId }: Props) 
           />
           {/* DEC-325: no celular e no tablet o contato abre em folha por cima da lista. */}
           {section === 'detalhe' && opportunityId ? (
-            <AgendaSheet label="Contato em andamento" onClose={backToList}>
+            <AgendaSheet label="Cliente em andamento" onClose={backToList}>
               <AcompanhamentoDetail
                 key={opportunityId}
                 tenantId={tenantId}

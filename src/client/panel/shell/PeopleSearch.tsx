@@ -54,7 +54,7 @@ export function conversationLine(
       ? 'com você'
       : c.assigneeClerkUserId || c.assigneeDisplayName?.trim()
         ? `com ${staffName(c.assigneeClerkUserId, c.assigneeDisplayName, 'a equipe')}`
-        : 'sem responsável'
+        : 'sem ninguém a atender'
   if (c.needsPerson) return { text: `Precisa de alguém · ${who}`, late: true }
   if (c.lastMessageDirection === 'inbound' && c.lastMessageAt != null) {
     const late = c.waitAlertAt != null && now >= c.waitAlertAt

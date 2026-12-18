@@ -16,13 +16,13 @@ import capConversasLista from '../../../assets/capturas/conversas-lista.png'
 
 Sempre que abrir a aba <span class="ui">Conversas</span>.
 
-<Captura src={capConversasLista} alt="Lista de conversas com os filtros no topo e os grupos «Sem responsável» e «Esperando sua resposta»." />
+<Captura src={capConversasLista} alt="Lista de conversas com os filtros no topo e os grupos «Sem ninguém a atender» e «Esperando sua resposta»." />
 
 ## Os três grupos
 
 A lista agrupa as conversas pela urgência:
 
-1. **Sem responsável** — ninguém está atendendo. O título do grupo diz há quanto tempo espera o cliente mais antigo («a mais antiga há 42 min»), e, no tablet e no computador, cada linha tem <span class="ui">Assumir</span>: a conversa passa para você e abre. Se alguém assumiu antes, a linha diz quem. No celular a linha não tem o botão, para a prévia caber: toque na conversa e use <span class="ui">Assumir</span> lá dentro, na linha acima do campo de texto.
+1. **Sem ninguém a atender** — ninguém está atendendo. O título do grupo diz há quanto tempo espera o cliente mais antigo («a mais antiga há 42 min»), e, no tablet e no computador, cada linha tem <span class="ui">Assumir</span>: a conversa passa para você e abre. Se alguém assumiu antes, a linha diz quem. No celular a linha não tem o botão, para a prévia caber: toque na conversa e use <span class="ui">Assumir</span> lá dentro, na linha acima do campo de texto.
 2. **Esperando sua resposta** — o cliente falou por último; a linha mostra há quanto tempo ele espera.
 3. **Em dia** — nada a fazer agora.
 
@@ -39,13 +39,13 @@ Uma conversa encerrada diz porquê:
 - <span class="ui">Encerrada · sem resposta</span> — o cliente ficou 30 minutos sem responder e recebeu a mensagem de encerramento.
 - <span class="ui">Encerrada pelo cliente</span> — o cliente tocou em <span class="ui">Terminar</span> ou se despediu enquanto a assistente atendia.
 - <span class="ui">Encerrada pela equipe</span> — alguém tocou em <span class="ui">Encerrar</span>.
-- <span class="ui">Contato bloqueado</span> — o contato foi bloqueado.
+- <span class="ui">Cliente bloqueado</span> — o cliente foi bloqueado.
 
 Se o cliente escrever de novo, a conversa reabre sozinha e a assistente volta a atender. As encerradas aparecem no filtro <span class="ui">Encerradas</span>.
 
 ## Filtros e busca
 
-Os filtros são <span class="ui">Todas</span>, <span class="ui">Precisa de alguém</span>, <span class="ui">Novas</span>, <span class="ui">Minhas</span>, <span class="ui">Sem responsável</span> e <span class="ui">Encerradas</span>. A busca encontra por nome ou telefone, só dentro da clínica ativa. Todos veem todas as conversas da clínica, inclusive as de outra pessoa.
+Os filtros são <span class="ui">Todas</span>, <span class="ui">Precisa de alguém</span>, <span class="ui">Novas</span>, <span class="ui">Minhas</span>, <span class="ui">Sem ninguém a atender</span> e <span class="ui">Encerradas</span>. A busca encontra por nome ou telefone, só dentro da clínica ativa. Todos veem todas as conversas da clínica, inclusive as de outra pessoa.
 
 <Aside type="note">
 O número nos filtros e no ícone conta só o que ainda precisa de atenção, então pode ser menor que a quantidade de conversas da lista.

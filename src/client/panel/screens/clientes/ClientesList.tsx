@@ -221,9 +221,9 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
           }
           description={
             emptyAll
-              ? `Os contatos aparecem aqui quando chegam pelo ${channel} ou são marcados na agenda.`
+              ? `Os clientes aparecem aqui quando chegam pelo ${channel} ou são marcados na agenda.`
               : filter === 'birthday_month' && !q.trim()
-                ? 'O aniversário entra pela ficha do contato ou em «Seus dados», na página da cliente.'
+                ? 'O aniversário entra pela ficha do cliente ou em «Seus dados», na página da cliente.'
                 : 'Tente outro filtro ou limpe a busca.'
           }
         />

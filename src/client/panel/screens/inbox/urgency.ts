@@ -23,7 +23,7 @@ export function urgencyGroup(c: InboxConversation): UrgencyGroup {
 export function urgencyGroupLabel(group: UrgencyGroup): string {
   switch (group) {
     case 'unassigned':
-      return 'Sem responsável'
+      return 'Sem ninguém a atender'
     case 'waiting':
       return 'Esperando sua resposta'
     case 'ok':

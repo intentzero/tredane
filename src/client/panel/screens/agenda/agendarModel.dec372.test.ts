@@ -65,11 +65,11 @@ describe('DEC-372 (2): o aviso diz se a cliente recebe a mensagem e porquê', ()
     )
   })
 
-  it('sem nome usa o que houver, e sem nada «O contato»', () => {
+  it('sem nome usa o que houver, e sem nada «O cliente»', () => {
     expect(reviewNotice({ ...base, name: '(11) 98765-4321', hasConversation: true, windowOpen: true, what: 'aviso' }).text)
       .toBe('(11) 98765-4321 recebe o aviso pelo Canal.')
     expect(reviewNotice({ ...base, name: null, hasConversation: false, windowOpen: false, what: 'aviso' }).text)
-      .toBe('O contato não tem conversa aberta: avise por outro meio.')
+      .toBe('O cliente não tem conversa aberta: avise por outro meio.')
   })
 })
 
