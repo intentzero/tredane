@@ -32,6 +32,8 @@ type Props = {
   contactId?: string
   /** `?filtro=minhas` (DEC-271(a)): a lista abre em «Minhas». */
   filter?: 'mine'
+  /** Ficha aberta pela folha da etapa (`?etapa=`): o «Voltar» devolve a ela. */
+  fromOpportunityId?: string
 }
 
 /** Quem vê, por sessão (o `api` muda quando a sessão muda). */
@@ -58,6 +60,7 @@ export function ConversasArea({
   conversationId,
   contactId,
   filter,
+  fromOpportunityId,
 }: Props) {
   const { api, status, authMode } = useAuthSession()
   const { generation, active } = useTenant()
@@ -104,6 +107,7 @@ export function ConversasArea({
       conversationId={conversationId}
       contactId={contactId}
       filter={filter}
+      fromOpportunityId={fromOpportunityId}
       api={api}
       generation={generation}
       viewerId={viewerId}
@@ -134,6 +138,7 @@ function ConversasSectionView({
   conversationId,
   contactId,
   filter,
+  fromOpportunityId,
   api,
   generation,
   viewerId,
@@ -181,6 +186,7 @@ function ConversasSectionView({
         <ContactViaConversation
           tenantId={tenantId}
           conversationId={conversationId}
+          fromOpportunityId={fromOpportunityId}
           api={api}
           generation={generation}
           isOwner={isOwner}
@@ -200,6 +206,7 @@ function ConversasSectionView({
         tenantId={tenantId}
         contactId={resolvedContactId}
         conversationId={conversationId}
+        fromOpportunityId={fromOpportunityId}
         api={api}
         generation={generation}
         isOwner={isOwner}
@@ -752,6 +759,7 @@ function useWideLayout(): boolean {
 function ContactViaConversation({
   tenantId,
   conversationId,
+  fromOpportunityId,
   api,
   generation,
   isOwner,
@@ -759,6 +767,7 @@ function ContactViaConversation({
 }: {
   tenantId: string
   conversationId: string
+  fromOpportunityId?: string
   api: NonNullable<ReturnType<typeof useAuthSession>['api']>
   generation: number
   isOwner: boolean
@@ -797,6 +806,7 @@ function ContactViaConversation({
       tenantId={tenantId}
       contactId={contactId}
       conversationId={conversationId}
+      fromOpportunityId={fromOpportunityId}
       api={api}
       generation={generation}
       isOwner={isOwner}
