@@ -4,13 +4,14 @@
  */
 import { ChevronRight, Lock, Plus, Search, Tag, Trash2, X, Pencil } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Button, Input, Label, Switch, TextArea, TextField } from 'react-aria-components'
+import { Button, Input, Label, TextArea, TextField } from 'react-aria-components'
 import type { PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { Banner } from '../../states/Banner'
 import { ClinicSkeleton } from './ClinicSkeleton'
 import { EmptyState } from '../../states/StatusScreens'
 import { useChannelName } from '../../tenant/TenantContext'
+import { Switch } from '../../../ui/Switch'
 
 export type KnowledgeCategoryDto = {
   id: string
@@ -593,14 +594,12 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
 
         <div className="kn-card kn-switch-row">
           <Switch
-            className="kn-switch"
+            className="kn-publish"
+            trackAt="end"
             isSelected={status === 'published'}
             onChange={(on) => setStatus(on ? 'published' : 'draft')}
             isDisabled={locked}
           >
-            <span className="kn-switch-track" aria-hidden>
-              <span className="kn-switch-knob" />
-            </span>
             <span className="kn-grow">
               <span className="kn-strong">{status === 'published' ? 'Publicada' : 'Publicar agora'}</span>
               <span className="clinic-muted">

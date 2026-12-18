@@ -8,9 +8,6 @@
   "panel/screens/agenda/AgendaDayFoot.tsx": {
     "vazio": 1
   },
-  "panel/screens/agenda/AgendaDayWeek.tsx": {
-    "segmentos": 2
-  },
   "panel/screens/agenda/AgendarScreen.tsx": {
     "aviso": 1,
     "vazio": 1
@@ -18,16 +15,11 @@
   "panel/screens/agenda/CompromissoScreen.tsx": {
     "aviso": 2
   },
-  "panel/screens/clientes/ClientesViewSwitch.tsx": {
-    "segmentos": 1
-  },
   "panel/screens/clinic/AiAssistCard.tsx": {
-    "aviso": 4,
-    "interruptor": 1
+    "aviso": 4
   },
   "panel/screens/clinic/AutomationLimitsCard.tsx": {
-    "aviso": 1,
-    "interruptor": 1
+    "aviso": 1
   },
   "panel/screens/clinic/ClientFeedbackScreen.tsx": {
     "aviso": 2
@@ -38,27 +30,11 @@
   "panel/screens/clinic/ClinicHub.tsx": {
     "aviso": 1
   },
-  "panel/screens/clinic/ClinicListHeader.tsx": {
-    "interruptor": 1
-  },
-  "panel/screens/clinic/ComboCatalog.tsx": {
-    "segmentos": 1
-  },
   "panel/screens/clinic/ConferirScreen.tsx": {
     "vazio": 1
   },
-  "panel/screens/clinic/DayEditor.tsx": {
-    "interruptor": 1
-  },
-  "panel/screens/clinic/EquipeScreen.tsx": {
-    "segmentos": 1
-  },
-  "panel/screens/clinic/HoursWeekTable.tsx": {
-    "interruptor": 1
-  },
   "panel/screens/clinic/KnowledgeScreen.tsx": {
-    "aviso": 1,
-    "interruptor": 1
+    "aviso": 1
   },
   "panel/screens/clinic/OnlineAgendaCard.tsx": {
     "aviso": 1
@@ -70,7 +46,6 @@
     "vazio": 1
   },
   "panel/screens/clinic/ResourcesScreen.tsx": {
-    "interruptor": 1,
     "vazio": 1
   },
   "panel/screens/clinic/ServiceWords.tsx": {
@@ -78,17 +53,10 @@
     "vazio": 1
   },
   "panel/screens/clinic/ServicesScreen.tsx": {
-    "segmentos": 2,
     "vazio": 1
   },
   "panel/screens/clinic/UnmatchedTermsCard.tsx": {
     "aviso": 1
-  },
-  "panel/screens/clinic/WeekEditor.tsx": {
-    "interruptor": 1
-  },
-  "panel/screens/clinic/pix/RecebimentoScreen.tsx": {
-    "interruptor": 1
   },
   "panel/screens/clinic/whatsapp/WhatsappDevSyncAction.tsx": {
     "aviso": 1
@@ -97,17 +65,12 @@
     "aviso": 5
   },
   "panel/screens/inbox/ContactAgendaSheet.tsx": {
-    "aviso": 1,
-    "segmentos": 1
+    "aviso": 1
   },
   "panel/screens/inbox/InboxContact.tsx": {
-    "aviso": 7,
-    "interruptor": 1
+    "aviso": 7
   },
   "panel/screens/inbox/InboxThread.tsx": {
     "aviso": 3
-  },
-  "ui/BirthdayPicker.tsx": {
-    "interruptor": 1
   }
 }

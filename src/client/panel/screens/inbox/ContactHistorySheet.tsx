@@ -9,7 +9,8 @@
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { splitByNow } from '../../upcoming'
-import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
+import { Button } from 'react-aria-components'
+import { Segmented, type SegmentedOption } from '../../ui/Segmented'
 import type { ContactAppointmentItem, ContactProfile } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
 import {
@@ -26,6 +27,11 @@ import { ContactProfileSection } from './ContactProfileSection'
 import { FichaSheet } from './FichaSheet'
 
 type Tab = 'horarios' | 'procedimentos'
+
+const HISTORY_TABS: ReadonlyArray<SegmentedOption<Tab>> = [
+  { id: 'horarios', label: 'Horários' },
+  { id: 'procedimentos', label: 'Procedimentos' },
+]
 
 const PAST_PAGE = 10
 
@@ -102,24 +108,15 @@ export function ContactHistorySheet({
 
   return (
     <FichaSheet isOpen={isOpen} onClose={onClose} title="Horários e procedimentos" subtitle={label}>
-      <ToggleButtonGroup
-        className="panel-segmented ic-history-tabs"
+      <Segmented
+        className="ic-history-tabs"
         aria-label="Ver"
-        selectionMode="single"
-        disallowEmptySelection
-        selectedKeys={[tab]}
-        onSelectionChange={(keys) => {
-          const k = [...keys][0]
-          if (k === 'horarios' || k === 'procedimentos') setTab(k)
+        options={HISTORY_TABS}
+        value={tab}
+        onChange={(k) => {
+          if (k) setTab(k)
         }}
-      >
-        <ToggleButton id="horarios" className="panel-segmented-item">
-          Horários
-        </ToggleButton>
-        <ToggleButton id="procedimentos" className="panel-segmented-item">
-          Procedimentos
-        </ToggleButton>
-      </ToggleButtonGroup>
+      />
 
       {tab === 'horarios' ? (
         <div className="ic-history-panel" key="horarios">

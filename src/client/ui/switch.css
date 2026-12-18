@@ -1,0 +1,67 @@
+/* Interruptor partilhado (DEC-377 (1)): `ui/Switch.tsx`. Pele de `panel-switch` (M-74).
+ * A disposição da raiz vai em `:where` para que a linha onde ele vive (`panel-switch-row`, …)
+ * a possa mudar; a pista e o botão são só daqui. */
+:where(.panel-switch) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.panel-switch[data-disabled]) {
+  cursor: default;
+}
+
+.panel-switch-track {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-control);
+  transition:
+    background var(--motion-duration-fast) var(--motion-easing-standard),
+    transform var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.panel-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.panel-switch[data-selected] .panel-switch-track {
+  background: var(--color-primary-fill);
+}
+
+.panel-switch[data-selected] .panel-switch-thumb {
+  transform: translateX(18px);
+}
+
+.panel-switch[data-pressed] .panel-switch-track {
+  transform: scale(0.97);
+}
+
+.panel-switch[data-focus-visible] .panel-switch-track {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.panel-switch[data-disabled] .panel-switch-track {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-switch-track,
+  .panel-switch-thumb {
+    transition: none;
+  }
+}

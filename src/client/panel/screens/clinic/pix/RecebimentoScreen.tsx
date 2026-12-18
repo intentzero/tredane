@@ -8,12 +8,10 @@ import {
   Button,
   Input,
   Label,
-  Switch,
   TextArea,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
 } from 'react-aria-components'
+import { Segmented, type SegmentedOption } from '../../../ui/Segmented'
 import type { PanelApi, PixSnapshot, PixSignalSettings } from '../../../api'
 import { PanelApiError } from '../../../api'
 import { getClinicTimezone } from '../../../clinicTimezone'
@@ -47,6 +45,7 @@ import {
   type DeadlineUnit,
 } from './deadlinePresets'
 import { buildSignalPolicyPreview } from '../../../../../clinic/pix/signal-policy-text'
+import { Switch } from '../../../../ui/Switch'
 
 type Props = {
   tenantId: string
@@ -66,6 +65,11 @@ type CustomDurationState = {
 
 type PolicyKind = PixSignalSettings['policyKind']
 type AmountKind = PixSignalSettings['amountKind']
+
+const AMOUNT_KINDS: ReadonlyArray<SegmentedOption<AmountKind>> = [
+  { id: 'fixed', label: 'Valor fixo (R$)' },
+  { id: 'percent', label: '% do serviço' },
+]
 
 function fromMinutes(
   minutes: number,
@@ -685,14 +689,10 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
             </span>
           </div>
           <Switch
-            className="clinic-switch"
             isSelected={enabled}
             onChange={setEnabled}
             aria-label="Pedir sinal ao agendar"
           >
-            <span className="clinic-switch-track" aria-hidden>
-              <span className="clinic-switch-thumb" />
-            </span>
           </Switch>
         </div>
 
@@ -702,23 +702,14 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
               <span id="pix-amount-label" className="clinic-deadline-label">
                 Valor do sinal (toda a clínica)
               </span>
-              <ToggleButtonGroup
-                className="panel-segmented"
+              <Segmented
                 aria-label="Tipo de valor"
-                selectionMode="single"
-                selectedKeys={new Set([amountKind])}
-                onSelectionChange={(keys) => {
-                  const next = [...keys][0]
-                  if (next === 'fixed' || next === 'percent') setAmountKind(next)
+                options={AMOUNT_KINDS}
+                value={amountKind}
+                onChange={(next) => {
+                  if (next) setAmountKind(next)
                 }}
-              >
-                <ToggleButton id="fixed" className="panel-segmented-item">
-                  Valor fixo (R$)
-                </ToggleButton>
-                <ToggleButton id="percent" className="panel-segmented-item">
-                  % do serviço
-                </ToggleButton>
-              </ToggleButtonGroup>
+              />
               {amountKind === 'fixed' ? (
                 <TextField className="clinic-field clinic-signal-money">
                   <Label>Valor em reais</Label>

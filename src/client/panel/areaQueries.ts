@@ -15,7 +15,16 @@ export function inboxListQuery(filter: InboxFilter, q: string) {
   return { filter, q: q.trim() || undefined, limit: 50 }
 }
 
-export type ClientesQueryFilter = 'all' | 'blocked' | 'with_appointment' | 'concluded' | 'birthday_month'
+/** DEC-281 (M-121): filtros por etiqueta do perfil; a regra é a da ficha, calculada no servidor. */
+export type ClientesLabelFilter = 'frequente' | 'falta' | 'sem_voltar'
+
+export type ClientesQueryFilter =
+  | 'all'
+  | 'blocked'
+  | 'with_appointment'
+  | 'concluded'
+  | 'birthday_month'
+  | ClientesLabelFilter
 
 /** Clientes: o diretório com o filtro e a busca à vista. */
 export function clientesListQuery(filter: ClientesQueryFilter, q: string) {

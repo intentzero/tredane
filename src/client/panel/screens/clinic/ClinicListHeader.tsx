@@ -1,9 +1,10 @@
 import { Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Button, Switch } from 'react-aria-components'
+import { Button } from 'react-aria-components'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { MEDIA } from '../../ui/breakpoints'
 import { useClinicHeadingState } from './ClinicPageHeader'
+import { Switch } from '../../../ui/Switch'
 
 type Props = {
   /** «2 profissionais ativas». */
@@ -38,10 +39,7 @@ export function ClinicListHeader({
   const wide = useMediaQuery(MEDIA.desktop)
   useClinicHeadingState(wide ? state : null)
   const toggle = (
-    <Switch className="clinic-switch" isSelected={showInactive} onChange={onShowInactive}>
-      <span className="clinic-switch-track" aria-hidden>
-        <span className="clinic-switch-thumb" />
-      </span>
+    <Switch className="clinic-toggle-text" isSelected={showInactive} onChange={onShowInactive}>
       {switchLabel}
     </Switch>
   )

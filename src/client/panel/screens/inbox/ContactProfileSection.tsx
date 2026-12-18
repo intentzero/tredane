@@ -1,12 +1,18 @@
 import { useState } from 'react'
-import { ToggleButton, ToggleButtonGroup } from 'react-aria-components'
+import { Segmented, type SegmentedOption } from '../../ui/Segmented'
 import type { ContactProfile } from '../../api'
 import { isRoleOnlyDisplayName } from '../../../../clinic/inbox/human-prefix'
 import { Badge } from '../../states/Badge'
 import { formatMoney } from '../../format/money'
+import { profileLabelTone } from './profileLabel'
 import { Banner } from '../../states/Banner'
 
 type Sex = 'feminino' | 'masculino'
+
+const SEX_OPTIONS: ReadonlyArray<SegmentedOption<Sex>> = [
+  { id: 'feminino', label: 'Feminino' },
+  { id: 'masculino', label: 'Masculino' },
+]
 
 function times(n: number): string {
   return n === 1 ? '1 vez' : `${n} vezes`
@@ -38,7 +44,7 @@ export function ContactProfileSection({
             <ul className="ic-profile-labels">
               {profile.labels.map((l) => (
                 <li key={l.id}>
-                  <Badge tone={l.id === 'frequente' ? 'open' : 'wait'}>{l.text}</Badge>
+                  <Badge tone={profileLabelTone(l.id)}>{l.text}</Badge>
                   <span className="ic-profile-reason">{l.reason}</span>
                 </li>
               ))}
@@ -161,26 +167,15 @@ export function ContactSexField({
       <h2 className={bare ? 'ic-h visually-hidden' : 'ic-h'} id="ic-perfil-sexo">
         Sexo
       </h2>
-      <ToggleButtonGroup
-        className="panel-segmented"
+      <Segmented
         aria-labelledby="ic-perfil-sexo"
-        selectionMode="single"
+        options={SEX_OPTIONS}
         // A sugestão das marcações não se apaga: só se troca. A escolha da equipe pode ser limpa.
-        disallowEmptySelection={sex.source !== 'team'}
+        allowEmpty={sex.source === 'team'}
         isDisabled={!canEdit || busy}
-        selectedKeys={sex.value ? [sex.value] : []}
-        onSelectionChange={(keys) => {
-          const next = [...keys][0]
-          void choose(next === 'feminino' || next === 'masculino' ? next : null)
-        }}
-      >
-        <ToggleButton id="feminino" className="panel-segmented-item">
-          Feminino
-        </ToggleButton>
-        <ToggleButton id="masculino" className="panel-segmented-item">
-          Masculino
-        </ToggleButton>
-      </ToggleButtonGroup>
+        value={sex.value ?? null}
+        onChange={(next) => void choose(next)}
+      />
       <p className="ic-profile-note">
         {sex.source === 'bookings'
           ? 'Sugerido pelas marcações anteriores. Para corrigir, escolha o outro.'

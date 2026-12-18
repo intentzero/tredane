@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useState } from 'react'
 import './birthday.css'
+import { Switch } from './Switch'
 
 export type BirthdayValue = { day: number; month: number; year: number | null }
 
@@ -134,18 +135,9 @@ export function BirthdayPicker({ value, currentYear, busy = false, error, onSave
       )}
 
       <div className="bday-year">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={withYear}
-          className="bday-switch"
-          onClick={() => setWithYear((v) => !v)}
-        >
-          <span className="bday-switch-track" aria-hidden="true">
-            <span className="bday-switch-thumb" />
-          </span>
+        <Switch isSelected={withYear} onChange={setWithYear}>
           <span>Incluir o ano</span>
-        </button>
+        </Switch>
         {withYear ? (
           <label className="bday-year-field" htmlFor={yearId}>
             <span className="bday-year-label">Ano</span>

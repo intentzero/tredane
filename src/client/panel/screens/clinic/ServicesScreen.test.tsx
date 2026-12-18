@@ -703,10 +703,12 @@ describe('ServiceForm — combos de variantes (DEC-080)', () => {
   it('filtra chips por «Para quem» e tira zonas incompatíveis ao trocar', () => {
     renderForm(base(), {})
     fireEvent.click(screen.getByRole('button', { name: /Buço \+ axila/ }))
-    const comboGender = screen.getByText('Mostra zonas femininas e «Todos». Masculino fica de fora.').closest(
-      '[role="radiogroup"]',
+    // DEC-377 (2): o «Para quem» do combo é o Segmented (radiogroup), com a nota por baixo.
+    const comboField = screen.getByText('Mostra zonas femininas e «Todos». Masculino fica de fora.').closest(
+      '.vc-combo-gender',
     ) as HTMLElement
-    expect(comboGender).toBeTruthy()
+    expect(comboField).toBeTruthy()
+    const comboGender = within(comboField).getByRole('radiogroup', { name: 'Para quem' })
     expect(within(comboGender).getByRole('radio', { name: 'Feminino' })).toBeTruthy()
     const chips = screen.getByRole('group', { name: /O que entra no combo/ })
     expect(within(chips).queryByRole('button', { name: /^Peitoral/ })).toBeNull()
@@ -1110,8 +1112,8 @@ describe('ServiceForm — layout do painel (overflow horizontal)', () => {
     expect(copy).toContain('Uma opção')
     expect(copy).toContain('Várias juntas')
     expect(copy).not.toMatch(/\bno o cliente escolhe\b/)
-    const uma = within(group).getByRole('radio', { name: /Uma opção/ }) as HTMLInputElement
-    expect(uma.checked).toBe(true)
+    const uma = within(group).getByRole('radio', { name: /Uma opção/ })
+    expect(uma.getAttribute('aria-checked')).toBe('true')
   })
 })
 
@@ -1261,8 +1263,8 @@ describe('ServiceForm — opções agrupadas e palavras (DEC-176)', () => {
     expect(screen.queryByText(/só para feminino/)).toBeNull()
     const qualquer = within(screen.getByRole('radiogroup', { name: 'Para quem' })).getByRole('radio', {
       name: 'Qualquer',
-    }) as HTMLInputElement
-    expect(qualquer.checked).toBe(true)
+    })
+    expect(qualquer.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Salvar serviço' }))
     await waitFor(() => expect(upsertService).toHaveBeenCalled())
     expect((upsertService.mock.calls[0] as unknown[])[1]).toMatchObject({ audiencia: 'qualquer' })
