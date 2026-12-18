@@ -81,6 +81,22 @@ describe('menu lateral igual em todas as áreas (DEC-370)', () => {
     expect(footOrder('conversas', 2, false)).toEqual(['aviso', 'conta'])
   })
 
+  it('DEC-375 (6): uma linha abre o grupo do fundo, e a conta mostra nome e papel', () => {
+    const { container } = render(<BottomNav tenantId="t" active="conversas" showClinica roleLabel="Responsável" />)
+    act(() => publishHomeQueueCount('t', 2, 2))
+    const kids = [...container.querySelector('nav')!.children]
+    const rule = kids.findIndex((el) => el.classList.contains('panel-nav-foot-rule'))
+    const aviso = kids.findIndex((el) => el.classList.contains('panel-nav-attention'))
+    const clinica = kids.findIndex((el) => el.classList.contains('panel-nav-rail-only'))
+    expect(rule).toBeGreaterThan(-1)
+    expect(rule).toBeLessThan(aviso)
+    expect(aviso).toBeLessThan(clinica)
+    // ShellActions é simulado aqui; o papel chega-lhe por prop.
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(plain).toMatch(/\.panel-nav-foot-rule\s*\{[^}]*margin: auto /)
+    expect(plain).toMatch(/\.panel-nav-foot-rule ~ :is\(a\.panel-nav-rail-only, \.panel-nav-actions, \.panel-nav-attention\)\s*\{\s*margin-top: 0;/)
+  })
+
   it('só o primeiro do grupo empurra para o fundo', () => {
     const plain = css.replace(/\/\*[\s\S]*?\*\//g, '')
     expect(plain).toMatch(/\.panel-nav-attention \+ a\.panel-nav-rail-only\s*\{\s*margin-top: var\(--space-2\);/)

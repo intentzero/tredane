@@ -96,9 +96,11 @@ type AccountControlProps = {
   /** DEC-338 (5): «Avisos» no menu da conta e o ponto âmbar com o push desligado. */
   onOpenAvisos?: () => void
   avisosOff?: boolean
+  /** DEC-375 (6): nome e papel ao lado do avatar (fundo do menu lateral do desktop). */
+  roleLabel?: string
 }
 
-function ClerkAccountControl({ placement, onOpenClinic, onOpenAvisos, avisosOff }: AccountControlProps) {
+function ClerkAccountControl({ placement, onOpenClinic, onOpenAvisos, avisosOff, roleLabel }: AccountControlProps) {
   const { signOut: clearLocal } = useAuthSession()
   const { signOut, openUserProfile } = useClerk()
   const { user } = useUser()
@@ -110,6 +112,7 @@ function ClerkAccountControl({ placement, onOpenClinic, onOpenAvisos, avisosOff 
       onOpenClinic={onOpenClinic}
       onOpenAvisos={onOpenAvisos}
       avisosOff={avisosOff}
+      roleLabel={roleLabel}
       onOpenProfile={() => openUserProfile({ appearance: clerkUserProfileAppearance })}
       onSignOut={() => {
         void (async () => {
@@ -121,7 +124,7 @@ function ClerkAccountControl({ placement, onOpenClinic, onOpenAvisos, avisosOff 
   )
 }
 
-function SyntheticAccountControl({ placement, onOpenClinic, onOpenAvisos, avisosOff }: AccountControlProps) {
+function SyntheticAccountControl({ placement, onOpenClinic, onOpenAvisos, avisosOff, roleLabel }: AccountControlProps) {
   const { signOut } = useAuthSession()
   return (
     <AccountMenu
@@ -129,6 +132,7 @@ function SyntheticAccountControl({ placement, onOpenClinic, onOpenAvisos, avisos
       onOpenClinic={onOpenClinic}
       onOpenAvisos={onOpenAvisos}
       avisosOff={avisosOff}
+      roleLabel={roleLabel}
       onSignOut={() => {
         void signOut().then(() => navigatePanel({ kind: 'entrar' }, true))
       }}

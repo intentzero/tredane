@@ -43,6 +43,11 @@ export type AccountMenuProps = {
    */
   onOpenAvisos?: () => void
   avisosOff?: boolean
+  /**
+   * DEC-375 (6): no fundo do menu lateral do desktop, o nome e o papel aparecem ao lado do avatar.
+   * Sem `roleLabel` o botão é só o avatar (cabeçalho, celular).
+   */
+  roleLabel?: string
 }
 
 /** Iniciais (até 2) do nome; senão do e-mail; vazio quando não há dados. */
@@ -68,6 +73,7 @@ export function AccountMenu({
   placement = 'bottom end',
   onOpenAvisos,
   avisosOff = false,
+  roleLabel,
 }: AccountMenuProps) {
   const initials = accountInitials(name, email)
   const who = name?.trim() || email?.trim() || 'sua conta'
@@ -75,13 +81,19 @@ export function AccountMenu({
   return (
     <MenuTrigger>
       <Button
-        className="panel-avatar-btn"
-        aria-label={`Conta: ${who}.${onOpenAvisos && avisosOff ? ' Avisos desligados neste aparelho.' : ''} Abrir menu.`}
+        className={roleLabel ? 'panel-avatar-btn panel-avatar-btn--labeled' : 'panel-avatar-btn'}
+        aria-label={`Conta: ${who}${roleLabel ? `, ${roleLabel}` : ''}.${onOpenAvisos && avisosOff ? ' Avisos desligados neste aparelho.' : ''} Abrir menu.`}
       >
         <span className="panel-avatar" aria-hidden="true">
           {initials || <User size={20} strokeWidth={2} />}
         </span>
         {onOpenAvisos && avisosOff ? <span className="panel-avatar-dot" aria-hidden="true" /> : null}
+        {roleLabel ? (
+          <span className="panel-avatar-label" aria-hidden="true">
+            {name?.trim() ? <strong>{name.trim()}</strong> : null}
+            <span>{roleLabel}</span>
+          </span>
+        ) : null}
       </Button>
       <Popover className="panel-account-popover" placement={placement} offset={4}>
         <Menu
