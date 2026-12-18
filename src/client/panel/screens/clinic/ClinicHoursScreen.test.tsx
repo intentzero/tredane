@@ -280,7 +280,7 @@ describe('Horário da clínica — primeira vez e desktop (DEC-360)', () => {
   })
 })
 
-describe('Horário diferente num dia (DEC-361)', () => {
+describe('Horário diferente num dia (DEC-369)', () => {
   const dated = (resourceId: string, civilDate: string, startMinute: number, endMinute: number) => ({
     id: `${resourceId}-${civilDate}-${startMinute}`, resourceId, civilDate, startMinute, endMinute,
   })

@@ -35,7 +35,7 @@ type Props = {
 }
 
 /**
- * Horário diferente num dia (DEC-361): abrir num dia em que costuma fechar ou mudar as horas de
+ * Horário diferente num dia (DEC-369): abrir num dia em que costuma fechar ou mudar as horas de
  * um dia, só nessa data. Abre, fecha e a pausa são os mesmos campos do dia da semana (DEC-360).
  * Antes de salvar diz que horários marcados ficam fora e, na clínica, se ninguém da equipe atende;
  * nada é desmarcado. «Voltar ao horário de sempre» tira o horário da data.

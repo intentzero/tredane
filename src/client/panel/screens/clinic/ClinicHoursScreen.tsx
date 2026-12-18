@@ -75,7 +75,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const [error, setError] = useState<string | null>(null)
   const [editingDay, setEditingDay] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
-  // DEC-361 (3): «Adicionar» fecha um dia ou dá-lhe um horário diferente.
+  // DEC-369 (3): «Adicionar» fecha um dia ou dá-lhe um horário diferente.
   const [addMode, setAddMode] = useState<'fechar' | 'horario'>('fechar')
   const [editingDate, setEditingDate] = useState<{ resourceId: string; civilDate: string } | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
@@ -145,7 +145,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const nextClosure = upcoming.find((b) => b.resourceId === CLINIC_SCOPE_ID)
   const clinicBlocks = snap.blocks.filter((b) => b.resourceId === CLINIC_SCOPE_ID)
   const status = openNow(baseline, now, tz, clinicBlocks, datedOf(snap, CLINIC_SCOPE_ID))
-  // DEC-361: datas com horário diferente da clínica e de quem tem horário próprio.
+  // DEC-369: datas com horário diferente da clínica e de quem tem horário próprio.
   const dateScopes = [
     { id: CLINIC_SCOPE_ID, label: 'Clínica inteira' },
     ...own.map((p) => ({ id: p.id, label: p.name })),

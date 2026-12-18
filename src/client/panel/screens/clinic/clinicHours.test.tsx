@@ -91,7 +91,7 @@ describe('regras do horário (#223)', () => {
   })
 })
 
-describe('horário diferente numa data (DEC-361)', () => {
+describe('horário diferente numa data (DEC-369)', () => {
   it('openNow segue a data: aberta no sábado com horário diferente, fechada na segunda que mudou', async () => {
     const { openNow, toWeekDraft } = await import('./clinicHours')
     const week = toWeekDraft([1, 2, 3, 4, 5].map((d) => ({ id: `w${d}`, resourceId: '__clinic__', dayOfWeek: d, startMinute: 480, endMinute: 1080 })))

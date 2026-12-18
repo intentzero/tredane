@@ -18,7 +18,7 @@ export function windowsOf(snap: ClinicConfigSnapshot, resourceId: string): Clini
   return snap.weeklyWindows.filter((w) => w.resourceId === resourceId)
 }
 
-/** DEC-361: datas com horário diferente de um recurso, por data (AAAA-MM-DD). */
+/** DEC-369: datas com horário diferente de um recurso, por data (AAAA-MM-DD). */
 export type DatedHours = ReadonlyMap<string, DayWindows>
 
 export function datedOf(snap: ClinicConfigSnapshot, resourceId: string): DatedHours {

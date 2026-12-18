@@ -8422,7 +8422,7 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-/* DEC-361: «Fechar · Horário diferente» por cima do formulário da folha. */
+/* DEC-369: «Fechar · Horário diferente» por cima do formulário da folha. */
 .week-mode + .block-form {
   margin-top: var(--space-3);
 }

@@ -99,7 +99,7 @@ function BlocksSection({
   initialReason: 'folga' | 'ferias' | 'manutencao'
 }) {
   const [adding, setAdding] = useState(false)
-  // DEC-361 (a): a profissional com horário próprio também tem horário diferente num dia.
+  // DEC-369 (a): a profissional com horário próprio também tem horário diferente num dia.
   const [dating, setDating] = useState<{ civilDate: string; windows: Array<{ startMinute: number; endMinute: number }> } | 'new' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const canDate = resource.kind === 'professional' && resource.hoursMode === 'own'

@@ -1211,7 +1211,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { windows: ClinicWeeklyWindow[] }
     },
 
-    /** DEC-361: horário diferente numa data; `windows: []` volta ao semanal; `dryRun` só pré-visualiza. */
+    /** DEC-369: horário diferente numa data; `windows: []` volta ao semanal; `dryRun` só pré-visualiza. */
     async setDateHours(
       tenantId: string,
       resourceId: string,
@@ -3565,7 +3565,7 @@ export type ClinicWeeklyWindow = {
   endMinute: number
 }
 
-/** DEC-361: uma janela de uma data com horário diferente (substitui o dia da semana). */
+/** DEC-369: uma janela de uma data com horário diferente (substitui o dia da semana). */
 export type ClinicDateHours = {
   id: string
   resourceId: string
@@ -3666,7 +3666,7 @@ export type ClinicConfigSnapshot = {
   services: ClinicService[]
   resources: ClinicResource[]
   weeklyWindows: ClinicWeeklyWindow[]
-  /** DEC-361: datas com horário diferente, de hoje em diante (ausente em servidores antigos). */
+  /** DEC-369: datas com horário diferente, de hoje em diante (ausente em servidores antigos). */
   dateHours?: ClinicDateHours[]
   blocks: ClinicBlock[]
   readiness: ClinicConfigReadiness
