@@ -82,8 +82,7 @@
 
 .bday-cell:active,
 .bday-step:active,
-.bday-btn:active,
-.bday-switch:active {
+.bday-btn:active {
   transform: scale(0.97);
 }
 
@@ -98,49 +97,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-}
-
-.bday-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  cursor: pointer;
-}
-
-.bday-switch-track {
-  position: relative;
-  width: 44px;
-  height: 26px;
-  border-radius: var(--radius-pill);
-  background: var(--color-line-control);
-  transition: background var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.bday-switch-thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-card);
-  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.bday-switch[aria-checked='true'] .bday-switch-track {
-  background: var(--color-primary-fill);
-}
-
-.bday-switch[aria-checked='true'] .bday-switch-thumb {
-  transform: translateX(18px);
 }
 
 .bday-year-field {
@@ -220,9 +176,3 @@
   cursor: default;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .bday-switch-track,
-  .bday-switch-thumb {
-    transition: none;
-  }
-}

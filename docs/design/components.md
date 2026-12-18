@@ -33,7 +33,8 @@ Padrões que se repetem nos mocks. Implemente cada um **uma vez** como component
 | **Alternador segmentado** | M-06, M-13 | `ToggleButtonGroup` com seleção única (Dia / Semana), altura 44, item ativo em `surface.card` com contorno. Proposto (PR-8) |
 | **Faixa da semana** | M-06, M-13 | Sete dias (seg a dom) de largura total, cada um com nome, número e ponto quando há horário marcado; selecionado em `primary.base`; “Hoje” em `primary.ink`. Rótulo acessível com data por extenso e quantidade de horários. Proposto (PR-8) |
 | **Grade de horas do dia** | M-06 | Uma linha por hora (60px), compromissos posicionados pelo horário e altura mínima de 44px; compromissos que se sobrepõem ficam lado a lado; linha vermelha de “agora” só no dia de hoje. Faixa visível 8h–19h, ampliada se houver compromisso fora dela. **Ainda não mostra** bloqueios nem horários livres: a API de agenda não os devolve. Proposto (PR-8) |
-| **Interruptor / caixa de seleção** | M-14, M-16, M-21, M-22 | `<input type="checkbox">` nativo de 22–28px, na linha inteira clicável (≥ 44px) |
+| **Interruptor** | M-14, M-16, M-21, M-22, M-74 | Componente `Switch` (`src/client/ui/Switch.tsx`, [DEC-377](../product/decisions.md) (1)): `Switch` do React Aria com pista de 44 × 26 (`line.control`; ligado em `primary.fill`) e botão de 20 em `surface.card`; foco no anel da pista; área de toque ≥ 44px. O texto vai dentro dele, com a pista antes (`trackAt="start"`) ou no fim da linha (`trackAt="end"`, linha inteira tocável). É o único interruptor: ver «Um componente por padrão» |
+| **Caixa de seleção** | M-14, M-16, M-21, M-22 | `<input type="checkbox">` nativo de 22–28px (`panel-checkbox`), na linha inteira clicável (≥ 44px) |
 
 ## Onde estão no código
 
@@ -41,6 +42,7 @@ Padrões que se repetem nos mocks. Implemente cada um **uma vez** como component
 | --- | --- |
 | Botão (`panel-btn-primary`/`-secondary`/`-ghost`/`-danger`/`-compact`) e chip com contador, selo (classes), banner, estado, esqueleto e faixa | `src/client/ui/panel.css`, bloco «Componentes base» (fonte única; só tokens) |
 | `Banner`, `Badge`, `ListSkeleton`, `OfflineStrip`, `TestOnly`, `EmptyState`/`ErrorState` | `src/client/panel/states/` |
+| `Switch` (painel e página do cliente) | `src/client/ui/Switch.tsx` e `src/client/ui/switch.css` |
 
 Regras do botão: um primário por tela ou bloco; primário, secundário e perigo ocupam a largura toda (use `panel-btn-compact` para botão em linha: 36px visuais no desktop e 44px no toque, largura mínima e área de toque de 44px); em aparelho de toque o primário tem 48px e o secundário/perigo 44px (DEC-168); fantasma é só texto na cor `primary.ink`.
 
@@ -52,11 +54,11 @@ Um padrão que o painel já tem como componente não se redesenha numa tela com 
 | --- | --- | --- |
 | Aviso em linha | `Banner` (`inline` dentro de folha ou cartão) | `inbox-notice`, `panel-alert`, `clinic-banner`, `clinic-warn`, `acomp-alert`, `words-warn`, `panel-auth-warn`, `panel-warn-text`, `clinic-footnote-warn`, `contact-agenda-notice` |
 | Estado vazio | `EmptyState` | `clinic-empty`, `conferir-empty`, `agd-empty`, `agenda-dayfoot-empty`, `clientes-empty-pane`, `conversas-empty-pane` |
-| Interruptor | **Confirmado, por implementar** ([DEC-377](../product/decisions.md) (1)): um `Switch` partilhado com a pele de `panel-switch` | `clinic-switch`, `kn-switch`, `week-switch`, `bday-switch`, `panel-switch` |
+| Interruptor | **Implementado** ([DEC-377](../product/decisions.md) (1)): `Switch` (`ui/Switch.tsx`) com a pele de `panel-switch`; a cerca também recusa `role="switch"` e o `Switch` do React Aria fora dele, em todo o `src/client` | `clinic-switch`, `kn-switch`, `week-switch`, `bday-switch`, `panel-switch` (contagem a zero) |
 | Seletor de segmentos | **Confirmado, por implementar** (DEC-377 (2)): componente sobre `ToggleButtonGroup` com a pele de `panel-segmented` | `vc-seg`, `contact-agenda-segment`, `agenda-view-toggle`, `agenda-layout-toggle`, `clientes-view-switch`, `acomp-strip-seg` |
 | «Salvar» da Clínica | **Confirmado, por implementar** (DEC-377 (3)): `DraftSaveBar` fixo em toda tela com rascunho; folhas curtas mantêm o rodapé da folha | `clinic-footer-actions`, `clinic-card-footer`, `hours-savebar`, `setup-quick-actions`, `hours-setup-save` |
 
-Nas três famílias da DEC-377 a cerca só impede uma pele nova até a migração; cada migração desce a família a zero. A DEC-377 (4) e (5) acrescentam `EmptyState` `compact` (uma linha, sem ícone, dentro de cartão ou folha) e `Banner` `plain` (ícone pequeno e frase no tom, sem fundo). O vazio do dia na Agenda (`agenda-empty-day`, boneco da DEC-333) é desenho próprio e fica fora da cerca.
+Nas famílias da DEC-377 ainda por migrar (segmentos, «Salvar» da Clínica) a cerca só impede uma pele nova até a migração; cada migração desce a família a zero. O interruptor já desceu (DEC-377 (1)). A DEC-377 (4) e (5) acrescentam `EmptyState` `compact` (uma linha, sem ícone, dentro de cartão ou folha) e `Banner` `plain` (ícone pequeno e frase no tom, sem fundo). O vazio do dia na Agenda (`agenda-empty-day`, boneco da DEC-333) é desenho próprio e fica fora da cerca.
 
 ## Estados dos componentes interativos
 

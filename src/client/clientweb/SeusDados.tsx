@@ -24,6 +24,7 @@ import {
   type ClientWebDetails,
   type DetailsResult,
 } from './api'
+import { Switch } from '../ui/Switch'
 
 const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp']
 const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -404,14 +405,11 @@ export function SeusDados({ onBack, onSessionLost }: { onBack: () => void; onSes
                   : 'Só recebe promoções se ligar. Lembretes dos seus horários continuam chegando.'}
               </p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={d.offers}
+            <Switch
+              isSelected={d.offers}
               aria-labelledby="cw-dados-offers-h"
-              className="bday-switch"
-              disabled={busy !== null}
-              onClick={() =>
+              isDisabled={busy !== null}
+              onChange={() =>
                 void apply(
                   'offers',
                   () => updateMyDetails({ offers: !d.offers }),
@@ -419,11 +417,7 @@ export function SeusDados({ onBack, onSessionLost }: { onBack: () => void; onSes
                   'Não foi possível mudar agora.',
                 )
               }
-            >
-              <span className="bday-switch-track" aria-hidden="true">
-                <span className="bday-switch-thumb" />
-              </span>
-            </button>
+            />
           </div>
         </section>
 
