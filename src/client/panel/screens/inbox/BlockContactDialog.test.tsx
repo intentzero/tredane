@@ -4,7 +4,7 @@ import { BlockContactDialog } from './BlockContactDialog'
 
 afterEach(() => cleanup())
 
-const PIX_WARNING = 'Este contato tem um Pix pendente. O Pix continua válido e não será cancelado.'
+const PIX_WARNING = 'Este cliente tem um Pix pendente. O Pix continua válido e não será cancelado.'
 
 function renderDialog(hasPendingPix?: boolean) {
   render(
@@ -23,7 +23,7 @@ describe('BlockContactDialog — Pix pendente (Decidido)', () => {
   it('com Pix pendente mostra o aviso antes de confirmar', () => {
     renderDialog(true)
     expect(screen.getByText(PIX_WARNING)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Bloquear contato' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Bloquear cliente' })).toBeTruthy()
   })
 
   it('sem Pix pendente o diálogo fica igual (sem aviso)', () => {

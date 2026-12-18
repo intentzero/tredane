@@ -81,7 +81,7 @@ function renderThread(api: PanelApi) {
 }
 
 describe('InboxThread — cabeçalho e Assumir', () => {
-  it('sem responsável: cartão «Ninguém está atendendo» com Assumir conversa (DEC-161)', async () => {
+  it('sem ninguém a atender: cartão «Ninguém está atendendo» com Assumir conversa (DEC-161)', async () => {
     renderThread(mockApi(detail()))
     await screen.findByText('Ninguém está atendendo esta conversa.')
     expect(screen.getByRole('button', { name: 'Assumir conversa' }).textContent).toBe('Assumir')
@@ -477,7 +477,7 @@ describe('InboxThread — conversa focada (DEC-161)', () => {
     expect(screen.getByText(/Toque em Confirmar para seguir/)).toBeTruthy()
   })
 
-  it('comunicação pendente + sem responsável: um só cartão «Precisa de alguém» com Assumir conversa', async () => {
+  it('comunicação pendente + sem ninguém a atender: um só cartão «Precisa de alguém» com Assumir conversa', async () => {
     renderThread(
       mockApi(
         detail({
@@ -534,7 +534,7 @@ describe('InboxThread — conversa focada (DEC-161)', () => {
     expect(screen.queryByText(/Precisa de alguém/)).toBeNull()
   })
 
-  it('needsPerson do servidor (IA pausada sem responsável) mostra «Precisa de alguém» mesmo sem pendentes', async () => {
+  it('needsPerson do servidor (IA pausada sem ninguém a atender) mostra «Precisa de alguém» mesmo sem pendentes', async () => {
     renderThread(
       mockApi(
         detail({

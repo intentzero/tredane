@@ -42,7 +42,7 @@ describe('Configurações › Identidade da clínica (DEC-340)', () => {
     expect(container.querySelector('.identity-preview')?.getAttribute('data-accent')).toBe('ameixa')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(api.setClinicAccent).toHaveBeenCalledWith('clinic-a', 'ameixa'))
-    expect(await screen.findByText('Cor de destaque guardada.')).toBeTruthy()
+    expect(await screen.findByText('Cor de destaque salva.')).toBeTruthy()
     // O painel continua violeta: só a pré-visualização e as amostras levam data-accent.
     const accented = [...container.querySelectorAll('[data-accent]')]
     expect(accented.every((el) => el.matches('.identity-preview, .identity-accent'))).toBe(true)
@@ -57,7 +57,7 @@ describe('Configurações › Identidade da clínica (DEC-340)', () => {
     expect(input.getAttribute('accept')).toBe('image/png,image/jpeg,image/webp')
     await user.upload(input, new File([new Uint8Array([1])], 'logo.png', { type: 'image/png' }))
     await waitFor(() => expect(api.uploadClinicLogo).toHaveBeenCalled())
-    expect(await screen.findByText('Logotipo guardado.')).toBeTruthy()
+    expect(await screen.findByText('Logotipo salvo.')).toBeTruthy()
     expect(container.querySelector('.identity-logo--lg img')?.getAttribute('src')).toBe('/marca/novoidentificador01.png')
     expect(screen.getByText('Mais perto do logotipo').closest('label')?.textContent).toContain('Petróleo')
     // Sugere, não escolhe: o acento guardado continua o mesmo e nada foi gravado.

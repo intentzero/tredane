@@ -535,7 +535,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
         <Banner tone="warn" title={revoked ? 'Credencial revogada' : 'Sem conta conectada'}>
           <p>
             Sem conta, não dá para enviar cobrança. A atendente ainda pode confirmar sem sinal, com
-            motivo, ou dispensar no Contato.
+            motivo, ou dispensar na ficha do cliente.
           </p>
         </Banner>
       )}
@@ -889,7 +889,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
           </>
         ) : (
           <p className="clinic-footnote">
-            As regras ficam guardadas. Ao ligar de novo, valor, prazo e política voltam a aparecer.
+            As regras ficam salvas. Ao ligar de novo, valor, prazo e política voltam a aparecer.
           </p>
         )}
 
@@ -906,7 +906,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
           </Button>
         </div>
         <p className="clinic-footnote">
-          Atendentes não editam esta tela — só podem dispensar o sinal num Contato.
+          Atendentes não editam esta tela — só podem dispensar o sinal na ficha do cliente.
         </p>
       </section>
     </div>

@@ -81,7 +81,7 @@ describe('AvisosScreen — estado ativo', () => {
     getDevicePushState.mockResolvedValue('active')
     render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
     expect(await screen.findByText('Avisos ativos neste aparelho')).toBeTruthy()
-    expect(screen.getByText('Guardar alterações')).toBeTruthy()
+    expect(screen.getByText('Salvar alterações')).toBeTruthy()
     expect(screen.getByText('Desativar avisos')).toBeTruthy()
   })
 
@@ -90,16 +90,16 @@ describe('AvisosScreen — estado ativo', () => {
     fireEvent.click(screen.getByText('Ativar avisos'))
     expect(await screen.findByText('Avisos ativos neste aparelho')).toBeTruthy()
     expect(api.subscribePush).toHaveBeenCalledWith('t1', expect.objectContaining({ notifyNewConversation: true }))
-    expect(screen.getByText('Guardar alterações')).toBeTruthy()
+    expect(screen.getByText('Salvar alterações')).toBeTruthy()
   })
 
-  it('«Guardar alterações» reenvia as opções atuais', async () => {
+  it('«Salvar alterações» reenvia as opções atuais', async () => {
     pwa.getExistingPushSubscription.mockResolvedValue(fakeSub)
     getDevicePushState.mockResolvedValue('active')
     render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
-    await screen.findByText('Guardar alterações')
+    await screen.findByText('Salvar alterações')
     fireEvent.click(screen.getByLabelText('Avisos da clínica'))
-    fireEvent.click(screen.getByText('Guardar alterações'))
+    fireEvent.click(screen.getByText('Salvar alterações'))
     await waitFor(() =>
       expect(api.subscribePush).toHaveBeenCalledWith('t1', expect.objectContaining({ notifyNewConversation: false })),
     )

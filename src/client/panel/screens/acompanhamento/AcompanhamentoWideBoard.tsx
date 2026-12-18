@@ -52,7 +52,7 @@ type Filter = BoardFilter
 const FILTER_LABEL: Record<Filter, string> = {
   all: 'Todos',
   mine: 'Minhas',
-  unassigned: 'Sem responsável',
+  unassigned: 'Sem ninguém a atender',
   needs_person: 'Precisa de alguém',
 }
 
@@ -337,14 +337,14 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   if (error && !byStage) {
     return (
       <ErrorState
-        title="Não foi possível carregar o Acompanhamento"
+        title="Não foi possível carregar o Acompanhar"
         description={error}
         actionLabel="Tentar de novo"
         onAction={() => void load()}
       />
     )
   }
-  if (!byStage) return <ListSkeleton label="Carregando acompanhamento…" />
+  if (!byStage) return <ListSkeleton label="Carregando o Acompanhar…" />
 
   const all = MAIN_STAGES.flatMap((s) => byStage[s] ?? [])
   // DEC-187: «contatos em andamento» = contactos distintos (gémeo não duplica o total).
@@ -406,15 +406,15 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   return (
     <div className="acomp-wide" data-panel={openId ? 'open' : 'closed'}>
       <div className="acomp-wide-bar">
-        <span className="panel-subtitle">{total} contatos em andamento</span>
+        <span className="panel-subtitle">{total} clientes em andamento</span>
         <SearchField
           className="acomp-wide-search"
-          aria-label="Buscar contato"
+          aria-label="Buscar cliente"
           value={q}
           onChange={setQ}
         >
           <Search aria-hidden size={16} strokeWidth={2} className="inbox-search-icon" />
-          <Input className="inbox-search-input" placeholder="Buscar contato" autoComplete="off" />
+          <Input className="inbox-search-input" placeholder="Buscar cliente" autoComplete="off" />
         </SearchField>
         <div className="acomp-wide-filters" role="toolbar" aria-label="Filtros">
           {(Object.keys(FILTER_LABEL) as Filter[]).map((f) => (
@@ -650,7 +650,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         ) : !needsPerson && !pendingPix && (card.assigneeClerkUserId || card.assigneeDisplayName) ? (
                           <span>{staffName(card.assigneeClerkUserId, card.assigneeDisplayName, 'Equipe')}</span>
                         ) : !needsPerson && !pendingPix ? (
-                          <span className="acomp-card-unassigned">Sem responsável</span>
+                          <span className="acomp-card-unassigned">Sem ninguém a atender</span>
                         ) : null}
                       </span>
                     </button>
@@ -724,7 +724,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
           id="acomp-panel"
           ref={panelRef}
           className="acomp-panel"
-          label="Contato em andamento"
+          label="Cliente em andamento"
           onClose={closePanel}
           returnFocus={returnFocus}
         >

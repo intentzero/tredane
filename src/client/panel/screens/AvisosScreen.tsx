@@ -148,7 +148,7 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
       notifyPushSubscriptionChanged()
       setStatus({
         phase: 'ok',
-        message: `Avisos ativos. Recebe marcação confirmada, remarcação ou cancelamento feitos pelo cliente, «Precisa de alguém» e mensagens só em conversas que você (ou a equipe) está atendendo — com o nome do contato e da clínica, sem o texto da mensagem.`,
+        message: `Avisos ativos. Recebe marcação confirmada, remarcação ou cancelamento feitos pelo cliente, «Precisa de alguém» e mensagens só em conversas que você (ou a equipe) está atendendo — com o nome do cliente e da clínica, sem o texto da mensagem.`,
       })
     } catch {
       setStatus({
@@ -367,7 +367,7 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
         </section>
 
         <p className="panel-card panel-muted-sm">
-          Em {clinicName}, o aviso pode mostrar o nome do contato e da clínica
+          Em {clinicName}, o aviso pode mostrar o nome do cliente e da clínica
           («Ana · {clinicName}»), sem o texto da mensagem do {channel}.
           Não notifica cada mensagem da IA automática — só quando a equipe
           precisa agir.
@@ -406,10 +406,10 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
         >
           {status.phase === 'working'
             ? active
-              ? 'Guardando…'
+              ? 'Salvando…'
               : 'Ativando…'
             : active
-              ? 'Guardar alterações'
+              ? 'Salvar alterações'
               : 'Ativar avisos'}
         </Button>
         {active ? (

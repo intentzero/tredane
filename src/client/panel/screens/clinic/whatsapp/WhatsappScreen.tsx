@@ -311,7 +311,7 @@ export function WhatsappScreen({
         </header>
         <Banner tone="warn" title="Desconectar WhatsApp">
           <p>
-            A clínica deixa de receber e enviar mensagens. Conversas, contatos e
+            A clínica deixa de receber e enviar mensagens. Conversas, clientes e
             agenda continuam salvos. Para voltar a atender, é preciso conectar de novo.
           </p>
         </Banner>
@@ -377,7 +377,7 @@ export function WhatsappScreen({
         </header>
         <Banner tone="info" title="Trocar número">
           <ul className="whatsapp-bullets">
-            <li>Conversas, contatos e agenda ficam nesta clínica.</li>
+            <li>Conversas, clientes e agenda ficam nesta clínica.</li>
             <li>O número atual para de receber mensagens no Tredane.</li>
             <li>Os clientes precisam escrever para o número novo.</li>
             <li>Os modelos de mensagem precisam ser aprovados de novo.</li>
@@ -454,13 +454,13 @@ export function WhatsappScreen({
           <summary>O número já usa WhatsApp no celular?</summary>
           <ul className="whatsapp-bullets">
             <li>
-              No app WhatsApp Business: antes de conectar, apague a conta de
+              No app WhatsApp Business: antes de conectar, exclua a conta de
               WhatsApp desse número no app. Depois de conectado, ele deixa de
               funcionar no app e as conversas passam a ser feitas aqui.
             </li>
             <li>
               No WhatsApp comum: antes, passe o número para o app WhatsApp Business
-              ou apague a conta de WhatsApp desse número.
+              ou exclua a conta de WhatsApp desse número.
             </li>
             <li>
               Não tem Facebook? Crie uma conta só para isto, ou peça a alguém de
@@ -584,7 +584,7 @@ export function WhatsappScreen({
       {/* DEC-208: cartão «Modelos de mensagem» retirado do MVP (sem envio de templates). */}
 
       <p className="whatsapp-secure-note">
-        Os dados de acesso à conta da Meta ficam guardados com segurança e não aparecem aqui.
+        Os dados de acesso à conta da Meta ficam salvos com segurança e não aparecem aqui.
       </p>
 
       <h2 className="panel-legend whatsapp-manage-label">Gerenciar</h2>

@@ -512,7 +512,7 @@ export function ServiceForm({
       navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
     } catch (err) {
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
-      setDeleteError(friendlyError(err, 'Não foi possível apagar. Tente de novo.'))
+      setDeleteError(friendlyError(err, 'Não foi possível excluir. Tente de novo.'))
     } finally {
       setDeleting(false)
     }
@@ -1067,7 +1067,7 @@ export function ServiceForm({
             // DEC-149 — combos ficam ocultos em `uma`; avisar antes do Salvar.
             <p className="clinic-form-error" role="status">
               Este serviço ainda tem combo ativo. Volte a «Várias juntas», desative ou remova os
-              combos, e só depois grave «Uma opção».
+              combos, e só depois salve «Uma opção».
             </p>
           ) : null}
           </>
@@ -1099,7 +1099,7 @@ export function ServiceForm({
             </p>
             {zones.length > 0 ? (
               <p className="clinic-hint-box">
-                As opções já cadastradas ficam guardadas, mas não valem enquanto o serviço for «Só
+                As opções já cadastradas ficam salvas, mas não valem enquanto o serviço for «Só
                 um». Ao salvar, elas só saem se nunca entraram numa visita.
               </p>
             ) : null}
@@ -1291,7 +1291,7 @@ export function ServiceForm({
         </p>
       ) : null}
       {existing ? (
-        <section className="clinic-stack" aria-label="Apagar serviço">
+        <section className="clinic-stack" aria-label="Excluir serviço">
           {existing.deletable === true ? (
             <Button
               className="panel-btn-danger"
@@ -1301,12 +1301,12 @@ export function ServiceForm({
                 setDeleteOpen(true)
               }}
             >
-              Apagar serviço
+              Excluir serviço
             </Button>
           ) : (
             <p className="clinic-footnote">
               Este serviço já tem marcações (ou Pix/proposta ligada), por isso não pode ser
-              apagado. Basta desativá-lo: sai de novas marcações e o histórico fica.
+              excluído. Basta desativá-lo: sai de novas marcações e o histórico fica.
             </p>
           )}
         </section>

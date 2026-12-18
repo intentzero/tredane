@@ -183,7 +183,7 @@ export function moveOpportunityStageOp(
     ) {
       throw new ConflictError(
         'opportunity_stale',
-        'O contato em andamento foi atualizado noutro sítio. Estado anterior preservado.',
+        'O cliente em andamento foi atualizado em outro lugar. Estado anterior preservado.',
       )
     }
 
@@ -391,7 +391,7 @@ export function reopenOpportunityCycleOp(
     if (open) {
       throw new ConflictError(
         'opportunity_already_open',
-        'Já existe um contato em andamento aberto nesta conversa',
+        'Já existe um cliente em andamento aberto nesta conversa',
       )
     }
 

@@ -42,18 +42,18 @@ describe('UnmatchedTermsCard (DEC-141)', () => {
     // Copy Confirmada (Paulo, 05/11/2026, DEC-104): versão curta.
     expect(
       screen.getByText(
-        'Grave como nome popular de um serviço e a assistente passa a entender. Os clientes continuam vendo o nome do serviço.',
+        'Salve como nome popular de um serviço e a assistente passa a entender. Os clientes continuam vendo o nome do serviço.',
       ),
     ).toBeTruthy()
     // Sem serviço provável, gravar espera a escolha.
-    const buttons = screen.getAllByRole('button', { name: 'Gravar' })
+    const buttons = screen.getAllByRole('button', { name: 'Salvar' })
     expect(buttons).toHaveLength(1)
     expect(buttons[0]!.hasAttribute('disabled') || buttons[0]!.getAttribute('data-disabled') != null).toBe(true)
 
-    await user.click(screen.getByRole('button', { name: 'Gravar em Depilação' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar em Depilação' }))
     expect(accept).toHaveBeenCalledWith('t', 'umt_1', 'svc_dep', expect.anything())
     expect(onSaved).toHaveBeenCalled()
-    expect(await screen.findByText('«depilar» gravado em Depilação.')).toBeTruthy()
+    expect(await screen.findByText('«depilar» salvo em Depilação.')).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: 'Descartar' }))
     expect(dismiss).toHaveBeenCalledWith('t', 'umt_2', expect.anything())

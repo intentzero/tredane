@@ -35,7 +35,7 @@ describe('Clinic inbox — bloquear contato (Proposto)', () => {
       const detail = getConversationDetailOp(db, caller, { conversationId }, clock)
       expect(detail.status).toBe('closed')
       expect(detail.contact.blockedAt).not.toBeNull()
-      expect(detail.messages.some((m) => m.body.includes('bloqueou este contato'))).toBe(true)
+      expect(detail.messages.some((m) => m.body.includes('bloqueou este cliente'))).toBe(true)
 
       // Mensagem nova: evento deduplicado, mas nada entra no painel.
       const after = ingestContactMessage(

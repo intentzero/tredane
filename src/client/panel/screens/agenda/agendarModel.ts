@@ -6,6 +6,7 @@ import type { AvailabilitySlot } from '../../api'
 import type { PanelRoute } from '../../routes'
 import { formatSlotTime } from './format'
 import { civilParts, formatCivilShortDate, minuteOfDay } from '../../format/dates'
+import { formatMoney } from '../../format/money'
 import { resourceWindowsOn, weekdayOfIso, type HoursSnapshot } from '../clinic/clinicHours'
 
 export type ScheduleContext = {
@@ -32,7 +33,7 @@ export const NEXT_FREE_HORIZON_DAYS = 14
 export const DAY_GRID_SIZE = 5
 
 /** Motivos rápidos para «Confirmar sem sinal» (DEC-047). Lista fixa no staging. */
-export const WAIVE_REASONS = ['Paciente frequente', 'Pagará na clínica', 'Outro'] as const
+export const WAIVE_REASONS = ['Cliente frequente', 'Pagará na clínica', 'Outro'] as const
 
 export function slotKey(s: Pick<AvailabilitySlot, 'startsAt' | 'professionalId' | 'roomResourceId'>): string {
   return `${s.startsAt}:${s.professionalId}:${s.roomResourceId ?? ''}`
@@ -113,10 +114,9 @@ export function firstName(name: string | null | undefined): string {
   return (name ?? '').trim().split(/\s+/)[0] ?? ''
 }
 
+/** «R$ 1.234,56»: a forma de dinheiro do painel (`format/money.ts`). */
 export function formatBrl(cents: number): string {
-  const reais = Math.trunc(cents / 100)
-  const rest = Math.abs(cents % 100).toString().padStart(2, '0')
-  return `R$ ${reais.toLocaleString('pt-BR')},${rest}`
+  return formatMoney(cents)
 }
 
 /** Prazo do Pix (settings da clínica; padrão do servidor 2 h). */
@@ -173,7 +173,7 @@ export function originRoute(tenantId: string, ctx: ScheduleContext): PanelRoute 
 
 export function originLabel(ctx: ScheduleContext): string {
   if (ctx.conversationId) return 'da conversa'
-  if (ctx.opportunityId) return 'do acompanhamento'
+  if (ctx.opportunityId) return 'do Acompanhar'
   return 'da agenda'
 }
 
@@ -375,7 +375,7 @@ export function reviewNotice(input: {
   notify: boolean
   what: 'aviso' | 'link'
 }): ReviewNotice {
-  const who = input.name?.trim() || 'O contato'
+  const who = input.name?.trim() || 'O cliente'
   const thing = input.what === 'link' ? 'o link' : 'o aviso'
   if (!input.hasConversation) {
     return {

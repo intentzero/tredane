@@ -31,7 +31,7 @@ describe('Valor cobrado (DEC-326 (6)(vi))', () => {
     expect(screen.getByText('Opcional. Sem valor, o Início usa o preço do cadastro.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Registrar valor' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Quanto a cliente pagou' }), { target: { value: '18050' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith(18050))
     expect(setAppointmentCharged).toHaveBeenCalledWith('t', 'a1', 18050, expect.anything())
   })

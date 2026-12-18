@@ -215,7 +215,7 @@ export function SupportRequestsPanel({
                   <dd>{open.reason}</dd>
                   <dt>O que poderá</dt>
                   <dd>
-                    Ler as conversas e os contatos desta clínica, só o que essa pessoa já pode ver. Os telefones
+                    Ler as conversas e os clientes desta clínica, só o que essa pessoa já pode ver. Os telefones
                     aparecem só com os 4 últimos dígitos. Não altera nada.
                   </dd>
                   <dt>Duração</dt>

@@ -169,7 +169,7 @@ export function ClinicSelector() {
 
       <p className="panel-selector-note">
         Ao trocar de clínica, os dados da anterior saem da tela e você só vê as conversas, o
-        acompanhamento e a agenda da clínica escolhida.
+        Acompanhar e a agenda da clínica escolhida.
       </p>
 
       <div className="panel-auth-foot">

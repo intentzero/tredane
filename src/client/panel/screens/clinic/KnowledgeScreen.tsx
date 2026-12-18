@@ -226,7 +226,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
   const saveEntry = async () => {
     const needsCategory = !categoryId && !pendingCategory.trim()
     if (needsCategory || !question.trim() || !answer.trim()) return
-    const ok = await run('Não gravou a pergunta', async () => {
+    const ok = await run('Não salvou a pergunta', async () => {
       let catId = categoryId
       if (!catId) {
         const created = await api.upsertKnowledgeCategory(
@@ -255,7 +255,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
   }
 
   const removeEntry = async (id: string) => {
-    const ok = await run('Não apagou a pergunta', async () => {
+    const ok = await run('Não excluiu a pergunta', async () => {
       await api.deleteKnowledgeEntry(tenantId, id, opts)
       await reload()
     })
@@ -265,7 +265,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
   const addCategory = () => {
     const name = newCategory.trim()
     if (!name) return
-    void run('Não gravou a categoria', async () => {
+    void run('Não salvou a categoria', async () => {
       await api.upsertKnowledgeCategory(tenantId, { name }, opts)
       setNewCategory('')
       await reload()
@@ -286,7 +286,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
   }
 
   const removeCategory = (id: string) => {
-    void run('Não apagou a categoria', async () => {
+    void run('Não excluiu a categoria', async () => {
       await api.deleteKnowledgeCategory(tenantId, id, opts)
       if (filter === id) setFilter('all')
       await reload()
@@ -294,7 +294,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
   }
 
   const errorBanner = error ? (
-    <Banner tone="error" title="Não deu para gravar">
+    <Banner tone="error" title="Não deu para salvar">
       {error}
     </Banner>
   ) : null
@@ -365,7 +365,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
                     </Button>
                     <Button
                       className="panel-btn-ghost kn-icon-btn"
-                      aria-label={count > 0 ? `Apagar ${c.name} (tem perguntas)` : `Apagar ${c.name}`}
+                      aria-label={count > 0 ? `Excluir ${c.name} (tem perguntas)` : `Excluir ${c.name}`}
                       onPress={() => removeCategory(c.id)}
                       isDisabled={busy || count > 0}
                     >
@@ -378,7 +378,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
           })}
         </ul>
         <p className="clinic-muted">
-          Só dá para apagar uma categoria vazia. Mova ou apague as perguntas dela antes.
+          Só dá para excluir uma categoria vazia. Mova ou exclua as perguntas dela antes.
         </p>
         <div className="kn-new-cat">
           <TextField className="clinic-field kn-grow">
@@ -435,19 +435,19 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
             {editingId && !locked ? (
               confirmDelete ? (
                 <div className="kn-confirm" role="group" aria-label="Confirmar exclusão">
-                  <span>Apagar esta pergunta? Não dá para desfazer.</span>
+                  <span>Excluir esta pergunta? Não dá para desfazer.</span>
                   <div className="clinic-row-actions">
                     <Button className="panel-btn-ghost" onPress={() => setConfirmDelete(false)}>
                       Manter
                     </Button>
                     <Button className="panel-btn-danger" onPress={() => void removeEntry(editingId)} isDisabled={busy}>
-                      Apagar
+                      Excluir
                     </Button>
                   </div>
                 </div>
               ) : (
                 <Button className="panel-btn-ghost kn-danger" onPress={() => setConfirmDelete(true)}>
-                  <Trash2 size={18} aria-hidden /> Apagar pergunta
+                  <Trash2 size={18} aria-hidden /> Excluir pergunta
                 </Button>
               )
             ) : null}
@@ -620,8 +620,8 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
         ) : null}
         {locked ? (
           <p className="clinic-muted kn-lock">
-            <Lock size={14} aria-hidden /> A política de sinal sincroniza-se em Recebimento; não se
-            edita nem se apaga aqui.
+            <Lock size={14} aria-hidden /> A política de sinal vem de Recebimento; aqui não dá para
+            editar nem excluir.
           </p>
         ) : null}
       </KnDock>

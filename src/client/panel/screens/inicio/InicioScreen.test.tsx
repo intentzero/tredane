@@ -202,9 +202,9 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(
       rows.map((r) => [r.querySelector('.inicio-queue-who')?.textContent, r.querySelector('.inicio-queue-what')?.textContent]),
     ).toEqual([
-      ['João Pedro Almeida está sem responsável', 'Há 42 min'],
+      ['João Pedro Almeida está sem ninguém a atender', 'Há 42 min'],
       ['Sinal Pix de Camila Rocha por pagar', 'sáb. 12/12 · 10:00 · vence em 18 min'],
-      ['Maria Conceição Souza está sem responsável', 'Há 12 min'],
+      ['Maria Conceição Souza está sem ninguém a atender', 'Há 12 min'],
       ['Renata Dias não confirmou presença', 'Amanhã · 09:00 · prazo 18:00'],
       ['3 conversas esperam a sua resposta', 'Desde 13:47'],
     ])
@@ -812,7 +812,7 @@ describe('Início no desktop: a fila como no celular (DEC-353)', () => {
     it('a responsável vê comparências, faltas e faturamento estimado, com a comparação em palavras', async () => {
       renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators })) }))
       const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
-      const arrived = within(section).getByRole('button', { name: /Comparências/ })
+      const arrived = within(section).getByRole('button', { name: /Presenças/ })
       expect(arrived.textContent).toContain('43')
       // DEC-331: como no canvas, a variação numa linha; o detalhe fica no painel que o cartão abre.
       expect(arrived.querySelector('.inicio-kpi-delta-long')?.textContent).toBe('↑ 15% sobre a média')
@@ -898,7 +898,7 @@ describe('Início no desktop: a fila como no celular (DEC-353)', () => {
       }
       renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators: redacted })) }), false)
       const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
-      expect(within(section).getByRole('button', { name: /Comparências/ })).toBeTruthy()
+      expect(within(section).getByRole('button', { name: /Presenças/ })).toBeTruthy()
       expect(within(section).queryByRole('button', { name: /Faturamento/ })).toBeNull()
     })
 

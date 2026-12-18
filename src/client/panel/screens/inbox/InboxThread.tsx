@@ -140,7 +140,7 @@ function handoverNoticeMessage(
   channel: string,
 ): string | null {
   if (status === "window_closed") {
-    return "Passaram 24 horas: o aviso da troca não foi enviado ao contato.";
+    return "Passaram 24 horas: o aviso da troca não foi enviado ao cliente.";
   }
   if (status === "failed") return `O aviso da troca não saiu no ${channel}.`;
   return null;
@@ -149,16 +149,16 @@ function handoverNoticeMessage(
 function deleteContactErrorMessage(err: unknown): string {
   if (err instanceof PanelApiError) {
     if (err.code === "permission_denied" || err.status === 403) {
-      return "Só o responsável pode excluir contatos.";
+      return "Só o responsável pode excluir clientes.";
     }
     if (err.status === 404) {
-      return "Contato já não está disponível.";
+      return "Cliente já não está disponível.";
     }
     if (err.status === 409) {
       return "Não foi possível excluir agora. Tente de novo.";
     }
   }
-  return "Não foi possível excluir o contato. Tente de novo.";
+  return "Não foi possível excluir o cliente. Tente de novo.";
 }
 
 /** Remetente na primeira bolha enviada de um grupo; a IA aparece como «Assistente IA». */
@@ -234,7 +234,7 @@ function MessageBubble({
   busy,
   showReadBy = false,
   first = true,
-  contactName = "O contato",
+  contactName = "O cliente",
 }: {
   m: InboxMessage;
   onRetry?: (m: InboxMessage) => void;
@@ -698,7 +698,7 @@ export function InboxThread({
     );
     if (deletedHere) {
       setDetail(null);
-      setError("Este contato foi excluído. A conversa já não está disponível.");
+      setError("Este cliente foi excluído. A conversa já não está disponível.");
       return;
     }
     const relevant = signals.some(
@@ -753,7 +753,7 @@ export function InboxThread({
         setPixAlerts((prev) => prev.filter((x) => x.id !== a.id));
       } else if (result.uncertain) {
         setNotice(
-          "Pedido de devolução enviado. O dinheiro ainda não voltou para o contato; o status muda aqui quando voltar.",
+          "Pedido de devolução enviado. O dinheiro ainda não voltou para o cliente; o status muda aqui quando voltar.",
         );
       } else {
         setNotice(
@@ -1137,7 +1137,7 @@ export function InboxThread({
   async function retryLocal(o: LocalOutbound) {
     if (!detail?.messagingWindow?.open) {
       setNotice(
-        "Passaram 24 horas desde a última mensagem do contato. Espere uma nova mensagem para reabrir a conversa.",
+        "Passaram 24 horas desde a última mensagem do cliente. Espere uma nova mensagem para reabrir a conversa.",
       );
       return;
     }
@@ -1152,7 +1152,7 @@ export function InboxThread({
     if (!body || !detail) return;
     if (!detail.messagingWindow?.open) {
       setNotice(
-        "Passaram 24 horas desde a última mensagem do contato. Espere uma nova mensagem para reabrir a conversa.",
+        "Passaram 24 horas desde a última mensagem do cliente. Espere uma nova mensagem para reabrir a conversa.",
       );
       return;
     }
@@ -1165,7 +1165,7 @@ export function InboxThread({
       await sendPayload({ body: m.body });
     } else {
       setNotice(
-        "Passaram 24 horas desde a última mensagem do contato. Espere uma nova mensagem para reabrir a conversa.",
+        "Passaram 24 horas desde a última mensagem do cliente. Espere uma nova mensagem para reabrir a conversa.",
       );
     }
   }
@@ -1211,10 +1211,10 @@ export function InboxThread({
   // folha (depois de Encerrar), com o diálogo de confirmação do Contato.
   const threadActions: ThreadAction[] = [
     // Folha mobile: atalho à ficha (no desktop a ficha abre pelo nome, DEC-161).
-    { id: "contact", label: "Ver contato", group: "contato" },
+    { id: "contact", label: "Ver ficha", group: "contato" },
     // DEC-274(3): agenda do contato (horários, enviar «Abrir agenda») também sem horário marcado.
     ...(!blocked
-      ? [{ id: "agenda", label: "Agenda do contato", group: "contato" as const }]
+      ? [{ id: "agenda", label: "Agenda do cliente", group: "contato" as const }]
       : []),
     // DEC-062/228: a etapa muda sozinha; só Perdido permanece como correção manual.
     ...(detail.opportunity && detail.status !== "closed" && !blocked
@@ -1248,7 +1248,7 @@ export function InboxThread({
       ? [
           {
             id: "block",
-            label: "Bloquear contato",
+            label: "Bloquear cliente",
             danger: true,
             group: "risco" as const,
           },
@@ -1258,7 +1258,7 @@ export function InboxThread({
       ? [
           {
             id: "delete",
-            label: "Excluir contato",
+            label: "Excluir cliente",
             danger: true,
             group: "risco" as const,
           },
@@ -1649,7 +1649,7 @@ export function InboxThread({
       {confirmClose ? (
         <div className="inbox-confirm">
           <Banner tone="warn" title="Encerrar esta conversa?" role="alert">
-            <p>Se o contato escrever de novo, a conversa abre outra vez.</p>
+            <p>Se o cliente escrever de novo, a conversa abre outra vez.</p>
             <div className="inbox-confirm-actions">
               <Button
                 className="panel-btn-primary panel-btn-compact"
@@ -1677,7 +1677,7 @@ export function InboxThread({
         <div className="inbox-signal-waive-banner" role="status">
           <Info aria-hidden size={18} strokeWidth={2} style={{ flex: "none", marginTop: 1 }} />
           <div>
-            <strong>Sinal dispensado para este contato</strong>
+            <strong>Sinal dispensado para este cliente</strong>
             <span>
               Motivo: {displaySignalWaiveReason(detail.contact.signalWaiveReason) ?? "—"}
               {detail.contact.signalWaivedByDisplayName
@@ -2076,7 +2076,7 @@ export function InboxThread({
         <div className="inbox-blocked" role="status">
           <p>
             <Ban aria-hidden size={20} strokeWidth={2} />
-            Contato bloqueado. Mensagens novas deste número não aparecem no
+            Cliente bloqueado. Mensagens novas deste número não aparecem no
             painel e não é possível responder.
           </p>
           <Button
@@ -2292,7 +2292,7 @@ export function InboxThread({
         </div>
       ) : (
         <p className="inbox-composer-closed">
-          Conversa encerrada. Se o contato escrever de novo, a conversa abre
+          Conversa encerrada. Se o cliente escrever de novo, a conversa abre
           outra vez.
         </p>
       )}

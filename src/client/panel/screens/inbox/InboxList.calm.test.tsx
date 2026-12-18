@@ -76,10 +76,10 @@ describe('lista calma de Conversas (DEC-271(b))', () => {
       }),
     ]
     render(<InboxList tenantId="t" api={apiWith(list)} generation={1} viewerClerkUserId="u" />)
-    const title = await screen.findByRole('heading', { name: /Sem responsável · 2/ })
+    const title = await screen.findByRole('heading', { name: /Sem ninguém a atender · 2/ })
     const hint = within(title).getByText('a mais antiga há 42 min')
     expect(hint.className).toContain('inbox-group-hint--late')
-    // Assumir só nas linhas sem responsável.
+    // Assumir só nas linhas sem ninguém a atender.
     expect(screen.getByRole('button', { name: 'Assumir: João Pedro' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Assumir: Maria Souza' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Assumir: Sérgio Teixeira' })).toBeNull()
@@ -106,7 +106,7 @@ describe('lista calma de Conversas (DEC-271(b))', () => {
           viewerClerkUserId="u"
         />,
       )
-      await screen.findByRole('heading', { name: /Sem responsável · 2/ })
+      await screen.findByRole('heading', { name: /Sem ninguém a atender · 2/ })
       expect(screen.queryByRole('button', { name: /^Assumir/ })).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: /^João Pedro/ }))
       expect(go).toHaveBeenCalledWith(

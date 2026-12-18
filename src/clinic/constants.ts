@@ -220,8 +220,8 @@ export const APPOINTMENT_CHANGE_REASON_LABELS: Record<
   AppointmentChangeReason,
   string
 > = {
-  contato_desistiu: 'Contato desistiu',
-  contato_remarcou: 'Contato remarcou',
+  contato_desistiu: 'Cliente desistiu',
+  contato_remarcou: 'Cliente remarcou',
   clinica_cancelou: 'Clínica cancelou',
   nao_compareceu: 'Não compareceu',
   outro: 'Outro',
@@ -306,7 +306,7 @@ export type OpportunityStatus = (typeof OPPORTUNITY_STATUSES)[number]
 
 /** Rótulos de UI (DEC-045) — nunca «pipeline»/«oportunidade» no painel. */
 export const OPPORTUNITY_STAGE_LABELS: Record<OpportunityStage, string> = {
-  novo_contato: 'Novo contato',
+  novo_contato: 'Novo cliente',
   em_atendimento: 'Em atendimento',
   horario_proposto: 'Horário proposto',
   agendado: 'Agendado',

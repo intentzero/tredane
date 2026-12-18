@@ -195,10 +195,10 @@ describe('painel a11y — shell e diálogos', () => {
     )
 
     const dialog = await screen.findByRole('alertdialog', {
-      name: 'Excluir contato?',
+      name: 'Excluir cliente?',
     })
     expect(dialog.getAttribute('aria-describedby')).toBe('delete-contact-desc')
-    expect(screen.getByText(/Remove mensagens e anexos/)).toBeTruthy()
+    expect(screen.getByText(/Exclui mensagens e anexos/)).toBeTruthy()
 
     const cancel = screen.getByRole('button', { name: 'Cancelar' })
     expect(document.activeElement).toBe(cancel)

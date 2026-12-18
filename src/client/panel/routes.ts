@@ -519,7 +519,7 @@ export function areaTitle(area: PanelArea): string {
     case 'conversas':
       return 'Conversas'
     case 'acompanhamento':
-      return 'Acompanhamento'
+      return 'Acompanhar'
     case 'agenda':
       return 'Agenda'
     case 'clientes':

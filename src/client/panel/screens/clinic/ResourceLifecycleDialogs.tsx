@@ -35,7 +35,7 @@ type FutureProps = {
 /**
  * Desativar com compromissos futuros: por compromisso, remanejar para outro
  * recurso livre e compatível ou manter (só bloqueia novos agendamentos).
- * Nada é cancelado e o paciente não é avisado automaticamente.
+ * Nada é cancelado e o cliente não é avisado automaticamente.
  */
 export function FutureAppointmentsDialog({
   open,
@@ -76,7 +76,7 @@ export function FutureAppointmentsDialog({
             {appointments.length === 1
               ? 'Há 1 marcação futura.'
               : `Há ${appointments.length} marcações futuras.`}{' '}
-            Escolha o que fazer com cada um. Nada é cancelado e o paciente não é avisado
+            Escolha o que fazer com cada um. Nada é cancelado e o cliente não é avisado
             automaticamente.
           </p>
           <div className="clinic-footer-actions" style={{ marginBottom: 12 }}>
@@ -246,10 +246,10 @@ export function DeleteServiceDialog({ open, serviceName, busy, error, onClose, o
         >
           <span className="panel-sheet-handle" aria-hidden="true" />
           <Heading slot="title" id="delete-service-title" className="panel-title" style={{ margin: '8px 0 2px' }}>
-            Apagar {serviceName}?
+            Excluir {serviceName}?
           </Heading>
           <p id="delete-service-desc" className="panel-subtitle" style={{ margin: '0 0 12px' }}>
-            Nunca teve marcações, por isso pode ser apagado. Os vínculos com profissionais e
+            Nunca teve marcações, por isso pode ser excluído. Os vínculos com profissionais e
             salas também são removidos. Esta ação não pode ser desfeita.
           </p>
           {error ? (
@@ -261,7 +261,7 @@ export function DeleteServiceDialog({ open, serviceName, busy, error, onClose, o
             Cancelar
           </Button>
           <Button className="panel-btn-danger" style={{ marginTop: 8 }} isDisabled={busy} onPress={onConfirm}>
-            {busy ? 'Apagando…' : 'Apagar permanentemente'}
+            {busy ? 'Excluindo…' : 'Excluir permanentemente'}
           </Button>
         </Dialog>
       </Modal>

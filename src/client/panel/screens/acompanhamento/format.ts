@@ -13,7 +13,7 @@ export const STAGE_ORDER: OpportunityStage[] = [
 ]
 
 export const STAGE_LABELS: Record<OpportunityStage, string> = {
-  novo_contato: 'Novo contato',
+  novo_contato: 'Novo cliente',
   em_atendimento: 'Em atendimento',
   horario_proposto: 'Em atendimento',
   agendado: 'Agendado',
@@ -32,7 +32,7 @@ export const STAGE_TAB_LABELS: Record<OpportunityStage, string> = {
 }
 
 export function contactLabel(displayName: string | null, waId: string): string {
-  return contactDisplayLabel(displayName, waId, 'Contato')
+  return contactDisplayLabel(displayName, waId, 'Cliente')
 }
 
 export function relativeTime(ms: number | null): string {

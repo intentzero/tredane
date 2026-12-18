@@ -473,7 +473,7 @@ describe('ResourceForm — ficha da sala (DEC-106, #336)', () => {
   it('«Serviços feitos aqui» avisa que muda «Onde acontece» e só grava ao Salvar', () => {
     renderDraft(room(), [svc({})])
     expect(screen.getByRole('group', { name: 'Serviços feitos em Sala fictícia' })).toBeTruthy()
-    expect(screen.getByText(/Marcar muda «Onde acontece» no serviço\. Só grava ao Salvar\./)).toBeTruthy()
+    expect(screen.getByText(/Marcar muda «Onde acontece» no serviço\. Só vale depois de Salvar\./)).toBeTruthy()
   })
 
   it('o tipo de uma ficha já criada não muda', () => {

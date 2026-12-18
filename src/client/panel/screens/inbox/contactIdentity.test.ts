@@ -65,7 +65,7 @@ describe('prazo do pedido de apagar (DEC-349 (v))', () => {
     const fmt = (ms: number) => new Date(ms).toISOString().slice(0, 10)
     const at = Date.UTC(2026, 11, 2, 12)
     const day = 86_400_000
-    expect(deletionRequestText(at, at, fmt)).toBe('Pediu para apagar os dados em 2026-12-02. Prazo: 2026-12-17 (faltam 15 dias).')
+    expect(deletionRequestText(at, at, fmt)).toBe('Pediu a exclusão dos dados em 2026-12-02. Prazo: 2026-12-17 (faltam 15 dias).')
     expect(deletionRequestText(at, at + 14 * day, fmt)).toContain('(falta 1 dia)')
     expect(deletionRequestText(at, at + 15 * day, fmt)).toContain('(vence hoje)')
     expect(deletionRequestText(at, at + 17 * day, fmt)).toContain('(passou há 2 dias)')

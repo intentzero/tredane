@@ -81,7 +81,7 @@ describe('SupportRequestsPanel (#897, TEL-10 M-27, AC-84 do lado da clínica)', 
     expect(dialog.textContent).toContain('Ana Souza')
     expect(dialog.textContent).toContain('(Atendente)')
     expect(dialog.textContent).toContain('Investigar falha de envio')
-    expect(dialog.textContent).toContain('Ler as conversas e os contatos')
+    expect(dialog.textContent).toContain('Ler as conversas e os clientes')
     expect(dialog.textContent).toContain('4 últimos dígitos')
     expect(dialog.textContent).toContain('30 minutos')
     expect(dialog.textContent).not.toContain('u_ana')

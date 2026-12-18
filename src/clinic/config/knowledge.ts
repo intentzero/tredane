@@ -311,7 +311,7 @@ export function deleteKnowledgeCategory(
   if ((used?.n ?? 0) > 0) {
     throw new ValidationError(
       'category_has_entries',
-      'apague ou mova as entradas desta categoria antes de a apagar',
+      'exclua ou mova as entradas desta categoria antes de a excluir',
     )
   }
   db.run(`DELETE FROM clinic_knowledge_categories WHERE tenant_id = ? AND id = ?`, tenantId, id)

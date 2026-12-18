@@ -59,7 +59,7 @@ function mockApi(
     listWhatsappTemplates: vi.fn(async () => ({ items: [] })),
     markInboxRead: vi.fn(async () => ({ conversation: detail() })),
     getTeamMembers: vi.fn(async () => ({ members: [] })),
-    listAppointmentReasons: vi.fn(async () => [{ code: 'contato_desistiu', label: 'Contato desistiu' }]),
+    listAppointmentReasons: vi.fn(async () => [{ code: 'contato_desistiu', label: 'Cliente desistiu' }]),
     getAppointmentPaidSignal: vi.fn(async () => null),
     cancelAppointment: vi.fn(async () => ({ idempotentReplay: false, cancelNotice: 'skipped' })),
     sendClientWebLink: vi.fn(async () => ({ status: 'sent' })),

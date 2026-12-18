@@ -33,12 +33,12 @@ export function panelScreenTitle(route: PanelRoute): string {
       return route.section === 'thread'
         ? 'Conversa'
         : route.section === 'contato'
-          ? 'Ficha do contato'
+          ? 'Ficha do cliente'
           : areaTitle('conversas')
     case 'acompanhamento':
-      return route.section === 'detalhe' ? 'Contato em andamento' : areaTitle('acompanhamento')
+      return route.section === 'detalhe' ? 'Cliente em andamento' : areaTitle('acompanhamento')
     case 'clientes':
-      return route.section === 'ficha' ? 'Ficha do contato' : areaTitle('clientes')
+      return route.section === 'ficha' ? 'Ficha do cliente' : areaTitle('clientes')
     case 'agenda':
       switch (route.section) {
         case 'semana':

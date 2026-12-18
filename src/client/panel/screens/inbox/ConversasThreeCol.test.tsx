@@ -44,8 +44,8 @@ describe('ConversasThreeCol', () => {
       <ConversasThreeCol tenantId="t" conversationId="c" api={api} generation={1} viewerId="u" isOwner />,
     )
     expect(container.querySelector('.conversas-3col')?.getAttribute('data-contact')).toBe('open')
-    expect(screen.getByRole('complementary', { name: 'Contato' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Ver contato' })).toBeNull()
+    expect(screen.getByRole('complementary', { name: 'Cliente' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ver ficha' })).toBeNull()
   })
 
   it('abaixo de 1280px abre fechado: o painel não é montado nem buscado', () => {
@@ -88,7 +88,7 @@ describe('ConversasThreeCol', () => {
     )
     expect(container.querySelector('.conversas-3col--empty')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Escolha uma conversa' })).toBeTruthy()
-    expect(screen.queryByRole('complementary', { name: 'Contato' })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'Cliente' })).toBeNull()
     expect(container.querySelector('.conversas-3col-list')).toBeTruthy()
   })
 
@@ -119,8 +119,8 @@ describe('ConversasThreeCol', () => {
     )
     expect(container.querySelector('.conversas-3col--empty')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Escolha uma conversa' })).toBeTruthy()
-    expect(screen.queryByRole('complementary', { name: 'Contato' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Ver contato' })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'Cliente' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ver ficha' })).toBeNull()
     // A lista continua no mesmo lugar (mesma coluna) que com a conversa aberta.
     expect(container.querySelector('.conversas-3col-list')).toBeTruthy()
   })

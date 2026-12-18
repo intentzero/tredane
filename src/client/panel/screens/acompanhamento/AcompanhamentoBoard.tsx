@@ -143,13 +143,13 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
   }, 400)
 
   if (loading && !data) {
-    return <ListSkeleton label="Carregando acompanhamento…" />
+    return <ListSkeleton label="Carregando o Acompanhar…" />
   }
 
   if (error && !data) {
     return (
       <ErrorState
-        title="Não foi possível carregar o Acompanhamento"
+        title="Não foi possível carregar o Acompanhar"
         description={error}
         actionLabel="Tentar de novo"
         onAction={() => void load()}
@@ -241,7 +241,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
           ? 'com a assistente'
           : card.assigneeClerkUserId || card.assigneeDisplayName
             ? `com ${staffName(card.assigneeClerkUserId, card.assigneeDisplayName, 'a equipe')}`
-            : 'sem responsável',
+            : 'sem ninguém a atender',
       )
     }
     return parts.join(' · ')
@@ -384,7 +384,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
           {closedList.length === 0 ? (
             <EmptyState
               title={windowLabel ? `Ninguém nos ${windowLabel.toLowerCase()}` : 'Ninguém nesta etapa agora'}
-              description="Os contatos aparecem aqui conforme o atendimento avança."
+              description="Os clientes aparecem aqui conforme o atendimento avança."
             />
           ) : (
             groupByDay(closedList).map((g) => (
@@ -427,7 +427,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
           {openGroups.length === 0 ? (
             <EmptyState
               title="Ninguém em andamento agora"
-              description="Os contatos aparecem aqui conforme o atendimento avança."
+              description="Os clientes aparecem aqui conforme o atendimento avança."
             />
           ) : (
             openGroups.map((g) => {

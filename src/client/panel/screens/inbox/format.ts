@@ -86,7 +86,7 @@ export function filterLabel(filter: InboxFilter): string {
     case 'mine':
       return 'Minhas'
     case 'unassigned':
-      return 'Sem responsável'
+      return 'Sem ninguém a atender'
     case 'needs_person':
       return 'Precisa de alguém'
     case 'for_review':
@@ -104,7 +104,7 @@ export function assigneeLine(
   viewerId: string | null,
   label: StaffLabel = storedStaffLabel,
 ): string {
-  if (!c.assigneeClerkUserId) return 'Sem responsável'
+  if (!c.assigneeClerkUserId) return 'Sem ninguém a atender'
   if (viewerId && c.assigneeClerkUserId === viewerId) return 'Você'
   if (c.assigneeClerkUserId === AI_ASSIGNEE_ID) return c.assigneeDisplayName ?? 'IA'
   return label(c.assigneeClerkUserId, c.assigneeDisplayName, 'Membro da equipe')
@@ -122,7 +122,8 @@ export function isAssignmentHandoffPreview(preview: string): boolean {
     / transferiu para /.test(t) ||
     / assumiu a conversa$/.test(t) ||
     / atribuiu a /.test(t) ||
-    / removeu o responsável$/.test(t)
+    / removeu o responsável$/.test(t) ||
+    / deixou a conversa sem ninguém a atender$/.test(t)
   )
 }
 

@@ -14,7 +14,7 @@ export function describeClearAppointmentsResult(status: number, body: unknown): 
   if (status === 200 && b.ok === true) {
     const counts = (b.deletedCounts ?? {}) as Record<string, number>
     const appointments = Number(counts.appointments ?? 0)
-    return `Pronto: ${appointments} marcação(ões) apagada(s) (${String(b.totalDeleted)} registros no total). Contatos, conversas e configuração foram mantidos.`
+    return `Pronto: ${appointments} marcação(ões) excluída(s) (${String(b.totalDeleted)} registros no total). Clientes, conversas e configuração foram mantidos.`
   }
   if (status === 404) return 'Indisponível neste ambiente (só staging).'
   if (status === 403) return 'Só o dono da clínica pode fazer isto.'
@@ -62,12 +62,12 @@ export function StagingClearAppointmentsCard({ tenantId, api, generation, onDone
         Staging: limpar agenda
       </h3>
       <p className="clinic-footnote">
-        Remove todas as marcações e reservas temporárias desta clínica para voltar a testar a
-        agenda do zero. Contatos, conversas, serviços, salas, equipe e WhatsApp ficam intactos.
+        Exclui todas as marcações e reservas temporárias desta clínica para voltar a testar a
+        agenda do zero. Clientes, conversas, serviços, salas, equipe e WhatsApp ficam intactos.
         Não dá para desfazer.
       </p>
       <Button className="panel-btn-secondary" onPress={() => setDialogOpen(true)}>
-        Apagar todas as marcações
+        Excluir todas as marcações
       </Button>
       {message ? (
         <p className="clinic-footnote" role="status">
@@ -80,12 +80,12 @@ export function StagingClearAppointmentsCard({ tenantId, api, generation, onDone
       busy={busy}
       title="Limpar agenda?"
       confirmLabel="Confirmar"
-      confirmBusyLabel="Apagando…"
+      confirmBusyLabel="Excluindo…"
       onClose={() => setDialogOpen(false)}
       onConfirm={() => void onConfirm()}
       description={
         <>
-          <p style={{ margin: '0 0 8px' }}>Será apagado desta clínica (só staging):</p>
+          <p style={{ margin: '0 0 8px' }}>Será excluído desta clínica (só staging):</p>
           <ul style={{ margin: '0 0 8px', paddingLeft: '1.25rem' }}>
             <li>Marcações passadas e futuras</li>
             <li>Alocações de sala e profissional nos horários</li>
@@ -94,7 +94,7 @@ export function StagingClearAppointmentsCard({ tenantId, api, generation, onDone
             <li>Snapshots de zonas/combo ligados a visitas já marcadas</li>
           </ul>
           <p style={{ margin: 0 }}>
-            Mantém contatos, conversas e mensagens, oportunidades no pipeline (desliga o vínculo com
+            Mantém clientes, conversas e mensagens, oportunidades no pipeline (desliga o vínculo com
             horário; Agendado que tinha marcação volta a Em atendimento), serviços, profissionais,
             salas, horários da clínica, Pix, WhatsApp e demais configuração. Não dá para desfazer.
           </p>

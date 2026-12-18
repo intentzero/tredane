@@ -48,12 +48,12 @@ export function ContactProfileSection({
 
           <dl className="ic-profile-facts">
             <div>
-              <dt>Compareceu</dt>
-              <dd>{times(profile.attended)}</dd>
+              <dt>Presenças</dt>
+              <dd>{profile.attended}</dd>
             </div>
             <div>
-              <dt>Faltou</dt>
-              <dd>{times(profile.noShows)}</dd>
+              <dt>Faltas</dt>
+              <dd>{profile.noShows}</dd>
             </div>
             <div>
               <dt>Cancelou</dt>
@@ -151,7 +151,7 @@ export function ContactSexField({
     try {
       await onSetSex(next)
     } catch {
-      setError('Não foi possível guardar agora. Tente de novo.')
+      setError('Não foi possível salvar agora. Tente de novo.')
     } finally {
       setBusy(false)
     }
