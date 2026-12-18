@@ -3,12 +3,12 @@ import { useState, type ComponentProps } from 'react'
 import { NeedsYouList, needsSummary, needsTitle } from './NeedsYouList'
 
 /**
- * DEC-250: «Precisa de você» no celular. Uma linha («2 precisam de você · 1 presença · 1 Pix»)
+ * DEC-250: «Precisa de você» no tablet (o celular já não a tem, DEC-316). Uma linha («2 precisam de você · 1 presença · 1 Pix»)
  * que abre a mesma lista da coluna do desktop. Sem itens, não aparece.
  */
 export function AgendaNeedsStrip(props: ComponentProps<typeof NeedsYouList>) {
   const [open, setOpen] = useState(false)
-  const n = props.attendance.length + props.pendingPix.length
+  const n = props.waits.length
   if (n === 0) return null
   return (
     <section className="agenda-needs-strip" aria-label="Precisa de você">
@@ -21,7 +21,7 @@ export function AgendaNeedsStrip(props: ComponentProps<typeof NeedsYouList>) {
       >
         <AlertCircle aria-hidden size={18} strokeWidth={2} />
         <strong>{needsTitle(n)}</strong>
-        <span className="agenda-needs-strip-sum">{needsSummary(props.attendance.length, props.pendingPix.length)}</span>
+        <span className="agenda-needs-strip-sum">{needsSummary(props.waits)}</span>
         <ChevronDown aria-hidden size={16} strokeWidth={2} className="agenda-needs-strip-chev" />
       </button>
       {open ? (

@@ -181,7 +181,7 @@ describe('DEC-250 — dia no celular', () => {
 
   it('com um horário na rota, abre em folha por cima do dia e fechar volta ao dia', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a2" />)
-    const sheet = await screen.findByRole('dialog', { name: 'Compromisso' })
+    const sheet = await screen.findByRole('dialog', { name: 'Marcação' })
     expect(within(sheet).getByText('Detalhe a2')).toBeTruthy()
     // O dia continua por baixo.
     expect(screen.getByText('Carla Mendes')).toBeTruthy()

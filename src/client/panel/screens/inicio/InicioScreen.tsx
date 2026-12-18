@@ -204,7 +204,7 @@ export function InicioContent({
     summary.state.phase === 'ready'
       ? (summary.state.data.needsYou.nonConversationTotal ??
           (summary.state.data.needsYou.queue ?? []).filter(
-            (i) => i.kind === 'pix' || i.kind === 'presence',
+            (i) => i.kind === 'pix' || i.kind === 'presence' || i.kind === 'attendance',
           ).length)
       : null
   useEffect(() => {

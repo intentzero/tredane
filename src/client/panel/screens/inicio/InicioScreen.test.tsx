@@ -449,6 +449,32 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(done.getAttribute('data-celebrate')).toBeNull()
   })
 
+  it('DEC-372 (1): presença por marcar entra na fila (a mesma da Agenda) e nunca há «Tudo em dia» com ela', async () => {
+    const startsAt = Date.UTC(2026, 11, 18, 12, 0) // 09:00 em São Paulo
+    renderInicio(
+      makeApi({
+        getHomeSummary: vi.fn(async () =>
+          summary({
+            needsYou: {
+              pendingPix: 0,
+              nextPix: null,
+              presenceAwaiting: 0,
+              nextPresence: null,
+              queue: [
+                { kind: 'attendance', key: 'attendance:a1', appointmentId: 'a1', contactLabel: 'Larissa Fictícia', startsAt },
+              ],
+              total: 1,
+              nonConversationTotal: 1,
+            },
+          }),
+        ),
+      }),
+    )
+    expect(await screen.findByText('Larissa Fictícia: chegou?')).toBeTruthy()
+    expect(screen.queryByText('Tudo em dia')).toBeNull()
+    expect(screen.getByRole('heading', { name: /Precisam de você/ }).textContent).toMatch(/1/)
+  })
+
   it('DEC-318: o boneco acena ao lado da saudação e só ilustra', async () => {
     renderInicio(makeApi())
     await screen.findByRole('heading', { name: /Precisam de você/ })
