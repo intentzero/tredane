@@ -73,10 +73,8 @@ Registradas para que ninguém as copie como se fossem intencionais. Corrija na i
 | Onde | Divergência | Implementar assim |
 | --- | --- | --- |
 | Chips e botões pequenos (altura visual de 28 a 36px, v0.4.0) | Abaixo dos 44px de área clicável (UX-08) | Mesma aparência, com área clicável ≥ 44px (padding ou pseudo-elemento, como no [catálogo](catalog/index.html)) |
-| M-06 Agenda do dia | Não mostra o alternador **Dia / Semana** | Incluir como em M-13 (DEC-040) |
-| M-96 Início, M-109 InicioFilaUnica | Composição anterior à direção «Pele e luz» e às DEC-331 e DEC-353 (cartão escuro «precisam de você», cabeçalho antigo) | Seguir as decisões: «Seu dia» com anel e linha do tempo, fila com «Ver todas (N)», boneco ao lado da saudação; referência visual: o canvas da DEC-331 |
-| M-110 ConversasListaCalma, M-130 | Mostra o título «Conversas» e a faixa de filtros do cabeçalho antigo; no código o cabeçalho tem o seletor de clínica e o campo de busca | Seguir o código e as decisões; se o título deve voltar, é uma decisão **Em aberto** |
-| M-06 Agenda, M-13 Semana (celular) | Lista da semana com setas e «Hoje»; anteriores às DEC-317, DEC-329 e DEC-331 | Dia com o título «Hoje», pontos de navegação e boneco no dia vazio (DEC-333); Semana em grade de três dias |
+| M-96 Início | Composição anterior à direção «Pele e luz» e às DEC-331 e DEC-353 (cartão escuro «precisam de você», cabeçalho antigo); base da família M-96 a M-100, não redesenhada. O M-109 já mostra a composição atual | Seguir as decisões e o M-109: «Seu dia» com anel e linha do tempo, fila com «Ver todas (N)», boneco ao lado da saudação |
+| M-130 ConversasIdentidade | Proposta recente (DEC-349, **Proposto**) com o cabeçalho anterior ao título «Conversas» e ao seletor de clínica (DEC-361) | Seguir o M-110 no cabeçalho; as linhas com identidade seguem a proposta |
 | M-15 Clínica | O item “WhatsApp” abre M-19 (não conectado) | Abrir M-19, M-23 ou M-24 conforme o estado real da conexão |
 | M-09 Entrar | É um mock do comportamento; composição **Confirmada** (Paulo 31/10/2026; no celular o bloco fica no topo desde a DEC-282, 12/12/2026) | A tela real é o Clerk com a identidade do Tredane; layout alinhado ao mock em `.panel-auth` |
 | M-01 a M-14 | Mostram a barra de 3 abas (visão do Atendente) | O Responsável vê 4 abas, com **Clínica** (M-15) |
