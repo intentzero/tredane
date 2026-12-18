@@ -1168,6 +1168,9 @@ describe('DEC-372 (2): depois de confirmar, a agenda ao lado destaca a marcaçã
     fireEvent.click(within(review).getByRole('button', { name: 'Confirmar e enviar' }))
     expect(await screen.findByRole('heading', { name: 'Horário marcado' })).toBeTruthy()
     expect(onBooked).toHaveBeenCalledWith('apt_1')
+    // O fim do Agendar escreve a data como o resto do painel (format/dates.ts): «qua. 16/12 · 14:00».
+    const when = screen.getByText('Quando', { selector: 'dt' }).nextElementSibling?.textContent ?? ''
+    expect(when).toMatch(/^(dom|seg|ter|qua|qui|sex|sáb)\. \d{2}\/\d{2} · \d{2}:\d{2}$/)
     expect(onSelection).toHaveBeenLastCalledWith(expect.objectContaining({ serviceName: 'Limpeza' }))
   })
 

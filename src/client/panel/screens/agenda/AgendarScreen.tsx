@@ -28,6 +28,7 @@ import {
 import { navigatePanel } from '../../routes'
 import { useContentEntry, useStepEntry, type StepRank } from '../../../ui/stepMotion'
 import { contactLabel, maskPhone } from '../inbox/format'
+import { civilParts, formatCivilShortDate, formatDateTime, formatShortDate } from '../../format/dates'
 import {
   AnswerChips,
   ClientChip,
@@ -263,11 +264,6 @@ function isConflictError(err: unknown): boolean {
     return err.status === 409 || code === 'appointment_conflict' || code === 'slot_occupied'
   }
   return false
-}
-
-function slashDate(iso: string): string {
-  const [, m, d] = iso.split('-')
-  return `${d}/${m}`
 }
 
 type Contact = { name: string | null; phone: string; id?: string; photoId?: string | null }
@@ -1062,7 +1058,8 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       nowMinute: minuteOfDayInZone(Date.now(), timezone),
       durationMinutes: visit.minutes ?? service?.durationMinutes ?? 0,
       professionalIds: professionalId === ANY ? (service?.professionalIds ?? []) : [professionalId],
-      windows: config.weeklyWindows ?? [],
+      timeZone: timezone,
+      config,
     }),
   )
   const earliestLabel =
@@ -1661,8 +1658,8 @@ function whenDay(iso: string, tz: string, today: string | undefined): string {
   if (today && iso === today) return 'Hoje'
   const l = formatDayLabel(iso, tz)
   if (today) {
-    const [y, m, d] = today.split('-').map(Number)
-    const next = new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString().slice(0, 10)
+    const [y, m, d] = civilParts(today)
+    const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
     if (iso === next) return 'Amanhã'
   }
   const wd = l.weekday.charAt(0).toUpperCase() + l.weekday.slice(1)
@@ -1713,7 +1710,7 @@ function CalendarSheet(props: {
                         type="button"
                         className="agd-day agd-day-sm"
                         aria-pressed={props.value === d}
-                        aria-label={`${l.weekday} ${slashDate(d)}`}
+                        aria-label={formatCivilShortDate(d)}
                         onClick={() => props.onPick(d)}
                       >
                         <span>{l.weekday}</span>
@@ -1774,9 +1771,9 @@ function ReviewStep(p: ReviewProps) {
   const channel = useChannelName()
   const { api, tenantId, fo, ctx, service, slot, timezone } = p
   const start = formatSlotTime(slot.startsAt, timezone)
-  const dayLabel = formatDayLabel(p.date, timezone)
   const whenLong = whenLabel(p.date, p.today, timezone, slot.startsAt, slot.endsAt)
-  const whenShort = `${dayLabel.weekday} ${slashDate(p.date)}, ${start}`
+  /** O fim do Agendar escreve a data como o resto do painel: «qua. 16/12 · 14:00». */
+  const whenShort = formatDateTime(slot.startsAt, timezone)
   const canNotify = Boolean(ctx.conversationId) && p.window24?.open === true
   // DEC-053 (Confirmado, card t1868s7504): com conversa, ligado dentro da janela
   // de 24 h; fora dela desligado com explicação.
@@ -1802,7 +1799,7 @@ function ReviewStep(p: ReviewProps) {
       contactName: p.contact?.name ?? null,
       serviceName: service.name,
       professionalName: slot.professionalName,
-      whenLabel: `${dayLabel.weekday}, ${slashDate(p.date)}, às ${start}`,
+      whenLabel: `${formatShortDate(slot.startsAt, timezone)}, às ${start}`,
       roomSharedNotice: slot.roomSharedNotice ?? null,
     }),
   )

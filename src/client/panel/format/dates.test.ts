@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   civilDateKey,
+  civilParts,
+  civilWeekday,
   civilDayDiff,
   formatCivilDate,
+  formatCivilShortDate,
   formatDateTime,
   formatDateTimeRange,
   formatDay,
@@ -123,5 +126,17 @@ describe('formas por papel', () => {
 
   it('data civil sem fuso (aniversário)', () => {
     expect(formatCivilDate('1990-03-07')).toBe('07/03/1990')
+  })
+
+  it('data civil do dia da agenda: a mesma forma curta, sem depender do fuso do aparelho', () => {
+    const at = Date.UTC(2026, 11, 16, 15)
+    expect(civilParts('2026-12-16')).toEqual([2026, 12, 16])
+    expect(civilWeekday('2026-12-16')).toBe(3)
+    expect(formatCivilShortDate('2026-12-16', at)).toBe('qua. 16/12')
+    expect(formatCivilShortDate('2026-12-20', at)).toBe('dom. 20/12')
+    expect(formatCivilShortDate('2027-01-04', at)).toBe('seg. 04/01')
+    expect(formatCivilShortDate('2026-12-16', Date.UTC(2027, 8, 1))).toBe('qua. 16/12/2026')
+    // O dia civil e o instante do mesmo dia escrevem-se igual.
+    expect(formatCivilShortDate('2026-12-16', at)).toBe(formatShortDate(at, SP, at))
   })
 })
