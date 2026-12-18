@@ -82,6 +82,7 @@ export const OPERATIONAL_RESET_KEPT_TABLES: readonly string[] = [
   'service_weekly_windows',
   'service_room_requirements',
   'weekly_windows',
+  'date_hours',
   'resource_blocks',
   'pix_account',
   'whatsapp_channel',

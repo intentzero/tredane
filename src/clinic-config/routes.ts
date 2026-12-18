@@ -24,6 +24,7 @@ import type { ClinicConfigGateway } from './gateway'
 import {
   serializeAbuseLimits,
   serializeBlockResult,
+  serializeDateHoursResult,
   serializeReadiness,
   serializeResource,
   serializeService,
@@ -112,6 +113,7 @@ function createDoGateway(env: WorkerBindings, tenantId: string): ClinicConfigGat
     deactivateResource: (caller, input) => stub.deactivateClinicResource(caller, input),
     deleteResource: (caller, resourceId) => stub.deleteClinicResource(caller, resourceId),
     setWeeklyWindows: (caller, input) => stub.setClinicWeeklyWindows(caller, input),
+    setDateHours: (caller, input) => stub.setClinicDateHours(caller, input),
     createBlock: (caller, input) => stub.createClinicBlock(caller, input),
     deleteBlock: (caller, blockId) => stub.deleteClinicBlock(caller, blockId),
     allowBothSexesInBlock: (caller, input) =>
@@ -792,6 +794,40 @@ export function createClinicConfigRoutes(opts: ClinicConfigRouteOptions = {}) {
           { resourceId: c.req.param('resourceId'), windows },
         )
         return c.json({ windows: rows.map(serializeWindow) })
+      } catch (err) {
+        return configErrorResponse(c, err)
+      }
+    },
+  )
+
+  // DEC-369: horário diferente numa data (abrir num dia fechado, mudar as horas de um dia).
+  // `windows: []` tira o horário da data; `dryRun` devolve as marcações fora sem gravar.
+  app.put(
+    '/api/tenants/:tenantId/config/resources/:resourceId/dates/:date',
+    ...tenant,
+    async (c) => {
+      try {
+        const ctx = c.get('tenantContext')!
+        requireClinicPermission(ctx, 'clinic.config.write')
+        const body = await c.req.json<{ windows?: unknown; dryRun?: unknown }>()
+        if (!Array.isArray(body?.windows)) {
+          return c.json({ error: 'invalid_body' }, 400)
+        }
+        const windows = body.windows.map((w) => {
+          const item = w as Record<string, unknown>
+          return { startMinute: Number(item.startMinute), endMinute: Number(item.endMinute) }
+        })
+        const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+        const result = await gw.setDateHours(
+          callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),
+          {
+            resourceId: c.req.param('resourceId'),
+            civilDate: c.req.param('date'),
+            windows,
+            dryRun: body.dryRun === true,
+          },
+        )
+        return c.json(serializeDateHoursResult(result))
       } catch (err) {
         return configErrorResponse(c, err)
       }

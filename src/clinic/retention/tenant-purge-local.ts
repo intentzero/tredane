@@ -58,6 +58,7 @@ const WIPE_TABLES: readonly string[] = [
   'whatsapp_channel_events',
   'whatsapp_channel',
   'resource_blocks',
+  'date_hours',
   'weekly_windows',
   'service_room_requirements',
   'service_professionals',

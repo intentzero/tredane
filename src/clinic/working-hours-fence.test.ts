@@ -24,7 +24,7 @@ const OWNER_DIR = join(srcDir, 'clinic', 'config')
 const SKIPPED = [join(srcDir, 'clinic', 'migrations'), join(srcDir, 'clinic', 'migrations.ts')]
 
 const WEEKLY_READERS = new Set(['listEffectiveWeeklyWindows', 'listWeeklyWindows'])
-const TABLE_SQL = /\b(?:FROM|JOIN|INTO|UPDATE)\s+(weekly_windows|resource_blocks)\b/i
+const TABLE_SQL = /\b(?:FROM|JOIN|INTO|UPDATE)\s+(weekly_windows|resource_blocks|date_hours)\b/i
 
 type Hit = { file: string; line: number; text: string }
 

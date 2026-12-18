@@ -119,6 +119,7 @@ import type {
 } from '../clinic/pipeline'
 import type {
   CreateBlockInput,
+  SetDateHoursInput,
   SetWeeklyWindowsInput,
   UpsertResourceInput,
   ServiceComboInput,
@@ -4563,6 +4564,23 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       { windowCount: windows.length },
     )
     return windows
+  }
+
+  /** DEC-369: horário diferente numa data; `dryRun` só pré-visualiza (marcações fora, ninguém atende). */
+  async setClinicDateHours(caller: ClinicCaller, input: SetDateHoursInput) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const result = clinicConfig.setDateHoursOp(this.#db, caller, input, this.#clock)
+    if (result.saved) {
+      await this.#fanoutConfigEvent(
+        caller,
+        'config.date_hours_updated',
+        'resource',
+        input.resourceId,
+        { civilDate: input.civilDate, windowCount: result.windows.length },
+      )
+    }
+    return result
   }
 
   async exportClinicCatalog(
