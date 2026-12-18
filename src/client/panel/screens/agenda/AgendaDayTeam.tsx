@@ -257,6 +257,7 @@ export function AgendaDayTeam({
                       key={item.id}
                       type="button"
                       role="listitem"
+                      data-appointment-id={item.id}
                       className={`agenda-dteam-block${toneOfItem && !isRoom ? ` ${toneClass(toneOfItem(item))}` : ''}${item.endsAt <= now ? ' agenda-dteam-block--past' : ''}`}
                       style={{
                         left: `${at.left}%`,

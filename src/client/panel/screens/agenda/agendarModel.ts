@@ -4,7 +4,7 @@
  */
 import type { AvailabilitySlot } from '../../api'
 import type { PanelRoute } from '../../routes'
-import { formatSlotTime } from './format'
+import { formatDayLabel, formatSlotTime } from './format'
 
 export type ScheduleContext = {
   conversationId?: string
@@ -328,4 +328,148 @@ export async function findEarliestFree(
     if (first) return { date, slot: first }
   }
   return null
+}
+
+/* ====== DEC-372 (2) (Paulo, 18/12/2026): o «Tudo certo?» com um só resumo ====== */
+
+function nextCivil(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString().slice(0, 10)
+}
+
+/**
+ * O dia e a hora do horário escritos de um só jeito, no resumo e no rodapé de «Quando»:
+ * «Amanhã, sex. 18/12 · 12:30 – 13:30», «Hoje, qui. 17/12 · …» ou «Seg. 21/12 · …».
+ * Datas e horas no fuso da clínica.
+ */
+export function whenLabel(
+  date: string,
+  today: string | undefined,
+  timeZone: string,
+  startsAt: number,
+  endsAt: number,
+): string {
+  const { weekday } = formatDayLabel(date, timeZone)
+  const [, m, d] = date.split('-')
+  const relative = today && date === today ? 'Hoje' : today && date === nextCivil(today) ? 'Amanhã' : null
+  const day = relative
+    ? `${relative}, ${weekday}. ${d}/${m}`
+    : `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}. ${d}/${m}`
+  return `${day} · ${formatSlotTime(startsAt, timeZone)} – ${formatSlotTime(endsAt, timeZone)}`
+}
+
+/** O aviso do «Tudo certo?»: o que vai acontecer com a mensagem à cliente e porquê. */
+export type ReviewNotice = { sends: boolean; text: string; reason: string }
+
+/**
+ * DEC-372 (2): o aviso diz se a cliente recebe a mensagem e porquê. Só há envio com conversa e
+ * a janela de 24 h aberta (a mesma regra do servidor, `canSpeak`); fora disso, a equipe avisa
+ * por outro meio. `what` é o que sai: o aviso da marcação ou o link da página (DEC-202).
+ * O nome do canal vem de `useChannelName()` (ADR-0024 F5).
+ */
+export function reviewNotice(input: {
+  name: string | null
+  channel: string
+  hasConversation: boolean
+  windowOpen: boolean
+  /** A caixa «Enviar mensagem» (só conta no aviso; o link sai sempre que pode). */
+  notify: boolean
+  what: 'aviso' | 'link'
+}): ReviewNotice {
+  const who = input.name?.trim() || 'O contato'
+  const thing = input.what === 'link' ? 'o link' : 'o aviso'
+  if (!input.hasConversation) {
+    return {
+      sends: false,
+      text: `${who} não tem conversa aberta: avise por outro meio.`,
+      reason: 'Este horário não está ligado a uma conversa, por isso nada é enviado daqui.',
+    }
+  }
+  if (!input.windowOpen) {
+    return {
+      sends: false,
+      text: `${who} não tem conversa aberta: avise por outro meio.`,
+      reason: `A última mensagem chegou há mais de 24 h, e fora desse prazo o ${input.channel} só aceita modelos aprovados.`,
+    }
+  }
+  if (input.what === 'aviso' && !input.notify) {
+    return {
+      sends: false,
+      text: `${who} não recebe aviso: o envio está desligado.`,
+      reason: 'A conversa está aberta; ligue o envio para mandar a mensagem abaixo.',
+    }
+  }
+  return {
+    sends: true,
+    text: `${who} recebe ${thing} pelo ${input.channel}.`,
+    reason: 'A conversa está aberta: a última mensagem chegou há menos de 24 h.',
+  }
+}
+
+/* ====== DEC-372 (2): no «Quando?» o primeiro dia com vagas vem escolhido ====== */
+
+/**
+ * O dia a mostrar quando chega o «Mais cedo livre». Enquanto a equipe não escolheu um dia
+ * (nem a Agenda pediu uma hora), um dia antes do primeiro com vagas não tem vagas: passa a
+ * esse. Um dia depois dele fica (pode ter vagas, ou diz porquê não tem).
+ */
+export function autoDay(input: {
+  touched: boolean
+  current: string
+  earliest: { date: string } | null | 'none' | 'searching'
+}): string {
+  const { touched, current, earliest } = input
+  if (touched || !earliest || typeof earliest !== 'object') return current
+  return earliest.date > current ? earliest.date : current
+}
+
+export type EmptyDayReason = 'today_closed' | 'no_hours' | 'full'
+
+/** ISO: segunda = 1 … domingo = 7, como `clinicDayOfWeek` do servidor. */
+export function isoDayOfWeek(date: string): number {
+  const [y, m, d] = date.split('-').map(Number)
+  const wd = new Date(Date.UTC(y!, m! - 1, d!, 12)).getUTCDay()
+  return wd === 0 ? 7 : wd
+}
+
+/** Minuto do dia no fuso da clínica. */
+export function minuteOfDayInZone(ms: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(ms))
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0)
+  return n('hour') * 60 + n('minute')
+}
+
+/**
+ * Porque um dia não tem horário livre (DEC-372 (2)): hoje já fechou (nenhum horário cabe até
+ * ao fim do expediente), ninguém do filtro atende nesse dia da semana, ou está cheio (ou
+ * bloqueado). Lê o expediente semanal do cadastro; uma data com horário diferente (DEC-369)
+ * cai em «cheio», que continua verdadeiro: não há vaga.
+ */
+export function emptyDayReason(input: {
+  date: string
+  today: string | undefined
+  nowMinute: number
+  durationMinutes: number
+  professionalIds: readonly string[]
+  windows: ReadonlyArray<{ resourceId: string; dayOfWeek: number; startMinute: number; endMinute: number }>
+}): EmptyDayReason {
+  const dow = isoDayOfWeek(input.date)
+  const ids = new Set(input.professionalIds)
+  const theirs = input.windows.filter((w) => ids.has(w.resourceId))
+  // Sem expediente no cadastro não há como dizer mais do que «sem vagas».
+  if (theirs.length === 0) return 'full'
+  const day = theirs.filter((w) => w.dayOfWeek === dow)
+  if (day.length === 0) return 'no_hours'
+  if (input.today && input.date === input.today) {
+    const lastEnd = Math.max(...day.map((w) => w.endMinute))
+    if (input.nowMinute + input.durationMinutes > lastEnd) return 'today_closed'
+  }
+  return 'full'
+}
+
+export function emptyDayText(reason: EmptyDayReason): string {
+  if (reason === 'today_closed') return 'Hoje já fechou: o expediente acabou.'
+  if (reason === 'no_hours') return 'Ninguém atende neste dia da semana.'
+  return 'Sem horários livres neste dia.'
 }

@@ -37,6 +37,7 @@ import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
 import { AgendarScreen } from './AgendarScreen'
 import { ghostItem, isAgendarGhost, type AgendarPick, type AgendarSelection } from './agendarGhost'
+import { useFollowGhost, useHighlightBooked } from './agendarFollow'
 import { AgendaNewIdsContext, AgendaNoveltiesStrip, NewPill } from './Novelties'
 import { markAgendaSeen, useAgendaNovelties } from '../../agendaNovelties'
 import { SelfBlockSheet } from './SelfBlockSheet'
@@ -156,6 +157,9 @@ export function AgendaDayWeek({
   const [agendarSel, setAgendarSel] = useState<AgendarSelection | null>(null)
   /** DEC-320 (5): o livre tocado na agenda, que preenche «Quando» no painel. */
   const [agendarPick, setAgendarPick] = useState<AgendarPick | null>(null)
+  /** DEC-372 (2): a marcação acabada de fazer no painel, a destacar quando chegar. */
+  const [agendarBooked, setAgendarBooked] = useState<string | null>(null)
+  const agendarRoot = useRef<HTMLDivElement | null>(null)
   const [blockOpen, setBlockOpen] = useState(false)
   // DEC-327 (5)(c): o campo rápido do valor depois de «Chegou» (só a responsável).
   const [chargePrompt, setChargePrompt] = useState<ChargedPromptTarget | null>(null)
@@ -477,6 +481,18 @@ export function AgendaDayWeek({
     if (!ghostDay) return
     setDate((cur) => (view === 'day' ? ghostDay : ghostDay < cur || ghostDay > shiftCivil(cur, 6) ? ghostDay : cur))
   }, [ghostDay, view])
+  // DEC-372 (2): a agenda vai até à hora do tracejado; depois de confirmar, o bloco da marcação
+  // toma o lugar do tracejado (quando a agenda a traz) e destaca-se uma vez.
+  const bookedArrived =
+    agendarBooked != null &&
+    agendarSel != null &&
+    (data?.appointments ?? []).some(
+      (a) => a.id === agendarBooked && a.startsAt === agendarSel.slot.startsAt && a.status !== 'cancelled',
+    )
+  const ghostKey =
+    agendar && agendarSel && !bookedArrived ? `${agendarSel.slot.startsAt}:${agendarSel.slot.professionalId}` : null
+  useFollowGhost(agendarRoot, ghostKey, data)
+  useHighlightBooked(agendarRoot, agendarBooked, bookedArrived)
 
   // «ao vivo» na legenda do dia no celular (DEC-316 B); antes do retorno cedo (regra dos hooks).
   const online = useOnline()
@@ -508,7 +524,7 @@ export function AgendaDayWeek({
     )
   }
 
-  const ghost = agendar && agendarSel ? ghostItem(agendarSel) : null
+  const ghost = agendar && agendarSel && !bookedArrived ? ghostItem(agendarSel) : null
   const allAppointments = [
     ...(data?.appointments ?? []).filter((a) => a.status !== 'cancelled'),
     ...(ghost ? [ghost] : []),
@@ -1213,7 +1229,7 @@ export function AgendaDayWeek({
   if (agendar) {
     // DEC-320 (4): o painel de 456 px à direita; a agenda encolhe e continua clicável.
     return (
-      <div className="agenda-with-agendar">
+      <div className="agenda-with-agendar" ref={agendarRoot}>
         {work}
         <aside className="agenda-agendar-panel" aria-label="Agendar horário">
           <AgendarScreen
@@ -1225,6 +1241,10 @@ export function AgendaDayWeek({
                 navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: view === 'week' ? 'semana' : 'dia', date }),
               onSelection: setAgendarSel,
               pick: agendarPick,
+              onBooked: (id) => {
+                setAgendarBooked(id)
+                void load()
+              },
             }}
           />
         </aside>
@@ -1547,6 +1567,7 @@ function DayGrid({
           <div
             key={item.id}
             role="listitem"
+            data-appointment-id={item.id}
             className={`agenda-block-wrap${mark ? ` agenda-block-wrap--attendance agenda-block-wrap--att-${attendanceMarked(item) ? 'done' : 'pending'}${height < 60 ? ' agenda-block-wrap--short' : ''}` : ''}`}
             style={{
               top,
