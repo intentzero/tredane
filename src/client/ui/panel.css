@@ -21791,6 +21791,24 @@ button.hub-tile:focus-visible {
   }
 }
 
+/* Dentro do horário aberto numa folha (celular): logo a seguir a «Chegou», no fluxo da folha. */
+.agenda-charged-prompt.agenda-charged-prompt--inline {
+  position: static;
+  z-index: auto;
+  width: auto;
+  margin-top: var(--space-3);
+  box-shadow: var(--elevation-e1);
+  transform: none;
+  animation-name: agenda-charged-prompt-in;
+}
+
+@keyframes agenda-charged-prompt-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .agenda-charged-prompt {
     animation: none;

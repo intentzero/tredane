@@ -35,9 +35,11 @@ type Props = {
   target: ChargedPromptTarget
   onSaved?: (appointmentId: string, chargedCents: number | null) => void
   onClose: () => void
+  /** Dentro do horário (folha do celular), em vez de flutuar por cima da Agenda. */
+  inline?: boolean
 }
 
-export function ChargedPrompt({ api, tenantId, generation, target, onSaved, onClose }: Props) {
+export function ChargedPrompt({ api, tenantId, generation, target, onSaved, onClose, inline = false }: Props) {
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -66,7 +68,9 @@ export function ChargedPrompt({ api, tenantId, generation, target, onSaved, onCl
   }
 
   return (
-    <section className="agenda-charged-prompt" role="region" aria-labelledby="agenda-charged-prompt-t">
+    <section
+      className={inline ? 'agenda-charged-prompt agenda-charged-prompt--inline' : 'agenda-charged-prompt'}
+      role="region" aria-labelledby="agenda-charged-prompt-t">
       <p id="agenda-charged-prompt-t" className="agenda-charged-prompt-title">
         Quanto {who} pagou?
       </p>
