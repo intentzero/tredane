@@ -471,7 +471,7 @@ function EquipeScreenInner({
     <div className="clinic-stack equipe-screen">
       <ClinicPageHeader
         title="Equipe"
-        description="Quem entra no painel e o que pode fazer. Para quem executa serviços, depois do convite use «Também executa serviços…» no membro (abre a ficha em Profissionais)."
+        description="Quem entra no painel e o que pode fazer. Quem executa serviços pode ser convidado já pela ficha, em Profissionais; quem já é membro ganha a ficha em «Também executa serviços…»."
         action={
           <Button
             className="panel-btn panel-btn-primary equipe-invite-cta"

@@ -626,8 +626,35 @@ describe('HTTP — Equipe e convites (#25)', () => {
           body: JSON.stringify({ email: 'solto@example.test', alsoAttendant: false }),
         }),
       )
-      expect(refuse.status).toBe(409)
-      expect(await refuse.json()).toMatchObject({ error: 'membership_required' })
+      // DEC-371: sem membro, a ficha fica à espera e o convite sai com o papel da ficha.
+      expect(refuse.status).toBe(200)
+      expect(await refuse.json()).toMatchObject({
+        login: { email: 'solto@example.test', clerkUserId: null },
+        invitationSent: true,
+        membershipRole: null,
+      })
+      const listed = (await (
+        await ctx.app.request(
+          'http://localhost/api/tenants/clinic-demo-a/team',
+          ctx.auth('user_synth_owner_a'),
+        )
+      ).json()) as { invitations: Array<{ email: string; role: string }> }
+      expect(listed.invitations).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ email: 'solto@example.test', role: 'professional' }),
+        ]),
+      )
+      // Salvar de novo não manda outro convite.
+      const again = await ctx.app.request(
+        'http://localhost/api/tenants/clinic-demo-a/professional-logins/pro_solto',
+        ctx.auth('user_synth_owner_a', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'solto@example.test', alsoAttendant: false }),
+        }),
+      )
+      expect(again.status).toBe(200)
+      expect(await again.json()).toMatchObject({ invitationSent: false })
     } finally {
       ctx.close()
     }

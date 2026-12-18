@@ -832,7 +832,10 @@ export async function d1GetProfessionalLogin(
   }
 }
 
-/** Liga ficha a membro activo da Equipe (DEC-204 revista). Não envia convite. */
+/**
+ * Liga ficha a membro activo da Equipe (DEC-204 revista) ou guarda o e-mail de quem ainda não
+ * entrou (DEC-371). Não envia convite: a rota emite-o.
+ */
 export async function d1LinkProfessionalLogin(
   db: D1Database,
   _transport: EmailTransport,
@@ -850,20 +853,18 @@ export async function d1LinkProfessionalLogin(
   await requireOwner(db, input.tenantId, input.actorClerkUserId)
   const email = normalizeEmail(input.email)
   if (!email.includes('@')) throw new ConflictError('email_invalid', 'E-mail inválido')
+  // DEC-371: sem membro, a ficha guarda o e-mail à espera; o convite sai pela rota e o aceite
+  // liga a ficha pelo e-mail. Com membro escolhido, tem de estar activo.
   const bound = input.boundClerkUserId?.trim() || null
-  if (!bound) {
-    throw new ConflictError(
-      'membership_required',
-      'Convide a pessoa na Equipe antes de ligar a ficha',
-    )
-  }
-  const membership = await db
-    .prepare(
-      `SELECT role, status FROM tenant_memberships WHERE tenant_id = ? AND clerk_user_id = ?`,
-    )
-    .bind(input.tenantId, bound)
-    .first<{ role: string; status: string }>()
-  if (!membership || membership.status !== 'active') {
+  const membership = bound
+    ? await db
+        .prepare(
+          `SELECT role, status FROM tenant_memberships WHERE tenant_id = ? AND clerk_user_id = ?`,
+        )
+        .bind(input.tenantId, bound)
+        .first<{ role: string; status: string }>()
+    : null
+  if (bound && (!membership || membership.status !== 'active')) {
     throw new ConflictError(
       'membership_required',
       'Convide a pessoa na Equipe antes de ligar a ficha',
@@ -879,13 +880,15 @@ export async function d1LinkProfessionalLogin(
   if (other) {
     throw new ConflictError('professional_email_taken', 'Este e-mail já está ligado a outra profissional')
   }
-  const otherUser = await db
-    .prepare(
-      `SELECT resource_id FROM professional_logins
-       WHERE tenant_id = ? AND clerk_user_id = ? AND resource_id <> ?`,
-    )
-    .bind(input.tenantId, bound, input.resourceId)
-    .first<{ resource_id: string }>()
+  const otherUser = bound
+    ? await db
+        .prepare(
+          `SELECT resource_id FROM professional_logins
+           WHERE tenant_id = ? AND clerk_user_id = ? AND resource_id <> ?`,
+        )
+        .bind(input.tenantId, bound, input.resourceId)
+        .first<{ resource_id: string }>()
+    : null
   if (otherUser) {
     throw new ConflictError(
       'professional_user_taken',
@@ -951,7 +954,9 @@ export async function d1LinkProfessionalLogin(
 
   const desired = input.alsoAttendant ? 'attendant' : 'professional'
   let membershipRole: string | null = null
-  if (membership.role === 'owner') {
+  if (!bound || !membership) {
+    membershipRole = null
+  } else if (membership.role === 'owner') {
     membershipRole = 'owner'
   } else if (membership.role !== desired) {
     await db

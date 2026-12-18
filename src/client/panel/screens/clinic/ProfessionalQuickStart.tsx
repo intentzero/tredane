@@ -3,38 +3,101 @@ import { Button, Input, Label, Radio, RadioGroup, TextField } from 'react-aria-c
 
 type Who = 'me' | 'others'
 
+/** Pessoa a convidar a partir da ficha (DEC-371): a linha entra já; ela entra ao aceitar. */
+export type QuickInvite = { name: string; email: string }
+
+export type QuickStartSave = {
+  /** «Eu atendo»: o nome na agenda da conta de quem configura. */
+  self: string | null
+  invites: QuickInvite[]
+}
+
 type Props = {
   /** Nome que a própria conta tem no cadastro; vazio quando não há nome. */
   myName: string
+  /** E-mail de quem configura, para não se convidar a si. */
+  myEmail: string
   saving: boolean
   error: string | null
   /** Nome do passo seguinte, para «A seguir: …»; sem ele o botão só guarda. */
   nextLabel?: string
-  /** «Eu atendo»: cria a ficha com este nome, ligada à conta de quem configura. */
-  onSaveSelf: (name: string) => void
-  /** Outra pessoa: a DEC-204 manda convidá-la primeiro em Equipe. */
-  onInvite: () => void
+  onSave: (input: QuickStartSave) => void
   /** A ficha completa, com serviços e horário próprio. */
   onFullForm: () => void
 }
 
+export function emailLooksValid(raw: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim())
+}
+
 /**
- * Primeira profissional da clínica (proposta do passo «Quem atende», Paulo 17/12/2026): quem
- * configura atende ela própria num toque. Para outra pessoa vale a DEC-204 como está: o convite
- * é feito em Equipe e a ficha liga-se depois de a pessoa aceitar.
+ * Primeira profissional da clínica (passo «Quem atende», DEC-363): quem configura atende ela
+ * própria num toque e, pela DEC-371, convida aqui quem mais atende, com nome e e-mail. A linha de
+ * cada pessoa entra na agenda ao salvar; o convite sai ao mesmo tempo e ela entra ao aceitar.
  */
 export function ProfessionalQuickStart({
   myName,
+  myEmail,
   saving,
   error,
   nextLabel,
-  onSaveSelf,
-  onInvite,
+  onSave,
   onFullForm,
 }: Props) {
   const [who, setWho] = useState<Who>('me')
   const [name, setName] = useState(myName)
-  const nameOk = name.trim() !== ''
+  const [invites, setInvites] = useState<QuickInvite[]>([])
+  const [otherName, setOtherName] = useState('')
+  const [otherEmail, setOtherEmail] = useState('')
+  const [hint, setHint] = useState<string | null>(null)
+
+  /** O que está nos campos e ainda não foi à lista conta ao salvar, se estiver completo. */
+  function typedInvite(): { invite: QuickInvite | null; problem: string | null } {
+    const n = otherName.trim()
+    const e = otherEmail.trim()
+    if (!n && !e) return { invite: null, problem: null }
+    if (!n) return { invite: null, problem: 'Falta o nome na agenda.' }
+    if (!emailLooksValid(e)) {
+      return { invite: null, problem: 'Escreva um e-mail válido para o convite.' }
+    }
+    const lower = e.toLowerCase()
+    if (myEmail.trim() && lower === myEmail.trim().toLowerCase()) {
+      return { invite: null, problem: 'Este é o seu e-mail. Para atender, escolha «Eu atendo».' }
+    }
+    if (invites.some((i) => i.email.toLowerCase() === lower)) {
+      return { invite: null, problem: 'Este e-mail já está na lista.' }
+    }
+    return { invite: { name: n, email: e }, problem: null }
+  }
+
+  function addToList() {
+    const { invite, problem } = typedInvite()
+    if (problem || !invite) {
+      setHint(problem ?? 'Escreva o nome e o e-mail da pessoa.')
+      return
+    }
+    setInvites((list) => [...list, invite])
+    setOtherName('')
+    setOtherEmail('')
+    setHint(null)
+  }
+
+  function submit() {
+    const { invite, problem } = typedInvite()
+    if (problem) {
+      setHint(problem)
+      return
+    }
+    const all = invite ? [...invites, invite] : invites
+    if (who === 'others' && all.length === 0) {
+      setHint('Escreva o nome e o e-mail de quem atende.')
+      return
+    }
+    setHint(null)
+    onSave({ self: who === 'me' ? name.trim() : null, invites: all })
+  }
+
+  const nameOk = who === 'others' || name.trim() !== ''
 
   return (
     <section className="setup-quick" aria-labelledby="pro-quick-t">
@@ -73,20 +136,60 @@ export function ProfessionalQuickStart({
         </TextField>
       ) : null}
 
-      <div className="pro-quick-invite">
-        <h3 className="pro-quick-invite-title">
+      <section className="pro-quick-invite" aria-labelledby="pro-invite-t">
+        <h3 id="pro-invite-t" className="pro-quick-invite-title">
           {who === 'me' ? 'Mais alguém atende?' : 'Quem atende?'}
         </h3>
-        <p className="setup-quick-lede">
-          Convide a pessoa em Equipe. Depois de ela aceitar, abra a ficha dela em «Também executa
-          serviços…», no ⋮ do membro.
-        </p>
-        {who === 'me' ? (
-          <Button className="panel-btn panel-btn-secondary pro-quick-invite-btn" onPress={onInvite}>
-            Convidar em Equipe
-          </Button>
+        {invites.length > 0 ? (
+          <ul className="pro-quick-list" aria-label="Pessoas a convidar">
+            {invites.map((i) => (
+              <li key={i.email} className="pro-quick-person">
+                <span className="pro-quick-person-copy">
+                  <strong>{i.name}</strong>
+                  <span>{i.email}</span>
+                </span>
+                <Button
+                  className="panel-link-btn"
+                  aria-label={`Tirar ${i.name} da lista`}
+                  onPress={() => setInvites((list) => list.filter((x) => x.email !== i.email))}
+                >
+                  Tirar
+                </Button>
+              </li>
+            ))}
+          </ul>
         ) : null}
-      </div>
+        <TextField className="clinic-field">
+          <Label>Nome da pessoa na agenda</Label>
+          <Input
+            autoComplete="off"
+            placeholder="Ex.: Paula"
+            value={otherName}
+            onChange={(e) => setOtherName(e.target.value)}
+          />
+        </TextField>
+        <TextField className="clinic-field" type="email">
+          <Label>E-mail, para o convite</Label>
+          <Input
+            autoComplete="off"
+            inputMode="email"
+            placeholder="nome@clinica.com.br"
+            value={otherEmail}
+            onChange={(e) => setOtherEmail(e.target.value)}
+          />
+        </TextField>
+        <p className="setup-quick-lede">
+          O convite sai ao salvar. A linha já aparece na agenda; a pessoa entra quando aceitar.
+        </p>
+        {hint ? (
+          <p className="clinic-form-error" role="alert">
+            {hint}
+          </p>
+        ) : null}
+        <Button className="panel-btn panel-btn-secondary pro-quick-invite-btn" onPress={addToList}>
+          Adicionar à lista
+        </Button>
+      </section>
 
       {error ? (
         <p className="clinic-form-error" role="alert">
@@ -95,22 +198,10 @@ export function ProfessionalQuickStart({
       ) : null}
 
       <div className="setup-quick-actions">
-        {who === 'me' ? (
-          <Button
-            className="panel-btn panel-btn-primary"
-            isDisabled={saving || !nameOk}
-            onPress={() => onSaveSelf(name.trim())}
-          >
-            {saving ? 'Salvando…' : nextLabel ? 'Salvar e continuar' : 'Salvar'}
-          </Button>
-        ) : (
-          <Button className="panel-btn panel-btn-primary" onPress={onInvite}>
-            Convidar em Equipe
-          </Button>
-        )}
-        {who === 'me' && nextLabel ? (
-          <span className="setup-next">A seguir: {nextLabel.toLowerCase()}</span>
-        ) : null}
+        <Button className="panel-btn panel-btn-primary" isDisabled={saving || !nameOk} onPress={submit}>
+          {saving ? 'Salvando…' : nextLabel ? 'Salvar e continuar' : 'Salvar'}
+        </Button>
+        {nextLabel ? <span className="setup-next">A seguir: {nextLabel.toLowerCase()}</span> : null}
         <Button className="panel-link-btn setup-quick-full" onPress={onFullForm}>
           Preencher a ficha completa
         </Button>

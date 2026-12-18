@@ -39,7 +39,11 @@ import {
   type FutureChoice,
 } from './ResourceLifecycleDialogs'
 import { takeProfessionalInviteDraft } from './professionalDraft'
-import { ProfessionalQuickStart } from './ProfessionalQuickStart'
+import {
+  emailLooksValid,
+  ProfessionalQuickStart,
+  type QuickStartSave,
+} from './ProfessionalQuickStart'
 import { InlineLoading } from '../../states/InlineLoading'
 import { afterProfessionalSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { AvatarMark } from '../../ui/AvatarMark'
@@ -268,6 +272,10 @@ export function ResourceForm({
     inviteDraft?.clerkUserId ?? null,
   )
   const [teamMembers, setTeamMembers] = useState<TeamMemberLite[] | null>(null)
+  // DEC-371: convidar pela ficha quem ainda não está na Equipe. null: decide-se pela Equipe.
+  const [inviteChoice, setInviteChoice] = useState<boolean | null>(inviteDraft ? false : null)
+  // A ficha guardada espera o aceite do convite (o e-mail guardado ainda não tem conta).
+  const [pendingInvite, setPendingInvite] = useState(false)
   // Primeira profissional da clínica: «Eu atendo» num toque (proposta do passo «Quem atende»).
   const firstProfessional =
     kind === 'professional'
@@ -333,6 +341,8 @@ export function ResourceForm({
         if (cancelled || !login) return
         setEmail(login.email)
         setAlsoAttendant(login.alsoAttendant)
+        setPendingInvite(login.pending)
+        if (login.pending) setInviteChoice(true)
         setSavedLogin({
           email: login.email,
           alsoAttendant: login.alsoAttendant,
@@ -360,12 +370,19 @@ export function ResourceForm({
   const eligibleMembers = useMemo(() => {
     if (!teamMembers) return []
     return teamMembers.filter((m) => {
+      // Quem entrou pelo convite da ficha (papel `professional`) aparece na própria ficha.
+      if (m.role === 'professional') return existing != null && m.professionalResourceId === existing.id
       if (m.role !== 'attendant' && m.role !== 'owner') return false
       if (!m.email?.trim()) return false
       if (!m.professionalResourceId) return true
       return existing != null && m.professionalResourceId === existing.id
     })
   }, [existing, teamMembers])
+  // Sem ninguém na Equipe por ligar, a ficha nova abre já no convite por e-mail.
+  const inviting =
+    inviteChoice ?? (teamMembers !== null && eligibleMembers.length === 0 && !existing)
+  // O convite já saiu para o e-mail que está no campo: diz-se uma vez, por cima do interruptor.
+  const invitePending = inviting && pendingInvite && email.trim() === savedLogin.email.trim()
   const timeZone = snap.settings?.timezone ?? 'America/Sao_Paulo'
   const label = kind === 'professional' ? 'profissional' : 'sala ou equipamento'
   const showCategory = category.trim() !== ''
@@ -670,12 +687,18 @@ export function ResourceForm({
     const boundClerkUserId = self?.clerkUserId ?? boundState
     const email = self?.email ?? emailState
     const alsoAttendant = self ? false : alsoAttendantState
+    // «Convidar por e-mail» vale só na ficha completa; o «Eu atendo» liga sempre à conta.
+    const invitingNow = !self && inviting
     if (kind === 'professional') {
-      if (!boundClerkUserId) {
-        setFormError('Escolha um membro da Equipe. Convide a pessoa primeiro em Equipe.')
+      if (invitingNow) {
+        if (!emailLooksValid(email)) {
+          setFormError('Escreva um e-mail válido para o convite.')
+          return
+        }
+      } else if (!boundClerkUserId) {
+        setFormError('Escolha um membro da Equipe ou convide a pessoa por e-mail.')
         return
-      }
-      if (!email.trim()) {
+      } else if (!email.trim()) {
         setFormError('O membro escolhido precisa de e-mail no cadastro.')
         return
       }
@@ -728,16 +751,22 @@ export function ResourceForm({
         if (hoursMode === 'own') {
           await api.setWeeklyWindows(tenantId, resourceId, fromWeekDraft(ownDraft), fo)
         }
-        await api.linkProfessionalLogin?.(
+        // Ao convidar, o servidor liga a um membro só se o e-mail já for de alguém da Equipe.
+        const linked = await api.linkProfessionalLogin?.(
           tenantId,
           resourceId,
-          { email: email.trim(), alsoAttendant, clerkUserId: boundClerkUserId ?? undefined },
+          {
+            email: email.trim(),
+            alsoAttendant,
+            clerkUserId: invitingNow ? undefined : (boundClerkUserId ?? undefined),
+          },
           fo,
         )
+        setPendingInvite(linked?.pending ?? false)
         setSavedLogin({
           email: email.trim(),
           alsoAttendant,
-          clerkUserId: boundClerkUserId,
+          clerkUserId: invitingNow ? null : boundClerkUserId,
         })
       } else if (resourceKind === 'room') {
         for (const s of snap.services.filter((x) => x.active)) {
@@ -819,6 +848,57 @@ export function ResourceForm({
     }
   }
 
+  /**
+   * «Quem atende» de uma vez (DEC-363 e DEC-371): a ficha de quem configura, ligada à conta dela,
+   * e uma ficha por pessoa convidada, à espera do aceite; o convite sai no mesmo pedido. Um erro a
+   * meio não repete o que já foi criado: o salvar seguinte salta essas pessoas.
+   */
+  const quickCreated = useRef(new Map<string, string>())
+  const quickLinked = useRef(new Set<string>())
+  async function saveQuick(input: QuickStartSave, self: { clerkUserId: string; email: string }) {
+    setFormError(null)
+    setNotice(null)
+    setSaving(true)
+    const fo = { generation, expectGeneration: () => generation }
+    const people: Array<{ key: string; name: string; email: string; clerkUserId?: string }> = [
+      ...(input.self
+        ? [{ key: 'self', name: input.self, email: self.email, clerkUserId: self.clerkUserId }]
+        : []),
+      ...input.invites.map((i) => ({ key: i.email.toLowerCase(), name: i.name, email: i.email })),
+    ]
+    try {
+      for (const p of people) {
+        if (quickLinked.current.has(p.key)) continue
+        let resourceId = quickCreated.current.get(p.key)
+        if (!resourceId) {
+          const row = await api.upsertResource(
+            tenantId,
+            { kind: 'professional', name: p.name, category: null, active: true, hoursMode: 'clinic' },
+            fo,
+          )
+          resourceId = row.id
+          quickCreated.current.set(p.key, resourceId)
+        }
+        await api.linkProfessionalLogin?.(
+          tenantId,
+          resourceId,
+          { email: p.email, alsoAttendant: false, clerkUserId: p.clerkUserId },
+          fo,
+        )
+        quickLinked.current.add(p.key)
+      }
+      await onSaved()
+      setContinueAfterSave(true)
+    } catch (err) {
+      if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
+      setFormError(
+        friendlyError(err, 'Não foi possível salvar. Os nomes e e-mails foram mantidos.'),
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const changeCountRef = useRef(changeCount)
   changeCountRef.current = changeCount
   const saveRef = useRef(save)
@@ -879,10 +959,10 @@ export function ResourceForm({
           saving={saving}
           error={formError}
           nextLabel={nextLabel}
-          onSaveSelf={(n) =>
-            void save({ name: n, clerkUserId: me.clerkUserId, email: me.email?.trim() ?? '' })
+          myEmail={me.email?.trim() ?? ''}
+          onSave={(input) =>
+            void saveQuick(input, { clerkUserId: me.clerkUserId, email: me.email?.trim() ?? '' })
           }
-          onInvite={() => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'equipe' })}
           onFullForm={() => setFullForm(true)}
         />
       </div>
@@ -925,10 +1005,37 @@ export function ResourceForm({
               {teamLoadError}
             </p>
           ) : null}
-          {eligibleMembers.length === 0 && !teamLoadError ? (
+          <Segmented
+            label="Quem é"
+            role="radio"
+            value={inviting ? 'invite' : 'member'}
+            onChange={(v) => {
+              const next = v === 'invite'
+              if (next === inviting) return
+              setInviteChoice(next)
+              setBoundClerkUserId(null)
+              // O e-mail guardado volta quando se regressa ao modo em que foi guardado.
+              setEmail(next === pendingInvite ? savedLogin.email : '')
+            }}
+            options={[
+              { id: 'member' as const, label: 'Já está na Equipe' },
+              { id: 'invite' as const, label: 'Convidar por e-mail' },
+            ]}
+          />
+          {inviting ? (
+            <TextField className="clinic-field" type="email" isRequired>
+              <Label>E-mail, para o convite</Label>
+              <Input
+                autoComplete="off"
+                inputMode="email"
+                placeholder="nome@clinica.com.br"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </TextField>
+          ) : eligibleMembers.length === 0 && !teamLoadError ? (
             <p className="clinic-footnote">
-              Não há membros da Equipe sem ficha. Convide a pessoa em Equipe e, depois de aceitar,
-              volte aqui ou use «Também executa serviços…» no ⋮ do membro.
+              Não há membros da Equipe sem ficha. Escolha «Convidar por e-mail».
             </p>
           ) : (
             <PanelSelect
@@ -951,8 +1058,14 @@ export function ResourceForm({
               }}
             />
           )}
-          {email.trim() ? (
+          {!inviting && email.trim() ? (
             <p className="clinic-footnote">Acesso: {email.trim()}</p>
+          ) : null}
+          {invitePending ? (
+            <p className="clinic-footnote pro-invite-pending" role="status">
+              Convite enviado para {savedLogin.email.trim()}. A linha já aparece na agenda; a
+              pessoa entra quando aceitar.
+            </p>
           ) : null}
           <Switch className="clinic-switch" isSelected={alsoAttendant} onChange={setAlsoAttendant}>
             <span className="clinic-switch-track" aria-hidden>
@@ -961,9 +1074,13 @@ export function ResourceForm({
             Também atende no {channel}
           </Switch>
           <p className="clinic-footnote">
-            A pessoa já tem de ser membro da Equipe. Ao salvar, ligamos esta ficha à conta dela. A
-            profissional vê o dia inteiro da agenda. Com o interruptor ligado, a mesma conta também
-            atende no {channel}.
+            {invitePending
+              ? ''
+              : inviting
+                ? 'O convite sai ao salvar. A linha já aparece na agenda; a pessoa entra quando aceitar. '
+                : 'Ao salvar, ligamos esta ficha à conta da pessoa. '}
+            A profissional vê o dia inteiro da agenda. Com o interruptor ligado, a mesma conta
+            também atende no {channel}.
           </p>
         </>
       ) : (

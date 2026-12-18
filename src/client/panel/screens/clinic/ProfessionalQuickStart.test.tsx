@@ -68,10 +68,13 @@ function api(members: TeamMemberLite[] = [OWNER]) {
     })),
     getTeam: vi.fn(async () => ({ tenantId: 't', members, invitations: [] })),
     getProfessionalLogin: vi.fn(async () => null),
-    upsertResource: vi.fn(async () => ({ ...pro(), servicesWithoutResource: [] })),
+    upsertResource: vi.fn(async (_t: string, body: { name: string }) => ({
+      ...pro({ id: `pro_${body.name.toLowerCase()}`, name: body.name }),
+      servicesWithoutResource: [],
+    })),
     upsertService: vi.fn(),
     setWeeklyWindows: vi.fn(),
-    linkProfessionalLogin: vi.fn(async () => undefined),
+    linkProfessionalLogin: vi.fn(async () => ({ invitationSent: false, pending: false })),
   } as unknown as PanelApi
 }
 
@@ -89,14 +92,14 @@ function form(snap: ClinicConfigSnapshot, a: PanelApi, onSaved = vi.fn(async () 
   )
 }
 
-describe('Primeira profissional: «Eu atendo» num toque', () => {
+describe('Primeira profissional: «Eu atendo» e convite pela ficha', () => {
   it('a responsável atende ela própria: guarda a ficha ligada à conta dela e segue para os serviços', async () => {
     const { navigatePanel } = await import('../../routes')
     const a = api()
     const { rerender } = render(form(clinic(), a))
     expect(await screen.findByRole('heading', { name: 'Quem atende os clientes?' })).toBeTruthy()
     expect(screen.getByText('Na agenda como Marina, com a sua conta')).toBeTruthy()
-    expect((screen.getByRole('textbox', { name: /Nome na agenda/ }) as HTMLInputElement).value).toBe(
+    expect((screen.getByRole('textbox', { name: /^Nome na agenda/ }) as HTMLInputElement).value).toBe(
       'Marina',
     )
     expect(screen.getByText(/A seguir: serviços/)).toBeTruthy()
@@ -106,7 +109,7 @@ describe('Primeira profissional: «Eu atendo» num toque', () => {
     const [, body] = (a.upsertResource as ReturnType<typeof vi.fn>).mock.calls[0]!
     expect(body).toMatchObject({ kind: 'professional', name: 'Marina', hoursMode: 'clinic' })
     const [, resourceId, login] = (a.linkProfessionalLogin as ReturnType<typeof vi.fn>).mock.calls[0]!
-    expect(resourceId).toBe('pro_new')
+    expect(resourceId).toBe('pro_marina')
     expect(login).toEqual({
       email: 'marina@clinica.example',
       alsoAttendant: false,
@@ -129,20 +132,106 @@ describe('Primeira profissional: «Eu atendo» num toque', () => {
     )
   })
 
-  it('«Só outras pessoas» não cria ficha: leva a Equipe, onde a pessoa é convidada primeiro (DEC-204)', async () => {
-    const { navigatePanel } = await import('../../routes')
+  it('convida quem mais atende pela ficha: uma linha por pessoa e o convite no mesmo salvar (DEC-371)', async () => {
+    const a = api()
+    render(form(clinic(), a))
+    await screen.findByRole('heading', { name: 'Quem atende os clientes?' })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome da pessoa na agenda' }), {
+      target: { value: 'Paula' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'E-mail, para o convite' }), {
+      target: { value: 'paula@clinica.example' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar à lista' }))
+    expect(screen.getByRole('list', { name: 'Pessoas a convidar' }).textContent).toContain(
+      'paula@clinica.example',
+    )
+    // A segunda pessoa fica nos campos: conta ao salvar sem «Adicionar à lista».
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome da pessoa na agenda' }), {
+      target: { value: 'Rui' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'E-mail, para o convite' }), {
+      target: { value: 'rui@clinica.example' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    await waitFor(() => expect(a.linkProfessionalLogin).toHaveBeenCalledTimes(3))
+    const names = (a.upsertResource as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[1].name)
+    expect(names).toEqual(['Marina', 'Paula', 'Rui'])
+    const links = (a.linkProfessionalLogin as ReturnType<typeof vi.fn>).mock.calls.map((c) => [
+      c[1],
+      c[2],
+    ])
+    expect(links).toEqual([
+      ['pro_marina', { email: 'marina@clinica.example', alsoAttendant: false, clerkUserId: 'user_owner' }],
+      ['pro_paula', { email: 'paula@clinica.example', alsoAttendant: false, clerkUserId: undefined }],
+      ['pro_rui', { email: 'rui@clinica.example', alsoAttendant: false, clerkUserId: undefined }],
+    ])
+  })
+
+  it('«Só outras pessoas» cria só as fichas convidadas e pede pelo menos uma', async () => {
     const a = api()
     render(form(clinic(), a))
     fireEvent.click(await screen.findByRole('radio', { name: /Só outras pessoas/ }))
-    expect(screen.queryByRole('textbox', { name: /Nome na agenda/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Convidar em Equipe' }))
-    expect(navigatePanel).toHaveBeenCalledWith({
-      kind: 'area',
-      area: 'clinica',
-      tenantId: 't',
-      section: 'equipe',
-    })
+    expect(screen.queryByRole('textbox', { name: /^Nome na agenda/ })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Quem atende?' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    expect(await screen.findByText('Escreva o nome e o e-mail de quem atende.')).toBeTruthy()
     expect(a.upsertResource).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome da pessoa na agenda' }), {
+      target: { value: 'Paula' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'E-mail, para o convite' }), {
+      target: { value: 'paula@clinica.example' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    await waitFor(() => expect(a.linkProfessionalLogin).toHaveBeenCalledTimes(1))
+    expect((a.upsertResource as ReturnType<typeof vi.fn>).mock.calls[0]![1].name).toBe('Paula')
+  })
+
+  it('não convida com e-mail inválido nem com o e-mail de quem configura', async () => {
+    const a = api()
+    render(form(clinic(), a))
+    await screen.findByRole('heading', { name: 'Quem atende os clientes?' })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome da pessoa na agenda' }), {
+      target: { value: 'Paula' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'E-mail, para o convite' }), {
+      target: { value: 'paula@' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar à lista' }))
+    expect(screen.getByText('Escreva um e-mail válido para o convite.')).toBeTruthy()
+    fireEvent.change(screen.getByRole('textbox', { name: 'E-mail, para o convite' }), {
+      target: { value: 'Marina@clinica.example' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    expect(screen.getByText(/Este é o seu e-mail/)).toBeTruthy()
+    expect(a.upsertResource).not.toHaveBeenCalled()
+  })
+
+  it('um convite que falha não duplica a linha ao tentar de novo', async () => {
+    const a = api()
+    const link = a.linkProfessionalLogin as ReturnType<typeof vi.fn>
+    link.mockImplementation(async (_t: string, id: string) => {
+      if (id === 'pro_paula' && link.mock.calls.filter((c) => c[1] === 'pro_paula').length === 1) {
+        throw new Error('falhou')
+      }
+      return { invitationSent: true, pending: true }
+    })
+    render(form(clinic(), a))
+    await screen.findByRole('heading', { name: 'Quem atende os clientes?' })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome da pessoa na agenda' }), {
+      target: { value: 'Paula' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'E-mail, para o convite' }), {
+      target: { value: 'paula@clinica.example' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    expect(await screen.findByText(/Não foi possível salvar/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    await waitFor(() => expect(link).toHaveBeenCalledTimes(3))
+    const names = (a.upsertResource as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[1].name)
+    expect(names).toEqual(['Marina', 'Paula'])
   })
 
   it('enquanto se pergunta quem configura, não mostra a ficha completa por um instante', async () => {
@@ -156,7 +245,7 @@ describe('Primeira profissional: «Eu atendo» num toque', () => {
     const a = api()
     render(form(clinic(), a))
     await screen.findByRole('heading', { name: 'Quem atende os clientes?' })
-    fireEvent.change(screen.getByRole('textbox', { name: /Nome na agenda/ }), {
+    fireEvent.change(screen.getByRole('textbox', { name: /^Nome na agenda/ }), {
       target: { value: '  ' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
@@ -182,5 +271,79 @@ describe('Primeira profissional: «Eu atendo» num toque', () => {
     await waitFor(() => expect(linked.getTeam).toHaveBeenCalled())
     expect(screen.getByRole('heading', { name: 'Nova profissional' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Quem atende os clientes?' })).toBeNull()
+  })
+})
+
+describe('Ficha completa: convidar por e-mail (DEC-371)', () => {
+  const PAULA = pro({ id: 'pro_paula', name: 'Paula' })
+
+  it('sem ninguém na Equipe por ligar, a ficha nova abre no convite e salva o e-mail sem membro', async () => {
+    const { navigatePanel } = await import('../../routes')
+    const a = api([{ ...OWNER, professionalResourceId: 'pro_marina' }])
+    render(form(clinic([pro({ id: 'pro_marina' })]), a))
+    expect(await screen.findByRole('heading', { name: 'Nova profissional' })).toBeTruthy()
+    await waitFor(() =>
+      expect(
+        screen.getByRole('radio', { name: 'Convidar por e-mail' }).getAttribute('aria-checked'),
+      ).toBe('true'),
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome na agenda' }), {
+      target: { value: 'Paula' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: /E-mail, para o convite/ }), {
+      target: { value: 'paula@clinica.example' },
+    })
+    expect(screen.getByText(/O convite sai ao salvar/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+    await waitFor(() => expect(a.linkProfessionalLogin).toHaveBeenCalled())
+    const [, , login] = (a.linkProfessionalLogin as ReturnType<typeof vi.fn>).mock.calls[0]!
+    expect(login).toEqual({
+      email: 'paula@clinica.example',
+      alsoAttendant: false,
+      clerkUserId: undefined,
+    })
+    await waitFor(() => expect(navigatePanel).toHaveBeenCalled())
+  })
+
+  it('com e-mail inválido não salva', async () => {
+    const a = api([{ ...OWNER, professionalResourceId: 'pro_marina' }])
+    render(form(clinic([pro({ id: 'pro_marina' })]), a))
+    await screen.findByRole('heading', { name: 'Nova profissional' })
+    await waitFor(() => expect(a.getTeam).toHaveBeenCalled())
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome na agenda' }), {
+      target: { value: 'Paula' },
+    })
+    fireEvent.change(await screen.findByRole('textbox', { name: /E-mail, para o convite/ }), {
+      target: { value: 'paula' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+    expect(await screen.findByText('Escreva um e-mail válido para o convite.')).toBeTruthy()
+    expect(a.upsertResource).not.toHaveBeenCalled()
+  })
+
+  it('a ficha à espera mostra que o convite foi enviado', async () => {
+    const a = api()
+    ;(a.getProfessionalLogin as ReturnType<typeof vi.fn>).mockResolvedValue({
+      email: 'paula@clinica.example',
+      alsoAttendant: false,
+      pending: true,
+    })
+    render(
+      <ResourceForm
+        tenantId="t"
+        kind="professional"
+        entityId="pro_paula"
+        snap={clinic([PAULA])}
+        api={a}
+        generation={1}
+        onSaved={vi.fn(async () => undefined)}
+      />,
+    )
+    expect(
+      await screen.findByText(/Convite enviado para paula@clinica.example/),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('radio', { name: 'Convidar por e-mail' }).getAttribute('aria-checked'),
+    ).toBe('true')
   })
 })

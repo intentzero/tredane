@@ -183,8 +183,9 @@ function alignMembership(
 }
 
 /**
- * Liga a ficha a um **membro activo** da Equipe (DEC-204 revista 19/11/2026).
- * Não envia convite: a pessoa já entrou pelo convite da Equipe.
+ * Liga a ficha a um **membro activo** da Equipe (DEC-204 revista 19/11/2026) ou, pela DEC-371,
+ * guarda o e-mail de quem ainda não entrou (`clerk_user_id` vazio). Não envia convite: quem
+ * chama (a rota) emite-o, e o aceite liga a ficha pelo e-mail.
  */
 export async function linkProfessionalLogin(
   db: AdminDb,
@@ -209,19 +210,17 @@ export async function linkProfessionalLogin(
   if (!email.includes('@')) {
     throw new ConflictError('email_invalid', 'E-mail inválido')
   }
+  // DEC-371: sem membro, a ficha guarda o e-mail à espera; o convite sai pela rota e o aceite
+  // liga a ficha pelo e-mail (`acceptInvitation`). Com membro escolhido, tem de estar activo.
   const bound = input.boundClerkUserId?.trim() || null
-  if (!bound) {
-    throw new ConflictError(
-      'membership_required',
-      'Convide a pessoa na Equipe antes de ligar a ficha',
-    )
-  }
-  const membership = getMembership(db, input.tenantId, bound)
-  if (!membership || membership.status !== 'active') {
-    throw new ConflictError(
-      'membership_required',
-      'Convide a pessoa na Equipe antes de ligar a ficha',
-    )
+  if (bound) {
+    const membership = getMembership(db, input.tenantId, bound)
+    if (!membership || membership.status !== 'active') {
+      throw new ConflictError(
+        'membership_required',
+        'Convide a pessoa na Equipe antes de ligar a ficha',
+      )
+    }
   }
   const other = db.get<{ resource_id: string }>(
     `SELECT resource_id FROM professional_logins
@@ -236,13 +235,15 @@ export async function linkProfessionalLogin(
       'Este e-mail já está ligado a outra profissional',
     )
   }
-  const otherUser = db.get<{ resource_id: string }>(
-    `SELECT resource_id FROM professional_logins
-     WHERE tenant_id = ? AND clerk_user_id = ? AND resource_id <> ?`,
-    input.tenantId,
-    bound,
-    input.resourceId,
-  )
+  const otherUser = bound
+    ? db.get<{ resource_id: string }>(
+        `SELECT resource_id FROM professional_logins
+         WHERE tenant_id = ? AND clerk_user_id = ? AND resource_id <> ?`,
+        input.tenantId,
+        bound,
+        input.resourceId,
+      )
+    : undefined
   if (otherUser) {
     throw new ConflictError(
       'professional_user_taken',
@@ -276,12 +277,14 @@ export async function linkProfessionalLogin(
     input.alsoAttendant ? 1 : 0,
   )
 
-  const membershipRole = alignMembership(db, clock, {
-    tenantId: input.tenantId,
-    clerkUserId: bound,
-    alsoAttendant: input.alsoAttendant,
-    actorClerkUserId: input.actorClerkUserId,
-  })
+  const membershipRole = bound
+    ? alignMembership(db, clock, {
+        tenantId: input.tenantId,
+        clerkUserId: bound,
+        alsoAttendant: input.alsoAttendant,
+        actorClerkUserId: input.actorClerkUserId,
+      })
+    : null
 
   return {
     login: getProfessionalLogin(db, input.tenantId, input.resourceId)!,
