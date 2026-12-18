@@ -1,5 +1,11 @@
 # Histórico do design
 
+## 18/12/2026 — Ícone do PWA com o T maior e cor por ambiente (DEC-374)
+
+- Símbolo à escala 0,90 no ícone do app, no ícone de toque do iOS e no favicon (antes 0,62 e 0,72); continua dentro do círculo seguro do «maskable».
+- Staging com fundo âmbar escuro `#7A4B00` e nome curto «Staging»; produção igual, nome «Tredane».
+- `tools/build_app_icons.py` gera os dois conjuntos com a versão no nome (`.v2`); `build_brand.py` deixa de gerar o ícone. Canvas de referência: [Ícone do PWA Tredane](https://claude.ai/artifact/2w96eUEQHcrBTNLGP86rx6).
+
 ## 17/12/2026 — Mocks do celular redesenhados a partir do staging (DEC-361)
 
 - `mobile/InicioFilaUnica.dc.html` (M-109): saudação em Fraunces com o boneco, cartão «Seu dia» com anel e linha do tempo («agora»), «Só você resolve» com fila de três linhas e «Ver todas (N)», cartão dos sete dias e a barra Início · Conversas · Agendar (lima) · Agenda · Clientes.
