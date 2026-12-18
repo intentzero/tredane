@@ -19,6 +19,7 @@ import {
 } from '../inbox/format'
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { useChannelName } from '../../tenant/TenantContext'
+import { prefetchFicha } from '../inbox/fichaPrefetch'
 
 type Filter = 'all' | 'with_appointment' | 'blocked' | 'birthday_month' | ClientesListFilter
 
@@ -243,6 +244,9 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
                   type="button"
                   className={`inbox-row${active ? ' inbox-row--active' : ''}`}
                   aria-current={active ? 'true' : undefined}
+                  onPointerDown={() =>
+                    prefetchFicha({ api, tenantId, generation, contactId: c.id })
+                  }
                   onClick={() =>
                     navigatePanel({
                       kind: 'area',

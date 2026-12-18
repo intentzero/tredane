@@ -92,6 +92,7 @@ import {
 } from "../../auth/staffDisplayName";
 import { ContactAvatarMark } from "../../ui/ContactPhoto"
 import { QuemE } from "./QuemE"
+import { prefetchFicha } from "./fichaPrefetch";
 import { contactCallName, phoneTail } from "./contactIdentity"
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useChannelName } from "../../tenant/TenantContext";
@@ -1272,17 +1273,31 @@ export function InboxThread({
     ? threadActions
     : threadActions.filter((a) => a.id !== "contact");
   const hasMenuActions = menuActions.length > 0;
+  // DEC-359 (ii): a ficha pede os dados ao carregar no que a abre, não só depois de montar.
+  function prefetchRecord() {
+    if (!detail) return;
+    prefetchFicha({
+      api,
+      tenantId,
+      generation,
+      contactId: detail.contactId,
+      conversationId: detail.id,
+    });
+  }
+  function goToRecord() {
+    if (!detail) return;
+    prefetchRecord();
+    navigatePanel({
+      kind: "area",
+      area: "conversas",
+      tenantId,
+      section: "contato",
+      conversationId: detail.id,
+      contactId: detail.contactId,
+    });
+  }
   function runThreadAction(id: string) {
-    if (id === "contact") {
-      navigatePanel({
-        kind: "area",
-        area: "conversas",
-        tenantId,
-        section: "contato",
-        conversationId: detail!.id,
-        contactId: detail!.contactId,
-      });
-    }
+    if (id === "contact") goToRecord();
     if (id === "agenda") setAgendaSheet({ kind: "list" });
     if (id === "stage-lost") void correctStage("perdido");
     if (id === "transfer") setTransferOpen(true);
@@ -1433,17 +1448,7 @@ export function InboxThread({
     ) : null;
 
   // DEC-354 (4): tocar no nome continua a abrir a ficha; «Ver ficha» em «Quem é» faz o mesmo.
-  const openRecord = () =>
-    contactPanel
-      ? contactPanel.onToggle()
-      : navigatePanel({
-          kind: "area",
-          area: "conversas",
-          tenantId,
-          section: "contato",
-          conversationId: detail.id,
-          contactId: detail.contactId,
-        });
+  const openRecord = () => (contactPanel ? contactPanel.onToggle() : goToRecord());
   // A resposta do contato só vale se for deste contato; depois de trocar a foto, manda ela.
   const info = contactInfo?.contact.id === detail.contactId ? contactInfo : null;
   const headerPhotoId = info?.details ? (info.details.photo?.id ?? null) : detail.contact.photoId;
@@ -1501,6 +1506,7 @@ export function InboxThread({
           type="button"
           className="inbox-thread-person"
           aria-label={`Informações de ${label}`}
+          onPointerDown={contactPanel ? undefined : prefetchRecord}
           {...(contactPanel
             ? {
                 "aria-expanded": contactPanel.open,
@@ -1631,6 +1637,7 @@ export function InboxThread({
         isOpen={quemEOpen}
         onOpenChange={setQuemEOpen}
         onOpenRecord={openRecord}
+        onPrepareRecord={contactPanel ? undefined : prefetchRecord}
         onDetails={(details) =>
           setContactInfo((prev) => (prev ? { ...prev, details } : prev))
         }
@@ -1682,18 +1689,8 @@ export function InboxThread({
               <button
                 type="button"
                 className="inbox-signal-waive-link"
-                onClick={() =>
-                  contactPanel
-                    ? contactPanel.onToggle()
-                    : navigatePanel({
-                        kind: "area",
-                        area: "conversas",
-                        tenantId,
-                        section: "contato",
-                        conversationId: detail.id,
-                        contactId: detail.contactId,
-                      })
-                }
+                onPointerDown={contactPanel ? undefined : prefetchRecord}
+                onClick={openRecord}
               >
                 Gerir no Contato
               </button>

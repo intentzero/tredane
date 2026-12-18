@@ -12,6 +12,7 @@ import {
 } from '../../api'
 import { navigatePanel } from '../../routes'
 import { fichaAfterDeleteRoute, fichaBackRoute } from './fichaBack'
+import { forgetFicha, peekFicha, takeFicha } from './fichaPrefetch'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
 import { ContactSexField } from './ContactProfileSection'
@@ -105,9 +106,12 @@ export function InboxContactScreen({
   const backRoute = fichaBackRoute({ tenantId, origin, conversationId, fromOpportunityId })
   const staffName = useStaffLabel()
   const timeZone = useClinicTimezone(api, tenantId, generation)
-  const [data, setData] = useState<InboxContactDetail | null>(null)
+  // DEC-359 (ii): se o toque já trouxe a ficha, ela nasce com os dados e sem carregando.
+  const [data, setData] = useState<InboxContactDetail | null>(() =>
+    peekFicha(api, tenantId, generation, contactId),
+  )
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => data === null)
   // DEC-356: a ficha sobe como folha com o carregando; o conteúdo entra quando chega.
   const contentEntry = useContentEntry(data !== null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -170,16 +174,32 @@ export function InboxContactScreen({
   })
   // A releitura pela agenda não apaga o que a pessoa está a editar (isenção do sinal).
   const draftsFor = useRef<string | null>(null)
+  // A primeira leitura deste contato (antes de qualquer releitura) pode usar o pedido do toque.
+  const readKey = `${tenantId}|${generation}|${contactId}|${agendaTick}|${liveTick}`
+  const firstRead = useRef<string | null>(readKey)
+  const lastContact = useRef(contactId)
+  if (lastContact.current !== contactId) {
+    lastContact.current = contactId
+    firstRead.current = readKey
+  }
   useEffect(() => {
     let cancelled = false
     ;(async () => {
       setLoading(true)
       setError(null)
       try {
-        const res = await api.getInboxContact(tenantId, contactId, {
-          generation,
-          expectGeneration: () => generation,
-        })
+        const fetchNow = () =>
+          api.getInboxContact(tenantId, contactId, {
+            generation,
+            expectGeneration: () => generation,
+          })
+        // O pedido feito ao tocar serve só a primeira leitura; se falhou, pede-se de novo aqui.
+        const early = firstRead.current === readKey ? takeFicha(api, tenantId, generation, contactId) : null
+        const res = early ? await early.catch(fetchNow) : await fetchNow()
+        if (!cancelled) {
+          forgetFicha(api, tenantId, generation, contactId)
+          firstRead.current = null
+        }
         if (!cancelled) {
           setData(res)
           if (draftsFor.current !== contactId) {

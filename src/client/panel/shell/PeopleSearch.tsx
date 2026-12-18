@@ -12,6 +12,8 @@ import { OPPORTUNITY_STAGE_LABELS } from '../../../clinic/constants'
 import { matchScreens, searchScreens } from './searchScreens'
 import { ContactAvatarMark } from '../ui/ContactPhoto'
 import { useStaffLabel, type StaffLabel } from '../team/TeamDirectory'
+import { useTenantGeneration } from '../tenant/TenantContext'
+import { prefetchFicha } from '../screens/inbox/fichaPrefetch'
 
 /** Igual ao servidor (`PEOPLE_SEARCH_MIN_CHARS`): uma letra acharia meia clínica. */
 const MIN_CHARS = 2
@@ -182,6 +184,7 @@ function PeopleSearchBody({
   onClose: () => void
 }) {
   const staffName = useStaffLabel()
+  const generation = useTenantGeneration()
   const [text, setText] = useState('')
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [retry, setRetry] = useState(0)
@@ -399,6 +402,11 @@ function PeopleSearchBody({
                       <a
                         className="panel-btn-secondary"
                         href={panelHref(ficha)}
+                        onPointerDown={() => {
+                          if (generation != null) {
+                            prefetchFicha({ api, tenantId, generation, contactId: p.id })
+                          }
+                        }}
                         onClick={go(ficha)}
                         aria-label={`Ficha de ${label}`}
                       >
