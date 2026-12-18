@@ -1,39 +1,83 @@
-import { ChevronLeft } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
+import { navigatePanel } from '../../routes'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { ShellSlot } from '../../shell/ShellSlot'
 
 type Props = {
+  tenantId: string
   title: string
   description?: string
+  /** Ação principal da tela; no desktop fica junto do conteúdo, não no cabeçalho (DEC-372 (3)). */
   action?: ReactNode
-  /** Desktop: «‹ Assistente» antes do título (no celular o cabeçalho único já tem o voltar). */
+  /** Estado curto ao lado do título no desktop («9 ativos»). */
+  state?: string | null
+  /**
+   * Desktop: degrau do caminho entre «Clínica» e o título («Clínica › Assistente › Proteções»).
+   * No celular o cabeçalho único já tem o voltar (DEC-163).
+   */
   back?: { label: string; onPress: () => void }
+}
+
+/** Uma lista da tela (`ClinicListHeader`) põe a contagem ao lado do título do desktop. */
+const HeadingStateContext = createContext<((state: string | null) => void) | null>(null)
+
+export const ClinicHeadingStateProvider = HeadingStateContext.Provider
+
+export function useClinicHeadingState(state: string | null) {
+  const set = useContext(HeadingStateContext)
+  useEffect(() => {
+    if (!set) return
+    set(state)
+    return () => set(null)
+  }, [set, state])
 }
 
 /**
  * Cabeçalho de página da Clínica (DEC-175): título, uma frase e, se houver, a ação principal.
  * No celular o título já está no cabeçalho único (DEC-163); aqui fica só a frase.
- * No desktop (≥ 1280 px, DEC-183) o título e a ação principal sobem para o cabeçalho do
- * shell, no espaço livre à direita de «Clínica»; no corpo fica só a frase.
+ * No desktop (DEC-372 (3), quadro 5) o nome da sub-tela é o título do cabeçalho do shell, em
+ * Fraunces, com «Clínica ›» por cima como caminho de volta e o estado curto ao lado; «Clínica»
+ * deixa de ser o título. A ação principal desce para junto do conteúdo.
  */
-export function ClinicPageHeader({ title, description, action, back }: Props) {
-  const wide = useMediaQuery('(min-width: 1280px)')
+export function ClinicPageHeader({ tenantId, title, description, action, state, back }: Props) {
+  const wide = useMediaQuery(MEDIA.desktop)
   if (wide) {
     return (
       <>
         <ShellSlot>
-          {back ? (
-            <Button className="panel-btn panel-btn-ghost clinic-bar-back" onPress={back.onPress}>
-              <ChevronLeft aria-hidden size={18} strokeWidth={2} />
-              {back.label}
-            </Button>
-          ) : null}
-          <h2 className="clinic-bar-title">{title}</h2>
-          {action ? <div className="clinic-bar-action">{action}</div> : null}
+          <div className="clinic-bar-heading">
+            <nav className="clinic-bar-crumbs" aria-label="Caminho">
+              <Button
+                className="clinic-bar-crumb"
+                onPress={() => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'hub' })}
+              >
+                Clínica
+              </Button>
+              <ChevronRight aria-hidden size={14} strokeWidth={2} />
+              {back ? (
+                <>
+                  <Button className="clinic-bar-crumb" onPress={back.onPress}>
+                    {back.label}
+                  </Button>
+                  <ChevronRight aria-hidden size={14} strokeWidth={2} />
+                </>
+              ) : null}
+            </nav>
+            <div className="clinic-bar-titlerow">
+              <h1 className="panel-title-lg clinic-bar-title">{title}</h1>
+              {state ? <span className="clinic-bar-state">{state}</span> : null}
+            </div>
+          </div>
         </ShellSlot>
-        {description ? <p className="clinic-page-desc">{description}</p> : null}
+        {description || action ? (
+          <div className="clinic-page-lead">
+            {description ? <p className="clinic-page-desc">{description}</p> : null}
+            {action ? <div className="clinic-page-lead-action">{action}</div> : null}
+          </div>
+        ) : null}
       </>
     )
   }

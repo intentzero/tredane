@@ -1,4 +1,5 @@
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, Input, Label, NumberField, Radio, RadioGroup, SearchField, TextArea, TextField } from 'react-aria-components'
 import { Check, ChevronRight, MessageSquareText, Minus, Search, TriangleAlert } from 'lucide-react'
@@ -149,8 +150,9 @@ export function ServicesList({ tenantId, snap, suggestions }: ListProps) {
   const [query, setQuery] = useState('')
   const inactiveCount = snap.services.filter((s) => !s.active).length
   const activeCount = snap.services.length - inactiveCount
-  const wide = useMediaQuery('(min-width: 1280px)')
-  // DEC-163: com muitos serviços, buscar pelo nome é mais rápido que rolar (DEC-183: no desktop, no cabeçalho).
+  const wide = useMediaQuery(MEDIA.desktop)
+  // DEC-163: com muitos serviços, buscar pelo nome é mais rápido que rolar (DEC-372 (3): no desktop,
+  // na linha da ação, por cima da lista).
   const showSearch = snap.services.length > 5
   const searchField = (
     <SearchField
@@ -160,7 +162,11 @@ export function ServicesList({ tenantId, snap, suggestions }: ListProps) {
       onChange={setQuery}
     >
       <Search aria-hidden size={18} strokeWidth={2} className="inbox-search-icon" />
-      <Input className="inbox-search-input" placeholder="Buscar serviço" autoComplete="off" />
+      <Input
+        className="inbox-search-input"
+        placeholder={wide ? `Buscar entre ${snap.services.length} serviços` : 'Buscar serviço'}
+        autoComplete="off"
+      />
     </SearchField>
   )
   const needle = query.trim().toLocaleLowerCase('pt-BR')
@@ -181,6 +187,7 @@ export function ServicesList({ tenantId, snap, suggestions }: ListProps) {
       </div>
       <ClinicListHeader
         count={`${activeCount} ${activeCount === 1 ? 'serviço ativo' : 'serviços ativos'}`}
+        state={`${activeCount} ${activeCount === 1 ? 'ativo' : 'ativos'}`}
         switchLabel={`Mostrar inativos${inactiveCount > 0 ? ` (${inactiveCount})` : ''}`}
         showInactive={showInactive}
         onShowInactive={setShowInactive}
