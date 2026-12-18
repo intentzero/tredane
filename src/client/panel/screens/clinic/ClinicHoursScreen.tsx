@@ -29,6 +29,7 @@ import { BLOCK_REASON_LABELS, dayLabel, formatMinutes } from './format'
 import { MonthCalendar, type CalendarEntry } from './MonthCalendar'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { UndoToast, useToast } from '../../states/UndoToast'
 
 type Props = {
@@ -75,7 +76,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const [confirmAll, setConfirmAll] = useState(false)
   const [showMonth, setShowMonth] = useState(false)
   const fo = { generation, expectGeneration: () => generation }
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   const tz = snap.settings.timezone
 
   const professionals = snap.resources.filter((r) => r.kind === 'professional' && r.active)

@@ -41,6 +41,7 @@ import { Boneco } from '../../../ui/Boneco'
 import { useTenant } from '../../tenant/TenantContext'
 import { clinicSetupSteps } from '../clinic/setupSteps'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { publishHomeQueueCount } from './homeQueueCount'
 import {
   CountUp,
@@ -240,9 +241,9 @@ export function InicioContent({
   }, [nowProp])
 
   // Duas colunas só a partir de 1280 px (.inicio-grid); abaixo, as linhas de resumo.
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   // DEC-326 (4): no celular a fila mostra as 3 mais urgentes; do tablet para cima, todas.
-  const phone = useMediaQuery('not all and (min-width: 768px)')
+  const phone = useMediaQuery(MEDIA.phone)
   // DEC-326 (1): a entrada animada só na primeira abertura do dia.
   const intro = useDailyIntro(tenantId, viewerId, today)
 
