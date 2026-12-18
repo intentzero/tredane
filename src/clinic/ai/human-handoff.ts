@@ -35,6 +35,7 @@ import {
   clinicClosureCoversInstant,
   clinicWideClosureOnCivilDay,
   listProfessionalOpeningWindows,
+  loadClinicOpening,
 } from './opening-source'
 import { dayTextPt } from './slot-offer'
 import type { ClinicDb } from '../store'
@@ -360,15 +361,14 @@ export function isClinicOpenForHandoff(
   const settings = ensureClinicSettings(db, tenantId, clock)
   const tz = settings.timezone || 'America/Sao_Paulo'
   const now = clock.nowMs()
-  const windows = listProfessionalOpeningWindows(db, tenantId, clock)
-  if (windows.length === 0) return false
+  const opening = loadClinicOpening(db, tenantId, clock)
+  if (opening.weekly.length === 0) return false
   if (clinicClosureCoversInstant(db, tenantId, now)) return false
   const today = clinicCivilDateFromUtc(tz, now)
-  const dow = weekdayOf(today)
   const minute = clinicMinuteOfDay(tz, now)
-  return windows.some(
-    (w) => w.dayOfWeek === dow && w.startMinute <= minute && minute < w.endMinute,
-  )
+  return opening
+    .onDate(today)
+    .some((w) => w.startMinute <= minute && minute < w.endMinute)
 }
 
 /** Expediente aberto → pode oferecer botão/dica «Falar com a equipe» (DEC-155). */
@@ -931,12 +931,6 @@ export type AiReplyPauseReason =
   /** DEC-300: pedido de teor sexual ou conduta imprópria (etiqueta `impropria`). */
   | 'improper_request'
 
-function weekdayOf(date: string): number {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number]
-  const js = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
-  return js === 0 ? 7 : js
-}
-
 function addDays(date: string, n: number): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number]
   const dt = new Date(Date.UTC(y, m - 1, d + n))
@@ -952,16 +946,15 @@ export function nextClinicOpening(
   const settings = ensureClinicSettings(db, tenantId, clock)
   const tz = settings.timezone || 'America/Sao_Paulo'
   const now = clock.nowMs()
-  const windows = listProfessionalOpeningWindows(db, tenantId, clock)
-  if (windows.length === 0) return null
+  const opening = loadClinicOpening(db, tenantId, clock)
+  if (opening.weekly.length === 0) return null
   const clinicBlocks = listBlocks(db, tenantId, CLINIC_SCOPE_ID)
   const today = clinicCivilDateFromUtc(tz, now)
   for (let offset = 0; offset < 14; offset++) {
     const date = addDays(today, offset)
-    if (clinicWideClosureOnCivilDay(db, tenantId, date, tz, windows).closed) continue
-    const dow = weekdayOf(date)
-    const dayWindows = windows
-      .filter((w) => w.dayOfWeek === dow)
+    if (clinicWideClosureOnCivilDay(db, tenantId, date, tz, opening).closed) continue
+    const dayWindows = opening
+      .onDate(date)
       .sort((a, b) => a.startMinute - b.startMinute)
     for (const w of dayWindows) {
       const hh = Math.floor(w.startMinute / 60)

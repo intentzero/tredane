@@ -1,5 +1,5 @@
 /**
- * Vigia do cron de 10 minutos (DEC-355, **Proposto**). Um cron parado não consegue avisar de que
+ * Vigia do cron de 10 minutos (DEC-355, **Confirmado**). Um cron parado não consegue avisar de que
  * parou, por isso este corre num gatilho à parte (`CRON_WATCH_CRON`, de 30 em 30 minutos) e só em
  * produção: lê a hora da última leitura de saúde de uma clínica (`tenant_health_summary.read_at`,
  * gravada a cada corrida do cron de 10 minutos, com a clínica alcançável ou não) e avisa por

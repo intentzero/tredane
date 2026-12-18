@@ -10,6 +10,7 @@ import {
   type PanelApi,
 } from '../../api'
 import { navigatePanel } from '../../routes'
+import { fichaAfterDeleteRoute, fichaBackRoute } from './fichaBack'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
 import { ContactSexField } from './ContactProfileSection'
@@ -37,6 +38,8 @@ type Props = {
    * Mesmo conteúdo canónico (Opção C Confirmada).
    */
   origin?: 'conversas' | 'clientes'
+  /** Aberta pela folha do contato em andamento: o «Voltar» devolve a essa folha. */
+  fromOpportunityId?: string
   /**
    * DEC-162 / DEC-074: quando o Contato está no contexto da conversa (painel desktop),
    * Agendar abre o fluxo in-context do pai em vez de ir para a área Agenda.
@@ -98,8 +101,10 @@ export function InboxContactScreen({
   generation,
   isOwner,
   origin = 'conversas',
+  fromOpportunityId,
   onAgendar,
 }: Props) {
+  const backRoute = fichaBackRoute({ tenantId, origin, conversationId, fromOpportunityId })
   const staffName = useStaffLabel()
   const [data, setData] = useState<InboxContactDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -235,19 +240,7 @@ export function InboxContactScreen({
         description={error}
         actionLabel="Voltar"
         onAction={() =>
-          navigatePanel(
-            origin === 'clientes'
-              ? { kind: 'area', area: 'clientes', tenantId, section: 'lista' }
-              : conversationId
-                ? {
-                    kind: 'area',
-                    area: 'conversas',
-                    tenantId,
-                    section: 'thread',
-                    conversationId,
-                  }
-                : { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
-          )
+          navigatePanel(backRoute)
         }
       />
     )
@@ -382,11 +375,7 @@ export function InboxContactScreen({
       setConfirmOpen(false)
       setData(null)
       // Voltar já à lista — evita thread/pipeline em cache com o contato ainda aberto.
-      navigatePanel(
-        origin === 'clientes'
-          ? { kind: 'area', area: 'clientes', tenantId, section: 'lista' }
-          : { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
-      )
+      navigatePanel(fichaAfterDeleteRoute({ tenantId, origin, conversationId, fromOpportunityId }))
     } catch (err) {
       // Não registar nome/telefone no console — mensagem genérica ao usuário.
       setDeleteError(deleteErrorMessage(err))
@@ -403,19 +392,7 @@ export function InboxContactScreen({
           className="panel-icon-btn"
           aria-label="Voltar"
           onPress={() =>
-            navigatePanel(
-              origin === 'clientes'
-                ? { kind: 'area', area: 'clientes', tenantId, section: 'lista' }
-                : conversationId
-                  ? {
-                      kind: 'area',
-                      area: 'conversas',
-                      tenantId,
-                      section: 'thread',
-                      conversationId,
-                    }
-                  : { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
-            )
+            navigatePanel(backRoute)
           }
         >
           <ChevronLeft aria-hidden size={22} strokeWidth={2} />

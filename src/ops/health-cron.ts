@@ -144,7 +144,7 @@ export async function runCfWatchCron(
 }
 
 /**
- * DEC-355 (**Proposto**): erros do Worker de produção lidos no Workers Observability e avisados por
+ * DEC-355 (**Confirmado**): erros do Worker de produção lidos no Workers Observability e avisados por
  * e-mail. Só corre com `CF_ACCOUNT_ID`, `CF_OBSERVABILITY_TOKEN` e `ERROR_WATCH_SERVICE`; sem eles
  * regista `skipped` e sai. Se a leitura falhar, regista `error` (nunca finge «zero erros»).
  */

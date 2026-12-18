@@ -24,6 +24,7 @@ import {
 import { DayEditor } from './DayEditor'
 import { HoursQuickSetup } from './HoursQuickSetup'
 import { afterClinicHoursSaved, setupNextLabel, setupTarget } from './setupSteps'
+import { coverageNote, hoursCoverage } from './hoursCoverage'
 import { HoursWeekTable } from './HoursWeekTable'
 import { BLOCK_REASON_LABELS, dayLabel, formatMinutes } from './format'
 import { MonthCalendar, type CalendarEntry } from './MonthCalendar'
@@ -149,6 +150,13 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const nextClosure = upcoming.find((b) => b.resourceId === CLINIC_SCOPE_ID)
   const clinicBlocks = snap.blocks.filter((b) => b.resourceId === CLINIC_SCOPE_ID)
   const status = openNow(baseline, now, tz, clinicBlocks)
+  // DEC-163: sem semana da clínica não se diz «Fechada agora»; diz-se quem pode ser marcado.
+  const note = coverageNote(hoursCoverage(snap))
+  const statusText = note
+    ? 'Sem horário da clínica'
+    : status.open && status.closesAt != null
+      ? `Aberta agora · fecha às ${formatMinutes(status.closesAt)}`
+      : 'Fechada agora'
 
   async function guard(fn: () => Promise<void>, fallback: string) {
     setError(null)
@@ -255,11 +263,9 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
           <div className="clinic-bar-ctx">
             <span className="hours-status" data-open={status.open}>
               <Clock aria-hidden size={14} strokeWidth={2.2} />
-              {status.open && status.closesAt != null
-                ? `Aberta agora · fecha às ${formatMinutes(status.closesAt)}`
-                : 'Fechada agora'}
+              {statusText}
             </span>
-            <span className="clinic-bar-text">{describeWeek(baseline)}</span>
+            {note ? null : <span className="clinic-bar-text">{describeWeek(baseline)}</span>}
           </div>
         </ShellSlot>
       ) : null}
@@ -269,11 +275,9 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
             <>
               <span className="hours-status" data-open={status.open}>
                 <Clock aria-hidden size={14} strokeWidth={2.2} />
-                {status.open && status.closesAt != null
-                  ? `Aberta agora · fecha às ${formatMinutes(status.closesAt)}`
-                  : 'Fechada agora'}
+                {statusText}
               </span>
-              <p className="hours-summary-week">{describeWeek(baseline)}</p>
+              {note ? null : <p className="hours-summary-week">{describeWeek(baseline)}</p>}
             </>
           )}
           {nextClosure ? (
@@ -288,6 +292,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
       {setup ? <SetupTop tenantId={tenantId} snap={snap} current="horario" /> : null}
       {setup ? (
         <HoursQuickSetup
+          note={note}
           common={commonPreset}
           followers={followers.map((p) => p.name)}
           saving={saving}

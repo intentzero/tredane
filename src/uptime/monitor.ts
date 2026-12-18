@@ -1,5 +1,5 @@
 /**
- * Página de estado pública e vigia de fora do Worker principal (DEC-355, **Proposto**; padrões
+ * Página de estado pública e vigia de fora do Worker principal (DEC-355, **Confirmado**; padrões
  * aceites por Paulo a 17/12/2026: `status.tredane.com`, verificação de minuto a minuto, histórico de
  * 24 h, aviso por e-mail à lista «Quem recebe os avisos» depois de 3 falhas seguidas).
  *

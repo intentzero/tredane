@@ -1,5 +1,5 @@
 /**
- * DEC-355 (Proposto) — aviso de erros de teste à lista de destinatários. Dados fictícios.
+ * DEC-355 (Confirmado) — aviso de erros de teste à lista de destinatários. Dados fictícios.
  */
 import { describe, expect, it } from 'vitest'
 import { asyncFromSync } from '../db/admin/async-store'

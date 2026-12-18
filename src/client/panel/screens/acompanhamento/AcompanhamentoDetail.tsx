@@ -178,6 +178,7 @@ export function AcompanhamentoDetail({
       section: 'contato',
       conversationId: data.conversationId,
       contactId: data.contactId,
+      fromOpportunityId: opportunityId,
     })
 
   return (

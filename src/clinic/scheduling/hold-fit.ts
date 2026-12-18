@@ -13,17 +13,16 @@
  * poucos blocos simultâneos de uma clínica.
  */
 import { SCHEDULE_GRID_MINUTES } from '../constants'
-import type { WeeklyWindowRow } from '../config/types'
+import { windowsCover, type DayWindow } from '../config/working-hours'
 import type { ClinicDb } from '../store'
 import {
   intervalsOverlap,
   listBlocksOverlapping,
   listConfirmedOccupyingResource,
-  weeklyCovers,
   type Interval,
   type OccupancyDayIndex,
 } from './occupancy'
-import { clinicDayOfWeek, clinicMinuteOfDay } from './timezone'
+import { clinicCivilDateFromUtc, clinicMinuteOfDay } from './timezone'
 
 const GRID_MS = SCHEDULE_GRID_MINUTES * 60_000
 
@@ -36,8 +35,13 @@ export type HoldNeed = {
 
 export type FitContext = {
   timezone: string
-  windows: WeeklyWindowRow[]
+  /** Expediente da profissional numa data civil (`WorkingHours.dayWindows`, DEC-369). */
+  dayWindows: (civilDate: string) => DayWindow[]
   nowMs: number
+}
+
+function fitCovers(ctx: FitContext, startsAt: number, minute: number, minutes: number): boolean {
+  return windowsCover(ctx.dayWindows(clinicCivilDateFromUtc(ctx.timezone, startsAt)), minute, minutes)
 }
 
 function firstGridStart(need: HoldNeed, nowMs: number): number {
@@ -62,8 +66,7 @@ export function earliestFit(
   ) {
     const minute = clinicMinuteOfDay(ctx.timezone, s)
     if (minute % SCHEDULE_GRID_MINUTES !== 0) continue
-    const dow = clinicDayOfWeek(ctx.timezone, s)
-    if (!weeklyCovers(ctx.windows, dow, minute, need.durationMinutes)) continue
+    if (!fitCovers(ctx, s, minute, need.durationMinutes)) continue
     const candidate = { startsAt: s, endsAt: s + durMs }
     if (busy.some((b) => intervalsOverlap(b, candidate))) continue
     return s
@@ -111,8 +114,7 @@ export function freeMinutesInWindow(
     s += GRID_MS
   ) {
     const minute = clinicMinuteOfDay(ctx.timezone, s)
-    const dow = clinicDayOfWeek(ctx.timezone, s)
-    if (!weeklyCovers(ctx.windows, dow, minute, SCHEDULE_GRID_MINUTES)) continue
+    if (!fitCovers(ctx, s, minute, SCHEDULE_GRID_MINUTES)) continue
     const cell = { startsAt: s, endsAt: s + GRID_MS }
     if (busy.some((b) => intervalsOverlap(b, cell))) continue
     free += SCHEDULE_GRID_MINUTES

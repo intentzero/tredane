@@ -9,6 +9,8 @@ import type {
   ServiceRow,
   WeeklyWindowRow,
   ClinicSettingsRow,
+  DateHoursRow,
+  SetDateHoursResult,
 } from '../clinic/config'
 
 export function serializeSettings(row: ClinicSettingsRow) {
@@ -135,6 +137,25 @@ export function serializeWindow(row: WeeklyWindowRow) {
   }
 }
 
+export function serializeDateHours(row: DateHoursRow) {
+  return {
+    id: row.id,
+    resourceId: row.resourceId,
+    civilDate: row.civilDate,
+    startMinute: row.startMinute,
+    endMinute: row.endMinute,
+  }
+}
+
+export function serializeDateHoursResult(result: SetDateHoursResult) {
+  return {
+    saved: result.saved,
+    windows: result.windows.map(serializeDateHours),
+    appointmentsOutside: result.appointmentsOutside.map(serializeAppointment),
+    nobodyAttends: result.nobodyAttends,
+  }
+}
+
 export function serializeBlock(row: ResourceBlockRow) {
   return {
     id: row.id,
@@ -177,6 +198,7 @@ export function serializeSnapshot(snap: ConfigSnapshot) {
     services: snap.services.map(serializeService),
     resources: snap.resources.map(serializeResource),
     weeklyWindows: snap.weeklyWindows.map(serializeWindow),
+    dateHours: snap.dateHours.map(serializeDateHours),
     blocks: snap.blocks.map(serializeBlock),
     readiness: serializeReadiness(snap.readiness),
   }

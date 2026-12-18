@@ -71,10 +71,19 @@ export function isWaitOverdue(c: InboxConversation, now = Date.now()): boolean {
  * «espera há N» — formato curto: min, h, d (DEC-231 fecha o ponto da DEC-162).
  */
 export function waitingLabel(since: number, now = Date.now()): string {
+  return `espera ${elapsedLabel(since, now)}`
+}
+
+/**
+ * «agora», «há N min», «há N h», «há N d»: o único jeito de dizer há quanto tempo algo começou
+ * no formato curto. Um componente nunca conta minutos à mão (a faixa «Precisa de alguém»
+ * chegou a dizer «há 5614 min»); `elapsedCopy.fence.test.ts` recusa-o.
+ */
+export function elapsedLabel(since: number, now = Date.now()): string {
   const min = Math.max(0, Math.floor((now - since) / 60_000))
-  if (min < 1) return 'espera agora'
-  if (min < 60) return `espera há ${min} min`
+  if (min < 1) return 'agora'
+  if (min < 60) return `há ${min} min`
   const h = Math.floor(min / 60)
-  if (h < 24) return `espera há ${h} h`
-  return `espera há ${Math.floor(h / 24)} d`
+  if (h < 24) return `há ${h} h`
+  return `há ${Math.floor(h / 24)} d`
 }

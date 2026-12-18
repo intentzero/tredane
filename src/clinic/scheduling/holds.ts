@@ -14,7 +14,7 @@
  */
 import type { Clock } from '../../db/clock'
 import { writeOperationalAudit } from '../audit'
-import { listEffectiveWeeklyWindows } from '../config/availability'
+import { loadWorkingHours } from '../config/working-hours'
 import { getResource } from '../config/resources'
 import { getService } from '../config/services'
 import { ensureClinicSettings } from '../config/settings'
@@ -110,9 +110,10 @@ function fitContext(
   professionalId: string,
   nowMs: number,
 ): FitContext {
+  const hours = loadWorkingHours(db, tenantId)
   return {
     timezone,
-    windows: listEffectiveWeeklyWindows(db, tenantId).filter((w) => w.resourceId === professionalId),
+    dayWindows: (date) => hours.dayWindows(professionalId, date),
     nowMs,
   }
 }

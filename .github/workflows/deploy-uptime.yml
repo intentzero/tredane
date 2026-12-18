@@ -1,4 +1,4 @@
-# Deploy da página de estado e vigia externo (`tredane-uptime`, DEC-355, Proposto).
+# Deploy da página de estado e vigia externo (`tredane-uptime`, DEC-355, Confirmado).
 # Worker à parte do painel/API: configuração em uptime/wrangler.jsonc, código em src/uptime/.
 # Só produção (vigia a produção). Manual: npx wrangler deploy --config uptime/wrangler.jsonc
 name: Deploy uptime

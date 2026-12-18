@@ -226,6 +226,45 @@ describe('HTTP — configuração da clínica (#28)', () => {
     }
   })
 
+  it('DEC-369: horário diferente numa data pela rota, só com permissão de configurar', async () => {
+    const { app, close, auth } = testConfigApp()
+    try {
+      const url = 'http://localhost/api/tenants/clinic-demo-a/config/resources/__clinic__/dates/2099-01-04'
+      const put = (user: string, body: unknown) =>
+        app.request(
+          url,
+          auth(user, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
+        )
+      const windows = [{ startMinute: 540, endMinute: 780 }]
+      expect((await put('user_synth_attendant_a', { windows })).status).toBe(403)
+      expect((await put('user_synth_owner_a', { windows: 'x' })).status).toBe(400)
+
+      const preview = await put('user_synth_owner_a', { windows, dryRun: true })
+      expect(preview.status).toBe(200)
+      expect(await preview.json()).toMatchObject({ saved: false, appointmentsOutside: [], nobodyAttends: true })
+
+      const saved = await put('user_synth_owner_a', { windows })
+      expect(saved.status).toBe(200)
+      expect(await saved.json()).toMatchObject({
+        saved: true,
+        windows: [{ resourceId: '__clinic__', civilDate: '2099-01-04', startMinute: 540, endMinute: 780 }],
+      })
+
+      const snap = await app.request('http://localhost/api/tenants/clinic-demo-a/config', auth('user_synth_owner_a'))
+      const body = (await snap.json()) as { dateHours: Array<{ civilDate: string }> }
+      expect(body.dateHours.map((d) => d.civilDate)).toEqual(['2099-01-04'])
+
+      const other = await app.request('http://localhost/api/tenants/clinic-demo-b/config', auth('user_synth_multi'))
+      expect(((await other.json()) as { dateHours: unknown[] }).dateHours).toEqual([])
+    } finally {
+      close()
+    }
+  })
+
   it('não vaza config entre clínicas; falha de validação não apaga cadastro', async () => {
     const { app, close, auth } = testConfigApp()
     try {
