@@ -421,9 +421,7 @@ export function WhatsappScreen({
         ) : null}
         <div className="wa-connect-head">
           <h2 className="setup-quick-title">Conecte o WhatsApp da clínica</h2>
-          <p className="setup-quick-lede">
-            É por este número que os clientes falam com a clínica. Sem ele, nenhuma conversa chega.
-          </p>
+          <p className="setup-quick-lede">Sem ele, nenhuma conversa chega.</p>
         </div>
         <section className="wa-connect-have" aria-labelledby="wa-have-t">
           <h3 id="wa-have-t" className="wa-connect-eyebrow">
