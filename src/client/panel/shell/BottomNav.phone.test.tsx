@@ -103,13 +103,16 @@ describe('barra do celular (DEC-334)', () => {
     expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ area: 'clientes', section: 'lista' }))
   })
 
-  it('no tablet e no desktop o menu lateral mantém o Acompanhar e não tem «Agendar»', () => {
-    setWidth(1024)
-    render(<BottomNav tenantId="t" active="acompanhamento" showClinica />)
-    const nav = screen.getByRole('navigation', { name: 'Áreas' })
-    expect(labels(nav)).toEqual(['Início', 'Conversas', 'Acompanhar', 'Agenda', 'Clientes', 'Clínica'])
-    expect(within(nav).getByRole('link', { name: 'Acompanhar' }).getAttribute('aria-current')).toBe('page')
-  })
+  it.each([1024, 1440])(
+    'a %ipx o menu lateral mantém o Acompanhar e não tem «Agendar» (no desktop está no cabeçalho, DEC-376)',
+    (px) => {
+      setWidth(px)
+      render(<BottomNav tenantId="t" active="acompanhamento" showClinica />)
+      const nav = screen.getByRole('navigation', { name: 'Áreas' })
+      expect(labels(nav)).toEqual(['Início', 'Conversas', 'Acompanhar', 'Agenda', 'Clientes', 'Clínica'])
+      expect(within(nav).getByRole('link', { name: 'Acompanhar' }).getAttribute('aria-current')).toBe('page')
+    },
+  )
 
   it('a profissional (só Agenda) não tem «Agendar» na barra', () => {
     setWidth(390)
@@ -206,11 +209,11 @@ describe('toque repetido e Agendar marcado (DEC-338)', () => {
 })
 
 /**
- * DEC-372 (2), quadro 6: com o fluxo do Agendar aberto, o menu marca o «Agendar» e não a Agenda,
- * em toda largura que tem um «Agendar» no menu (celular e desktop). No tablet não há «Agendar»
- * no menu lateral e a Agenda continua marcada. Uma só área marcada de cada vez.
+ * DEC-338 (6): com o fluxo do Agendar aberto, a barra do celular marca o «Agendar» e não a Agenda.
+ * No tablet e no desktop o menu lateral não tem «Agendar» (no desktop está no cabeçalho, DEC-376,
+ * onde fica marcado) e a Agenda continua marcada. Uma só área marcada de cada vez.
  */
-describe('Agendar aberto: o menu marca o Agendar (DEC-372 (2))', () => {
+describe('Agendar aberto: o menu marca o Agendar só no celular (DEC-338 (6), DEC-376)', () => {
   const agendar = { kind: 'area', area: 'agenda', tenantId: 't', section: 'agendar' } as const
   const agenda = { kind: 'area', area: 'agenda', tenantId: 't', section: 'dia' } as const
   const current = (nav: HTMLElement) =>
@@ -224,19 +227,11 @@ describe('Agendar aberto: o menu marca o Agendar (DEC-372 (2))', () => {
     [390, agenda, ['Agenda']],
     [1024, agendar, ['Agenda']],
     [1024, agenda, ['Agenda']],
-    [1440, agendar, ['Agendar']],
+    [1440, agendar, ['Agenda']],
     [1440, agenda, ['Agenda']],
   ] as const)('a %ipx em %o marca %o', (px, route, expected) => {
     setWidth(px)
     render(<BottomNav tenantId="t" active="agenda" showClinica route={route} />)
     expect(current(screen.getByRole('navigation', { name: 'Áreas' }))).toEqual(expected)
-  })
-
-  it('no desktop, tocar de novo no Agendar aberto não navega', async () => {
-    setWidth(1440)
-    const go = vi.spyOn(routes, 'navigatePanel').mockImplementation(() => undefined)
-    render(<BottomNav tenantId="t" active="agenda" showClinica route={agendar} />)
-    await userEvent.click(screen.getByRole('link', { name: 'Agendar' }))
-    expect(go).not.toHaveBeenCalled()
   })
 })
