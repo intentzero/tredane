@@ -16,6 +16,8 @@ type Props = {
   showSearch?: boolean
   /** DEC-271(f): a busca mostra as telas da Clínica só à responsável. */
   isOwner?: boolean
+  /** DEC-375 (6): nome e papel ao lado do avatar (só no fundo do menu lateral do desktop). */
+  roleLabel?: string
 }
 
 /** null = a carregar / indeterminado; true = push entregável; false = não chega aviso. */
@@ -65,6 +67,7 @@ export function ShellActions({
   accountPlacement,
   showSearch = false,
   isOwner = false,
+  roleLabel,
 }: Props) {
   const pushActive = useDevicePushActive(tenantId)
 
@@ -75,6 +78,7 @@ export function ShellActions({
         placement={accountPlacement}
         onOpenAvisos={() => navigatePanel({ kind: 'area', area: 'avisos', tenantId })}
         avisosOff={pushActive === false}
+        roleLabel={roleLabel}
         onOpenClinic={isOwner ? () => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'hub' }) : undefined}
       />
     </div>

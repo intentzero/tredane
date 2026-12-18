@@ -22055,8 +22055,7 @@ button.hub-tile:focus-visible {
 
 .panel-shell-desk,
 .panel-nav-head,
-.panel-nav-attention,
-.panel-nav-role {
+.panel-nav-attention {
   display: none;
 }
 
@@ -22253,14 +22252,6 @@ button.hub-tile:focus-visible {
 
   .panel-nav-attention + .panel-nav-actions {
     margin-top: 0;
-  }
-
-  .panel-nav-role {
-    display: block;
-    padding: var(--space-1) var(--space-3) 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-caption);
-    line-height: var(--line-height-caption);
   }
 
   .panel-shell-header {
@@ -27056,7 +27047,8 @@ button.hub-tile:focus-visible {
  * três linhas e «Ver todas (N)»; à direita «O que correu bem hoje», «Como vai a clínica» e as
  * linhas da assistente e da semana. Saem o cartão da frase e a pré-visualização da conversa.
  * No menu lateral (tablet e desktop) a área ativa é violeta cheio: o lilás claro confundia-se com
- * o chão. No desktop o «Agendar» lima abre o menu e a Clínica desce para o fundo. */
+ * o chão. A Clínica desce para o fundo do menu. O «Agendar» lima abriu o menu até à DEC-376, que o
+ * devolve ao cabeçalho. */
 @media (min-width: 768px) {
   .panel-app .panel-nav a[aria-current='page'],
   .panel-app .panel-nav a[aria-current='page']:hover,
@@ -27078,37 +27070,22 @@ button.hub-tile:focus-visible {
 }
 
 @media (min-width: 1280px) {
-  .panel-nav a.panel-nav-desk-agendar {
-    justify-content: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
-    border: var(--size-border-width) solid var(--color-accent-border);
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-fill);
-    color: var(--color-accent-on-fill);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .panel-nav a.panel-nav-desk-agendar:hover,
-  .panel-nav a.panel-nav-desk-agendar[data-hovered] {
-    background: var(--color-accent-hover);
-    color: var(--color-accent-on-fill);
-  }
-
-  .panel-nav a.panel-nav-desk-agendar:active {
-    background: var(--color-accent-pressed);
-  }
-
-  .panel-nav a.panel-nav-desk-agendar .panel-nav-label {
-    color: inherit;
-  }
-
   /*
-   * DEC-372 (2), quadro 6: com o Agendar aberto é ele o marcado no menu, e não a Agenda. Fica no
-   * tom premido do lima, com um anel por dentro na cor do texto, para se ler como «aqui».
+   * DEC-376 (Paulo, 18/12/2026): o «Agendar» lima volta ao cabeçalho, à direita da busca (revê a
+   * DEC-353 (3) nesse ponto). Com o fluxo aberto fica marcado como pedia a DEC-372 (2), quadro 6:
+   * tom premido do lima e anel por dentro na cor do texto, para se ler como «aqui».
    */
-  .panel-nav a.panel-nav-desk-agendar[aria-current='page'] {
-    background: var(--color-accent-pressed);
+  .panel-shell-agendar {
+    width: auto;
+    height: 44px;
+    padding: 0 var(--space-5);
+    font-size: var(--font-size-message);
+    line-height: var(--line-height-message);
+    text-decoration: none;
+  }
+
+  .panel-shell-agendar[aria-current='page'] {
+    background-color: var(--color-accent-pressed);
     box-shadow: inset 0 0 0 2px var(--color-accent-on-fill);
   }
 
@@ -27121,6 +27098,61 @@ button.hub-tile:focus-visible {
   .panel-nav a.panel-nav-rail-only,
   .panel-nav-actions {
     margin-top: auto;
+  }
+
+  /*
+   * DEC-375 (6): uma linha fina abre o grupo do fundo. Quando existe, é ela que empurra; o aviso,
+   * a Clínica e a conta ficam por baixo dela (o espaço entre o aviso e a Clínica vem a seguir).
+   */
+  .panel-nav-foot-rule {
+    display: block;
+    flex: none;
+    height: 1px;
+    margin: auto var(--space-3) var(--space-2);
+    background: var(--color-line-divider);
+  }
+
+  .panel-nav-foot-rule ~ :is(a.panel-nav-rail-only, .panel-nav-actions, .panel-nav-attention) {
+    margin-top: 0;
+  }
+
+  /* Conta com nome e papel ao lado do avatar (DEC-375 (6)): a linha inteira é o botão do menu. */
+  .panel-nav-actions .panel-avatar-btn--labeled {
+    width: 100%;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+    text-align: left;
+  }
+
+  /* O ponto dos avisos fica no canto do avatar, não no fim da linha. */
+  .panel-avatar-btn--labeled .panel-avatar-dot {
+    top: var(--space-1);
+    right: auto;
+    left: calc(var(--space-2) + 26px);
+  }
+
+  .panel-avatar-label {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .panel-avatar-label > strong {
+    overflow: hidden;
+    font-weight: var(--font-weight-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-avatar-label > span {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
   }
 
   .panel-nav-attention + a.panel-nav-rail-only {
