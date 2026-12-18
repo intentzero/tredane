@@ -1,0 +1,232 @@
+/**
+ * Datas e horas do painel, por papel, sempre no fuso da clínica (DEC-008).
+ *
+ * É o único sítio de `src/client` que lê um instante como dia e hora. Quem mostra uma data
+ * escolhe o papel, nunca as opções do `Intl`: assim a mesma coisa tem a mesma forma em toda
+ * a parte e nenhuma tela cai no fuso do navegador. `dateFormatFence.test.ts` recusa
+ * `Intl.DateTimeFormat`, `toLocale*String` e os `getHours()`/`getDate()`… locais fora daqui.
+ *
+ * Formas (17/12/2026):
+ * - hora: «14:00»; intervalo: «12:30–13:30»
+ * - data curta: «qua. 16/12» (com o ano, «qua. 16/12/2025», a mais de meio ano de hoje)
+ * - data com hora: «qua. 16/12 · 14:00»; com intervalo: «qua. 16/12 · 12:30–13:30»
+ * - quando (data com hora e palavra): «Hoje · 14:00», «Amanhã · 09:30», «Ontem · 18:10»;
+ *   no meio da frase, «hoje · 14:00»
+ * - dia por extenso: «Quarta, 16 de dezembro»
+ *
+ * Os nomes dos dias e dos meses são tabelas daqui, não do ICU do aparelho: a forma não muda
+ * de navegador para navegador. O `Intl` só serve para ler as partes do instante no fuso.
+ */
+
+const WEEKDAY_SHORT = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'] as const
+const WEEKDAY_LONG = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const
+const MONTH_LONG = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+] as const
+const MONTH_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const
+
+/** Partes civis de um instante no fuso dado; `weekday` 0 = domingo … 6 = sábado. */
+export type ZonedParts = {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+  weekday: number
+}
+
+const partsFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function partsFormatter(timeZone: string): Intl.DateTimeFormat {
+  let f = partsFormatters.get(timeZone)
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      weekday: 'short',
+    })
+    partsFormatters.set(timeZone, f)
+  }
+  return f
+}
+
+const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** Ano, mês, dia, hora, minuto e dia da semana de `ms` no fuso `timeZone`. */
+export function zonedParts(ms: number, timeZone: string): ZonedParts {
+  const out: Record<string, string> = {}
+  for (const p of partsFormatter(timeZone).formatToParts(new Date(ms))) out[p.type] = p.value
+  return {
+    year: Number(out.year),
+    month: Number(out.month),
+    day: Number(out.day),
+    hour: Number(out.hour) % 24,
+    minute: Number(out.minute),
+    weekday: EN_WEEKDAYS.indexOf(out.weekday ?? ''),
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Dia civil «AAAA-MM-DD» de `ms` no fuso da clínica (para comparar dias, não para mostrar). */
+export function civilDateKey(ms: number, timeZone: string): string {
+  const p = zonedParts(ms, timeZone)
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`
+}
+
+/** Minuto do dia (0–1439) de `ms` no fuso da clínica. */
+export function minuteOfDay(ms: number, timeZone: string): number {
+  const p = zonedParts(ms, timeZone)
+  return p.hour * 60 + p.minute
+}
+
+/** Dias civis de `fromMs` até `toMs` no fuso da clínica (0 = o mesmo dia; negativo = antes). */
+export function civilDayDiff(toMs: number, fromMs: number, timeZone: string): number {
+  const a = zonedParts(toMs, timeZone)
+  const b = zonedParts(fromMs, timeZone)
+  return Math.round(
+    (Date.UTC(a.year, a.month - 1, a.day) - Date.UTC(b.year, b.month - 1, b.day)) / 86_400_000,
+  )
+}
+
+/** «14:00». */
+export function formatTime(ms: number, timeZone: string): string {
+  const p = zonedParts(ms, timeZone)
+  return `${pad(p.hour)}:${pad(p.minute)}`
+}
+
+/** «12:30–13:30». */
+export function formatTimeRange(startMs: number, endMs: number, timeZone: string): string {
+  return `${formatTime(startMs, timeZone)}–${formatTime(endMs, timeZone)}`
+}
+
+/** «14h» ou «14h30»: a hora compacta das linhas estreitas (DEC-349, «Qui 14h»). */
+export function formatHourCompact(ms: number, timeZone: string): string {
+  const p = zonedParts(ms, timeZone)
+  return p.minute === 0 ? `${p.hour}h` : `${p.hour}h${pad(p.minute)}`
+}
+
+/** «qua.». */
+export function formatWeekdayShort(ms: number, timeZone: string): string {
+  return WEEKDAY_SHORT[zonedParts(ms, timeZone).weekday]!
+}
+
+/** «Quarta» (sem «-feira»). */
+export function formatWeekdayLong(ms: number, timeZone: string): string {
+  return WEEKDAY_LONG[zonedParts(ms, timeZone).weekday]!
+}
+
+/** Até meio ano de `now` o dia e o mês bastam; mais longe, o ano entra para não haver dúvida. */
+const YEARLESS_SPAN_MS = 183 * 86_400_000
+
+/**
+ * «16/12»; com o ano («16/12/2025») quando o dia está a mais de meio ano de `now`. Na virada
+ * do ano, «09/01» em dezembro é o janeiro que vem, sem ano.
+ */
+export function formatDayMonth(ms: number, timeZone: string, now: number = Date.now()): string {
+  const p = zonedParts(ms, timeZone)
+  const base = `${pad(p.day)}/${pad(p.month)}`
+  return Math.abs(ms - now) < YEARLESS_SPAN_MS ? base : `${base}/${p.year}`
+}
+
+/** «qua. 16/12» (ou «qua. 16/12/2025» a mais de meio ano de hoje). */
+export function formatShortDate(ms: number, timeZone: string, now: number = Date.now()): string {
+  return `${formatWeekdayShort(ms, timeZone)} ${formatDayMonth(ms, timeZone, now)}`
+}
+
+/** «qua. 16/12 · 14:00». */
+export function formatDateTime(ms: number, timeZone: string, now: number = Date.now()): string {
+  return `${formatShortDate(ms, timeZone, now)} · ${formatTime(ms, timeZone)}`
+}
+
+/** «qua. 16/12 · 12:30–13:30». */
+export function formatDateTimeRange(
+  startMs: number,
+  endMs: number,
+  timeZone: string,
+  now: number = Date.now(),
+): string {
+  return `${formatShortDate(startMs, timeZone, now)} · ${formatTimeRange(startMs, endMs, timeZone)}`
+}
+
+/** «Hoje», «Amanhã» ou «Ontem» quando o dia é um desses no fuso da clínica; senão `null`. */
+export function relativeDayWord(ms: number, timeZone: string, now: number = Date.now()): string | null {
+  const diff = civilDayDiff(ms, now, timeZone)
+  if (diff === 0) return 'Hoje'
+  if (diff === 1) return 'Amanhã'
+  if (diff === -1) return 'Ontem'
+  return null
+}
+
+/** «Hoje», «Amanhã», «Ontem» ou «qua. 16/12». */
+export function formatDay(ms: number, timeZone: string, now: number = Date.now()): string {
+  return relativeDayWord(ms, timeZone, now) ?? formatShortDate(ms, timeZone, now)
+}
+
+/** «Hoje · 14:00», «Amanhã · 09:30», «Ontem · 18:10» ou «qua. 16/12 · 14:00». */
+export function formatWhen(ms: number, timeZone: string, now: number = Date.now()): string {
+  return `${formatDay(ms, timeZone, now)} · ${formatTime(ms, timeZone)}`
+}
+
+/** O mesmo que `formatWhen`, para o meio da frase: «desde hoje · 14:00», «desde qua. 16/12 · 14:00». */
+export function formatWhenInSentence(ms: number, timeZone: string, now: number = Date.now()): string {
+  const word = relativeDayWord(ms, timeZone, now)
+  const day = word ? word.toLowerCase() : formatShortDate(ms, timeZone, now)
+  return `${day} · ${formatTime(ms, timeZone)}`
+}
+
+/** «16 de dezembro». */
+export function formatDayMonthLong(ms: number, timeZone: string): string {
+  const p = zonedParts(ms, timeZone)
+  return `${p.day} de ${MONTH_LONG[p.month - 1]}`
+}
+
+/** «16 dez»: dia e mês abreviado, para cabeçalhos estreitos. */
+export function formatDayMonthShort(ms: number, timeZone: string): string {
+  const p = zonedParts(ms, timeZone)
+  return `${p.day} ${MONTH_SHORT[p.month - 1]}`
+}
+
+/** «Quarta, 16 de dezembro». */
+export function formatLongDate(ms: number, timeZone: string): string {
+  return `${formatWeekdayLong(ms, timeZone)}, ${formatDayMonthLong(ms, timeZone)}`
+}
+
+/** «dezembro de 2026». */
+export function formatMonthYear(ms: number, timeZone: string): string {
+  const p = zonedParts(ms, timeZone)
+  return `${MONTH_LONG[p.month - 1]} de ${p.year}`
+}
+
+/** «Dezembro» no ano de `now`, «Dezembro de 2025» noutro ano (títulos de grupos por mês). */
+export function formatMonthHeading(ms: number, timeZone: string, now: number = Date.now()): string {
+  const p = zonedParts(ms, timeZone)
+  const name = MONTH_LONG[p.month - 1]!
+  const cap = `${name.charAt(0).toUpperCase()}${name.slice(1)}`
+  return p.year === zonedParts(now, timeZone).year ? cap : `${cap} de ${p.year}`
+}
+
+/**
+ * «16/12/1990»: uma data civil guardada como «AAAA-MM-DD» (aniversário), que não é um
+ * instante e por isso não tem fuso.
+ */
+export function formatCivilDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-')
+  return `${d}/${m}/${y}`
+}

@@ -4,6 +4,7 @@ import { Button, Dialog, Input, Modal, ModalOverlay, SearchField } from 'react-a
 import type { PanelApi, PersonSearchItem } from '../api'
 import { useAuthSession } from '../auth/AuthContext'
 import { getClinicTimezone } from '../clinicTimezone'
+import { formatWhen, formatWhenInSentence } from '../format/dates'
 import { friendlyError } from '../copy/errors'
 import { navigatePanel, panelHref, type PanelRoute } from '../routes'
 import { contactLabel, maskPhone } from '../screens/inbox/format'
@@ -29,39 +30,9 @@ function effectiveQuery(raw: string): string {
   return /^[\d\s()+.-]+$/.test(q) ? q.replace(/\D/g, '') : q
 }
 
-function timeOf(ms: number, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(ms))
-}
-
-function civil(ms: number, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(ms))
-}
-
-/** «Hoje, 15:00», «Amanhã, 09:30», «sex 13, 09:30» ou «13/02/2027» no fuso da clínica. */
+/** «Hoje · 15:00», «Amanhã · 09:30» ou «sex. 13/02 · 09:30» no fuso da clínica. */
 export function whenLabel(ms: number, now: number, timeZone: string): string {
-  const day = civil(ms, timeZone)
-  const today = civil(now, timeZone)
-  const tomorrow = civil(now + 86_400_000, timeZone)
-  const time = timeOf(ms, timeZone)
-  if (day === today) return `Hoje, ${time}`
-  if (day === tomorrow) return `Amanhã, ${time}`
-  if (Math.abs(ms - now) < 7 * 86_400_000) {
-    const wd = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'short', day: 'numeric' })
-      .format(new Date(ms))
-      .replace('.', '')
-    return `${wd}, ${time}`
-  }
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(new Date(ms))
+  return formatWhen(ms, timeZone, now)
 }
 
 /**
@@ -87,7 +58,7 @@ export function conversationLine(
   if (c.needsPerson) return { text: `Precisa de alguém · ${who}`, late: true }
   if (c.lastMessageDirection === 'inbound' && c.lastMessageAt != null) {
     const late = c.waitAlertAt != null && now >= c.waitAlertAt
-    return { text: `Espera resposta desde ${whenLabel(c.lastMessageAt, now, timeZone)} · ${who}`, late }
+    return { text: `Espera resposta desde ${formatWhenInSentence(c.lastMessageAt, timeZone, now)} · ${who}`, late }
   }
   return { text: `Em dia · ${who}`, late: false }
 }

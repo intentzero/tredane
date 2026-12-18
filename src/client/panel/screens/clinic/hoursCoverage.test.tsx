@@ -3,7 +3,10 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClinicConfigSnapshot, PanelApi } from '../../api'
 
-vi.mock('../../routes', () => ({ navigatePanel: vi.fn() }))
+vi.mock('../../routes', async (orig) => ({
+  ...(await orig<typeof import('../../routes')>()),
+  navigatePanel: vi.fn(),
+}))
 vi.mock('../../ui/useMediaQuery', () => ({ useMediaQuery: () => false }))
 
 import { ClinicHoursScreen } from './ClinicHoursScreen'

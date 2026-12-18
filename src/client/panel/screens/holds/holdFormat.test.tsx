@@ -19,7 +19,7 @@ describe('holdFormat', () => {
     const s = civilMinuteToEpoch('2026-11-03', 480, TZ)
     expect(periodChip(s, civilMinuteToEpoch('2026-11-03', 720, TZ), TZ)).toBe('manhã')
     expect(periodChip(s + 3_600_000, civilMinuteToEpoch('2026-11-03', 780, TZ), TZ)).toBe('9h–13h')
-    expect(shortDay(s, TZ)).toBe('Ter 3/11')
+    expect(shortDay(s, TZ)).toBe('ter. 03/11')
     expect(durationLabel(60)).toBe('1 h')
     expect(durationLabel(90)).toBe('1h30')
     expect(durationLabel(45)).toBe('45 min')

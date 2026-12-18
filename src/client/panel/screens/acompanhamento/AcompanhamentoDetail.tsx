@@ -20,6 +20,7 @@ import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { UndoToast, useToast } from '../../states/UndoToast'
 import type { OpportunityStage } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
+import { formatDateTime } from '../../format/dates'
 import { friendlyError } from '../../copy/errors'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { useStaffLabel } from '../../team/TeamDirectory'
@@ -168,15 +169,7 @@ export function AcompanhamentoDetail({
     data.nextAppointmentStartsAt,
     data.missingAppointment,
     Date.now(),
-    (ms) =>
-      new Date(ms).toLocaleString('pt-BR', {
-        weekday: 'short',
-        day: '2-digit',
-        month: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: timezone,
-      }),
+    (ms) => formatDateTime(ms, timezone),
   )
   const openConversation = () =>
     navigatePanel({

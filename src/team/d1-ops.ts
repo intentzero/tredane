@@ -832,7 +832,70 @@ export async function d1GetProfessionalLogin(
   }
 }
 
-/** Liga ficha a membro activo da Equipe (DEC-204 revista). Não envia convite. */
+/** DEC-371: anula o convite que a ficha mandou (ver `cancelLoginInvitation`). */
+async function d1CancelLoginInvitation(
+  db: D1Database,
+  input: {
+    tenantId: string
+    resourceId: string
+    actorClerkUserId: string
+    now: number
+    keepEmail?: string
+  },
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT invitation_id, normalized_email FROM professional_logins
+       WHERE tenant_id = ? AND resource_id = ?`,
+    )
+    .bind(input.tenantId, input.resourceId)
+    .first<{ invitation_id: string | null; normalized_email: string }>()
+  if (!row?.invitation_id) return false
+  if (input.keepEmail !== undefined && row.normalized_email === input.keepEmail) return false
+  const done = await db
+    .prepare(
+      `UPDATE tenant_invitations
+       SET status = 'cancelled', cancelled_at = ?, cancelled_by_clerk_user_id = ?
+       WHERE id = ? AND tenant_id = ? AND status = 'pending'`,
+    )
+    .bind(input.now, input.actorClerkUserId, row.invitation_id, input.tenantId)
+    .run()
+  await db
+    .prepare(
+      `UPDATE professional_logins SET invitation_id = NULL WHERE tenant_id = ? AND resource_id = ?`,
+    )
+    .bind(input.tenantId, input.resourceId)
+    .run()
+  if ((done.meta.changes ?? 0) !== 1) return false
+  await audit(db, {
+    actorClerkUserId: input.actorClerkUserId,
+    tenantId: input.tenantId,
+    action: 'invitation.cancel',
+    objectType: 'tenant_invitation',
+    objectId: row.invitation_id,
+    now: input.now,
+    metadata: { via: 'professional_login', resourceId: input.resourceId },
+  })
+  return true
+}
+
+/** DEC-371: grava na ficha o convite que ela acabou de mandar. */
+export async function d1RecordLoginInvitation(
+  db: D1Database,
+  input: { tenantId: string; resourceId: string; invitationId: string },
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE professional_logins SET invitation_id = ? WHERE tenant_id = ? AND resource_id = ?`,
+    )
+    .bind(input.invitationId, input.tenantId, input.resourceId)
+    .run()
+}
+
+/**
+ * Liga ficha a membro activo da Equipe (DEC-204 revista) ou guarda o e-mail de quem ainda não
+ * entrou (DEC-371). Não envia convite: a rota emite-o.
+ */
 export async function d1LinkProfessionalLogin(
   db: D1Database,
   _transport: EmailTransport,
@@ -850,20 +913,18 @@ export async function d1LinkProfessionalLogin(
   await requireOwner(db, input.tenantId, input.actorClerkUserId)
   const email = normalizeEmail(input.email)
   if (!email.includes('@')) throw new ConflictError('email_invalid', 'E-mail inválido')
+  // DEC-371: sem membro, a ficha guarda o e-mail à espera; o convite sai pela rota e o aceite
+  // liga a ficha pelo e-mail. Com membro escolhido, tem de estar activo.
   const bound = input.boundClerkUserId?.trim() || null
-  if (!bound) {
-    throw new ConflictError(
-      'membership_required',
-      'Convide a pessoa na Equipe antes de ligar a ficha',
-    )
-  }
-  const membership = await db
-    .prepare(
-      `SELECT role, status FROM tenant_memberships WHERE tenant_id = ? AND clerk_user_id = ?`,
-    )
-    .bind(input.tenantId, bound)
-    .first<{ role: string; status: string }>()
-  if (!membership || membership.status !== 'active') {
+  const membership = bound
+    ? await db
+        .prepare(
+          `SELECT role, status FROM tenant_memberships WHERE tenant_id = ? AND clerk_user_id = ?`,
+        )
+        .bind(input.tenantId, bound)
+        .first<{ role: string; status: string }>()
+    : null
+  if (bound && (!membership || membership.status !== 'active')) {
     throw new ConflictError(
       'membership_required',
       'Convide a pessoa na Equipe antes de ligar a ficha',
@@ -879,13 +940,15 @@ export async function d1LinkProfessionalLogin(
   if (other) {
     throw new ConflictError('professional_email_taken', 'Este e-mail já está ligado a outra profissional')
   }
-  const otherUser = await db
-    .prepare(
-      `SELECT resource_id FROM professional_logins
-       WHERE tenant_id = ? AND clerk_user_id = ? AND resource_id <> ?`,
-    )
-    .bind(input.tenantId, bound, input.resourceId)
-    .first<{ resource_id: string }>()
+  const otherUser = bound
+    ? await db
+        .prepare(
+          `SELECT resource_id FROM professional_logins
+           WHERE tenant_id = ? AND clerk_user_id = ? AND resource_id <> ?`,
+        )
+        .bind(input.tenantId, bound, input.resourceId)
+        .first<{ resource_id: string }>()
+    : null
   if (otherUser) {
     throw new ConflictError(
       'professional_user_taken',
@@ -936,6 +999,14 @@ export async function d1LinkProfessionalLogin(
       }
     }
   }
+  // Trocar o e-mail anula o convite que a ficha mandou para o e-mail anterior.
+  await d1CancelLoginInvitation(db, {
+    tenantId: input.tenantId,
+    resourceId: input.resourceId,
+    actorClerkUserId: input.actorClerkUserId,
+    now: input.now,
+    keepEmail: email,
+  })
   await db
     .prepare(
       `INSERT INTO professional_logins (
@@ -951,7 +1022,9 @@ export async function d1LinkProfessionalLogin(
 
   const desired = input.alsoAttendant ? 'attendant' : 'professional'
   let membershipRole: string | null = null
-  if (membership.role === 'owner') {
+  if (!bound || !membership) {
+    membershipRole = null
+  } else if (membership.role === 'owner') {
     membershipRole = 'owner'
   } else if (membership.role !== desired) {
     await db
@@ -978,6 +1051,13 @@ export async function d1ReleaseProfessionalLogin(
   const row = await d1GetProfessionalLogin(db, input.tenantId, input.resourceId)
   if (!row) return { revoked: false }
   let revoked = false
+  // Desativar ou excluir a ficha anula o convite que ela mandou e ainda não foi aceite.
+  await d1CancelLoginInvitation(db, {
+    tenantId: input.tenantId,
+    resourceId: input.resourceId,
+    actorClerkUserId: input.actorClerkUserId,
+    now: input.now,
+  })
   if (row.clerkUserId) {
     const updated = await db
       .prepare(

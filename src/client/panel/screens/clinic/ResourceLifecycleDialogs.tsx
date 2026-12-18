@@ -1,6 +1,7 @@
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { PanelSelect } from '../../ui/PanelSelect'
 import type { ResourceFutureAppointment } from '../../api'
+import { formatDateTime } from '../../format/dates'
 
 /** Valor da escolha «manter» por compromisso (não remaneja). */
 export const KEEP = '__keep__'
@@ -14,14 +15,7 @@ export function defaultChoices(appointments: ResourceFutureAppointment[]): Futur
 }
 
 export function formatAppointmentWhen(ms: number, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    weekday: 'short',
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(ms)
+  return formatDateTime(ms, timeZone)
 }
 
 type FutureProps = {

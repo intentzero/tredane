@@ -16,12 +16,12 @@ describe('formatPhone', () => {
 describe('formatWhen', () => {
   const now = Date.UTC(2026, 9, 27, 18, 0)
 
-  it('omite o ano no ano atual, no horário de Brasília', () => {
-    expect(formatWhen(Date.UTC(2026, 9, 27, 15, 35), now)).toBe('27/10 às 12:35')
+  it('hoje e a hora no horário de Brasília', () => {
+    expect(formatWhen(Date.UTC(2026, 9, 27, 15, 35), now)).toBe('hoje · 12:35')
   })
 
-  it('mostra o ano quando é de outro ano', () => {
-    expect(formatWhen(Date.UTC(2025, 11, 30, 15, 35), now)).toBe('30/12/2025 às 12:35')
+  it('mostra o ano quando está a mais de meio ano', () => {
+    expect(formatWhen(Date.UTC(2025, 11, 30, 15, 35), now)).toBe('ter. 30/12/2025 · 12:35')
   })
 })
 

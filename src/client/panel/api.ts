@@ -2408,7 +2408,7 @@ export function createPanelApi(getToken: TokenGetter) {
       tenantId: string,
       resourceId: string,
       opts?: FetchOpts,
-    ): Promise<{ email: string; alsoAttendant: boolean } | null> {
+    ): Promise<{ email: string; alsoAttendant: boolean; pending: boolean } | null> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/professional-logins/${encodeURIComponent(resourceId)}`,
         {},
@@ -2417,10 +2417,15 @@ export function createPanelApi(getToken: TokenGetter) {
       assertGeneration(opts)
       if (!res.ok) throw await parseError(res)
       const data = (await res.json()) as {
-        login?: { email?: string; alsoAttendant?: boolean } | null
+        login?: { email?: string; alsoAttendant?: boolean; clerkUserId?: string | null } | null
       }
       if (!data.login?.email) return null
-      return { email: data.login.email, alsoAttendant: data.login.alsoAttendant === true }
+      return {
+        email: data.login.email,
+        alsoAttendant: data.login.alsoAttendant === true,
+        // DEC-371: ficha à espera de quem ainda não aceitou o convite.
+        pending: !data.login.clerkUserId,
+      }
     },
 
     async linkProfessionalLogin(
@@ -2428,7 +2433,7 @@ export function createPanelApi(getToken: TokenGetter) {
       resourceId: string,
       input: { email: string; alsoAttendant: boolean; clerkUserId?: string },
       opts?: FetchOpts,
-    ): Promise<void> {
+    ): Promise<{ invitationSent: boolean; pending: boolean }> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/professional-logins/${encodeURIComponent(resourceId)}`,
         {
@@ -2440,6 +2445,14 @@ export function createPanelApi(getToken: TokenGetter) {
       )
       assertGeneration(opts)
       if (!res.ok) throw await parseError(res)
+      const data = (await res.json().catch(() => ({}))) as {
+        invitationSent?: boolean
+        login?: { clerkUserId?: string | null } | null
+      }
+      return {
+        invitationSent: data.invitationSent === true,
+        pending: data.login != null && !data.login.clerkUserId,
+      }
     },
 
     async releaseProfessionalLogin(

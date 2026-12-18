@@ -12,6 +12,7 @@ import { StagingClearAppointmentsCard } from './StagingClearAppointmentsCard'
 import { StagingResetCard } from './StagingResetCard'
 import { isStagingHostname } from './whatsapp/WhatsappDevSyncAction'
 import { ClinicHub } from './ClinicHub'
+import { ClinicReadyScreen } from './ClinicReadyScreen'
 import { ClinicContext } from './ClinicContext'
 import { ClinicPanel } from './ClinicPanel'
 import { ConferirScreen } from './ConferirScreen'
@@ -32,6 +33,7 @@ import { EquipeScreen } from './EquipeScreen'
 import { ClinicSubScreen } from './ClinicSubHeader'
 import { ClinicHeadingStateProvider, ClinicPageHeader } from './ClinicPageHeader'
 import { ClinicSkeleton, type ClinicSkeletonShape } from './ClinicSkeleton'
+import { SetupTop } from './SetupTop'
 
 type Props = {
   tenantId: string
@@ -58,6 +60,8 @@ export function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
   switch (section) {
     case 'hub':
       return { title: 'Clínica', shape: 'index', header: false, mobileSub: false, wideColumn: true }
+    case 'pronta':
+      return { title: 'Clínica pronta', shape: 'cards', header: false, mobileSub: false }
     case 'conferir':
       return {
         title: 'Conferir',
@@ -339,6 +343,8 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
           mode={mode}
           clinicName={clinicName}
           isOwner={isOwner}
+          agendaReady={snap?.readiness.agendaConfigured ?? false}
+          setupTop={snap && isOwner ? <SetupTop tenantId={tenantId} snap={snap} current="whatsapp" /> : null}
         />,
       ),
     )
@@ -432,6 +438,16 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
   let bare = false
   const body = (() => {
     switch (section) {
+      case 'pronta':
+        return (
+          <ClinicReadyScreen
+            tenantId={tenantId}
+            api={api}
+            generation={generation}
+            snap={snap}
+            isOwner={isOwner}
+          />
+        )
       case 'hub':
         return (
           <ClinicHub
@@ -532,6 +548,8 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
       case 'profissional': {
         const form = (
           <ResourceForm
+            // Uma ficha por id: de «novo» para a ficha criada, o estado não passa de uma para a outra.
+            key={entityId ?? 'novo'}
             tenantId={tenantId}
             kind="professional"
             entityId={entityId ?? 'novo'}
@@ -551,6 +569,8 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
       case 'sala': {
         const form = (
           <ResourceForm
+            // Uma ficha por id: de «novo» para a ficha criada, o estado não passa de uma para a outra.
+            key={entityId ?? 'novo'}
             tenantId={tenantId}
             kind="room"
             entityId={entityId ?? 'novo'}

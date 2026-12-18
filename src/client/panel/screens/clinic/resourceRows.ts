@@ -7,12 +7,12 @@ import { variantOptionsLabel } from '../../../../clinic/catalog/variant-kind'
 import type { ClinicConfigSnapshot, ClinicResource, ClinicService } from '../../api'
 import { CLINIC_SCOPE_ID, windowsOf } from './clinicHours'
 import { formatMinutes, formatPriceCents } from './format'
+import { zonedParts } from '../../format/dates'
 
 /** 1 = segunda … 7 = domingo, no fuso da clínica. */
 export function dayOfWeekIn(now: number, timeZone: string): number {
-  const name = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(now)
-  const index = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(name)
-  return index + 1
+  const weekday = zonedParts(now, timeZone).weekday
+  return weekday === 0 ? 7 : weekday
 }
 
 function joinNames(names: string[]): string {

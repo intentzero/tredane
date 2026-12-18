@@ -19,6 +19,7 @@ import {
   TextField,
 } from 'react-aria-components'
 import type { PanelApi, TeamInvitation, TeamMemberLite, TeamSnapshot } from '../../api'
+import { canResendNow, resendButtonLabel } from './inviteResend'
 import { PanelApiError } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import {
@@ -90,29 +91,6 @@ export function expiresInLabel(expiresAt: number, nowMs: number): string {
     return hours === 1 ? 'expira em 1 hora' : `expira em ${hours} horas`
   }
   return `expira em ${Math.round(ms / (24 * hourMs))} dias`
-}
-
-function cooldownLeftMs(inv: TeamInvitation, nowMs: number): number {
-  if (inv.lastResentAt != null) {
-    return Math.max(0, inv.resend.cooldownMs - (nowMs - inv.lastResentAt))
-  }
-  return Math.max(0, inv.resend.cooldownRemainingMs)
-}
-
-function resendButtonLabel(inv: TeamInvitation, nowMs: number): string {
-  const left = cooldownLeftMs(inv, nowMs)
-  if (left > 0) {
-    const mins = Math.max(1, Math.ceil(left / 60_000))
-    return mins === 1 ? 'Reenviar em 1 min' : `Reenviar em ${mins} min`
-  }
-  if (inv.resend.remainingInWindow <= 0) return 'Limite de reenvios'
-  return 'Reenviar'
-}
-
-function canResendNow(inv: TeamInvitation, nowMs: number): boolean {
-  if (!inv.manageActions.canCancel) return false
-  if (inv.resend.remainingInWindow <= 0) return false
-  return cooldownLeftMs(inv, nowMs) === 0
 }
 
 function hasLinkedFicha(m: TeamMemberLite): boolean {
@@ -474,7 +452,7 @@ function EquipeScreenInner({
         tenantId={tenantId}
         title="Equipe"
         state={loading ? null : `${memberCount} ${memberCount === 1 ? 'pessoa' : 'pessoas'}`}
-        description="Quem entra no painel e o que pode fazer. Para quem executa serviços, depois do convite use «Também executa serviços…» no membro (abre a ficha em Profissionais)."
+        description="Quem entra no painel e o que pode fazer. Quem executa serviços pode ser convidado já pela ficha, em Profissionais; quem já é membro ganha a ficha em «Também executa serviços…»."
         action={
           <Button
             className="panel-btn panel-btn-primary equipe-invite-cta"
@@ -671,8 +649,8 @@ function EquipeScreenInner({
             <div>
               <dt>Profissional</dt>
               <dd>
-                Não se cria neste ⋮: primeiro o convite na Equipe, depois a ficha em Profissionais
-                (atalho «Também executa serviços…»). Vê o dia inteiro da agenda, com a coluna dela em
+                Convida-se pela ficha, em Profissionais, ou, para quem já é membro, com «Também
+                executa serviços…». Vê o dia inteiro da agenda, com a coluna dela em
                 destaque. Não vê conversas nem marca horários. Com «Também atende no {channel}» na
                 ficha, a conta continua de atendente.
               </dd>

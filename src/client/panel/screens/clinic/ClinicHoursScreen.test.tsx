@@ -3,7 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClinicConfigSnapshot, PanelApi } from '../../api'
 
-vi.mock('../../routes', () => ({ navigatePanel: vi.fn() }))
+vi.mock('../../routes', async (orig) => ({
+  ...(await orig<typeof import('../../routes')>()),
+  navigatePanel: vi.fn(),
+}))
 const media = vi.hoisted(() => ({ wide: false }))
 vi.mock('../../ui/useMediaQuery', () => ({ useMediaQuery: () => media.wide }))
 
@@ -218,6 +221,11 @@ describe('Horário da clínica — primeira vez e desktop (DEC-360)', () => {
   function empty(): ClinicConfigSnapshot {
     const s = snap()
     s.weeklyWindows = [win('p2', 2, 600, 1140), win('p2', 3, 600, 1140)] as ClinicConfigSnapshot['weeklyWindows']
+    // Nada mais falta na configuração: o botão só guarda («Salvar horário»).
+    s.readiness = {
+      missing: [],
+      counts: { servicesActive: 2, professionalsActive: 2, roomsActive: 0, resourcesWithWeekly: 1 },
+    } as unknown as ClinicConfigSnapshot['readiness']
     return s
   }
 
@@ -277,6 +285,56 @@ describe('Horário da clínica — primeira vez e desktop (DEC-360)', () => {
     expect(screen.queryByRole('button', { name: 'Salvar horário' })).toBeNull()
     expect(screen.getByRole('switch', { name: 'Sábado: fechada' })).toBeTruthy()
     expect(a.setWeeklyWindows).not.toHaveBeenCalled()
+  })
+})
+
+describe('Primeiro horário num passo da configuração: «Salvar e continuar»', () => {
+  function newClinic(): ClinicConfigSnapshot {
+    const s = snap()
+    s.resources = []
+    s.services = []
+    s.weeklyWindows = []
+    s.readiness = {
+      missing: ['service', 'professional', 'weekly_availability', 'whatsapp'],
+      counts: { servicesActive: 0, professionalsActive: 0, roomsActive: 0, resourcesWithWeekly: 0 },
+    } as unknown as ClinicConfigSnapshot['readiness']
+    return s
+  }
+
+  it('guarda e só depois de o servidor devolver o horário segue para as profissionais', async () => {
+    media.wide = false
+    const { navigatePanel } = await import('../../routes')
+    vi.mocked(navigatePanel).mockClear()
+    const a = api()
+    const { rerender } = render(
+      <ClinicHoursScreen tenantId="t" snap={newClinic()} api={a} generation={1} onSaved={async () => undefined} />,
+    )
+    expect(screen.getByText('A seguir: profissionais')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    await waitFor(() => expect(a.setWeeklyWindows).toHaveBeenCalled())
+    expect(navigatePanel).not.toHaveBeenCalled()
+    const after = newClinic()
+    after.weeklyWindows = [win('__clinic__', 1, 540, 1080)] as ClinicConfigSnapshot['weeklyWindows']
+    rerender(<ClinicHoursScreen tenantId="t" snap={after} api={a} generation={1} onSaved={async () => undefined} />)
+    await waitFor(() =>
+      expect(navigatePanel).toHaveBeenCalledWith({
+        kind: 'area',
+        area: 'clinica',
+        tenantId: 't',
+        section: 'profissional',
+        entityId: 'novo',
+      }),
+    )
+  })
+
+  it('com uma profissional que segue o horário da clínica, o passo seguinte são os serviços', () => {
+    media.wide = false
+    const s = newClinic()
+    s.resources = snap().resources.filter((r) => r.id === 'p1')
+    s.readiness.missing = ['service', 'weekly_availability', 'whatsapp']
+    s.readiness.counts.professionalsActive = 1
+    render(<ClinicHoursScreen tenantId="t" snap={s} api={api()} generation={1} onSaved={async () => undefined} />)
+    expect(screen.getByText('A seguir: serviços')).toBeTruthy()
   })
 })
 

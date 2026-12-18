@@ -1,0 +1,72 @@
+{
+  "src/client/admin/custos/CustosAgora.tsx": {
+    "intl": 3
+  },
+  "src/client/admin/custos/CustosGlobal.tsx": {
+    "toLocale": 6
+  },
+  "src/client/admin/custos/CustosTab.tsx": {
+    "toLocale": 5
+  },
+  "src/client/admin/custos/SixMonths.tsx": {
+    "intl": 1
+  },
+  "src/client/admin/custos/costFormat.ts": {
+    "intl": 6
+  },
+  "src/client/admin/format.ts": {
+    "intl": 4
+  },
+  "src/client/clientweb/BookFlow.tsx": {
+    "intl": 1
+  },
+  "src/client/clientweb/PixDeadline.tsx": {
+    "intl": 1
+  },
+  "src/client/clientweb/SeusDados.tsx": {
+    "hora-local": 1,
+    "intl": 1
+  },
+  "src/client/clientweb/booking-model.ts": {
+    "intl": 3
+  },
+  "src/client/clientweb/format.ts": {
+    "intl": 1
+  },
+  "src/client/clientweb/parts.tsx": {
+    "intl": 2
+  },
+  "src/client/panel/screens/agenda/AgendaMiniMonth.tsx": {
+    "intl": 1
+  },
+  "src/client/panel/screens/agenda/AgendaWeekGrid.tsx": {
+    "intl": 1
+  },
+  "src/client/panel/screens/agenda/AgendarScreen.tsx": {
+    "intl": 2
+  },
+  "src/client/panel/screens/agenda/AgendarSteps.tsx": {
+    "intl": 1
+  },
+  "src/client/panel/screens/agenda/AttendanceBar.tsx": {
+    "toLocale": 1
+  },
+  "src/client/panel/screens/agenda/CompromissoScreen.tsx": {
+    "toLocale": 2
+  },
+  "src/client/panel/screens/agenda/agendarModel.ts": {
+    "toLocale": 1
+  },
+  "src/client/panel/screens/agenda/dayGrid.ts": {
+    "intl": 1
+  },
+  "src/client/panel/screens/agenda/dayHeading.ts": {
+    "intl": 1
+  },
+  "src/client/panel/screens/agenda/format.ts": {
+    "intl": 7
+  },
+  "src/client/prova/react-aria/Agendar.tsx": {
+    "toLocale": 1
+  }
+}

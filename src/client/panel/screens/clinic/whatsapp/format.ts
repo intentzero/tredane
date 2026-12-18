@@ -8,34 +8,15 @@ export function formatPhone(display: string | null | undefined): string {
 }
 
 import { getClinicTimezone } from '../../../clinicTimezone'
+import { formatWhenInSentence } from '../../../format/dates'
 
-/** «27/10 às 12:35»; com o ano quando não é o ano atual. */
+/** «hoje · 12:35», «ontem · 09:10», «ter. 27/10 · 12:35»; com o ano fora do ano corrente. */
 export function formatWhen(
   ms: number | null | undefined,
   now: number = Date.now(),
 ): string {
   if (ms == null) return '—'
-  try {
-    const parts = new Intl.DateTimeFormat('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-      timeZone: getClinicTimezone(),
-    }).formatToParts(new Date(ms))
-    const get = (t: Intl.DateTimeFormatPartTypes) =>
-      parts.find((p) => p.type === t)?.value ?? ''
-    const thisYear = new Intl.DateTimeFormat('pt-BR', {
-      year: 'numeric',
-      timeZone: getClinicTimezone(),
-    }).format(new Date(now))
-    const date = `${get('day')}/${get('month')}${get('year') === thisYear ? '' : `/${get('year')}`}`
-    return `${date} às ${get('hour')}:${get('minute')}`
-  } catch {
-    return new Date(ms).toISOString()
-  }
+  return formatWhenInSentence(ms, getClinicTimezone(), now)
 }
 
 /** «por você» / «pela equipe do Tredane» / «por um responsável da clínica» — nunca o ID. */

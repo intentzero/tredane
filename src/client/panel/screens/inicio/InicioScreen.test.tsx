@@ -124,6 +124,8 @@ function config(missing: string[] = []): ClinicConfigSnapshot {
     services: [],
     readiness: {
       missing,
+      // Como no servidor: a agenda marca quando só falta o WhatsApp (ou nada).
+      agendaConfigured: missing.every((m) => m === 'whatsapp'),
       counts: { servicesActive: 3, professionalsActive: 2, roomsActive: 2 },
     },
   } as unknown as ClinicConfigSnapshot
@@ -201,9 +203,9 @@ describe('Início (TEL-14 / DEC-240)', () => {
       rows.map((r) => [r.querySelector('.inicio-queue-who')?.textContent, r.querySelector('.inicio-queue-what')?.textContent]),
     ).toEqual([
       ['João Pedro Almeida está sem responsável', 'Há 42 min'],
-      ['Sinal Pix de Camila Rocha por pagar', 'Sábado 10:00 · vence em 18 min'],
+      ['Sinal Pix de Camila Rocha por pagar', 'sáb. 12/12 · 10:00 · vence em 18 min'],
       ['Maria Conceição Souza está sem responsável', 'Há 12 min'],
-      ['Renata Dias não confirmou presença', 'Amanhã 9:00 · prazo 18:00'],
+      ['Renata Dias não confirmou presença', 'Amanhã · 09:00 · prazo 18:00'],
       ['3 conversas esperam a sua resposta', 'Desde 13:47'],
     ])
     // Âmbar só no que já passou do prazo ou no Pix que vence em menos de 1 h.
@@ -255,10 +257,10 @@ describe('Início (TEL-14 / DEC-240)', () => {
     ])
     expect(ai.getAttribute('href')).toBe('/c/t/clinica/assistente')
     const week = screen.getByRole('link', { name: /Esta semana/ })
-    expect(week.textContent).toMatch(/Esta semana 30 em andamento · R\$\s?350 em sinais · 2 faltas/)
+    expect(week.textContent).toMatch(/Esta semana 30 em andamento · R\$ 350,00 em sinais · 2 faltas/)
     expect(
       [...week.querySelectorAll('.inicio-line-fact')].map((el) => el.textContent?.replace(/\s/g, ' ')),
-    ).toEqual(['30 em andamento', 'R$ 350 em sinais', '2 faltas'])
+    ).toEqual(['30 em andamento', 'R$ 350,00 em sinais', '2 faltas'])
     expect(week.getAttribute('href')).toBe('/c/t/acompanhamento')
     expect(screen.queryByRole('heading', { name: 'Assistente hoje' })).toBeNull()
 
@@ -564,12 +566,43 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(
       await screen.findByText('Nenhuma marcação hoje. A agenda já aceita marcações feitas pela equipe.'),
     ).toBeTruthy()
-    expect(screen.getByRole('progressbar', { name: 'Configuração da clínica' }).getAttribute('aria-valuenow')).toBe('4')
+    expect(screen.getByRole('progressbar', { name: 'Configuração da clínica' }).getAttribute('aria-valuenow')).toBe('3')
+    expect(screen.getByText('3 de 4')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Conectar WhatsApp' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: /Precisam de você/ })).toBeNull()
     // Sem WhatsApp conectado, Assistente e Esta semana ficam escondidos.
     await waitFor(() => expect(screen.queryByText('Assistente hoje')).toBeNull())
     expect(screen.queryByText('Esta semana')).toBeNull()
+  })
+
+  it('clínica nova: o caminho a contar de 0, sem o dia por cima (DEC-367)', async () => {
+    const empty = config(['weekly_availability', 'professional', 'service', 'whatsapp'])
+    empty.readiness.counts = { servicesActive: 0, professionalsActive: 0, roomsActive: 0, resourcesWithWeekly: 0 }
+    renderInicio(
+      makeApi({
+        getClinicConfig: vi.fn(async () => empty),
+        getHomeSummary: vi.fn(async () =>
+          summary({ clinic: { whatsapp: 'disconnected', pix: 'disconnected', presenceAskEnabled: false } }),
+        ),
+        queryAgenda: vi.fn(async () => ({ appointments: [] })),
+      }),
+    )
+    expect(await screen.findByText('Prepare a clínica para atender')).toBeTruthy()
+    expect(screen.getByText('Comece por aqui')).toBeTruthy()
+    expect(screen.getByText('0 de 4')).toBeTruthy()
+    // Salas não conta: nenhum serviço a pede.
+    const steps = within(screen.getByRole('list', { name: 'Passos da configuração' })).queryAllByRole('link')
+    expect(steps.map((a) => a.querySelector('strong')?.textContent)).toEqual([
+      'Horário da clínica',
+      'Profissionais',
+      'Serviços',
+      'WhatsApp',
+    ])
+    expect(steps[0]!.getAttribute('aria-current')).toBe('step')
+    expect(within(steps[0]!).getByText('Agora')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Começar pelo horário' })).toBeTruthy()
+    expect(screen.getByText('A agenda do dia aparece aqui quando a clínica puder marcar.')).toBeTruthy()
+    expect(screen.queryByText(/Nenhuma marcação hoje/)).toBeNull()
   })
 
   it('a agenda falha sozinha e volta com «Tentar de novo» (M-99)', async () => {

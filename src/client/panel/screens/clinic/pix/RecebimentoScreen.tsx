@@ -16,6 +16,8 @@ import {
 } from 'react-aria-components'
 import type { PanelApi, PixSnapshot, PixSignalSettings } from '../../../api'
 import { PanelApiError } from '../../../api'
+import { getClinicTimezone } from '../../../clinicTimezone'
+import { formatTime } from '../../../format/dates'
 import { navigatePanel } from '../../../routes'
 import { ErrorState } from '../../../states/StatusScreens'
 import { friendlyError } from '../../../copy/errors'
@@ -170,12 +172,12 @@ function pendingPixTitle(count: number): string {
   return count === 1 ? '1 Pix por pagar' : `${count} Pix por pagar`
 }
 
-/** Hora local do aparelho: o prazo é curto (até o prazo do sinal) e a responsável está na clínica. */
+/** Hora no fuso da clínica (DEC-008), como em todo o painel. */
 function pendingPixBody(p: { count: number; lastExpiresAt: number | null }): string {
   const at =
     p.lastExpiresAt == null
       ? null
-      : new Date(p.lastExpiresAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      : formatTime(p.lastExpiresAt, getClinicTimezone())
   const valid =
     p.count === 1
       ? `Continua válido até vencer${at ? ` (às ${at})` : ''}.`
