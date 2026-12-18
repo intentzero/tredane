@@ -87,7 +87,7 @@ describe('ResourceForm — ciclo de vida', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Desativar' }))
     await waitFor(() => expect(deactivateResource).toHaveBeenCalled())
     expect((deactivateResource.mock.calls[0] as unknown[])[2]).toEqual([])
-    await screen.findByText(/foi desativado para novas marcações/)
+    await screen.findByText(/já não recebe novas marcações/)
   })
 
   it('com futuros abre a lista com sugestão e envia remanejamento escolhido', async () => {

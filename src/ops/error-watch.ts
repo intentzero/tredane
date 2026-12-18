@@ -1,9 +1,14 @@
 /**
  * Vigia dos erros do Worker de produção (DEC-355, **Confirmado**). Corre no cron de 10 minutos.
  *
- * Lê o Workers Observability da Cloudflare (eventos com `$metadata.error` do Worker de produção
- * nos últimos minutos) e avisa por e-mail, aos mesmos endereços dos avisos de custo (alargados
- * pela DEC-355). Só avisa: nada é desligado.
+ * Lê o Workers Observability da Cloudflare nos últimos minutos e avisa por e-mail, aos mesmos
+ * endereços dos avisos de custo (alargados pela DEC-355). Só avisa: nada é desligado. Faz duas
+ * leituras que não se sobrepõem:
+ * - os eventos com `$metadata.error` (o que o Worker registou como erro);
+ * - as invocações que acabaram em falha (`$workers.outcome` em `FAILED_OUTCOMES`) **sem**
+ *   `$metadata.error`: exceção não apanhada, CPU ou memória excedida, script em falta. É o caso
+ *   de um Clinic DO que rebenta sem deixar texto (DEC-355 (3), Confirmado, Paulo 18/12/2026).
+ *   `canceled` e `responseStreamDisconnected` são o cliente a desligar e não contam.
  *
  * O texto do erro passa por `scrubLogDetail` e perde identificadores, e-mails e números longos
  * antes de entrar no e-mail, na auditoria ou no log. O mesmo erro repete no máximo uma vez por
@@ -60,31 +65,73 @@ export function normalizeErrorMessage(raw: unknown): string {
     .slice(0, MESSAGE_MAX)
 }
 
+/**
+ * Estados de invocação que são falha do Worker (documentação da Cloudflare, «Workers Trace
+ * Events» e «Tail»). Fora: `ok`, `canceled` e `responseStreamDisconnected` (o cliente desligou) e
+ * `unknown` (estado não definido, sem dizer que falhou).
+ */
+export const FAILED_OUTCOMES = ['exception', 'exceededCpu', 'exceededMemory', 'scriptNotFound'] as const
+
+const telemetryQuery = (queryId: string, filters: unknown[], fromMs: number, toMs: number): Record<string, unknown> => ({
+  queryId,
+  view: 'events',
+  limit: EVENTS_LIMIT,
+  dry: false,
+  parameters: { datasets: [], filters, calculations: [], groupBys: [] },
+  timeframe: { from: fromMs, to: toMs },
+})
+
 /** Corpo do pedido à API de telemetria: eventos com erro, deste Worker, na janela. */
 export function buildErrorQuery(service: string, fromMs: number, toMs: number): Record<string, unknown> {
-  return {
-    queryId: 'tredane-error-watch',
-    view: 'events',
-    limit: EVENTS_LIMIT,
-    dry: false,
-    parameters: {
-      datasets: [],
-      filters: [
-        { key: '$metadata.service', operation: 'eq', type: 'string', value: service },
-        { key: '$metadata.error', operation: 'exists', type: 'string' },
-      ],
-      calculations: [],
-      groupBys: [],
-    },
-    timeframe: { from: fromMs, to: toMs },
-  }
+  return telemetryQuery(
+    'tredane-error-watch',
+    [
+      { key: '$metadata.service', operation: 'eq', type: 'string', value: service },
+      { key: '$metadata.error', operation: 'exists', type: 'string' },
+    ],
+    fromMs,
+    toMs,
+  )
+}
+
+/** Invocações deste Worker que acabaram em falha sem texto de erro (complemento de `buildErrorQuery`). */
+export function buildFailureQuery(service: string, fromMs: number, toMs: number): Record<string, unknown> {
+  return telemetryQuery(
+    'tredane-error-watch-failures',
+    [
+      { key: '$metadata.service', operation: 'eq', type: 'string', value: service },
+      { key: '$workers.outcome', operation: 'regex', type: 'string', value: `^(${FAILED_OUTCOMES.join('|')})$` },
+      { key: '$metadata.error', operation: 'is_null', type: 'string' },
+    ],
+    fromMs,
+    toMs,
+  )
 }
 
 const asRecord = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
 
+type EventMessage = (ev: Record<string, unknown> | null) => string
+
+const errorMessageOf: EventMessage = (ev) => {
+  const meta = asRecord(ev?.['$metadata'])
+  return normalizeErrorMessage(meta?.error ?? ev?.['$metadata.error'])
+}
+
+/** Texto do grupo de uma invocação em falha: o estado, quem a tratou e por que via. */
+export const failureMessageOf: EventMessage = (ev) => {
+  const w = asRecord(ev?.['$workers'])
+  const pick = (k: string): string => {
+    const v = w?.[k] ?? ev?.[`$workers.${k}`]
+    return typeof v === 'string' && v.trim() ? v.trim() : ''
+  }
+  const outcome = pick('outcome') || 'falha'
+  const where = [pick('entrypoint') || 'Worker', pick('eventType')].filter(Boolean).join(', ')
+  return normalizeErrorMessage(`Invocação terminou em ${outcome} sem erro registado (${where})`)
+}
+
 /** Lê a resposta; se o formato não for reconhecido, diz-o em vez de contar zero. */
-export function parseWorkerErrors(body: unknown): WorkerErrorsFetch {
+export function parseWorkerErrors(body: unknown, messageOf: EventMessage = errorMessageOf): WorkerErrorsFetch {
   const root = asRecord(body)
   if (!root) return { ok: false, error: 'Resposta que não é um objeto.' }
   if (root.success === false) {
@@ -97,10 +144,7 @@ export function parseWorkerErrors(body: unknown): WorkerErrorsFetch {
   if (!list) return { ok: false, error: 'Resposta sem a lista de eventos (formato da API mudou ou token sem permissão).' }
   const groups = new Map<string, number>()
   for (const item of list) {
-    const ev = asRecord(item)
-    const meta = asRecord(ev?.['$metadata'])
-    const raw = meta?.error ?? ev?.['$metadata.error']
-    const message = normalizeErrorMessage(raw)
+    const message = messageOf(asRecord(item))
     if (!message) continue
     groups.set(message, (groups.get(message) ?? 0) + 1)
   }
@@ -113,14 +157,16 @@ export function parseWorkerErrors(body: unknown): WorkerErrorsFetch {
   }
 }
 
-export async function fetchWorkerErrors(opts: {
+type FetchOpts = {
   accountId: string
   token: string
   service: string
   fromMs: number
   toMs: number
   fetchImpl?: typeof fetch
-}): Promise<WorkerErrorsFetch> {
+}
+
+async function postQuery(opts: FetchOpts, query: Record<string, unknown>, messageOf: EventMessage): Promise<WorkerErrorsFetch> {
   const f = opts.fetchImpl ?? defaultFetch
   try {
     const res = await f(
@@ -128,7 +174,7 @@ export async function fetchWorkerErrors(opts: {
       {
         method: 'POST',
         headers: { authorization: `Bearer ${opts.token}`, 'content-type': 'application/json' },
-        body: JSON.stringify(buildErrorQuery(opts.service, opts.fromMs, opts.toMs)),
+        body: JSON.stringify(query),
       },
     )
     const body: unknown = await res.json().catch(() => null)
@@ -136,10 +182,31 @@ export async function fetchWorkerErrors(opts: {
       const err = asRecord((asRecord(body)?.errors as unknown[] | undefined)?.[0])
       return { ok: false, error: `HTTP ${res.status}${err?.message ? `: ${String(err.message).slice(0, 120)}` : ''}` }
     }
-    return parseWorkerErrors(body)
+    return parseWorkerErrors(body, messageOf)
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message.slice(0, 120) : 'falha de rede' }
   }
+}
+
+/** Junta duas leituras que não se sobrepõem; se uma falhar, o todo falha (nunca «zero erros»). */
+export function mergeWorkerErrors(a: WorkerErrorsFetch, b: WorkerErrorsFetch): WorkerErrorsFetch {
+  if (!a.ok) return a
+  if (!b.ok) return { ok: false, error: `Invocações em falha: ${b.error}` }
+  const groups = new Map<string, number>()
+  for (const g of [...a.groups, ...b.groups]) groups.set(g.message, (groups.get(g.message) ?? 0) + g.count)
+  return {
+    ok: true,
+    total: a.total + b.total,
+    groups: [...groups.entries()].map(([message, count]) => ({ message, count })).sort((x, y) => y.count - x.count),
+  }
+}
+
+export async function fetchWorkerErrors(opts: FetchOpts): Promise<WorkerErrorsFetch> {
+  const [errors, failures] = await Promise.all([
+    postQuery(opts, buildErrorQuery(opts.service, opts.fromMs, opts.toMs), errorMessageOf),
+    postQuery(opts, buildFailureQuery(opts.service, opts.fromMs, opts.toMs), failureMessageOf),
+  ])
+  return mergeWorkerErrors(errors, failures)
 }
 
 export function errorMinFromEnv(raw: string | undefined): { min: number; invalid: boolean } {

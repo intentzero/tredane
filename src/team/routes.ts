@@ -47,6 +47,7 @@ import {
   d1GetInvitation,
   d1GetProfessionalLogin,
   d1LinkProfessionalLogin,
+  d1RecordLoginInvitation,
   d1ListProfessionalLoginsByUser,
   d1ListTeam,
   d1ReleaseProfessionalLogin,
@@ -55,6 +56,7 @@ import {
 import {
   getProfessionalLogin,
   linkProfessionalLogin,
+  recordLoginInvitation,
   listProfessionalLoginsByUser,
   releaseProfessionalLogin,
 } from './professional-login'
@@ -825,14 +827,32 @@ export function createTeamRoutes(opts: TeamRouteOptions = {}): Hono<TeamEnv> {
               boundClerkUserId: bound,
             },
           )
+          // DEC-371: ficha à espera de quem ainda não entrou — sai o convite com o papel da ficha.
+          const invitationId = result.login.clerkUserId
+            ? null
+            : await inviteUnlessPending(async () =>
+                (
+                  await inviteAttendant(services, {
+                    tenantId: ctx.tenantId,
+                    email,
+                    issuedByClerkUserId: principal.clerkUserId,
+                    role: alsoAttendant ? 'attendant' : 'professional',
+                  })
+                ).issued.invitation.id,
+              )
+          if (invitationId) {
+            recordLoginInvitation(services.db, { tenantId: ctx.tenantId, resourceId, invitationId })
+          }
+          const invitationSent = invitationId !== null
           c.header('Cache-Control', 'no-store')
           return c.json({
             login: result.login,
-            invitationSent: result.invitationSent,
+            invitationSent,
             membershipRole: result.membershipRole,
           })
         }
-        const result = await d1LinkProfessionalLogin(c.env.DB, resolveEmail(c.env, opts, clock), {
+        const transport = resolveEmail(c.env, opts, clock)
+        const result = await d1LinkProfessionalLogin(c.env.DB, transport, {
           tenantId: ctx.tenantId,
           resourceId,
           email,
@@ -842,8 +862,30 @@ export function createTeamRoutes(opts: TeamRouteOptions = {}): Hono<TeamEnv> {
           appBaseUrl: resolveAppBaseUrl(c.env, opts),
           now: clock.nowMs(),
         })
+        const invitationId = result.login.clerkUserId
+          ? null
+          : await inviteUnlessPending(async () =>
+              (
+                await d1CreateInvitation(c.env.DB, transport, {
+                  tenantId: ctx.tenantId,
+                  email,
+                  issuedByClerkUserId: principal.clerkUserId,
+                  appBaseUrl: resolveAppBaseUrl(c.env, opts),
+                  now: clock.nowMs(),
+                  role: alsoAttendant ? 'attendant' : 'professional',
+                })
+              ).invitation.id,
+            )
+        if (invitationId) {
+          await d1RecordLoginInvitation(c.env.DB, {
+            tenantId: ctx.tenantId,
+            resourceId,
+            invitationId,
+          })
+        }
+        const invitationSent = invitationId !== null
         c.header('Cache-Control', 'no-store')
-        return c.json(result)
+        return c.json({ ...result, invitationSent })
       } catch (err) {
         return teamErrorResponse(c, err)
       }
@@ -1023,5 +1065,19 @@ async function d1DemoteOwner(
     clerkUserId: input.clerkUserId,
     role: 'attendant',
     status: 'active',
+  }
+}
+
+/**
+ * DEC-371: o convite da ficha à espera. Se já há convite pendente para o e-mail (mandado pela
+ * Equipe ou por um salvar anterior), não se manda outro: o aceite desse liga a ficha. Devolve o
+ * id do convite novo, que a ficha grava para o poder anular (troca de e-mail, desativar).
+ */
+async function inviteUnlessPending(issue: () => Promise<string>): Promise<string | null> {
+  try {
+    return await issue()
+  } catch (err) {
+    if (err instanceof ConflictError && err.code === 'invitation_already_pending') return null
+    throw err
   }
 }

@@ -29,27 +29,21 @@ const emailTransport: EmailTransport = {
   },
 }
 
-describe('login da profissional (DEC-204 revista — Equipe primeiro)', () => {
-  it('sem membership activo recusa e não cria convite', async () => {
+describe('login da profissional (DEC-204 revista; convite pela ficha, DEC-371)', () => {
+  it('DEC-371: sem membro, a ficha guarda o e-mail à espera e não convida sozinha', async () => {
     const { db, close } = bootAdminDb()
     const clock = createControllableClock()
     try {
-      await expect(
-        linkProfessionalLogin(db, clock, emailTransport, 'https://app.test', {
-          tenantId: TENANT,
-          resourceId: 'pro-ana',
-          email: 'Ana@Clinica.Example',
-          alsoAttendant: false,
-          actorClerkUserId: OWNER,
-        }),
-      ).rejects.toMatchObject({ code: 'membership_required' })
-      expect(
-        db.get(
-          `SELECT 1 FROM professional_logins WHERE tenant_id = ? AND resource_id = ?`,
-          TENANT,
-          'pro-ana',
-        ),
-      ).toBeUndefined()
+      const out = await linkProfessionalLogin(db, clock, emailTransport, 'https://app.test', {
+        tenantId: TENANT,
+        resourceId: 'pro-ana',
+        email: 'Ana@Clinica.Example',
+        alsoAttendant: false,
+        actorClerkUserId: OWNER,
+      })
+      expect(out.login).toMatchObject({ email: 'ana@clinica.example', clerkUserId: null })
+      expect(out.membershipRole).toBeNull()
+      // O convite é da rota; a função só guarda o vínculo à espera.
       expect(
         db.get(
           `SELECT 1 FROM tenant_invitations WHERE tenant_id = ? AND normalized_email = ?`,
@@ -57,6 +51,17 @@ describe('login da profissional (DEC-204 revista — Equipe primeiro)', () => {
           'ana@clinica.example',
         ),
       ).toBeUndefined()
+      // Membro escolhido que não está activo continua recusado.
+      await expect(
+        linkProfessionalLogin(db, clock, emailTransport, 'https://app.test', {
+          tenantId: TENANT,
+          resourceId: 'pro-ze',
+          email: 'ze@clinica.example',
+          alsoAttendant: false,
+          actorClerkUserId: OWNER,
+          boundClerkUserId: 'user_nao_existe',
+        }),
+      ).rejects.toMatchObject({ code: 'membership_required' })
     } finally {
       close()
     }
@@ -155,15 +160,15 @@ describe('login da profissional (DEC-204 revista — Equipe primeiro)', () => {
         ),
       ).toBeUndefined()
 
-      await expect(
-        linkProfessionalLogin(db, clock, emailTransport, 'https://app.test', {
-          tenantId: TENANT,
-          resourceId: 'pro-outra',
-          email: 'lia@clinica.example',
-          alsoAttendant: false,
-          actorClerkUserId: OWNER,
-        }),
-      ).rejects.toMatchObject({ code: 'membership_required' })
+      // O e-mail ficou livre: outra ficha pode guardá-lo à espera (DEC-371).
+      const again = await linkProfessionalLogin(db, clock, emailTransport, 'https://app.test', {
+        tenantId: TENANT,
+        resourceId: 'pro-outra',
+        email: 'lia@clinica.example',
+        alsoAttendant: false,
+        actorClerkUserId: OWNER,
+      })
+      expect(again.login.clerkUserId).toBeNull()
 
       await linkProfessionalLogin(db, clock, emailTransport, 'https://app.test', {
         tenantId: TENANT,

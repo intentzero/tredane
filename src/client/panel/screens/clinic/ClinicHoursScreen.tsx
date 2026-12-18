@@ -28,6 +28,7 @@ import {
 } from './clinicHours'
 import { DayEditor } from './DayEditor'
 import { HoursQuickSetup } from './HoursQuickSetup'
+import { afterClinicHoursSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { coverageNote, hoursCoverage } from './hoursCoverage'
 import { HoursWeekTable } from './HoursWeekTable'
 import { BLOCK_REASON_LABELS, dayLabel, formatMinutes } from './format'
@@ -36,6 +37,7 @@ import { ShellSlot } from '../../shell/ShellSlot'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { MEDIA } from '../../ui/breakpoints'
 import { UndoToast, useToast } from '../../states/UndoToast'
+import { SetupTop } from './SetupTop'
 
 type Props = {
   tenantId: string
@@ -118,6 +120,16 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
     return { week: commonWeek.week, label: `${label} (${key})` }
   })()
   const setup = noClinicHours && !dirty
+  // Primeiro horário: «Salvar e continuar» leva ao passo da configuração que falta a seguir.
+  const nextLabel = setup ? setupNextLabel(afterClinicHoursSaved(snap), 'horario', snap) : undefined
+  const [continueAfterSave, setContinueAfterSave] = useState(false)
+  useEffect(() => {
+    if (!continueAfterSave || windowsOf(snap, CLINIC_SCOPE_ID).length === 0) return
+    setContinueAfterSave(false)
+    // Para onde ir decide-o o snapshot que o servidor devolveu, não a previsão do rótulo.
+    const step = setupTarget(snap, 'horario')
+    if (step) navigatePanel({ kind: 'area', area: 'clinica', tenantId, ...step })
+  }, [continueAfterSave, snap, tenantId])
 
   const now = Date.now()
   const todayIso = civilOf(now, tz)
@@ -202,11 +214,14 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
 
   async function saveWeek(week: WeekDraft) {
     setSaving(true)
+    // Só segue quando o botão o disse («Salvar e continuar»): uma clínica já pronta só guarda.
+    const first = setup && nextLabel !== undefined
     await guard(async () => {
       await api.setWeeklyWindows(tenantId, CLINIC_SCOPE_ID, fromWeekDraft(week), fo)
       setDraft(week)
       setBaseline(week)
       await onSaved()
+      if (first) setContinueAfterSave(true)
     }, 'Não foi possível salvar o horário. Tente de novo.')
     setSaving(false)
   }
@@ -308,12 +323,14 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
         </section>
       )}
 
+      {setup ? <SetupTop tenantId={tenantId} snap={snap} current="horario" /> : null}
       {setup ? (
         <HoursQuickSetup
           note={note}
           common={commonPreset}
           followers={followers.map((p) => p.name)}
           saving={saving}
+          nextLabel={nextLabel}
           onSave={(week) => void saveWeek(week)}
         />
       ) : null}
