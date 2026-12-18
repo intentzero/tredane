@@ -229,7 +229,16 @@ describe('valor cobrado depois de «Chegou» no tablet (DEC-327 (5)(c))', () => 
     const api = mockApi()
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" openId="a1" canMarkAttendance isOwner />)
     await chegouGrava(api)
-    // A folha do celular é modal: o campo fica fora dela (aria-hidden), por isso procura-se pelo texto.
-    expect(await screen.findByText('Quanto Laura Pires pagou?')).toBeTruthy()
+    // A folha do celular é modal: tudo o que fica fora dela é inerte. O campo tem de estar dentro
+    // da folha, a seguir a «Chegou», e ser encontrado pelo papel (o leitor de tela lê-o).
+    const sheet = screen.getByRole('dialog', { name: 'Marcação' })
+    const prompt = await within(sheet).findByRole('region', { name: 'Quanto Laura Pires pagou?' })
+    expect(within(sheet).getByRole('region', { name: 'Presença' }).contains(prompt)).toBe(true)
+    expect(prompt.closest('[aria-hidden="true"]')).toBeNull()
+    // O bloco «Valor cobrado» do horário não se repete por baixo do campo.
+    expect(sheet.querySelector('.appt-charged')).toBeNull()
+    fireEvent.change(within(prompt).getByRole('textbox'), { target: { value: '180,00' } })
+    fireEvent.click(within(prompt).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(api.setAppointmentCharged).toHaveBeenCalledWith('t', 'a1', 18000, expect.anything()))
   })
 })

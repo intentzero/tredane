@@ -232,6 +232,31 @@ export function AgendaDayWeek({
   const dayWide = wide && routeView === 'day' && !agendar && !readOnly
   // DEC-324: trocar de horário com o painel aberto, o conteúdo esmaece e sobe 8 px.
   useDetailEntry(panelRef, panelOpen ? openId : null, { fromEmpty: false })
+  // O campo do valor cobrado (DEC-327 (5)(c)). Com a folha do celular aberta, vai dentro do
+  // horário, logo a seguir a «Chegou»: a folha é modal e o que fica fora dela é inerte.
+  const chargedPrompt = (inline: boolean) =>
+    chargePrompt ? (
+        <ChargedPrompt
+          key={chargePrompt.appointmentId}
+          api={api}
+          tenantId={tenantId}
+          generation={generation}
+          target={chargePrompt}
+          inline={inline}
+          onClose={charge.close}
+          onSaved={(appointmentId, chargedCents) =>
+            setData((cur) =>
+              cur
+                ? {
+                    ...cur,
+                    appointments: cur.appointments.map((a) => (a.id === appointmentId ? { ...a, chargedCents } : a)),
+                  }
+                : cur,
+            )
+          }
+        />
+    ) : null
+
   // DEC-250: no celular o horário abre numa folha por cima do dia.
   const sheetOpen = narrow && !readOnly && openId != null
   // DEC-324: o último horário aberto fica na folha enquanto ela desce.
@@ -1345,29 +1370,11 @@ export function AgendaDayWeek({
             onClose={closePanel}
             onChanged={() => void load()}
             onSetAttendance={canMarkAttendance ? (id, attendance) => void setAttendance(id, attendance) : undefined}
+            afterAttendance={sheetOpen && chargePrompt?.appointmentId === sheetId ? chargedPrompt(true) : null}
           />
         </AgendaSheet>
       ) : null}
-      {chargePrompt ? (
-        <ChargedPrompt
-          key={chargePrompt.appointmentId}
-          api={api}
-          tenantId={tenantId}
-          generation={generation}
-          target={chargePrompt}
-          onClose={charge.close}
-          onSaved={(appointmentId, chargedCents) =>
-            setData((cur) =>
-              cur
-                ? {
-                    ...cur,
-                    appointments: cur.appointments.map((a) => (a.id === appointmentId ? { ...a, chargedCents } : a)),
-                  }
-                : cur,
-            )
-          }
-        />
-      ) : null}
+      {chargePrompt && !sheetOpen ? chargedPrompt(false) : null}
     </div>
   )
 
