@@ -8422,6 +8422,11 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
+/* DEC-369: «Fechar · Horário diferente» por cima do formulário da folha. */
+.week-mode + .block-form {
+  margin-top: var(--space-3);
+}
+
 .block-form {
   display: flex;
   flex-direction: column;

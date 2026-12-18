@@ -130,7 +130,7 @@ body{margin:0;font-family:Roboto,Arial,sans-serif}
               <h3 id="folgas-h" class="h3">Feriados e folgas</h3>
               <button type="button" class="lk">+ Adicionar</button>
             </div>
-            <p style="margin:0;font-size: 13px; line-height: 18px;color:var(--tx2)">Dias em que a clínica fecha ou alguém da equipe não atende.</p>
+            <p style="margin:0;font-size: 13px; line-height: 18px;color:var(--tx2)">Dias em que a clínica fecha, alguém da equipe não atende ou o horário é diferente.</p>
             <ul style="list-style:none;margin:0;padding:0">
               <sc-for list="{{offs}}" as="o" hint-placeholder-count="2">
                 <li style="display:flex;align-items:center;gap:12px;min-height:56px;border-top:{{o.border}}">
@@ -192,6 +192,7 @@ class Component extends DCLogic {
     });
     const copyDays = names.slice(1).map((full, i) => ({ full, short: full.slice(0, 3), on: i < 4 }));
     const offs = [
+      { badge: '20/12', who: 'Clínica inteira · horário diferente', when: 'Dom, 20/12 · abre 09:00–13:00', tint: '#EDE4FF', ink: '#4C259E' },
       { badge: '25/12', who: 'Clínica inteira · Natal', when: 'Qui, 25 de dezembro · dia inteiro', tint: '#FDF1F0', ink: '#B42318' },
       { badge: '29/12', who: 'Tiago · Folga', when: 'Seg, 29 de dezembro · 13:00–18:00', tint: '#FBEDE3', ink: '#8A3410' }
     ].map((o, i) => ({ ...o, border: i === 0 ? '0' : '1px solid #E9E2F3' }));
