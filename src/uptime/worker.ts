@@ -1,5 +1,5 @@
 /**
- * Worker `tredane-uptime` (DEC-355, **Proposto**): página de estado pública em `status.tredane.com`
+ * Worker `tredane-uptime` (DEC-355, **Confirmado**): página de estado pública em `status.tredane.com`
  * e vigia de minuto a minuto do Worker de produção, de fora dele. Configuração em
  * `uptime/wrangler.jsonc`; a lógica está em `monitor.ts` e `render.ts`.
  *
