@@ -9,6 +9,7 @@ import {
   Radio,
   RadioGroup,
 } from "react-aria-components";
+import { Banner } from "../../states/Banner";
 
 export const BLOCK_REASONS = [
   "Mensagens ofensivas",
@@ -77,13 +78,12 @@ export function BlockContactDialog({
                 </li>
               </ul>
               {hasPendingPix ? (
-                <p
-                  className="inbox-notice block-contact-pix-warning"
-                  role="note"
-                >
-                  Este contato tem um Pix pendente. O Pix continua válido e não
-                  será cancelado.
-                </p>
+                <Banner tone="warn" role="note" inline>
+                  <p>
+                    Este contato tem um Pix pendente. O Pix continua válido e não
+                    será cancelado.
+                  </p>
+                </Banner>
               ) : null}
               <RadioGroup
                 className="block-contact-reasons"
@@ -103,9 +103,9 @@ export function BlockContactDialog({
                 ))}
               </RadioGroup>
               {error ? (
-                <p className="inbox-notice" role="alert">
-                  {error}
-                </p>
+                <Banner tone="error" inline>
+                  <p>{error}</p>
+                </Banner>
               ) : null}
               <div className="block-contact-actions">
                 <Button

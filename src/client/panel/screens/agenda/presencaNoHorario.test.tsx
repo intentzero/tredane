@@ -48,6 +48,7 @@ function mockApi(): PanelApi {
     listAgendaNovelties: vi.fn(async () => ({ count: 0, items: [] })),
     markAgendaSeen: vi.fn(async () => ({ ok: true })),
     setAppointmentAttendance: vi.fn(async () => ({ appointmentId: 'a1', attendance: 'arrived', version: 2, professionalId: 'p_paula' })),
+    setAppointmentCharged: vi.fn(async (_t: string, _id: string, cents: number | null) => ({ chargedCents: cents })),
     queryAgenda: vi.fn(async () => ({
       tenantId: 't',
       timezone: TZ,
@@ -162,5 +163,73 @@ describe('presença no horário aberto em todas as larguras (DEC-372 (1))', () =
     fireEvent.click(within(presence).getByRole('button', { name: /Chegou/ }))
     await waitFor(() => expect(api.getAppointment).toHaveBeenCalledTimes(2))
     expect(await screen.findByText('Presença por marcar: chegou?')).toBeTruthy()
+  })
+})
+
+/**
+ * DEC-327 (5)(c) no tablet (18/12/2026): a tela cheia do horário gravava «Chegou» sem o campo rápido
+ * do valor cobrado. Classe: a regra «depois de Chegou, a responsável vê o campo se ainda não há
+ * valor» vivia dentro de `AgendaDayWeek`, e não junto da gravação da presença, por isso todo outro
+ * lugar que grava a presença ficava sem ela. Camada: a regra e o estado do campo passam a
+ * `useChargePrompt`, usado pela Agenda e pelo tablet.
+ */
+describe('valor cobrado depois de «Chegou» no tablet (DEC-327 (5)(c))', () => {
+  async function chegou() {
+    const presence = await screen.findByRole('region', { name: 'Presença' })
+    fireEvent.click(within(presence).getByRole('button', { name: /Chegou/ }))
+  }
+
+  it('responsável, sem valor: aparece o campo; guardar mostra o valor no detalhe', async () => {
+    setWidth(1024)
+    const api = mockApi()
+    render(<TabletCompromisso tenantId="t" appointmentId="a1" api={api} generation={1} isOwner />)
+    await chegou()
+    const prompt = await screen.findByRole('region', { name: 'Quanto Laura Pires pagou?' })
+    fireEvent.change(within(prompt).getByRole('textbox'), { target: { value: '180,00' } })
+    fireEvent.click(within(prompt).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(api.setAppointmentCharged).toHaveBeenCalledWith('t', 'a1', 18000, expect.anything()))
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Quanto Laura Pires pagou?' })).toBeNull())
+    const section = screen.getByRole('region', { name: 'Valor cobrado' })
+    expect(within(section).getByText(/180,00/)).toBeTruthy()
+  })
+
+  it('responsável, com valor já gravado: não aparece o campo', async () => {
+    setWidth(1024)
+    const api = mockApi()
+    api.getAppointment = vi.fn(async () => ({ ...detail, chargedCents: 15000 })) as unknown as PanelApi['getAppointment']
+    render(<TabletCompromisso tenantId="t" appointmentId="a1" api={api} generation={1} isOwner />)
+    await chegou()
+    await waitFor(() => expect(api.setAppointmentAttendance).toHaveBeenCalled())
+    expect(screen.queryByRole('region', { name: /pagou\?/ })).toBeNull()
+  })
+
+  it('atendente: não aparece o campo', async () => {
+    setWidth(1024)
+    const api = mockApi()
+    render(<TabletCompromisso tenantId="t" appointmentId="a1" api={api} generation={1} isOwner={false} />)
+    await chegou()
+    await waitFor(() => expect(api.setAppointmentAttendance).toHaveBeenCalled())
+    expect(screen.queryByRole('region', { name: /pagou\?/ })).toBeNull()
+  })
+
+  it('responsável: se gravar falha, o campo sai e o horário é relido', async () => {
+    setWidth(1024)
+    const api = mockApi()
+    api.setAppointmentAttendance = vi.fn(async () => {
+      throw new Error('falhou')
+    }) as unknown as PanelApi['setAppointmentAttendance']
+    render(<TabletCompromisso tenantId="t" appointmentId="a1" api={api} generation={1} isOwner />)
+    await chegou()
+    await waitFor(() => expect(api.getAppointment).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('region', { name: /pagou\?/ })).toBeNull())
+  })
+
+  it('celular: a responsável continua a ver o campo depois de «Chegou» na folha', async () => {
+    setWidth(390)
+    const api = mockApi()
+    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" openId="a1" canMarkAttendance isOwner />)
+    await chegouGrava(api)
+    // A folha do celular é modal: o campo fica fora dela (aria-hidden), por isso procura-se pelo texto.
+    expect(await screen.findByText('Quanto Laura Pires pagou?')).toBeTruthy()
   })
 })

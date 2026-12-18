@@ -8,17 +8,29 @@
   "src/client/admin/custos/CustosTab.tsx": {
     "toLocale": 5
   },
+  "src/client/admin/custos/RateDialogs.tsx": {
+    "data-civil": 2
+  },
   "src/client/admin/custos/SixMonths.tsx": {
     "intl": 1
   },
   "src/client/admin/custos/costFormat.ts": {
+    "data-civil": 4,
+    "dia-mês": 2,
     "intl": 6
   },
   "src/client/admin/format.ts": {
     "intl": 4
   },
   "src/client/clientweb/BookFlow.tsx": {
+    "data-civil": 1,
     "intl": 1
+  },
+  "src/client/clientweb/CalendarSheet.tsx": {
+    "data-civil": 3
+  },
+  "src/client/clientweb/ClientWebApp.tsx": {
+    "data-civil": 1
   },
   "src/client/clientweb/PixDeadline.tsx": {
     "intl": 1
@@ -28,15 +40,23 @@
     "intl": 1
   },
   "src/client/clientweb/booking-model.ts": {
+    "data-civil": 3,
+    "dia-mês": 1,
     "intl": 3
   },
   "src/client/clientweb/format.ts": {
+    "dia-mês": 1,
     "intl": 1
   },
   "src/client/clientweb/parts.tsx": {
+    "data-civil": 1,
     "intl": 2
   },
+  "src/client/panel/screens/agenda/AgendaDayWeek.tsx": {
+    "data-civil": 2
+  },
   "src/client/panel/screens/agenda/AgendaMiniMonth.tsx": {
+    "data-civil": 1,
     "intl": 1
   },
   "src/client/panel/screens/agenda/AgendaWeekGrid.tsx": {
@@ -48,23 +68,48 @@
   "src/client/panel/screens/agenda/AgendarSteps.tsx": {
     "intl": 1
   },
-  "src/client/panel/screens/agenda/AttendanceBar.tsx": {
-    "toLocale": 1
-  },
   "src/client/panel/screens/agenda/CompromissoScreen.tsx": {
-    "toLocale": 2
-  },
-  "src/client/panel/screens/agenda/agendarModel.ts": {
     "toLocale": 1
   },
   "src/client/panel/screens/agenda/dayGrid.ts": {
     "intl": 1
   },
   "src/client/panel/screens/agenda/dayHeading.ts": {
+    "data-civil": 2,
     "intl": 1
   },
   "src/client/panel/screens/agenda/format.ts": {
+    "data-civil": 3,
     "intl": 7
+  },
+  "src/client/panel/screens/agenda/presence.tsx": {
+    "data-civil": 1
+  },
+  "src/client/panel/screens/agenda/weekStrip.ts": {
+    "data-civil": 2
+  },
+  "src/client/panel/screens/clientes/ClientesList.tsx": {
+    "dia-mês": 1
+  },
+  "src/client/panel/screens/clinic/ClinicHoursScreen.tsx": {
+    "data-civil": 1
+  },
+  "src/client/panel/screens/clinic/clinicHours.ts": {
+    "data-civil": 5,
+    "dia-mês": 2
+  },
+  "src/client/panel/screens/clinic/hubSummary.ts": {
+    "data-civil": 1
+  },
+  "src/client/panel/screens/holds/holdFormat.ts": {
+    "data-civil": 1,
+    "dia-mês": 1
+  },
+  "src/client/panel/screens/inbox/quemEFacts.ts": {
+    "dia-mês": 1
+  },
+  "src/client/panel/screens/inicio/indicatorsModel.ts": {
+    "data-civil": 1
   },
   "src/client/prova/react-aria/Agendar.tsx": {
     "toLocale": 1

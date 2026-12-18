@@ -20,8 +20,11 @@ import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
 import { AttendanceBar, attendanceMarked, attendancePending, type AttendanceValue } from './AttendanceBar'
 import { ChargedSection } from './ChargedSection'
+import { onChargedSaved } from './ChargedPrompt'
+import type { AttendanceBefore } from './useChargePrompt'
 import { useChannelName } from '../../tenant/TenantContext'
 import { prefetchFicha } from '../inbox/fichaPrefetch'
+import { formatMoney } from '../../format/money'
 
 type Props = {
   tenantId: string
@@ -44,7 +47,7 @@ type Props = {
    * DEC-372 (1): com presença por marcar, «Chegou» e «Não veio» no próprio horário. A Agenda faz o
    * pedido (o mesmo de «Precisa de você», com o cartão otimista e o valor cobrado da DEC-327).
    */
-  onSetAttendance?: (id: string, attendance: AttendanceValue | null) => void
+  onSetAttendance?: (id: string, attendance: AttendanceValue | null, before?: AttendanceBefore) => void
 }
 
 /**
@@ -122,6 +125,15 @@ export function CompromissoScreen({
   useEffect(() => {
     void load()
   }, [load])
+
+  // DEC-327 (5)(c): o valor guardado no campo rápido aparece já no detalhe aberto.
+  useEffect(
+    () =>
+      onChargedSaved((id, chargedCents) => {
+        if (id === appointmentId) setDetail((d) => (d ? { ...d, chargedCents } : d))
+      }),
+    [appointmentId],
+  )
 
   // DEC-234: a resposta do cliente chega pelo WhatsApp com o compromisso aberto. A Agenda não
   // tem WebSocket (a grade consulta a cada 15 s); a presença segue o mesmo ritmo.
@@ -427,10 +439,11 @@ export function CompromissoScreen({
               item={attendanceItem}
               now={Date.now()}
               onSet={(id, attendance) => {
+                const before = { chargedCents: detail.chargedCents ?? null, contactLabel: detail.contactLabel ?? null }
                 setDetail((d) =>
                   d ? { ...d, attendance, chargedCents: attendance === 'arrived' ? d.chargedCents : null } : d,
                 )
-                onSetAttendance?.(id, attendance)
+                onSetAttendance?.(id, attendance, before)
               }}
             />
           </section>
@@ -470,10 +483,7 @@ export function CompromissoScreen({
           <div className="inbox-notice" role="status" style={{ margin: '0 16px' }}>
             <strong>Sinal Pix</strong>
             <p>
-              {(paidSignal.amountCents / 100).toLocaleString('pt-BR', {
-                style: 'currency',
-                currency: 'BRL',
-              })}
+              {formatMoney(paidSignal.amountCents)}
               {' · '}
               {paidSignal.status === 'refunded'
                 ? 'Devolvido'

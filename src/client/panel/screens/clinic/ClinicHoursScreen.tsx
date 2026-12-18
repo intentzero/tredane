@@ -38,6 +38,7 @@ import { useMediaQuery } from '../../ui/useMediaQuery'
 import { MEDIA } from '../../ui/breakpoints'
 import { UndoToast, useToast } from '../../states/UndoToast'
 import { SetupTop } from './SetupTop'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   tenantId: string
@@ -482,21 +483,27 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
               ))}
             </ul>
             {confirmAll ? (
-              <div className="clinic-banner clinic-banner-inline" role="alert">
+              <Banner
+                tone="warn"
+                role="alert"
+                inline
+                action={
+                  <>
+                    <Button className="panel-btn panel-btn-ghost" onPress={() => setConfirmAll(false)} isDisabled={saving}>
+                      Cancelar
+                    </Button>
+                    <Button className="panel-btn panel-btn-primary" onPress={() => void followAll()} isDisabled={saving}>
+                      {saving ? 'Mudando…' : 'Confirmar'}
+                    </Button>
+                  </>
+                }
+              >
                 <p>
                   {own.length === 1 ? 'Esta profissional passa' : `Estas ${own.length} profissionais passam`} a seguir
                   o horário da clínica. O horário próprio {own.length === 1 ? 'deixa' : 'deixam'} de valer; os
                   horários já marcados continuam.
                 </p>
-                <div className="clinic-footer-actions">
-                  <Button className="panel-btn panel-btn-ghost" onPress={() => setConfirmAll(false)} isDisabled={saving}>
-                    Cancelar
-                  </Button>
-                  <Button className="panel-btn panel-btn-primary" onPress={() => void followAll()} isDisabled={saving}>
-                    {saving ? 'Mudando…' : 'Confirmar'}
-                  </Button>
-                </div>
-              </div>
+              </Banner>
             ) : noClinicHours ? (
               // Seguir um horário vazio fecharia a agenda de todas: só depois de a clínica ter horário.
               <p className="clinic-footnote">

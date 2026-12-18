@@ -16,6 +16,8 @@ import { AGENDA_DEFAULT_TZ, agendaMonthQuery, agendaOpeningDate, agendaRangeQuer
 import { errorDetail, friendlyError } from '../../copy/errors'
 import { useDetailEntry } from '../../../ui/stepMotion'
 import { useOutsideClose } from '../../ui/useOutsideClose'
+import { DetailDrawer, useDetailDismiss } from '../../ui/DetailDrawer'
+import { MEDIA } from '../../ui/breakpoints'
 import { navigatePanel } from '../../routes'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { ErrorState } from '../../states/StatusScreens'
@@ -34,7 +36,8 @@ import { AgendaNeedsStrip } from './AgendaNeedsStrip'
 import { AgendaSheet } from './AgendaSheet'
 import { AgendaWeekGrid } from './AgendaWeekGrid'
 import { AgendaWeekRuler } from './AgendaWeekRuler'
-import { ChargedPrompt, type ChargedPromptTarget } from './ChargedPrompt'
+import { ChargedPrompt } from './ChargedPrompt'
+import { useChargePrompt } from './useChargePrompt'
 import { arrivedLabel, AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
 import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
@@ -165,7 +168,8 @@ export function AgendaDayWeek({
   const agendarRoot = useRef<HTMLDivElement | null>(null)
   const [blockOpen, setBlockOpen] = useState(false)
   // DEC-327 (5)(c): o campo rápido do valor depois de «Chegou» (só a responsável).
-  const [chargePrompt, setChargePrompt] = useState<ChargedPromptTarget | null>(null)
+  const charge = useChargePrompt(isOwner)
+  const chargePrompt = charge.target
   const [date, setDate] = useState(
     () =>
       (isCivilDateParam(focusDate) ? focusDate : null) ??
@@ -183,7 +187,7 @@ export function AgendaDayWeek({
   // DEC-328: o dia que o deslize mostra a meio do gesto, ligado à data de onde partiu (outra data
   // = o gesto acabou ou a data mudou por outro caminho, e o cabeçalho volta a seguir a data).
   const [peek, setPeek] = useState<{ from: string; day: string } | null>(null)
-  const narrow = useMediaQuery('(max-width: 767.98px)')
+  const narrow = useMediaQuery(MEDIA.phone)
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [selectedRooms, setSelectedRooms] = useState<string[]>([])
@@ -219,7 +223,7 @@ export function AgendaDayWeek({
     setVisibleMonth((cur) => (cur === month ? cur : month))
   }, [])
   // Desktop (DEC-068): coluna de contexto ao lado da grade.
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   const returnFocus = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
   const panelOpen = wide && openId != null
@@ -237,17 +241,17 @@ export function AgendaDayWeek({
   // O horário ao lado da fila não tapa nada: só fecha com × ou Esc (e tocar de novo no bloco).
   useOutsideClose(panelRef, () => closePanel(), panelOpen && !dayWide)
 
-  // Esc fecha o painel; o foco vai ao painel ao abrir e volta ao item ao fechar.
+  // DEC-372 (3): o mesmo teclado do detalhe em toda a parte (`ui/DetailDrawer.tsx`). Fora do Dia
+  // largo o horário abre na gaveta comum (`DetailDrawer`, mais abaixo); no Dia largo fica por
+  // baixo da linha do tempo (DEC-372 (1)) e usa o mesmo hook: Esc fecha, o foco entra ao abrir e
+  // volta ao bloco que o abriu.
+  useDetailDismiss(panelRef, { isOpen: panelOpen && dayWide, onClose: () => closePanel(), returnFocus })
+  // No Dia largo, trocar de horário leva o foco e a vista ao horário aberto.
   useEffect(() => {
-    if (!panelOpen) return
+    if (!panelOpen || !dayWide) return
     panelRef.current?.focus({ preventScroll: true })
-    if (dayWide) panelRef.current?.scrollIntoView?.({ block: 'nearest' })
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) closePanel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [panelOpen, openId])
+    panelRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [panelOpen, dayWide, openId])
 
   function closePanel() {
     navigatePanel({
@@ -280,11 +284,7 @@ export function AgendaDayWeek({
       // O valor cobrado sai com a presença (DEC-326 (6)(vi)).
       chargedCents: attendance === 'arrived' ? a.chargedCents : null,
     }))
-    if (isOwner && attendance === 'arrived') {
-      if (before?.chargedCents == null) setChargePrompt({ appointmentId: id, contactLabel: before?.contactLabel ?? null })
-    } else if (chargePrompt?.appointmentId === id) {
-      setChargePrompt(null)
-    }
+    charge.afterAttendance(id, attendance, before)
     try {
       const result = await api.setAppointmentAttendance(tenantId, id, attendance, {
         generation,
@@ -305,7 +305,7 @@ export function AgendaDayWeek({
       pendingAttendance.current.delete(id)
       // Falhou: volta ao que estava e o próximo load corrige o resto.
       if (before) patchAttendance(id, (a) => ({ ...a, attendance: before.attendance, chargedCents: before.chargedCents }))
-      setChargePrompt((cur) => (cur?.appointmentId === id ? null : cur))
+      charge.attendanceFailed(id)
       void load()
     }
   }
@@ -1355,7 +1355,7 @@ export function AgendaDayWeek({
           tenantId={tenantId}
           generation={generation}
           target={chargePrompt}
-          onClose={() => setChargePrompt(null)}
+          onClose={charge.close}
           onSaved={(appointmentId, chargedCents) =>
             setData((cur) =>
               cur
@@ -1457,13 +1457,7 @@ export function AgendaDayWeek({
       />
       {work}
       {panelOpen ? (
-        <aside
-          id="agenda-panel"
-          ref={panelRef}
-          tabIndex={-1}
-          className="agenda-panel"
-          aria-label="Marcação"
-        >
+        <DetailDrawer id="agenda-panel" ref={panelRef} label="Marcação" onClose={closePanel} returnFocus={returnFocus}>
           <CompromissoScreen
             key={openId}
             tenantId={tenantId}
@@ -1475,7 +1469,7 @@ export function AgendaDayWeek({
             onChanged={() => void load()}
             onSetAttendance={canMarkAttendance ? (id, attendance) => void setAttendance(id, attendance) : undefined}
           />
-        </aside>
+        </DetailDrawer>
       ) : null}
     </div>
   )

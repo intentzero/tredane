@@ -3,7 +3,7 @@
  * Puro, sem React. O escopo `__clinic__` guarda o horário e os fechamentos
  * da clínica inteira nas mesmas tabelas de horários e bloqueios.
  */
-import type { ClinicBlock, ClinicConfigSnapshot, ClinicDateHours, ClinicWeeklyWindow } from '../../api'
+import type { ClinicBlock, ClinicConfigSnapshot, ClinicDateHours, ClinicResource, ClinicWeeklyWindow } from '../../api'
 import { civilMinuteToEpoch } from '../holds/holdFormat'
 import { formatMinutes } from './format'
 import { civilDateKey, zonedParts } from '../../format/dates'
@@ -14,7 +14,7 @@ export type DayWindows = Array<{ startMinute: number; endMinute: number }>
 /** Faixas por dia da semana (1 = segunda … 7 = domingo). */
 export type WeekDraft = Record<number, DayWindows>
 
-export function windowsOf(snap: ClinicConfigSnapshot, resourceId: string): ClinicWeeklyWindow[] {
+export function windowsOf(snap: Pick<ClinicConfigSnapshot, 'weeklyWindows'>, resourceId: string): ClinicWeeklyWindow[] {
   if (!snap.weeklyWindows) return []
   return snap.weeklyWindows.filter((w) => w.resourceId === resourceId)
 }
@@ -22,7 +22,7 @@ export function windowsOf(snap: ClinicConfigSnapshot, resourceId: string): Clini
 /** DEC-369: datas com horário diferente de um recurso, por data (AAAA-MM-DD). */
 export type DatedHours = ReadonlyMap<string, DayWindows>
 
-export function datedOf(snap: ClinicConfigSnapshot, resourceId: string): DatedHours {
+export function datedOf(snap: Pick<ClinicConfigSnapshot, 'dateHours'>, resourceId: string): DatedHours {
   const out = new Map<string, DayWindows>()
   for (const w of snap.dateHours ?? ([] as ClinicDateHours[])) {
     if (w.resourceId !== resourceId) continue
@@ -44,6 +44,84 @@ export function weekdayOfIso(iso: string): number {
 /** Faixas de uma data: as da data com horário diferente, senão as do seu dia da semana. */
 export function dayWindowsOn(week: WeekDraft, dated: DatedHours, iso: string): DayWindows {
   return dated.get(iso) ?? week[weekdayOfIso(iso)] ?? []
+}
+
+/**
+ * DEC-369: de quem é o horário de um recurso. A profissional que segue o horário da clínica
+ * (`hoursMode: 'clinic'`) herda o da clínica, também nas datas com horário diferente (a mesma
+ * regra de `listEffectiveWeeklyWindows` e `effectiveWindowsOn` do servidor).
+ */
+/** O que a regra do expediente lê do snapshot da configuração. */
+export type HoursSnapshot = Pick<ClinicConfigSnapshot, 'weeklyWindows' | 'dateHours' | 'blocks'> & {
+  resources?: ReadonlyArray<Pick<ClinicResource, 'id' | 'kind' | 'hoursMode'>>
+}
+
+export function hoursScopeOf(snap: Pick<HoursSnapshot, 'resources'>, resourceId: string): string {
+  const r = snap.resources?.find((x) => x.id === resourceId)
+  return r?.kind === 'professional' && r.hoursMode === 'clinic' ? CLINIC_SCOPE_ID : resourceId
+}
+
+/** O expediente de um recurso numa data, como a Clínica › Horário o guarda. */
+export type ResourceDay = {
+  /** Faixas que sobram nessa data, já sem os bloqueios (folgas e fechamentos). */
+  windows: DayWindows
+  /** O recurso tem algum horário no cadastro (semana ou datas). */
+  configured: boolean
+  /**
+   * A data foi mudada por exceção: tem horário diferente (DEC-369) ou um fechamento ou folga
+   * tira-lhe tempo. Distingue «ninguém atende nesta data» de «neste dia da semana».
+   */
+  exception: boolean
+}
+
+/** Subtrai intervalos [a, b) de minutos do dia. */
+function subtractMinutes(list: DayWindows, cuts: ReadonlyArray<{ startMinute: number; endMinute: number }>): DayWindows {
+  let out = [...list]
+  for (const c of cuts) {
+    const next: DayWindows = []
+    for (const w of out) {
+      if (c.endMinute <= w.startMinute || c.startMinute >= w.endMinute) {
+        next.push(w)
+        continue
+      }
+      if (c.startMinute > w.startMinute) next.push({ startMinute: w.startMinute, endMinute: c.startMinute })
+      if (c.endMinute < w.endMinute) next.push({ startMinute: c.endMinute, endMinute: w.endMinute })
+    }
+    out = next
+  }
+  return out
+}
+
+/**
+ * O expediente de um recurso numa data (DEC-369), a regra única do painel: a semana do seu
+ * escopo (o da clínica para quem a segue), substituída pela data com horário diferente se
+ * houver, e menos os bloqueios do recurso e da clínica inteira (a mesma ordem de
+ * `effectiveWindowsOn` do servidor). Usa `datedOf` e `dayWindowsOn`, como o «Aberta agora»
+ * e a próxima abertura do resumo da Clínica; lê-a o dia vazio do Agendar.
+ */
+export function resourceWindowsOn(
+  snap: HoursSnapshot,
+  resourceId: string,
+  iso: string,
+  tz: string,
+): ResourceDay {
+  const scope = hoursScopeOf(snap, resourceId)
+  const weekly = windowsOf(snap, scope)
+  const dated = datedOf(snap, scope)
+  const planned = dayWindowsOn(toWeekDraft(weekly), dated, iso)
+  const dayStart = civilMinuteToEpoch(iso, 0, tz)
+  const toMinute = (ms: number) => Math.round((ms - dayStart) / 60_000)
+  const cuts = (snap.blocks ?? [])
+    .filter((b) => b.resourceId === resourceId || b.resourceId === CLINIC_SCOPE_ID)
+    .map((b) => ({ startMinute: toMinute(b.startsAt), endMinute: toMinute(b.endsAt) }))
+    .filter((c) => c.endMinute > 0 && c.startMinute < 24 * 60)
+  const windows = subtractMinutes(planned, cuts)
+  const minutes = (l: DayWindows) => l.reduce((t, w) => t + w.endMinute - w.startMinute, 0)
+  return {
+    windows,
+    configured: weekly.length > 0 || dated.size > 0,
+    exception: dated.has(iso) || minutes(windows) < minutes(planned),
+  }
 }
 
 const DATE_SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
