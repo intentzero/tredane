@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Input, Label, Switch, TextField } from 'react-aria-components'
+import { Button, Input, Label, TextField } from 'react-aria-components'
 import { ChevronRight } from 'lucide-react'
 import { Badge } from '../../states/Badge'
 import { ClinicCheck } from './ClinicCheck'
@@ -54,6 +54,7 @@ import { useChannelName } from '../../tenant/TenantContext'
 import { SetupTop } from './SetupTop'
 import { canResendNow, pendingInvitationFor, resendButtonLabel } from './inviteResend'
 import { Banner } from '../../states/Banner'
+import { Switch } from '../../../ui/Switch'
 
 type ListProps = {
   tenantId: string
@@ -1147,10 +1148,7 @@ export function ResourceForm({
               ) : null}
             </div>
           ) : null}
-          <Switch className="clinic-switch" isSelected={alsoAttendant} onChange={setAlsoAttendant}>
-            <span className="clinic-switch-track" aria-hidden>
-              <span className="clinic-switch-thumb" />
-            </span>
+          <Switch className="clinic-toggle-text" isSelected={alsoAttendant} onChange={setAlsoAttendant}>
             Também atende no {channel}
           </Switch>
           <p className="clinic-footnote">

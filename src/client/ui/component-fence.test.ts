@@ -16,8 +16,10 @@
  * Referência de cada família (docs/design/components.md, «Um componente por padrão»):
  * - aviso: `Banner` (`panel/states/Banner.tsx`; `inline` para o aviso dentro de folha ou cartão);
  * - vazio: `EmptyState` (`panel/states/StatusScreens.tsx`);
- * - interruptor, segmentos e «Salvar» da Clínica: ainda sem componente partilhado; a cerca só
- *   impede uma pele nova enquanto a referência não é decidida.
+ * - interruptor: `Switch` (`ui/Switch.tsx`, DEC-377 (1)); é o único arquivo onde as classes da
+ *   pele (`panel-switch`) podem estar, e o único que usa o `Switch` do React Aria ou `role="switch"`;
+ * - segmentos e «Salvar» da Clínica: decididos pela DEC-377 (2) e (3), por migrar; a cerca só
+ *   impede uma pele nova até à migração.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -27,6 +29,11 @@ import { describe, expect, it } from 'vitest'
 const clientDir = join(__dirname, '..')
 const BASELINE_PATH = join(__dirname, 'component-fence.baseline.json')
 const SCANNED = ['panel/', 'ui/']
+
+/** Onde a pele de cada família é a referência e não conta como feita à mão. */
+const REFERENCE_HOME: Partial<Record<string, readonly string[]>> = {
+  'ui/Switch.tsx': ['interruptor'],
+}
 
 type Family = 'aviso' | 'vazio' | 'interruptor' | 'segmentos' | 'salvar'
 
@@ -128,7 +135,8 @@ function scanAll(): { counts: Counts; hits: Record<string, Hit[]> } {
   for (const file of sourceFiles(clientDir)) {
     const rel = relative(clientDir, file).split(sep).join('/')
     if (!SCANNED.some((d) => rel.startsWith(d))) continue
-    const found = scan(file)
+    const home = REFERENCE_HOME[rel] ?? []
+    const found = scan(file).filter((h) => !home.includes(h.family))
     if (found.length === 0) continue
     hits[rel] = found
     const byFamily: Partial<Record<Family, number>> = {}
@@ -163,6 +171,71 @@ function shrink(baseline: Counts, actual: Counts): Counts {
   return sorted(out)
 }
 
+/**
+ * Interruptor feito à mão sem as classes da família: um `role="switch"` em JSX ou o `Switch` do
+ * React Aria importado fora de `ui/Switch.tsx`. Vale para todo o `src/client` (painel, página do
+ * cliente, admin), porque o nome da classe nova seria outro.
+ */
+export function handmadeSwitchesIn(file: string, src: string): string[] {
+  const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, kind)
+  const out: string[] = []
+  const at = (n: ts.Node) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      node.moduleSpecifier.text === 'react-aria-components'
+    ) {
+      const named = node.importClause?.namedBindings
+      if (named && ts.isNamedImports(named)) {
+        for (const el of named.elements) {
+          if ((el.propertyName ?? el.name).text === 'Switch') out.push(`${file}:${at(el)}  Switch do React Aria`)
+        }
+      }
+    }
+    if (
+      ts.isJsxAttribute(node) &&
+      node.name.getText(sf) === 'role' &&
+      node.initializer &&
+      ((ts.isStringLiteral(node.initializer) && node.initializer.text === 'switch') ||
+        (ts.isJsxExpression(node.initializer) &&
+          node.initializer.expression &&
+          ts.isStringLiteralLike(node.initializer.expression) &&
+          node.initializer.expression.text === 'switch'))
+    ) {
+      out.push(`${file}:${at(node)}  role="switch"`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return out
+}
+
+describe('um só interruptor (DEC-377 (1))', () => {
+  it('fora de ui/Switch.tsx ninguém desenha um interruptor', () => {
+    const found: string[] = []
+    for (const file of sourceFiles(clientDir)) {
+      const rel = relative(clientDir, file).split(sep).join('/')
+      if (rel === 'ui/Switch.tsx') continue
+      found.push(...handmadeSwitchesIn(rel, readFileSync(file, 'utf8')))
+    }
+    expect(
+      found.join('\n'),
+      'Interruptor feito à mão. Use o Switch de src/client/ui/Switch.tsx (docs/design/components.md).',
+    ).toBe('')
+  })
+
+  it('apanha o role e o import', () => {
+    expect(
+      handmadeSwitchesIn(
+        'x.tsx',
+        "import { Button, Switch as S } from 'react-aria-components'\nconst a = <button role=\"switch\" />\nconst b = <i role={'switch'} />\nconst c = '[role=\"switch\"]'",
+      ),
+    ).toEqual(['x.tsx:1  Switch do React Aria', 'x.tsx:2  role="switch"', 'x.tsx:3  role="switch"'])
+  })
+})
+
 describe('cerca dos componentes repetidos à mão', () => {
   const { counts, hits } = scanAll()
   let baseline: Counts = existsSync(BASELINE_PATH)
@@ -189,7 +262,7 @@ describe('cerca dos componentes repetidos à mão', () => {
     expect(
       over.join('\n\n'),
       'Classe feita à mão de um componente que o painel já tem. Use o componente partilhado '
-        + '(Banner, EmptyState; ver docs/design/components.md); não suba a linha de base.',
+        + '(Banner, EmptyState, Switch; ver docs/design/components.md); não suba a linha de base.',
     ).toBe('')
   })
 
