@@ -24,7 +24,7 @@ function setup() {
 describe('ClinicPanel (DEC-069 / DEC-105)', () => {
   it('abre com o foco no painel', () => {
     setup()
-    const panel = screen.getByRole('complementary', { name: 'Profissional' })
+    const panel = screen.getByRole('dialog', { name: 'Profissional' })
     expect(document.activeElement).toBe(panel)
   })
 

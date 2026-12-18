@@ -1,9 +1,11 @@
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { isUpcoming } from '../../upcoming'
 import type { ClientesListFilter } from '../../routes'
 import { Button, Input, SearchField } from 'react-aria-components'
 import type { InboxDirectoryContact, PanelApi } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
+import { formatShortDate, formatWhenInSentence, zonedParts } from '../../format/dates'
 import { navigatePanel } from '../../routes'
 import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import { ListSkeleton } from '../../states/ListSkeleton'
@@ -17,6 +19,7 @@ import {
 } from '../inbox/format'
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { useChannelName } from '../../tenant/TenantContext'
+import { prefetchFicha } from '../inbox/fichaPrefetch'
 
 type Filter = 'all' | 'with_appointment' | 'blocked' | 'birthday_month' | ClientesListFilter
 
@@ -53,28 +56,6 @@ type Props = {
   initialFilter?: ClientesListFilter
 }
 
-/** «sex 13, 09:30» no fuso da clínica (DEC-008). */
-function shortWhen(ms: number, timeZone: string): string {
-  const day = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'short', day: 'numeric' })
-    .format(new Date(ms))
-    .replace('.', '')
-  const time = new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(ms))
-  return `${day}, ${time}`
-}
-
-function shortDate(ms: number, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    day: '2-digit',
-    month: '2-digit',
-  }).format(new Date(ms))
-}
-
 /**
  * DEC-165 (tela 14): a segunda linha diz o que vem a seguir — próximo horário, ou a
  * última visita, ou «Sem horários». O telefone fica na ficha.
@@ -82,16 +63,18 @@ function shortDate(ms: number, timeZone: string): string {
 export function visitLine(
   c: InboxDirectoryContact,
   timeZone: string,
+  nowMs: number = Date.now(),
 ): { text: string; next: boolean } {
-  if (c.nextVisit) {
+  // «Próximo» só o que ainda não começou: a lista fica aberta e a resposta envelhece.
+  if (c.nextVisit && isUpcoming(c.nextVisit.startsAt, nowMs)) {
     return {
-      text: `Próximo: ${shortWhen(c.nextVisit.startsAt, timeZone)} · ${c.nextVisit.serviceName}`,
+      text: `Próximo: ${formatWhenInSentence(c.nextVisit.startsAt, timeZone)} · ${c.nextVisit.serviceName}`,
       next: true,
     }
   }
   if (c.lastVisit) {
     return {
-      text: `Última visita ${shortDate(c.lastVisit.startsAt, timeZone)} · ${c.lastVisit.serviceName}`,
+      text: `Última visita ${formatShortDate(c.lastVisit.startsAt, timeZone)} · ${c.lastVisit.serviceName}`,
       next: false,
     }
   }
@@ -177,9 +160,7 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
   const list = items ?? []
   const emptyAll = list.length === 0 && filter === 'all' && !q.trim()
   // DEC-349: o dia de hoje no fuso da clínica, para «Aniversário hoje».
-  const todayDay = Number(
-    new Intl.DateTimeFormat('en-CA', { timeZone, day: '2-digit' }).format(new Date()),
-  )
+  const todayDay = zonedParts(Date.now(), timeZone).day
 
   return (
     <div className="inbox-root clientes-list">
@@ -263,6 +244,9 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
                   type="button"
                   className={`inbox-row${active ? ' inbox-row--active' : ''}`}
                   aria-current={active ? 'true' : undefined}
+                  onPointerDown={() =>
+                    prefetchFicha({ api, tenantId, generation, contactId: c.id })
+                  }
                   onClick={() =>
                     navigatePanel({
                       kind: 'area',

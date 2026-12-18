@@ -99,3 +99,35 @@ export function hourWidthFor(
   if (!Number.isFinite(shortest)) return base
   return Math.min(max, Math.max(base, Math.ceil((minBlock * 60) / shortest)))
 }
+
+/**
+ * DEC-372 (1): no desktop o que um bloco nunca deixa de mostrar é a hora de início («09:30»,
+ * 31 px medidos na legenda em negrito) com 4 px de recheio e 1 px de borda de cada lado; o
+ * nome só entra quando cabe inteiro (DEC-270). É esta a medida que pode alargar a hora.
+ */
+export const TIME_BLOCK_PX = 42
+
+/**
+ * DEC-372 (1): a linha do tempo do Dia ocupa a largura que tem. A hora mede `available / hours`
+ * e só alarga quando a marcação mais curta não teria `minBlock` px para a hora (DEC-270); aí a
+ * faixa rola para os lados (`scrolls`) e abre na hora atual (`openingScrollLeft`).
+ */
+export function fitHourWidth(
+  available: number,
+  hours: number,
+  items: readonly { startsAt: number; endsAt: number }[],
+  minBlock = TIME_BLOCK_PX,
+): { hourWidth: number; trackPx: number; scrolls: boolean } {
+  const fit = available / Math.max(1, hours)
+  const need = hourWidthFor(items, 0, minBlock, Number.POSITIVE_INFINITY)
+  if (need <= fit) return { hourWidth: fit, trackPx: available, scrolls: false }
+  return { hourWidth: need, trackPx: need * hours, scrolls: true }
+}
+
+/**
+ * Onde a faixa abre quando rola (DEC-372 (1)): a hora atual uma hora depois da borda esquerda,
+ * para se ver o que acabou de passar; nunca antes do começo. O navegador limita o fim.
+ */
+export function openingScrollLeft(nowMinutes: number, startHour: number, hourWidth: number): number {
+  return Math.max(0, Math.round((nowMinutes / 60 - startHour - 1) * hourWidth))
+}

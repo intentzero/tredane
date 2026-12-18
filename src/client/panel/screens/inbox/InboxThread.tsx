@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
+import { upcomingOnly } from "../../upcoming";
 import {
   eventContactId,
   eventConversationId,
@@ -45,8 +46,9 @@ import type {
   PixPaymentAlert,
 } from "../../api";
 import { PanelApiError } from "../../api";
-import { useClinicTimezone } from "../../clinicTimezone";
-import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
+import { getClinicTimezone, useClinicTimezone } from "../../clinicTimezone";
+import { formatDateTime, formatShortDate, formatTime, formatWhen } from "../../format/dates";
+import { formatMoney } from "../../format/money";
 import { BlockContactDialog } from "./BlockContactDialog";
 import { DeleteContactDialog } from "./DeleteContactDialog";
 import {
@@ -65,6 +67,7 @@ import {
 } from "./ContactAgendaSheet";
 import { PixPendingBar, PixPendingSheet } from "./PixPendingSheet";
 import { useMediaQuery } from "../../ui/useMediaQuery";
+import { MEDIA } from "../../ui/breakpoints";
 import { navigatePanel } from "../../routes";
 import { ErrorState } from "../../states/StatusScreens";
 import { pruneOutboxAgainstMessages } from "./outboxReconcile";
@@ -89,6 +92,7 @@ import {
 } from "../../auth/staffDisplayName";
 import { ContactAvatarMark } from "../../ui/ContactPhoto"
 import { QuemE } from "./QuemE"
+import { prefetchFicha } from "./fichaPrefetch";
 import { contactCallName, phoneTail } from "./contactIdentity"
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useChannelName } from "../../tenant/TenantContext";
@@ -197,10 +201,7 @@ function splitFields(body: string): {
 }
 
 function timeOf(ms: number): string {
-  return new Date(ms).toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatTime(ms, getClinicTimezone());
 }
 
 function DeliveryIcon({ state }: { state: string }) {
@@ -318,10 +319,7 @@ function MessageBubble({
             }
           />
           <span className="inbox-msg-meta">
-            {new Date(m.createdAt).toLocaleTimeString("pt-BR", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
+            {timeOf(m.createdAt)}
             {delivery ? (
               <span className={`inbox-delivery${stateClass}`}>
                 <DeliveryIcon state={m.deliveryState} />
@@ -343,10 +341,7 @@ function MessageBubble({
       {showReadBy && m.readAt ? (
         <span className="inbox-msg-readby">
           Vista por {m.readByDisplayName ?? "equipe"} ·{" "}
-          {new Date(m.readAt).toLocaleTimeString("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+          {timeOf(m.readAt)}
         </span>
       ) : null}
       {unknown ? (
@@ -460,9 +455,9 @@ export function InboxThread({
   const [blockError, setBlockError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const narrow = useMediaQuery("(max-width: 767.98px)");
+  const narrow = useMediaQuery(MEDIA.phone);
   // DEC-354: «Quem é» em cartão junto do avatar no desktop; folha de baixo no celular e no tablet.
-  const quemEDesktop = useMediaQuery("(min-width: 1024px)");
+  const quemEDesktop = useMediaQuery(MEDIA.wide);
   const [quemEOpen, setQuemEOpen] = useState(false);
   const avatarRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -571,7 +566,9 @@ export function InboxThread({
   }, [tenantId, conversationId, generation]);
 
   // DEC-274(2): próximos horários confirmados do contato — faixa «Próximo» e agenda do contato.
-  const [upcoming, setUpcoming] = useState<ContactAppointmentItem[]>([]);
+  const [upcomingFetched, setUpcoming] = useState<ContactAppointmentItem[]>([]);
+  // A conversa fica aberta: «Próximo» relê o relógio a cada render, não só no pedido.
+  const upcoming = upcomingOnly(upcomingFetched, Date.now());
   // Falha ao carregar não é «sem horários»: a agenda mostra o erro e deixa tentar de novo.
   const [upcomingLoad, setUpcomingLoad] = useState<"loading" | "ready" | "error">("loading");
   // DEC-354: a mesma resposta do contato alimenta «Quem é» (sem segundo pedido).
@@ -622,9 +619,7 @@ export function InboxThread({
         setNoticeTemplates(res.noticeTemplates ?? {});
         setClientWebRequests(res.clientWebRequests ?? []);
         setUpcoming(
-          (res.appointments?.upcoming ?? [])
-            .filter((a) => a.status === "confirmed" && a.startsAt > now)
-            .sort((a, b) => a.startsAt - b.startsAt),
+          upcomingOnly(res.appointments?.upcoming ?? [], now),
         );
       })
       .catch(() => {
@@ -1278,17 +1273,31 @@ export function InboxThread({
     ? threadActions
     : threadActions.filter((a) => a.id !== "contact");
   const hasMenuActions = menuActions.length > 0;
+  // DEC-359 (ii): a ficha pede os dados ao carregar no que a abre, não só depois de montar.
+  function prefetchRecord() {
+    if (!detail) return;
+    prefetchFicha({
+      api,
+      tenantId,
+      generation,
+      contactId: detail.contactId,
+      conversationId: detail.id,
+    });
+  }
+  function goToRecord() {
+    if (!detail) return;
+    prefetchRecord();
+    navigatePanel({
+      kind: "area",
+      area: "conversas",
+      tenantId,
+      section: "contato",
+      conversationId: detail.id,
+      contactId: detail.contactId,
+    });
+  }
   function runThreadAction(id: string) {
-    if (id === "contact") {
-      navigatePanel({
-        kind: "area",
-        area: "conversas",
-        tenantId,
-        section: "contato",
-        conversationId: detail!.id,
-        contactId: detail!.contactId,
-      });
-    }
+    if (id === "contact") goToRecord();
     if (id === "agenda") setAgendaSheet({ kind: "list" });
     if (id === "stage-lost") void correctStage("perdido");
     if (id === "transfer") setTransferOpen(true);
@@ -1358,6 +1367,13 @@ export function InboxThread({
   // DEC-310: fora das 24 h só se avisa com uma mensagem pronta aprovada pela Meta.
   const noticeOutsideReady =
     noticeTemplates.reschedule_request === true || noticeTemplates.talk === true;
+  // A janela de 24 h fechada tem um só aviso no compositor: no lugar do campo de escrever.
+  // Quem quiser dizer isto noutro sítio da barra lê esta frase, não escreve outra
+  // (`InboxThread.window.test.tsx` conta as frases «Passaram 24 horas» à vista).
+  const windowClosedNotice =
+    upcoming.length > 0 && noticeOutsideReady
+      ? "Passaram 24 horas. Para falar de um horário, a clínica avisa por uma mensagem pronta."
+      : `Passaram 24 horas. Espere ${contactFirstName} escrever de novo para reabrir a conversa.`;
   const openNotice = () =>
     setAgendaSheet(
       upcoming.length === 1 && upcoming[0]
@@ -1432,17 +1448,7 @@ export function InboxThread({
     ) : null;
 
   // DEC-354 (4): tocar no nome continua a abrir a ficha; «Ver ficha» em «Quem é» faz o mesmo.
-  const openRecord = () =>
-    contactPanel
-      ? contactPanel.onToggle()
-      : navigatePanel({
-          kind: "area",
-          area: "conversas",
-          tenantId,
-          section: "contato",
-          conversationId: detail.id,
-          contactId: detail.contactId,
-        });
+  const openRecord = () => (contactPanel ? contactPanel.onToggle() : goToRecord());
   // A resposta do contato só vale se for deste contato; depois de trocar a foto, manda ela.
   const info = contactInfo?.contact.id === detail.contactId ? contactInfo : null;
   const headerPhotoId = info?.details ? (info.details.photo?.id ?? null) : detail.contact.photoId;
@@ -1500,6 +1506,7 @@ export function InboxThread({
           type="button"
           className="inbox-thread-person"
           aria-label={`Informações de ${label}`}
+          onPointerDown={contactPanel ? undefined : prefetchRecord}
           {...(contactPanel
             ? {
                 "aria-expanded": contactPanel.open,
@@ -1630,6 +1637,7 @@ export function InboxThread({
         isOpen={quemEOpen}
         onOpenChange={setQuemEOpen}
         onOpenRecord={openRecord}
+        onPrepareRecord={contactPanel ? undefined : prefetchRecord}
         onDetails={(details) =>
           setContactInfo((prev) => (prev ? { ...prev, details } : prev))
         }
@@ -1675,27 +1683,14 @@ export function InboxThread({
                 ? ` · ${detail.contact.signalWaivedByDisplayName}`
                 : ""}
               {detail.contact.signalWaivedAt
-                ? `, ${new Date(detail.contact.signalWaivedAt).toLocaleString("pt-BR", {
-                    day: "2-digit",
-                    month: "2-digit",
-                  })}`
+                ? `, ${formatShortDate(detail.contact.signalWaivedAt, timezone)}`
                 : ""}
               .{" "}
               <button
                 type="button"
                 className="inbox-signal-waive-link"
-                onClick={() =>
-                  contactPanel
-                    ? contactPanel.onToggle()
-                    : navigatePanel({
-                        kind: "area",
-                        area: "conversas",
-                        tenantId,
-                        section: "contato",
-                        conversationId: detail.id,
-                        contactId: detail.contactId,
-                      })
-                }
+                onPointerDown={contactPanel ? undefined : prefetchRecord}
+                onClick={openRecord}
               >
                 Gerenciar na ficha
               </button>
@@ -1867,10 +1862,7 @@ export function InboxThread({
                 <strong>Sinal pago, mas o horário foi ocupado</strong>
                 <p>
                   {charge
-                    ? (charge.amountCents / 100).toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      })
+                    ? formatMoney(charge.amountCents)
                     : "Pagamento registrado"}
                   {" · "}
                   {a.reason === "payment_after_expiry"
@@ -1958,7 +1950,7 @@ export function InboxThread({
               ? ` · resultado: ${detail.activeProposal.resultKind}`
               : ""}
             {detail.activeProposal.expiresAt
-              ? ` · vale até ${new Date(detail.activeProposal.expiresAt).toLocaleString("pt-BR")}`
+              ? ` · vale até ${formatDateTime(detail.activeProposal.expiresAt, timezone)}`
               : ""}
           </p>
         </div>
@@ -2142,14 +2134,13 @@ export function InboxThread({
                 <Button
                   className="inbox-next-appt"
                   isDisabled={busy}
-                  aria-label={`Agenda de ${contactFirstName}. Próximo: ${nextAppointment.serviceName}, ${formatShortDate(civilDateInZone(nextAppointment.startsAt, timezone), timezone)}, ${formatSlotTime(nextAppointment.startsAt, timezone)}${upcoming.length > 1 ? `, e mais ${upcoming.length - 1}` : ""}`}
+                  aria-label={`Agenda de ${contactFirstName}. Próximo: ${nextAppointment.serviceName}, ${formatWhen(nextAppointment.startsAt, timezone)}${upcoming.length > 1 ? `, e mais ${upcoming.length - 1}` : ""}`}
                   onPress={() => setAgendaSheet({ kind: "list" })}
                 >
                   <CalendarClock aria-hidden size={18} strokeWidth={2} />
                   <span className="inbox-next-appt-text">
                     <strong>
-                      Próximo: {formatShortDate(civilDateInZone(nextAppointment.startsAt, timezone), timezone)},{" "}
-                      {formatSlotTime(nextAppointment.startsAt, timezone)}
+                      Próximo: {formatWhen(nextAppointment.startsAt, timezone)}
                     </strong>
                     <span>
                       {nextAppointment.serviceName} · com {nextAppointment.professionalName}
@@ -2200,15 +2191,8 @@ export function InboxThread({
                   <span>Enviar agenda</span>
                 </Button>
               ) : null}
-              {!windowOpen && upcoming.length === 0 ? (
-                <p
-                  className="inbox-window-banner inbox-window-banner--soon"
-                  role="status"
-                >
-                  <Clock aria-hidden size={14} strokeWidth={2} />
-                  Passaram 24 horas: espere {contactFirstName} escrever de novo
-                </p>
-              ) : null}
+              {/* A janela fechada diz-se uma só vez, no lugar do campo (`windowClosedNotice`, mais abaixo):
+                  até 18/12/2026 esta faixa repetia a mesma frase por cima dele. */}
               {closedConv && windowOpen ? (
                 <p className="inbox-window-banner" role="status">
                   Conversa encerrada. Ao enviar, ela reabre e fica com você.
@@ -2285,9 +2269,7 @@ export function InboxThread({
             ) : (
               <div className="inbox-composer inbox-composer-template" role="status">
                 <p className="panel-subtitle" style={{ margin: 0 }}>
-                  {upcoming.length > 0 && noticeOutsideReady
-                    ? "Passaram 24 horas. Para falar de um horário, a clínica avisa por uma mensagem pronta."
-                    : `Passaram 24 horas. Espere ${contactFirstName} escrever de novo para reabrir a conversa.`}
+                  {windowClosedNotice}
                 </p>
                 {upcoming.length > 0 && !noticeOutsideReady ? (
                   <p className="inbox-meta-wait">{NOTICE_WAITING_META}</p>

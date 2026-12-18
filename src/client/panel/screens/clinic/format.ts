@@ -1,3 +1,5 @@
+import { formatMoney, formatMoneyAmount } from '../../format/money'
+
 const DAY_LABELS = [
   '',
   'Segunda',
@@ -37,10 +39,7 @@ export function parseTimeToMinutes(value: string): number | null {
 /** Exibição com símbolo: «R$ 1.234,56» (listas, resumos). */
 export function formatPriceCents(cents: number | null): string {
   if (cents === null || cents === undefined) return ''
-  return (cents / 100).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  })
+  return formatMoney(cents)
 }
 
 /**
@@ -49,10 +48,7 @@ export function formatPriceCents(cents: number | null): string {
  */
 export function formatPriceAmount(cents: number | null): string {
   if (cents === null || cents === undefined || !Number.isFinite(cents)) return ''
-  const abs = Math.abs(Math.trunc(cents))
-  const reais = Math.trunc(abs / 100)
-  const rest = String(abs % 100).padStart(2, '0')
-  return `${reais.toLocaleString('pt-BR')},${rest}`
+  return formatMoneyAmount(cents)
 }
 
 /** Teto alinhado ao sinal fixo (`src/pix/money.ts`): R$ 9.999.999,99. */

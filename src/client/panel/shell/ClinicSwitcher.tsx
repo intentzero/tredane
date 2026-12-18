@@ -23,6 +23,7 @@ import { markPickingClinic } from '../auth/session'
 import type { PanelArea } from '../routes'
 import { areaRoute, homeRoute, navigatePanel } from '../routes'
 import { useMediaQuery } from '../ui/useMediaQuery'
+import { MEDIA } from '../ui/breakpoints'
 import { clinicInitials, clinicTone } from './clinicTone'
 
 const SEE_ALL = '__todas__'
@@ -100,7 +101,7 @@ type Props = {
  * o nome é texto. Desktop: menu (com busca a partir de seis clínicas); celular: folha de baixo.
  */
 export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inline', roleLabel: role }: Props) {
-  const phone = useMediaQuery('(max-width: 767.98px)')
+  const phone = useMediaQuery(MEDIA.phone)
   const [sheetOpen, setSheetOpen] = useState(false)
   const { contains } = useFilter({ sensitivity: 'base' })
   const nav = variant === 'nav'

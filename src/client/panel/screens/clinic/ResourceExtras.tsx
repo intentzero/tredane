@@ -10,10 +10,14 @@ import {
 } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { BlockForm } from './BlockForm'
+import { DateHoursForm } from './DateHoursForm'
 import {
   blocksOf,
   CLINIC_SCOPE_ID,
   countDays,
+  dateShortLabel,
+  datedOf,
+  describeDateHours,
   describeWeek,
   formatPeriod,
   fromWeekDraft,
@@ -95,6 +99,11 @@ function BlocksSection({
   initialReason: 'folga' | 'ferias' | 'manutencao'
 }) {
   const [adding, setAdding] = useState(false)
+  // DEC-369 (a): a profissional com horário próprio também tem horário diferente num dia.
+  const [dating, setDating] = useState<{ civilDate: string; windows: Array<{ startMinute: number; endMinute: number }> } | 'new' | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const canDate = resource.kind === 'professional' && resource.hoursMode === 'own'
+  const dated = canDate ? [...datedOf(c.snap, resource.id)] : []
   const { error, run } = useGuard()
   const tz = c.snap.settings.timezone
   const fo = { generation: c.generation, expectGeneration: () => c.generation }
@@ -106,7 +115,28 @@ function BlocksSection({
       <h3 id={`blk-${resource.id}`} className="panel-legend">
         {title}
       </h3>
-      {adding ? (
+      {notice ? (
+        <p className="clinic-footnote" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {dating ? (
+        <DateHoursForm
+          key={dating === 'new' ? 'new' : dating.civilDate}
+          tenantId={c.tenantId}
+          api={c.api}
+          generation={c.generation}
+          timezone={tz}
+          scopes={[{ id: resource.id, label: resource.name }]}
+          {...(dating === 'new' ? {} : { initial: dating })}
+          onCancel={() => setDating(null)}
+          onSaved={async (message) => {
+            setDating(null)
+            setNotice(message)
+            await c.onSaved()
+          }}
+        />
+      ) : adding ? (
         <BlockForm
           tenantId={c.tenantId}
           api={c.api}
@@ -125,9 +155,27 @@ function BlocksSection({
       ) : (
         <>
           <ul className="clinic-rows">
-            {blocks.length === 0 ? (
+            {blocks.length === 0 && dated.length === 0 ? (
               <li className="clinic-empty">Nada marcado daqui para a frente.</li>
             ) : null}
+            {dated.map(([civilDate, windows]) => (
+              <li key={civilDate} className="clinic-row">
+                <span className="clinic-row-main">
+                  <strong>Horário diferente · {dateShortLabel(civilDate)}</strong>
+                  <span>{describeDateHours(windows)}</span>
+                </span>
+                <Button
+                  className="clinic-row-x"
+                  aria-label={`Editar horário diferente em ${dateShortLabel(civilDate)}`}
+                  onPress={() => {
+                    setNotice(null)
+                    setDating({ civilDate, windows })
+                  }}
+                >
+                  ›
+                </Button>
+              </li>
+            ))}
             {blocks.map((b) => {
               const days = countDays(b.startsAt, b.endsAt, tz)
               return (
@@ -155,9 +203,28 @@ function BlocksSection({
               )
             })}
           </ul>
-          <Button className="panel-btn panel-btn-secondary" onPress={() => setAdding(true)}>
-            {`+ ${addLabel}`}
-          </Button>
+          <div className="clinic-footer-actions">
+            <Button className="panel-btn panel-btn-secondary" onPress={() => setAdding(true)}>
+              {`+ ${addLabel}`}
+            </Button>
+            {canDate ? (
+              <Button
+                className="panel-btn panel-btn-secondary"
+                onPress={() => {
+                  setNotice(null)
+                  setDating('new')
+                }}
+              >
+                + Horário diferente
+              </Button>
+            ) : null}
+          </div>
+          {resource.kind === 'professional' && !canDate ? (
+            <p className="clinic-footnote">
+              {resource.name} segue o horário da clínica: para mudar as horas de um dia, use «Horário diferente» no
+              Horário da clínica.
+            </p>
+          ) : null}
         </>
       )}
       {error ? (

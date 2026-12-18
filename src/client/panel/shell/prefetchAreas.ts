@@ -20,13 +20,14 @@ import {
   inboxListQuery,
 } from '../areaQueries'
 import type { PanelArea } from '../routes'
+import { MEDIA } from '../ui/breakpoints'
 
 /** Espera depois de a primeira área abrir: o que está à vista tem a rede primeiro. */
 export const PREFETCH_DELAY_MS = 1500
 
 /** As mesmas larguras que as telas leem (`useMediaQuery`). */
-export const NARROW_QUERY = '(max-width: 767.98px)'
-export const WIDE_QUERY = '(min-width: 1280px)'
+export const NARROW_QUERY = MEDIA.phone
+export const WIDE_QUERY = MEDIA.desktop
 
 export type PrefetchInput = {
   api: PanelApi

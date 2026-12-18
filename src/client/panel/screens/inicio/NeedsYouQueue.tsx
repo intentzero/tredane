@@ -13,6 +13,7 @@ import type { HomeQueueItem, HomeSummary, PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { dayAndTime, dueLabel, formatBrl, formatClock, waitLabel } from './inicioModel'
+import { formatWhen } from '../../format/dates'
 import { useStaffLabel } from '../../team/TeamDirectory'
 
 /** Igual ao servidor (`HOME_PIX_SOON_MS`). */
@@ -32,10 +33,6 @@ export type QueueRow = {
   sub: string
   /** O ícone e a cor do círculo: conversa (rosé), Pix (âmbar), presença ou resposta (lilás). */
   tone: 'talk' | 'pix' | 'presence' | 'mine'
-}
-
-function cap(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /** Texto, prazo, destino e ação de cada linha; puro, para testar sem tela. */
@@ -86,7 +83,7 @@ export function queueRow(
         action: { kind: 'remind', label: 'Lembrar' },
         title: `Sinal Pix de ${item.contactLabel} por pagar`,
         sub: [
-          item.startsAt != null ? cap(dayAndTime(item.startsAt, timezone, now)) : null,
+          item.startsAt != null ? formatWhen(item.startsAt, timezone, now) : null,
           item.expiresAt != null ? dueLabel('vence', item.expiresAt, timezone, now) : null,
         ]
           .filter(Boolean)
@@ -110,11 +107,32 @@ export function queueRow(
         action: { kind: 'open', label: 'Abrir' },
         title: `${item.contactLabel} não confirmou presença`,
         sub: [
-          cap(dayAndTime(item.startsAt, timezone, now)),
+          formatWhen(item.startsAt, timezone, now),
           item.deadlineAt != null ? dueLabel('prazo', item.deadlineAt, timezone, now) : null,
         ]
           .filter(Boolean)
           .join(' · '),
+        tone: 'presence',
+      }
+    case 'attendance':
+      // DEC-372 (1): a mesma presença por marcar que a Agenda mostra; abre o horário, que traz
+      // «Chegou» e «Não veio».
+      return {
+        key: item.key,
+        who: item.contactLabel,
+        what: `Presença por marcar · ${formatClock(item.startsAt, timezone)}`,
+        due: null,
+        late: false,
+        route: {
+          kind: 'area',
+          area: 'agenda',
+          tenantId,
+          section: 'compromisso',
+          appointmentId: item.appointmentId,
+        },
+        action: { kind: 'open', label: 'Abrir' },
+        title: `${item.contactLabel}: chegou?`,
+        sub: `Começou às ${formatClock(item.startsAt, timezone)} · presença por marcar`,
         tone: 'presence',
       }
     case 'mine':

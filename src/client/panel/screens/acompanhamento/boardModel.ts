@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { isAiActorId } from '../../../../clinic/ai-actor'
 import type { OpportunityStage, PanelApi, PipelineOpportunity, PipelineStageCount } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
+import { civilDateKey, formatDayMonth, formatShortDate, formatTime } from '../../format/dates'
 
 /** DEC-251: quem precisa de agir primeiro em cada etapa em andamento. */
 export type OpenGroup = 'needs_you' | 'assistant' | 'team'
@@ -32,33 +33,23 @@ export function groupOpenCards(
 }
 
 function dayKey(ms: number): string {
-  return new Date(ms).toLocaleDateString('en-CA', { timeZone: getClinicTimezone() })
+  return civilDateKey(ms, getClinicTimezone())
 }
 
-/** «Hoje», «Ontem» ou «seg., 07/12» no fuso da clínica. */
+/** «Hoje», «Ontem» ou «seg. 07/12» no fuso da clínica. */
 export function dayLabel(ms: number, now = Date.now()): string {
   const key = dayKey(ms)
   if (key === dayKey(now)) return 'Hoje'
   if (key === dayKey(now - 86_400_000)) return 'Ontem'
-  const tz = getClinicTimezone()
-  const weekday = new Date(ms).toLocaleDateString('pt-BR', { timeZone: tz, weekday: 'short' })
-  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${shortDate(ms)}`
+  return formatShortDate(ms, getClinicTimezone(), now)
 }
 
 export function shortDate(ms: number): string {
-  return new Date(ms).toLocaleDateString('pt-BR', {
-    timeZone: getClinicTimezone(),
-    day: '2-digit',
-    month: '2-digit',
-  })
+  return formatDayMonth(ms, getClinicTimezone())
 }
 
 export function shortTime(ms: number): string {
-  return new Date(ms).toLocaleTimeString('pt-BR', {
-    timeZone: getClinicTimezone(),
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatTime(ms, getClinicTimezone())
 }
 
 /** Etapas finais agrupadas pelo dia em que o ciclo entrou na etapa (mais recente primeiro). */

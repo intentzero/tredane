@@ -1,5 +1,6 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Ellipsis, Eye, EyeOff, MessageCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { nextUpcoming, splitByNow } from '../../upcoming'
 import { useAgendaChangedTick } from '../../agendaNovelties'
 import { eventConcernsContact, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { requestAgendarOpen } from './agendarFocus'
@@ -11,6 +12,7 @@ import {
 } from '../../api'
 import { navigatePanel } from '../../routes'
 import { fichaAfterDeleteRoute, fichaBackRoute } from './fichaBack'
+import { forgetFicha, peekFicha, takeFicha } from './fichaPrefetch'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
 import { ContactSexField } from './ContactProfileSection'
@@ -24,6 +26,9 @@ import { BirthdaySheet, birthdayRowValue, deletionRequestText, useContactPhotoBi
 import { firstNameOf } from './contactIdentity'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useContentEntry } from '../../../ui/stepMotion'
+import { useClinicTimezone } from '../../clinicTimezone'
+import { formatDateTime, formatDateTimeRange, formatDayMonth, formatMonthYear, formatShortDate } from '../../format/dates'
+import { formatMoney } from '../../format/money'
 
 type Props = {
   tenantId: string
@@ -54,24 +59,18 @@ function formatPhone(waId: string): string {
   return `+${d}`
 }
 
-function formatAppointmentWhen(startsAt: number, endsAt: number): string {
-  const start = new Date(startsAt)
-  const end = new Date(endsAt)
-  const day = start.toLocaleString('pt-BR', { dateStyle: 'short' })
-  const from = start.toLocaleString('pt-BR', { timeStyle: 'short' })
-  const to = end.toLocaleString('pt-BR', { timeStyle: 'short' })
-  return `${day}, ${from}–${to}`
-}
-
-/** «Contato novo · chegou em 13/12» ou «Cliente desde março de 2026» (DEC-358). */
-export function contactSinceLine(createdAt: number, hasAppointments: boolean, nowMs = Date.now()): string {
-  const d = new Date(createdAt)
-  if (!hasAppointments) {
-    const sameYear = d.getFullYear() === new Date(nowMs).getFullYear()
-    const day = d.toLocaleString('pt-BR', sameYear ? { day: '2-digit', month: '2-digit' } : { dateStyle: 'short' })
-    return `Contato novo · chegou em ${day}`
-  }
-  return `Cliente desde ${d.toLocaleString('pt-BR', { month: 'long', year: 'numeric' })}`
+/**
+ * «Contato novo · chegou em 13/12» ou «Cliente desde março de 2026» (DEC-358), no fuso da
+ * clínica; com o ano («13/12/2025») quando não é o ano corrente.
+ */
+export function contactSinceLine(
+  createdAt: number,
+  hasAppointments: boolean,
+  timeZone: string,
+  nowMs = Date.now(),
+): string {
+  if (!hasAppointments) return `Contato novo · chegou em ${formatDayMonth(createdAt, timeZone, nowMs)}`
+  return `Cliente desde ${formatMonthYear(createdAt, timeZone)}`
 }
 
 function plural(n: number, one: string, many: string): string {
@@ -106,9 +105,13 @@ export function InboxContactScreen({
 }: Props) {
   const backRoute = fichaBackRoute({ tenantId, origin, conversationId, fromOpportunityId })
   const staffName = useStaffLabel()
-  const [data, setData] = useState<InboxContactDetail | null>(null)
+  const timeZone = useClinicTimezone(api, tenantId, generation)
+  // DEC-359 (ii): se o toque já trouxe a ficha, ela nasce com os dados e sem carregando.
+  const [data, setData] = useState<InboxContactDetail | null>(() =>
+    peekFicha(api, tenantId, generation, contactId),
+  )
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => data === null)
   // DEC-356: a ficha sobe como folha com o carregando; o conteúdo entra quando chega.
   const contentEntry = useContentEntry(data !== null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -171,16 +174,32 @@ export function InboxContactScreen({
   })
   // A releitura pela agenda não apaga o que a pessoa está a editar (isenção do sinal).
   const draftsFor = useRef<string | null>(null)
+  // A primeira leitura deste contato (antes de qualquer releitura) pode usar o pedido do toque.
+  const readKey = `${tenantId}|${generation}|${contactId}|${agendaTick}|${liveTick}`
+  const firstRead = useRef<string | null>(readKey)
+  const lastContact = useRef(contactId)
+  if (lastContact.current !== contactId) {
+    lastContact.current = contactId
+    firstRead.current = readKey
+  }
   useEffect(() => {
     let cancelled = false
     ;(async () => {
       setLoading(true)
       setError(null)
       try {
-        const res = await api.getInboxContact(tenantId, contactId, {
-          generation,
-          expectGeneration: () => generation,
-        })
+        const fetchNow = () =>
+          api.getInboxContact(tenantId, contactId, {
+            generation,
+            expectGeneration: () => generation,
+          })
+        // O pedido feito ao tocar serve só a primeira leitura; se falhou, pede-se de novo aqui.
+        const early = firstRead.current === readKey ? takeFicha(api, tenantId, generation, contactId) : null
+        const res = early ? await early.catch(fetchNow) : await fetchNow()
+        if (!cancelled) {
+          forgetFicha(api, tenantId, generation, contactId)
+          firstRead.current = null
+        }
         if (!cancelled) {
           setData(res)
           if (draftsFor.current !== contactId) {
@@ -252,11 +271,15 @@ export function InboxContactScreen({
     conversationId ??
     data.conversations.find((c) => c.status !== 'closed')?.id ??
     data.conversations[0]?.id
-  const upcoming = data.appointments?.upcoming ?? []
-  const past = data.appointments?.past ?? []
+  // «Próximo horário» só o que ainda não começou, no relógio da tela (a ficha fica aberta).
+  const { upcoming, past } = splitByNow(
+    data.appointments?.upcoming ?? [],
+    data.appointments?.past ?? [],
+    Date.now(),
+  )
   const focusConversation = data.conversations.find((c) => c.id === summaryConversationId) ?? null
   const otherConversations = data.conversations.filter((c) => c.id !== focusConversation?.id)
-  const nextAppointment = upcoming[0] ?? null
+  const nextAppointment = nextUpcoming(upcoming, Date.now())
   const canEdit = data.contact.blockedAt == null
   const canBlock = data.contact.blockedAt == null
   const first = firstNameOf(label) ?? 'a cliente'
@@ -445,7 +468,7 @@ export function InboxContactScreen({
             </span>
           )}
           <span className="ic-since">
-            {contactSinceLine(data.contact.createdAt, upcoming.length + past.length > 0)}
+            {contactSinceLine(data.contact.createdAt, upcoming.length + past.length > 0, timeZone)}
           </span>
         </div>
       </div>
@@ -467,8 +490,8 @@ export function InboxContactScreen({
 
       {data.details?.dataDeletionRequestedAt ? (
         <p className="inbox-notice ic-id-notice" role="status">
-          {deletionRequestText(data.details.dataDeletionRequestedAt, Date.now(), (d) =>
-            d.toLocaleDateString('pt-BR'),
+          {deletionRequestText(data.details.dataDeletionRequestedAt, Date.now(), (ms) =>
+            formatShortDate(ms, timeZone),
           )}{' '}
           Confirme com {first} antes de excluir o contato.
         </p>
@@ -577,7 +600,7 @@ export function InboxContactScreen({
                   })
                 }
               >
-                <span>{formatAppointmentWhen(nextAppointment.startsAt, nextAppointment.endsAt)}</span>
+                <span>{formatDateTimeRange(nextAppointment.startsAt, nextAppointment.endsAt, timeZone)}</span>
                 <span className="ic-next-service">{nextAppointment.serviceName}</span>
               </button>
             ) : (
@@ -607,11 +630,7 @@ export function InboxContactScreen({
                   <div>
                     <dt>gasto</dt>
                     <dd>
-                      {(data.profile.spentCents / 100).toLocaleString('pt-BR', {
-                        style: 'currency',
-                        currency: 'BRL',
-                        maximumFractionDigits: 0,
-                      })}
+                      {formatMoney(data.profile.spentCents)}
                     </dd>
                   </div>
                 ) : null}
@@ -800,7 +819,7 @@ export function InboxContactScreen({
         ) : null}
         <p className="ic-profile-note">
           {data.contact.signalWaived && data.contact.signalWaivedAt
-            ? `${data.contact.signalWaivedByDisplayName ?? 'Equipe'} · ${new Date(data.contact.signalWaivedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
+            ? `${data.contact.signalWaivedByDisplayName ?? 'Equipe'} · ${formatDateTime(data.contact.signalWaivedAt, timeZone)}. `
             : ''}
           Não cancela cobranças já enviadas nem muda as regras do Recebimento
           {isOwner ? ', que a responsável altera em Recebimento.' : ', que só a responsável altera.'}

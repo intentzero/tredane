@@ -68,7 +68,7 @@ button{font-family:inherit}
           Adicionar
         </a>
       </div>
-      <p style="margin: 0; padding: 0 4px; font-size: 13px; line-height: 18px; color: #5E5168">Dias em que a clínica fecha ou alguém da equipe não atende.</p>
+      <p style="margin: 0; padding: 0 4px; font-size: 13px; line-height: 18px; color: #5E5168">Dias em que a clínica fecha, alguém da equipe não atende ou o horário é diferente.</p>
       <ul style="list-style: none; margin: 0; padding: 0; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 20px; overflow: hidden; box-shadow: 0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <sc-for list="{{offs}}" as="o" hint-placeholder-count="2">
           <li style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 4px 8px 16px; border-top: {{o.border}}">
@@ -138,6 +138,7 @@ class Component extends DCLogic {
     }));
     const summary = toast ? 'Seg–sex 09:00–12:00 e 13:00–18:00 · Sáb 09:00–13:00' : 'Seg–sex 09:00–12:00 e 13:00–18:00';
     const offs = [
+      { badge: '20/12', who: 'Clínica inteira · horário diferente', when: 'Dom, 20/12 · abre 09:00–13:00', tint: '#EDE4FF', ink: '#4C259E' },
       { badge: '25/12', who: 'Clínica inteira · Natal', when: 'Qui, 25 de dezembro · dia inteiro', tint: '#FDF1F0', ink: '#B42318' },
       { badge: '29/12', who: 'Tiago · Folga', when: 'Seg, 29 de dezembro · 13:00–18:00', tint: '#FBEDE3', ink: '#8A3410' }
     ].map((o, i) => ({ ...o, border: i === 0 ? '0' : '1px solid #E9E2F3', menuLabel: 'Opções de ' + o.who }));

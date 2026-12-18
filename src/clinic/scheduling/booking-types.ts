@@ -1,3 +1,4 @@
+import type { AgendaWait } from './waits'
 import type { ScheduleHoldView } from './hold-rows'
 import type { AppointmentChangeReason } from '../constants'
 import type { AppointmentRow, ComboSnapshot, ZoneSnapshot } from '../config/types'
@@ -216,6 +217,11 @@ export type AgendaViewResult = {
    * (DEC-047); só avisa. Sem valor.
    */
   pendingPix: AgendaPendingPix[]
+  /**
+   * DEC-372 (1): «Precisa de você» — a mesma lista que o Início conta (`listAgendaWaits`),
+   * relativa a agora e não ao intervalo pedido. Vazia na vista do mês.
+   */
+  waits: AgendaWait[]
 }
 
 export type AgendaPendingPix = {

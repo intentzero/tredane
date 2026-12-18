@@ -6,6 +6,7 @@
  * vale mais do que os outros três.
  */
 import type { WhatsappMonthUsage } from '../../../api'
+import { formatCount as formatCountBase } from '../../../format/money'
 
 /** A partir desta fração das mensagens sem custo, o cartão avisa. */
 export const MONTH_USAGE_WARN_RATIO = 0.8
@@ -76,7 +77,7 @@ export function monthUsageView(u: WhatsappMonthUsage): MonthUsageView {
 
 /** Número com ponto de milhar, como no resto do painel (pt-BR). */
 export function formatCount(n: number): string {
-  return new Intl.NumberFormat('pt-BR').format(n)
+  return formatCountBase(n)
 }
 
 /** «1 aviso automático» / «45 avisos automáticos» */

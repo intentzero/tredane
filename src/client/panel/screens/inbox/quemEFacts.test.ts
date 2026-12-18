@@ -50,7 +50,7 @@ describe('quemEFacts', () => {
       TZ,
       NOW,
     )
-    expect(facts[0]).toEqual({ label: 'Próximo horário', value: 'Sex 18/12, 14h30 · Limpeza de pele' })
+    expect(facts[0]).toEqual({ label: 'Próximo horário', value: 'sex. 18/12 · 14:30 · Limpeza de pele' })
   })
 
   it('a última visita é a comparecida do perfil, com o procedimento do mesmo horário', () => {

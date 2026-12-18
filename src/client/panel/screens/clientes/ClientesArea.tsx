@@ -5,10 +5,13 @@ import { useTenant } from '../../tenant/TenantContext'
 import { LoadingState } from '../../states/StatusScreens'
 import type { ClientesListFilter, ClientesSection } from '../../routes'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { InboxContactScreen } from '../inbox/InboxContact'
 import { ClientesList } from './ClientesList'
 import { ClientesViewSwitch } from './ClientesViewSwitch'
 import { useDetailEntry } from '../../../ui/stepMotion'
+import { useDetailDismiss } from '../../ui/DetailDrawer'
+import { navigatePanel } from '../../routes'
 
 type Props = {
   tenantId: string
@@ -25,13 +28,18 @@ type Props = {
 export function ClientesArea({ tenantId, section, contactId, filter }: Props) {
   const { api, status } = useAuthSession()
   const { generation, active } = useTenant()
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   // DEC-334: no celular Clientes tem «Em andamento · Todas» por cima da lista.
-  const phone = useMediaQuery('(max-width: 767.98px)')
+  const phone = useMediaQuery(MEDIA.phone)
   const isOwner = active.phase === 'ready' && active.context.role === 'owner'
   // DEC-324: no desktop, trocar de cliente faz a ficha esmaecer e subir 8 px.
   const fichaRef = useRef<HTMLElement | null>(null)
   useDetailEntry(fichaRef, wide && section === 'ficha' && contactId ? contactId : null)
+  // DEC-372 (3): a ficha é a coluna ao lado da lista; Esc fecha-a e o foco volta à linha.
+  useDetailDismiss(fichaRef, {
+    isOpen: wide && section === 'ficha' && !!contactId,
+    onClose: () => navigatePanel({ kind: 'area', area: 'clientes', tenantId, section: 'lista' }),
+  })
 
   if (!api || status.phase !== 'ready') {
     return <LoadingState label="Preparando sessão…" />
@@ -49,7 +57,7 @@ export function ClientesArea({ tenantId, section, contactId, filter }: Props) {
             initialFilter={filter}
           />
         </section>
-        <section ref={fichaRef} className="clientes-2col-ficha" aria-label="Ficha">
+        <section ref={fichaRef} tabIndex={-1} className="clientes-2col-ficha" aria-label="Ficha">
           {section === 'ficha' && contactId ? (
             <InboxContactScreen
               tenantId={tenantId}

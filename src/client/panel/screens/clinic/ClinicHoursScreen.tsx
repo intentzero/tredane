@@ -5,11 +5,16 @@ import { PanelApiError, type ClinicConfigSnapshot, type PanelApi } from '../../a
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel } from '../../routes'
 import { BlockForm } from './BlockForm'
+import { DateHoursForm } from './DateHoursForm'
+import { Segmented } from './Segmented'
 import { ClinicSheet } from './ClinicSheet'
 import {
   changedDays,
   civilOf,
   CLINIC_SCOPE_ID,
+  dateShortLabel,
+  datedOf,
+  describeDateHours,
   describeDay,
   describeWeek,
   formatPeriod,
@@ -29,6 +34,7 @@ import { BLOCK_REASON_LABELS, dayLabel, formatMinutes } from './format'
 import { MonthCalendar, type CalendarEntry } from './MonthCalendar'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { UndoToast, useToast } from '../../states/UndoToast'
 
 type Props = {
@@ -71,11 +77,14 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const [error, setError] = useState<string | null>(null)
   const [editingDay, setEditingDay] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
+  // DEC-369 (3): «Adicionar» fecha um dia ou dá-lhe um horário diferente.
+  const [addMode, setAddMode] = useState<'fechar' | 'horario'>('fechar')
+  const [editingDate, setEditingDate] = useState<{ resourceId: string; civilDate: string } | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const [confirmAll, setConfirmAll] = useState(false)
   const [showMonth, setShowMonth] = useState(false)
   const fo = { generation, expectGeneration: () => generation }
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   const tz = snap.settings.timezone
 
   const professionals = snap.resources.filter((r) => r.kind === 'professional' && r.active)
@@ -137,7 +146,32 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
     .map((b) => ({ ...b, who: nameOf(b.resourceId), color: colorOf(b.resourceId) }))
   const nextClosure = upcoming.find((b) => b.resourceId === CLINIC_SCOPE_ID)
   const clinicBlocks = snap.blocks.filter((b) => b.resourceId === CLINIC_SCOPE_ID)
-  const status = openNow(baseline, now, tz, clinicBlocks)
+  const status = openNow(baseline, now, tz, clinicBlocks, datedOf(snap, CLINIC_SCOPE_ID))
+  // DEC-369: datas com horário diferente da clínica e de quem tem horário próprio.
+  const dateScopes = [
+    { id: CLINIC_SCOPE_ID, label: 'Clínica inteira' },
+    ...own.map((p) => ({ id: p.id, label: p.name })),
+  ]
+  const datedEntries = dateScopes.flatMap((sc) =>
+    [...datedOf(snap, sc.id)].map(([civilDate, windows]) => ({
+      key: `${sc.id}|${civilDate}`,
+      resourceId: sc.id,
+      civilDate,
+      windows,
+      who: nameOf(sc.id),
+      color: colorOf(sc.id),
+    })),
+  )
+  type Row =
+    | { kind: 'block'; sort: string; block: (typeof upcoming)[number] }
+    | { kind: 'date'; sort: string; entry: (typeof datedEntries)[number] }
+  const rows: Row[] = [
+    ...upcoming.map((b) => ({ kind: 'block' as const, sort: civilOf(b.startsAt, tz), block: b })),
+    ...datedEntries.map((e) => ({ kind: 'date' as const, sort: e.civilDate, entry: e })),
+  ].sort((a, b) => a.sort.localeCompare(b.sort))
+  const editingEntry = editingDate
+    ? datedEntries.find((e) => e.resourceId === editingDate.resourceId && e.civilDate === editingDate.civilDate)
+    : undefined
   // DEC-163: sem semana da clínica não se diz «Fechada agora»; diz-se quem pode ser marcado.
   const note = coverageNote(hoursCoverage(snap))
   const statusText = note
@@ -338,27 +372,48 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
             <Plus aria-hidden size={16} strokeWidth={2.2} /> Adicionar
           </Button>
         </div>
-        <p className="clinic-footnote hours-side-lead">Dias em que a clínica fecha ou alguém da equipe não atende.</p>
+        <p className="clinic-footnote hours-side-lead">
+          Dias em que a clínica fecha, alguém da equipe não atende ou o horário é diferente.
+        </p>
         <ul className="clinic-rows">
-          {upcoming.length === 0 ? <li className="clinic-empty">Nada marcado daqui para a frente.</li> : null}
-          {upcoming.map((e) => (
-            <li key={e.id} className="clinic-row">
-              <i className="clinic-row-bar" style={{ background: e.color }} />
-              <span className="clinic-row-main">
-                <strong>
-                  {e.who} · {BLOCK_REASON_LABELS[e.reason] ?? e.reason}
-                </strong>
-                <span>{formatPeriod(e.startsAt, e.endsAt, tz)}</span>
-              </span>
-              <Button
-                className="clinic-row-x"
-                aria-label={`Opções de ${e.who}, ${BLOCK_REASON_LABELS[e.reason] ?? e.reason} de ${formatPeriod(e.startsAt, e.endsAt, tz)}`}
-                onPress={() => setRemoving(e.id)}
-              >
-                <MoreVertical aria-hidden size={18} strokeWidth={2} />
-              </Button>
-            </li>
-          ))}
+          {rows.length === 0 ? <li className="clinic-empty">Nada marcado daqui para a frente.</li> : null}
+          {rows.map((r) =>
+            r.kind === 'date' ? (
+              <li key={r.entry.key} className="clinic-row">
+                <i className="clinic-row-bar" style={{ background: r.entry.color }} />
+                <span className="clinic-row-main">
+                  <strong>{r.entry.who} · horário diferente</strong>
+                  <span>
+                    {dateShortLabel(r.entry.civilDate)} · {describeDateHours(r.entry.windows)}
+                  </span>
+                </span>
+                <Button
+                  className="clinic-row-x"
+                  aria-label={`Editar horário diferente de ${r.entry.who} em ${dateShortLabel(r.entry.civilDate)}`}
+                  onPress={() => setEditingDate({ resourceId: r.entry.resourceId, civilDate: r.entry.civilDate })}
+                >
+                  <MoreVertical aria-hidden size={18} strokeWidth={2} />
+                </Button>
+              </li>
+            ) : (
+              <li key={r.block.id} className="clinic-row">
+                <i className="clinic-row-bar" style={{ background: r.block.color }} />
+                <span className="clinic-row-main">
+                  <strong>
+                    {r.block.who} · {BLOCK_REASON_LABELS[r.block.reason] ?? r.block.reason}
+                  </strong>
+                  <span>{formatPeriod(r.block.startsAt, r.block.endsAt, tz)}</span>
+                </span>
+                <Button
+                  className="clinic-row-x"
+                  aria-label={`Opções de ${r.block.who}, ${BLOCK_REASON_LABELS[r.block.reason] ?? r.block.reason} de ${formatPeriod(r.block.startsAt, r.block.endsAt, tz)}`}
+                  onPress={() => setRemoving(r.block.id)}
+                >
+                  <MoreVertical aria-hidden size={18} strokeWidth={2} />
+                </Button>
+              </li>
+            ),
+          )}
         </ul>
         <Button className="panel-btn panel-btn-ghost hours-month-toggle" onPress={() => setShowMonth(!showMonth)}>
           {showMonth ? 'Esconder o mês' : 'Ver mês inteiro'}
@@ -486,7 +541,41 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
 
       <UndoToast toast={notice.toast} onDismiss={notice.dismiss} />
 
-      <ClinicSheet isOpen={adding} onOpenChange={setAdding} title="Folga ou fechamento">
+      <ClinicSheet
+        isOpen={adding}
+        onOpenChange={(o) => {
+          setAdding(o)
+          if (!o) setAddMode('fechar')
+        }}
+        title={addMode === 'fechar' ? 'Folga ou fechamento' : 'Horário diferente num dia'}
+      >
+        <Segmented
+          label="O que muda nesse dia"
+          role="radio"
+          value={addMode}
+          options={[
+            { id: 'fechar', label: 'Fechar' },
+            { id: 'horario', label: 'Horário diferente' },
+          ]}
+          onChange={setAddMode}
+        />
+        {addMode === 'horario' ? (
+          <DateHoursForm
+            tenantId={tenantId}
+            api={api}
+            generation={generation}
+            timezone={tz}
+            scopes={dateScopes}
+            followers={followers.map((p) => p.name)}
+            onCancel={() => setAdding(false)}
+            onSaved={async (message) => {
+              setAdding(false)
+              setAddMode('fechar')
+              notice.show(message)
+              await onSaved()
+            }}
+          />
+        ) : (
         <BlockForm
           tenantId={tenantId}
           api={api}
@@ -511,6 +600,32 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
             await onSaved()
           }}
         />
+        )}
+      </ClinicSheet>
+
+      <ClinicSheet
+        isOpen={editingEntry !== undefined}
+        onOpenChange={(o) => (o ? undefined : setEditingDate(null))}
+        title={editingEntry ? `${editingEntry.who} · ${dateShortLabel(editingEntry.civilDate)}` : ''}
+      >
+        {editingEntry ? (
+          <DateHoursForm
+            key={editingEntry.key}
+            tenantId={tenantId}
+            api={api}
+            generation={generation}
+            timezone={tz}
+            scopes={[{ id: editingEntry.resourceId, label: editingEntry.who }]}
+            initial={{ civilDate: editingEntry.civilDate, windows: editingEntry.windows }}
+            followers={editingEntry.resourceId === CLINIC_SCOPE_ID ? followers.map((p) => p.name) : []}
+            onCancel={() => setEditingDate(null)}
+            onSaved={async (message) => {
+              setEditingDate(null)
+              notice.show(message)
+              await onSaved()
+            }}
+          />
+        ) : null}
       </ClinicSheet>
 
       <ModalOverlay

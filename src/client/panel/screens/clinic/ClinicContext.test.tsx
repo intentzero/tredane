@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ClinicConfigSnapshot } from '../../api'
-import { ClinicContext, contextValues } from './ClinicContext'
+import { pageMeta } from './ClinicArea'
+import { CLINIC_AREAS, ClinicContext, contextValues } from './ClinicContext'
 
 afterEach(cleanup)
 
@@ -68,6 +69,15 @@ describe('ClinicContext — valor de cada área (DEC-275(c))', () => {
     render(<ClinicContext tenantId="clinic-demo-a" section="hub" snap={snap} />)
     expect(screen.getByRole('button', { name: 'Serviços 1 sem profissional' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'WhatsApp Conectado' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Recebimento' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Recebimento de sinais' })).toBeTruthy()
+  })
+
+  it('DEC-372 (3): cada rótulo é o título da tela que abre; o início é «Visão geral»', () => {
+    const items = CLINIC_AREAS.flatMap((g) => g.items)
+    expect(items[0]?.label).toBe('Visão geral')
+    for (const item of items.slice(1)) {
+      const entity = item.entity === 'profissionais' ? undefined : item.entity
+      expect(item.label, item.id).toBe(pageMeta(item.go, entity).title)
+    }
   })
 })

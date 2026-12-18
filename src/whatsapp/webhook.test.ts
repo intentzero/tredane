@@ -18,6 +18,8 @@ import { handleInboundQueueBatch } from './queue-consumer'
 import type { WhatsappWebhookQueueMessage } from './queue-types'
 import { queueCaller, findInboundByKey, clinicInbox } from '../clinic'
 import { listContacts } from '../clinic/contacts'
+import { recordInboundEvent } from '../clinic/inbound'
+import { ingestContactMessage } from '../clinic/operations'
 
 const OWNER_A = 'user_synth_owner_a'
 const OWNER_B = 'user_synth_owner_b'
@@ -355,7 +357,6 @@ describe('Webhook Meta — ingest, dedup, isolamento (#32)', () => {
             occurredAtMs?: number
           },
         ) => {
-          const { ingestContactMessage } = await import('../clinic/operations')
           const r = ingestContactMessage(clinicA.db, caller, input, clinicA.clock)
           return {
             duplicate: r.duplicate,
@@ -516,7 +517,6 @@ describe('Webhook Meta — ingest, dedup, isolamento (#32)', () => {
             },
             applyWhatsappInterrupt: async () => ({ status: 'interrupted' }),
             recordInboundStatus: async (caller, input) => {
-              const { recordInboundEvent } = await import('../clinic/inbound')
               const r = recordInboundEvent(
                 clinicA.db,
                 {
@@ -603,7 +603,6 @@ describe('Webhook Meta — ingest, dedup, isolamento (#32)', () => {
                   occurredAtMs?: number
                 },
               ) => {
-                const { ingestContactMessage } = await import('../clinic/operations')
                 const r = ingestContactMessage(clinicA.db, caller, input, clinicA.clock)
                 return {
                   duplicate: r.duplicate,

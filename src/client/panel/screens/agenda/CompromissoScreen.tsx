@@ -18,8 +18,10 @@ import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { civilDateInZone, compromissoStatusLabel, formatLongDate, formatSlotTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
+import { AttendanceBar, attendanceMarked, attendancePending, type AttendanceValue } from './AttendanceBar'
 import { ChargedSection } from './ChargedSection'
 import { useChannelName } from '../../tenant/TenantContext'
+import { prefetchFicha } from '../inbox/fichaPrefetch'
 
 type Props = {
   tenantId: string
@@ -32,6 +34,17 @@ type Props = {
   onClose?: () => void
   /** Cancelamento ou devolução concluídos: a grade refaz a leitura. */
   onChanged?: () => void
+  /**
+   * DEC-372 (1), Dia do desktop: o horário abre ao lado de «Precisa de você», sem tapar o dia,
+   * com o título «Horário», a hora em destaque e as ações juntas (Abrir conversa, Remarcar,
+   * Cancelar horário).
+   */
+  inline?: boolean
+  /**
+   * DEC-372 (1): com presença por marcar, «Chegou» e «Não veio» no próprio horário. A Agenda faz o
+   * pedido (o mesmo de «Precisa de você», com o cartão otimista e o valor cobrado da DEC-327).
+   */
+  onSetAttendance?: (id: string, attendance: AttendanceValue | null) => void
 }
 
 /**
@@ -46,6 +59,8 @@ export function CompromissoScreen({
   isOwner = false,
   onClose,
   onChanged,
+  inline = false,
+  onSetAttendance,
 }: Props) {
   const channel = useChannelName()
   const timezone = useClinicTimezone(api, tenantId, generation)
@@ -123,11 +138,11 @@ export function CompromissoScreen({
     return () => clearInterval(id)
   }, [api, tenantId, appointmentId, generation])
 
-  if (!detail && !error) return <LoadingState label="Carregando compromisso…" />
+  if (!detail && !error) return <LoadingState label="Carregando marcação…" />
   if (error && !detail) {
     return (
       <ErrorState
-        title="Compromisso indisponível"
+        title="Marcação indisponível"
         description={error}
         actionLabel="Voltar"
         onAction={() =>
@@ -139,6 +154,15 @@ export function CompromissoScreen({
   if (!detail) return null
 
   const canChange = detail.status === 'confirmed'
+  const attendanceItem = onSetAttendance
+    ? {
+        id: detail.id,
+        status: detail.status,
+        attendance: detail.attendance ?? null,
+        startsAt: detail.startsAt,
+        chargedCents: detail.chargedCents ?? null,
+      }
+    : null
   const needsDisposition =
     paidSignal != null &&
     (paidSignal.status === 'paid' ||
@@ -176,16 +200,16 @@ export function CompromissoScreen({
                 ? ` O aviso no ${channel} não saiu.`
                 : ''
         if (disposition === 'retain') {
-          setMessage(`Compromisso cancelado. Sinal retido (decisão registrada).${aviso}`)
+          setMessage(`Marcação cancelada. Sinal retido (decisão registrada).${aviso}`)
         } else if (result.refundConfirmed) {
-          setMessage(`Compromisso cancelado. Sinal devolvido.${aviso}`)
+          setMessage(`Marcação cancelada. Sinal devolvido.${aviso}`)
         } else if (result.uncertain) {
           setMessage(
-            `Compromisso cancelado. Pedido de devolução do sinal enviado; o dinheiro ainda não voltou para o cliente.${aviso}`,
+            `Marcação cancelada. Pedido de devolução do sinal enviado; o dinheiro ainda não voltou para a cliente.${aviso}`,
           )
         } else {
           setMessage(
-            `Compromisso cancelado. Devolução do sinal em andamento. O horário já ficou livre.${aviso}`,
+            `Marcação cancelada. Devolução do sinal em andamento. O horário já ficou livre.${aviso}`,
           )
         }
       } else {
@@ -204,16 +228,16 @@ export function CompromissoScreen({
         onChanged?.()
         setMessage(
           updated.cancelNotice === 'sent'
-            ? `Compromisso cancelado. O aviso foi enviado no ${channel}.`
+            ? `Marcação cancelada. O aviso foi enviado no ${channel}.`
             : updated.cancelNotice === 'window_closed'
-              ? 'Compromisso cancelado. A janela de 24 h está fechada: o aviso não foi enviado.'
+              ? 'Marcação cancelada. A janela de 24 h está fechada: o aviso não foi enviado.'
               : updated.cancelNotice === 'failed'
-                ? `Compromisso cancelado. O aviso no ${channel} não saiu.`
-                : 'Compromisso cancelado. Recursos liberados.',
+                ? `Marcação cancelada. O aviso no ${channel} não saiu.`
+                : 'Marcação cancelada. Recursos liberados.',
         )
       }
     } catch (err) {
-      setMessage(friendlyError(err, 'Não foi possível cancelar o compromisso.'))
+      setMessage(friendlyError(err, 'Não foi possível cancelar a marcação.'))
       await load()
     } finally {
       setBusy(false)
@@ -274,7 +298,7 @@ export function CompromissoScreen({
   }
 
   return (
-    <div className="agenda-detail" data-screen="m05-compromisso">
+    <div className={`agenda-detail${inline ? ' agenda-detail--inline' : ''}`} data-screen="m05-compromisso">
       <header className="panel-header">
         {onClose ? null : (
           <Button
@@ -289,16 +313,16 @@ export function CompromissoScreen({
         )}
         <div style={onClose ? { flex: 1 } : undefined}>
           {onClose ? (
-            <h2 className="panel-title">Compromisso</h2>
+            <h2 className="panel-title">{inline ? 'Horário' : 'Marcação'}</h2>
           ) : (
-            <h1 className="panel-title">Compromisso</h1>
+            <h1 className="panel-title">Marcação</h1>
           )}
           <span className="panel-subtitle">
             {compromissoStatusLabel(detail)}
           </span>
         </div>
         {onClose ? (
-          <Button className="panel-icon-btn" aria-label="Fechar compromisso" onPress={onClose}>
+          <Button className="panel-icon-btn" aria-label={inline ? 'Fechar horário' : 'Fechar marcação'} onPress={onClose}>
             <X aria-hidden size={20} strokeWidth={2} />
           </Button>
         ) : null}
@@ -335,6 +359,9 @@ export function CompromissoScreen({
           {detail.contactId ? (
             <Button
               className="appt-card-row appt-card-row--link"
+              onPressStart={() =>
+                prefetchFicha({ api, tenantId, generation, contactId: detail.contactId! })
+              }
               onPress={() =>
                 navigatePanel({
                   kind: 'area',
@@ -358,7 +385,7 @@ export function CompromissoScreen({
               </span>
             </div>
           )}
-          {mode === 'view' && detail.conversationId ? (
+          {mode === 'view' && detail.conversationId && !inline ? (
             <Button
               className="appt-card-row appt-card-row--action agenda-open-chat"
               onPress={() =>
@@ -389,6 +416,25 @@ export function CompromissoScreen({
             </div>
           ) : null}
         </dl>
+
+        {/* DEC-372 (1): a ação que o estado pede vem logo a seguir a quem e onde. */}
+        {mode === 'view' && attendanceItem && (attendancePending(attendanceItem, Date.now()) || attendanceMarked(attendanceItem)) ? (
+          <section className="appt-attendance" aria-label="Presença">
+            {attendancePending(attendanceItem, Date.now()) ? (
+              <p className="appt-attendance-ask">Presença por marcar: chegou?</p>
+            ) : null}
+            <AttendanceBar
+              item={attendanceItem}
+              now={Date.now()}
+              onSet={(id, attendance) => {
+                setDetail((d) =>
+                  d ? { ...d, attendance, chargedCents: attendance === 'arrived' ? d.chargedCents : null } : d,
+                )
+                onSetAttendance?.(id, attendance)
+              }}
+            />
+          </section>
+        ) : null}
 
         {mode === 'view' ? (
           <PresenceSection
@@ -458,8 +504,25 @@ export function CompromissoScreen({
 
         {canChange && mode === 'view' ? (
           <div className="appt-actions">
+            {inline && detail.conversationId ? (
+              <Button
+                className="panel-btn-secondary agenda-open-chat"
+                onPress={() =>
+                  navigatePanel({
+                    kind: 'area',
+                    area: 'conversas',
+                    tenantId,
+                    section: 'thread',
+                    conversationId: detail.conversationId!,
+                  })
+                }
+              >
+                <MessageCircle aria-hidden size={18} strokeWidth={2} />
+                Abrir conversa
+              </Button>
+            ) : null}
             <Button
-              className="panel-btn-primary"
+              className={inline ? 'panel-btn-secondary' : 'panel-btn-primary'}
               onPress={() =>
                 navigatePanel({
                   kind: 'area',
@@ -474,7 +537,7 @@ export function CompromissoScreen({
                 })
               }
             >
-              Reagendar
+              Remarcar
             </Button>
             {isOwner && roomSameSex && detail.roomResourceId ? (
               <Button
@@ -493,7 +556,7 @@ export function CompromissoScreen({
                 setDisposition('')
               }}
             >
-              Cancelar compromisso
+              Cancelar horário
             </Button>
           </div>
         ) : null}
@@ -541,7 +604,7 @@ export function CompromissoScreen({
                   </p>
                 ) : (
                   <p className="panel-field-hint" role="note">
-                    Política de cancelamento da clínica (mostrada ao cliente antes
+                    Política de cancelamento da clínica (mostrada à cliente antes
                     de pagar).
                   </p>
                 )}

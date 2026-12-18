@@ -1,6 +1,8 @@
 import { contactDisplayLabel } from '../../../../clinic/inbox/contact-label'
 import type { OpportunityStage } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
+import { formatDateTime, formatShortDate } from '../../format/dates'
+import { isUpcoming } from '../../upcoming'
 
 export const STAGE_ORDER: OpportunityStage[] = [
   'novo_contato',
@@ -40,11 +42,7 @@ export function relativeTime(ms: number | null): string {
   if (delta < 3_600_000) return `há ${Math.floor(delta / 60_000)} min`
   if (delta < 86_400_000) return `há ${Math.floor(delta / 3_600_000)} h`
   if (delta < 2 * 86_400_000) return 'ontem'
-  return new Date(ms).toLocaleDateString('pt-BR', {
-    timeZone: getClinicTimezone(),
-    day: '2-digit',
-    month: 'short',
-  })
+  return formatShortDate(ms, getClinicTimezone())
 }
 
 /**
@@ -64,23 +62,37 @@ export function appointmentLine(
   missed = false,
 ): string {
   if (missed && startsAt != null) {
-    const when = new Date(startsAt).toLocaleString('pt-BR', {
-      timeZone: getClinicTimezone(),
-      weekday: 'short',
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    const when = formatDateTime(startsAt, getClinicTimezone())
     return `Não compareceu · ${when}`
   }
   if (missing || startsAt == null) return 'Sem horário marcado'
-  return new Date(startsAt).toLocaleString('pt-BR', {
-    timeZone: getClinicTimezone(),
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatDateTime(startsAt, getClinicTimezone())
+}
+
+/**
+ * O compromisso do detalhe do Acompanhar: «Próximo» só com um horário que ainda não começou
+ * (o ligado ao ciclo ou o próximo confirmado do contato); o ligado que já passou é «Último».
+ * Até 18/12/2026 o horário ligado aparecia como «Próximo compromisso» mesmo passado.
+ */
+export function appointmentFact(
+  linked: { startsAt: number; missed?: boolean; changeReason?: string | null } | null | undefined,
+  nextStartsAt: number | null | undefined,
+  missing: boolean,
+  nowMs: number,
+  format: (ms: number) => string,
+): { label: 'Próxima marcação' | 'Última marcação'; value: string } {
+  const missed = linkedMissed(linked)
+  if (linked && !missed && isUpcoming(linked.startsAt, nowMs)) {
+    return { label: 'Próxima marcação', value: format(linked.startsAt) }
+  }
+  if (isUpcoming(nextStartsAt, nowMs)) {
+    return { label: 'Próxima marcação', value: format(nextStartsAt) }
+  }
+  if (linked && !missing) {
+    return {
+      label: 'Última marcação',
+      value: missed ? `Não compareceu · ${format(linked.startsAt)}` : format(linked.startsAt),
+    }
+  }
+  return { label: 'Próxima marcação', value: 'Sem horário marcado' }
 }

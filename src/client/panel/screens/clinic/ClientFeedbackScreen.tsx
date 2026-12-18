@@ -1,20 +1,17 @@
 import { useEffect, useState } from 'react'
 import { PanelApiError, type ClinicClientFeedback, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
+import { getClinicTimezone } from '../../clinicTimezone'
+import { formatShortDate, relativeDayWord } from '../../format/dates'
 
 const CHOICE_LABEL = { easy: 'Fácil', medium: 'Mais ou menos', hard: 'Difícil' } as const
 const PURPOSE_LABEL = { book: 'Marcar', reschedule: 'Remarcar', cancel: 'Cancelar' } as const
 
+/** «hoje», «ontem» ou «qua. 16/12», no fuso da clínica. */
 function whenLabel(ms: number, nowMs: number): string {
-  const day = (t: number) => {
-    const d = new Date(t)
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  }
-  const diff = Math.round((day(nowMs) - day(ms)) / 86_400_000)
-  if (diff === 0) return 'hoje'
-  if (diff === 1) return 'ontem'
-  const d = new Date(ms)
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
+  const timeZone = getClinicTimezone()
+  const word = relativeDayWord(ms, timeZone, nowMs)
+  return word ? word.toLowerCase() : formatShortDate(ms, timeZone, nowMs)
 }
 
 /** Resumo de uma linha para o índice do Assistente (DEC-252(9)). */

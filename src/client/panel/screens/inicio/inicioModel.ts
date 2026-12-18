@@ -1,36 +1,29 @@
 /** Formatação do Início (TEL-14), sempre no fuso da clínica (DEC-008). */
 import type { AgendaAppointmentItem } from '../../api'
-
-function parts(timeZone: string, ms: number) {
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  })
-  const out: Record<string, string> = {}
-  for (const p of fmt.formatToParts(new Date(ms))) out[p.type] = p.value
-  return out
-}
+import {
+  civilDateKey,
+  formatDayMonthShort,
+  formatLongDate,
+  formatTime,
+  formatWeekdayShort,
+  formatWhenInSentence,
+  zonedParts,
+} from '../../format/dates'
+import { formatMoney } from '../../format/money'
 
 /** Data civil de hoje (AAAA-MM-DD). */
 export function civilToday(timeZone: string, now: number): string {
-  const p = parts(timeZone, now)
-  return `${p.year}-${p.month}-${p.day}`
+  return civilDateKey(now, timeZone)
 }
 
-/** «9:00», «14:20». */
+/** «09:00», «14:20». */
 export function formatClock(ms: number, timeZone: string): string {
-  const p = parts(timeZone, ms)
-  return `${Number(p.hour)}:${p.minute}`
+  return formatTime(ms, timeZone)
 }
 
 /** «Bom dia», «Boa tarde» ou «Boa noite» pela hora da clínica. */
 export function greeting(timeZone: string, now: number): string {
-  const h = Number(parts(timeZone, now).hour)
+  const h = zonedParts(now, timeZone).hour
   if (h >= 5 && h < 12) return 'Bom dia'
   if (h >= 12 && h < 18) return 'Boa tarde'
   return 'Boa noite'
@@ -38,33 +31,18 @@ export function greeting(timeZone: string, now: number): string {
 
 /** «Quinta, 10 de dezembro» (DEC-331: sem a hora, como no canvas). */
 export function formatToday(timeZone: string, now: number): string {
-  const weekday = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'long' })
-    .format(new Date(now))
-    .replace(/-feira$/, '')
-  const day = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric', month: 'long' }).format(
-    new Date(now),
-  )
-  const cap = weekday.charAt(0).toUpperCase() + weekday.slice(1)
-  return `${cap}, ${day}`
+  return formatLongDate(now, timeZone)
 }
 
 /** DEC-331, no celular: «Ter., 15 dez» (a hora fica no «agora» de «Seu dia»). */
 export function formatTodayShort(timeZone: string, now: number): string {
-  const weekday = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'short' }).format(new Date(now))
-  const day = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric' }).format(new Date(now))
-  const month = new Intl.DateTimeFormat('pt-BR', { timeZone, month: 'short' })
-    .format(new Date(now))
-    .replace(/\.$/, '')
-  const w = weekday.endsWith('.') ? weekday : `${weekday}.`
-  return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${day} ${month}`
+  const w = formatWeekdayShort(now, timeZone)
+  return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${formatDayMonthShort(now, timeZone)}`
 }
 
+/** «R$ 180,00»: o valor de sempre (`format/money.ts`). */
 export function formatBrl(cents: number): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  }).format(cents / 100)
+  return formatMoney(cents)
 }
 
 /** «42 min», «1 h 10», «2 dias». */
@@ -122,28 +100,12 @@ export function appointmentTag(a: AgendaAppointmentItem, now: number): Appointme
   return null
 }
 
-/** «hoje 15:00», «amanhã 9:00», «sexta 10:00», «12/12 10:00». */
+/** «hoje · 15:00», «amanhã · 09:00», «sex. 18/12 · 10:00» (para o meio da frase). */
 export function dayAndTime(ms: number, timeZone: string, now: number): string {
-  const day = civilToday(timeZone, ms)
-  const today = civilToday(timeZone, now)
-  const diff = Math.round(
-    (Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) -
-      Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))) /
-      86_400_000,
-  )
-  const time = formatClock(ms, timeZone)
-  if (diff === 0) return `hoje ${time}`
-  if (diff === 1) return `amanhã ${time}`
-  if (diff > 1 && diff < 7) {
-    const wd = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'long' })
-      .format(new Date(ms))
-      .replace(/-feira$/, '')
-    return `${wd} ${time}`
-  }
-  return `${day.slice(8, 10)}/${day.slice(5, 7)} ${time}`
+  return formatWhenInSentence(ms, timeZone, now)
 }
 
-/** Prazo curto: «vence em 18 min» até 1 h, depois «vence 18:00». */
+/** Prazo curto: «vence em 18 min» até 1 h, depois «vence 18:00» ou «vence amanhã · 09:00». */
 export function dueLabel(prefix: string, at: number, timeZone: string, now: number): string {
   const min = Math.ceil((at - now) / 60_000)
   if (min <= 60) return `${prefix} em ${Math.max(1, min)} min`

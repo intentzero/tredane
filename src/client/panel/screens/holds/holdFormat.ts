@@ -2,6 +2,7 @@
  * Reserva por bloco — formatação pura (sem React): períodos, conversão de
  * data civil + minuto no fuso da clínica para epoch, e os textos de WhatsApp.
  */
+import { formatShortDate, formatTime, formatWeekdayLong, minuteOfDay, zonedParts } from '../../format/dates'
 
 export type PeriodPreset = 'manha' | 'tarde' | 'outro'
 
@@ -13,18 +14,9 @@ export const PERIOD_PRESETS: Record<Exclude<PeriodPreset, 'outro'>, { start: num
 export const DURATION_PRESETS = [15, 30, 45, 60, 90, 120] as const
 
 function tzOffsetMs(ms: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(new Date(ms))
-  const get = (t: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === t)?.value ?? 0)
-  const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
+  const p = zonedParts(ms, timeZone)
+  const seconds = Math.floor(ms / 1000) % 60
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, seconds)
   return asUtc - Math.floor(ms / 1000) * 1000
 }
 
@@ -54,14 +46,7 @@ export function durationLabel(minutes: number): string {
 }
 
 function minutesOf(ms: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date(ms))
-  const get = (t: 'hour' | 'minute') => Number(parts.find((p) => p.type === t)?.value ?? 0)
-  return get('hour') * 60 + get('minute')
+  return minuteOfDay(ms, timeZone)
 }
 
 /** Qual preset corresponde à janela (para rótulos). */
@@ -96,29 +81,15 @@ export function periodChip(windowStartsAt: number, windowEndsAt: number, timeZon
   return `${hourLabel(p.start)}–${hourLabel(p.end)}`
 }
 
-/** «Ter 3/11». */
+/** «ter. 03/11»: a data curta do painel. */
 export function shortDay(ms: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'numeric',
-  }).formatToParts(new Date(ms))
-  const get = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value ?? ''
-  const wd = get('weekday').replace('.', '')
-  return `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${Number(get('day'))}/${Number(get('month'))}`
+  return formatShortDate(ms, timeZone)
 }
 
-/** «terça, 3/11» (minúsculo, para o meio da frase). */
+/** «terça, 3/11» (minúsculo, para o meio da frase da mensagem ao contato). */
 export function sentenceDay(ms: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'numeric',
-  }).formatToParts(new Date(ms))
-  const get = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value ?? ''
-  return `${get('weekday').replace(/-feira$/, '')}, ${Number(get('day'))}/${Number(get('month'))}`
+  const p = zonedParts(ms, timeZone)
+  return `${formatWeekdayLong(ms, timeZone).toLowerCase()}, ${p.day}/${p.month}`
 }
 
 export function firstName(name: string | null | undefined): string {
@@ -142,10 +113,7 @@ export function holdConfirmedMessage(i: {
   roomName?: string | null
 }): string {
   const day = sentenceDay(i.startsAt, i.timeZone)
-  const t = (ms: number) =>
-    new Intl.DateTimeFormat('pt-BR', { timeZone: i.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
-      new Date(ms),
-    )
+  const t = (ms: number) => formatTime(ms, i.timeZone)
   return [
     `${hello(i.contactName)} Seu horário está confirmado ✅`,
     `${i.serviceName} — ${day}, às ${t(i.startsAt)} (até ${t(i.endsAt)})`,

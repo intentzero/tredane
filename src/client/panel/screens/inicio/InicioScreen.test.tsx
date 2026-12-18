@@ -201,9 +201,9 @@ describe('Início (TEL-14 / DEC-240)', () => {
       rows.map((r) => [r.querySelector('.inicio-queue-who')?.textContent, r.querySelector('.inicio-queue-what')?.textContent]),
     ).toEqual([
       ['João Pedro Almeida está sem responsável', 'Há 42 min'],
-      ['Sinal Pix de Camila Rocha por pagar', 'Sábado 10:00 · vence em 18 min'],
+      ['Sinal Pix de Camila Rocha por pagar', 'sáb. 12/12 · 10:00 · vence em 18 min'],
       ['Maria Conceição Souza está sem responsável', 'Há 12 min'],
-      ['Renata Dias não confirmou presença', 'Amanhã 9:00 · prazo 18:00'],
+      ['Renata Dias não confirmou presença', 'Amanhã · 09:00 · prazo 18:00'],
       ['3 conversas esperam a sua resposta', 'Desde 13:47'],
     ])
     // Âmbar só no que já passou do prazo ou no Pix que vence em menos de 1 h.
@@ -255,10 +255,10 @@ describe('Início (TEL-14 / DEC-240)', () => {
     ])
     expect(ai.getAttribute('href')).toBe('/c/t/clinica/assistente')
     const week = screen.getByRole('link', { name: /Esta semana/ })
-    expect(week.textContent).toMatch(/Esta semana 30 em andamento · R\$\s?350 em sinais · 2 faltas/)
+    expect(week.textContent).toMatch(/Esta semana 30 em andamento · R\$ 350,00 em sinais · 2 faltas/)
     expect(
       [...week.querySelectorAll('.inicio-line-fact')].map((el) => el.textContent?.replace(/\s/g, ' ')),
-    ).toEqual(['30 em andamento', 'R$ 350 em sinais', '2 faltas'])
+    ).toEqual(['30 em andamento', 'R$ 350,00 em sinais', '2 faltas'])
     expect(week.getAttribute('href')).toBe('/c/t/acompanhamento')
     expect(screen.queryByRole('heading', { name: 'Assistente hoje' })).toBeNull()
 
@@ -342,7 +342,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
   it('DEC-326 (2): no celular «Seu dia» vem no topo, com o anel, a faixa e a próxima, no lugar de «Hoje na agenda»', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
-      matches: q.startsWith('not all'),
+      matches: q.includes('max-width: 767.98px'),
       media: q,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
@@ -447,6 +447,32 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(done.querySelector('svg.bn-descansar')).toBeTruthy()
     expect(done.querySelector('.inicio-confetti')).toBeNull()
     expect(done.getAttribute('data-celebrate')).toBeNull()
+  })
+
+  it('DEC-372 (1): presença por marcar entra na fila (a mesma da Agenda) e nunca há «Tudo em dia» com ela', async () => {
+    const startsAt = Date.UTC(2026, 11, 18, 12, 0) // 09:00 em São Paulo
+    renderInicio(
+      makeApi({
+        getHomeSummary: vi.fn(async () =>
+          summary({
+            needsYou: {
+              pendingPix: 0,
+              nextPix: null,
+              presenceAwaiting: 0,
+              nextPresence: null,
+              queue: [
+                { kind: 'attendance', key: 'attendance:a1', appointmentId: 'a1', contactLabel: 'Larissa Fictícia', startsAt },
+              ],
+              total: 1,
+              nonConversationTotal: 1,
+            },
+          }),
+        ),
+      }),
+    )
+    expect(await screen.findByText('Larissa Fictícia: chegou?')).toBeTruthy()
+    expect(screen.queryByText('Tudo em dia')).toBeNull()
+    expect(screen.getByRole('heading', { name: /Precisam de você/ }).textContent).toMatch(/1/)
   })
 
   it('DEC-318: o boneco acena ao lado da saudação e só ilustra', async () => {

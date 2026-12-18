@@ -7,6 +7,7 @@ import { Banner } from '../../states/Banner'
 import { ErrorState } from '../../states/StatusScreens'
 import { ClinicSkeleton } from './ClinicSkeleton'
 import { friendlyError } from '../../copy/errors'
+import { formatDateTime } from '../../format/dates'
 
 type Props = {
   tenantId: string
@@ -17,14 +18,7 @@ type Props = {
 type ConferirFilter = 'todos' | 'corrigir' | 'prontos'
 
 function formatNext(ms: number, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    weekday: 'short',
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(ms)
+  return formatDateTime(ms, timeZone)
 }
 
 /**
