@@ -20,6 +20,7 @@ import { ShellIdentity } from '../../shell/ShellIdentity'
 import { InboxRealtimeProvider } from '../../realtime/InboxRealtime'
 import { friendlyError } from '../../copy/errors'
 import { useOutsideClose } from '../../ui/useOutsideClose'
+import { MEDIA } from '../../ui/breakpoints'
 import { useVisualViewportSheet } from '../../ui/useVisualViewportSheet'
 import { consumeAgendarOpen } from './agendarFocus'
 import { useDetailEntry } from '../../../ui/stepMotion'
@@ -240,7 +241,7 @@ function ConversasSectionView({
 }
 
 /** Abaixo disto o painel do contato abre fechado (acima, abre aberto). */
-export const CONTACT_INLINE_QUERY = '(min-width: 1280px)'
+export const CONTACT_INLINE_QUERY = MEDIA.desktop
 
 const PANEL_KEY = 'tredane.contactPanel'
 
@@ -719,7 +720,7 @@ function ConversasAgendarPanel({
   )
 }
 
-const WIDE_QUERY = '(min-width: 1024px)'
+const WIDE_QUERY = MEDIA.wide
 
 function useMediaQuery(query: string): boolean {
   const get = () =>

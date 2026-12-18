@@ -24,6 +24,21 @@ describe('resposta ao toque no painel', () => {
     expect(rule![2]).toMatch(/opacity:/)
   })
 
+  it('tudo o que tem estado premido responde ao ponteiro, sem ganhar das regras dos componentes (DEC-372 (3))', () => {
+    const pressed = css.match(/:where\(\.panel-root\)\s*:where\(([^{]*?)\):where\(:active, \[data-pressed\]\)/)
+    const hover = css.match(
+      /@media \(hover: hover\)\s*\{\s*:where\(\.panel-root\)\s*:where\(([^{]*?)\):where\(:hover, \[data-hovered\]\)[^{]*\{([^}]*)\}/,
+    )
+    expect(pressed, 'regra de base do estado premido').not.toBeNull()
+    expect(hover, 'regra de base do hover, só onde há ponteiro').not.toBeNull()
+    for (const sel of INTERACTIVE) {
+      expect(pressed![1]).toContain(sel)
+      expect(hover![1], `${sel} premido sem hover`).toContain(sel)
+    }
+    // Véu por dentro: nunca uma elevação (DEC-272) nem uma cor solta.
+    expect(hover![2]).toMatch(/box-shadow: inset 0 0 0 \S+ color-mix\(in srgb, var\(--color-text-primary\) \d+%, transparent\)/)
+  })
+
   it('o toque não espera pelo duplo toque do navegador', () => {
     expect(css).toMatch(/:where\(\.panel-root\)\s*:where\([^{]*\{[^}]*touch-action: manipulation/)
   })

@@ -14,6 +14,7 @@
  * e descem ao sair (`sheet-down`), venham de que área vierem.
  */
 import { flushSync } from 'react-dom'
+import { MEDIA } from './ui/breakpoints'
 
 export type NavKind = 'forward' | 'back' | 'next' | 'prev' | 'tab' | 'sheet-up' | 'sheet-down'
 
@@ -21,7 +22,7 @@ export type NavKind = 'forward' | 'back' | 'next' | 'prev' | 'tab' | 'sheet-up' 
 const AREA_ORDER = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes', 'clinica']
 
 /** Largura a partir da qual o painel tem colunas; aí só a troca de área anima. */
-const WIDE_QUERY = '(min-width: 768px)'
+const WIDE_QUERY = MEDIA.tablet
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
 
 function segments(pathname: string): string[] {

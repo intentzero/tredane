@@ -66,6 +66,7 @@ import {
 } from "./ContactAgendaSheet";
 import { PixPendingBar, PixPendingSheet } from "./PixPendingSheet";
 import { useMediaQuery } from "../../ui/useMediaQuery";
+import { MEDIA } from "../../ui/breakpoints";
 import { navigatePanel } from "../../routes";
 import { ErrorState } from "../../states/StatusScreens";
 import { pruneOutboxAgainstMessages } from "./outboxReconcile";
@@ -461,9 +462,9 @@ export function InboxThread({
   const [blockError, setBlockError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const narrow = useMediaQuery("(max-width: 767.98px)");
+  const narrow = useMediaQuery(MEDIA.phone);
   // DEC-354: «Quem é» em cartão junto do avatar no desktop; folha de baixo no celular e no tablet.
-  const quemEDesktop = useMediaQuery("(min-width: 1024px)");
+  const quemEDesktop = useMediaQuery(MEDIA.wide);
   const [quemEOpen, setQuemEOpen] = useState(false);
   const avatarRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {

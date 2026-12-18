@@ -10,6 +10,7 @@ import { AcompanhamentoBoard } from './AcompanhamentoBoard'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { AcompanhamentoWideBoard } from './AcompanhamentoWideBoard'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { AgendaSheet } from '../agenda/AgendaSheet'
 import { navigatePanel } from '../../routes'
 import { ClientesViewSwitch } from '../clientes/ClientesViewSwitch'
@@ -27,9 +28,9 @@ type Props = {
 export function AcompanhamentoArea({ tenantId, section, opportunityId }: Props) {
   const { api, status } = useAuthSession()
   const { generation } = useTenant()
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   // DEC-334: no celular o Acompanhar é a vista «Em andamento» de Clientes.
-  const phone = useMediaQuery('(max-width: 767.98px)')
+  const phone = useMediaQuery(MEDIA.phone)
 
   const backToList = () =>
     navigatePanel({ kind: 'area', area: 'acompanhamento', tenantId, section: 'quadro' })

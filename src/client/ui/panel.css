@@ -47,6 +47,22 @@
   opacity: 0.64;
 }
 
+/*
+ * Resposta ao ponteiro (DEC-372 (3), quadro 5). Tudo o que tem estado premido responde também
+ * ao passar o rato: antes, as linhas de Conversas, Clientes, Serviços, Equipe e da fila do
+ * Início não mudavam, e só os cartões do Acompanhar respondiam. Um véu por dentro (sombra
+ * `inset`, nunca elevação) com 6 % da tinta do texto: escurece um pouco no tema claro e clareia
+ * no escuro, sobre qualquer preenchimento, sem mexer no contraste do texto (DEC-339) nem na
+ * camada (DEC-313). Especificidade zero: a regra de hover de um componente, ou uma sombra
+ * própria (cartão com elevação), ganha. `shell/pressFeedback.test.ts` confere esta base.
+ */
+@media (hover: hover) {
+  :where(.panel-root)
+    :where(button, a[href], summary, [role='button'], [role='link'], [role='tab'], [role='option'], [role='menuitem']):where(:hover, [data-hovered]):where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  }
+}
+
 /* Painel operacional: preenche o #root trancado e não deixa o documento rolar. */
 .panel-root:has(> .panel-app),
 .panel-root:has(.panel-app) {
@@ -9693,6 +9709,9 @@ button.panel-auth-inline-link {
   box-shadow: inset 3px 0 0 var(--color-warning-ink);
 }
 
+/* Gaveta do detalhe no desktop (DEC-372 (3), `ui/DetailDrawer.tsx`): Acompanhar e edição da
+ * Clínica; `.agenda-panel` tem o mesmo desenho até a Agenda passar à gaveta comum. */
+.detail-drawer,
 .acomp-panel,
 .agenda-panel,
 .clinic-panel {
@@ -9726,11 +9745,18 @@ button.panel-auth-inline-link {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .detail-drawer,
   .acomp-panel,
   .agenda-panel,
   .clinic-panel {
     animation: none;
   }
+}
+
+/* Coluna ao lado (DEC-372 (3)): recebe o foco ao abrir só para o Esc e a volta do foco; o anel
+ * fica nos controlos de dentro. */
+.clientes-2col-ficha:focus {
+  outline: none;
 }
 
 /* O quadro do Acompanhar (desktop) ocupa toda a altura da área: o painel do contato
@@ -15659,7 +15685,9 @@ button.panel-auth-inline-link {
   box-shadow: var(--elevation-e1);
 }
 
-/* ——— DEC-183 (Paulo, 14/11/2026): Clínica no desktop, título, contexto e ação no cabeçalho ——— */
+/* ——— DEC-183 (Paulo, 14/11/2026): Clínica no desktop, título e contexto no cabeçalho ———
+ * Revisto pela DEC-372 (3): o título é o nome da sub-tela (bloco «CABEÇALHO DA SUB-TELA DA
+ * CLÍNICA» no fim do ficheiro) e a ação e a busca da lista descem para junto da lista. */
 @media (min-width: 1280px) {
   .panel-shell-slot:has(.clinic-bar-title) {
     justify-content: flex-start;
@@ -15681,15 +15709,6 @@ button.panel-auth-inline-link {
     padding-left: var(--space-8);
   }
 
-  .clinic-bar-title {
-    margin: 0;
-    flex: none;
-    font-size: var(--font-size-title);
-    font-weight: var(--font-weight-semibold);
-    line-height: 1.25;
-    white-space: nowrap;
-  }
-
   .clinic-bar-action {
     margin-left: auto;
     flex: none;
@@ -15699,19 +15718,6 @@ button.panel-auth-inline-link {
     width: auto;
   }
 
-  .panel-shell-slot .clinic-list-header {
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-
-  .panel-shell-slot .clinic-list-meta {
-    flex-wrap: nowrap;
-  }
-
-  .panel-shell-slot .clinic-list-count {
-    white-space: nowrap;
-  }
 }
 
 @media (min-width: 1280px) {
@@ -16082,72 +16088,6 @@ button.panel-auth-inline-link {
   margin: 0;
 }
 
-@media (min-width: 1280px) {
-  .panel-shell-slot .clinic-list-search {
-    flex: 1 1 220px;
-    min-width: 160px;
-    max-width: 340px;
-  }
-
-  /* A busca no cabeçalho preenche o slot; o Add não encolhe. */
-  .panel-shell-slot .clinic-list-search .inbox-search {
-    width: 100%;
-    margin-inline: 0;
-  }
-
-  .panel-shell-slot .clinic-list-header .clinic-list-add {
-    flex: none;
-  }
-
-  /*
-   * Revisão do desktop (17/12/2026): em 1440 px «9 serviços ativos» passava por baixo de
-   * «Buscar serviço». A contagem e a chave encolhiam (`min-width: 0`) e a busca ocupava o
-   * lugar delas. Agora a contagem, a chave e a ação nunca encolhem abaixo do conteúdo; o
-   * cabeçalho ocupa o lugar livre e mede-se: sem 580 px a busca desce para a linha própria
-   * (`ClinicListHeader.tsx`); estreito, a contagem fica por cima da chave e a ação fica só com
-   * o «+» (1280 px).
-   */
-  .panel-shell-slot .clinic-list-header {
-    container: clinic-list-header / inline-size;
-    flex: 1 1 0;
-  }
-
-  .panel-shell-slot .clinic-list-meta {
-    flex: none;
-  }
-
-  /* Só a busca encolhe; a 580 px dela desce para a linha própria (nunca passa por cima). */
-  .panel-shell-slot .clinic-list-search {
-    flex: 1 1 160px;
-    min-width: 0;
-  }
-}
-
-@container clinic-list-header (max-width: 560px) {
-  .clinic-list-meta {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-  }
-}
-
-@container clinic-list-header (max-width: 360px) {
-  .clinic-list-header .clinic-list-add {
-    width: var(--size-control-default);
-    padding-inline: 0;
-    justify-content: center;
-  }
-
-  .clinic-list-add-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-}
-
 /* Modo de suporte do Clinic App (#853, ADR-0017): vista só de leitura com banner permanente. */
 .support-banner {
   position: sticky;
@@ -16409,7 +16349,6 @@ button.panel-auth-inline-link {
 .kn-summary { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .kn-summary dt { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
 .kn-summary dd { margin: 0; font-size: var(--font-size-body); line-height: var(--line-height-body); color: var(--color-text-primary); overflow-wrap: anywhere; }
-.clinic-bar-back { gap: var(--space-1); margin-right: var(--space-2); }
 .kn-sug-list { display: flex; flex-direction: column; gap: var(--space-2); }
 .kn-sug { border: var(--size-border-width) solid var(--color-line-border); border-radius: var(--radius-lg); background: var(--color-surface-card); }
 .kn-sug:hover { border-color: var(--color-primary-base); background: var(--color-surface-sunken); }
@@ -28327,3 +28266,128 @@ button.quem-e-photo {
   scroll-padding-block: var(--space-3);
 }
 /* ====== HORÁRIO DA CLÍNICA (DEC-360): FIM ====== */
+
+/* ——— CABEÇALHO DA SUB-TELA DA CLÍNICA E DETALHE (DEC-372 (3), quadro 5, Paulo 18/12/2026) ———
+ * Desktop: o nome da sub-tela é o título do cabeçalho (Fraunces, o papel do título do shell),
+ * com «Clínica ›» por cima como caminho de volta e o estado curto ao lado («9 ativos»);
+ * «Clínica» deixa de ser o título. A busca da lista e a ação principal ficam por cima da lista;
+ * o cabeçalho fica com uma só busca, a global. Celular e tablet não mudam. */
+@media (min-width: 1280px) {
+  .panel-app[data-area='clinica'] .panel-shell-header:has(.clinic-bar-heading) .panel-shell-lead {
+    display: none;
+  }
+
+  .panel-app[data-area='clinica'] .panel-shell-header:has(.clinic-bar-heading) .panel-shell-slot {
+    padding-left: 0;
+    align-items: flex-end;
+  }
+
+  .clinic-bar-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .clinic-bar-crumbs {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .clinic-bar-crumb {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-control-sm);
+    margin: 0 calc(var(--space-1) * -1);
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-primary-ink);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .clinic-bar-crumb + svg {
+    margin-left: var(--space-1);
+  }
+
+  .clinic-bar-titlerow {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .panel-shell-slot .clinic-bar-title {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-jumbo);
+    line-height: var(--line-height-jumbo);
+    letter-spacing: var(--letter-spacing-hero);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .clinic-bar-state {
+    flex: none;
+    font-size: var(--font-size-message);
+    line-height: var(--line-height-message);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+
+  /* Frase da tela e, se houver, a ação principal na mesma linha, por cima do conteúdo. */
+  .clinic-page-lead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .clinic-page-lead > .clinic-page-desc {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .clinic-page-lead-action {
+    flex: none;
+  }
+
+  .clinic-page-lead-action :is(.panel-btn-primary, .panel-btn-secondary) {
+    width: auto;
+  }
+
+  /* Busca da lista, chave e ação numa linha por cima da lista. */
+  .clinic-list-header--desk {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+
+  .clinic-list-header--desk > .clinic-list-search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .clinic-list-header--desk .clinic-list-search .inbox-search {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .clinic-list-header--desk > .clinic-switch {
+    flex: none;
+  }
+
+  .clinic-list-header--desk > .clinic-list-add {
+    flex: none;
+  }
+}
