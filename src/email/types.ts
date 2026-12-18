@@ -92,6 +92,8 @@ export type ErrorAlertEmailPayload = {
   watchFailure?: { error: string; failedRuns: number }
   /** O aviso é de que o cron de 10 minutos parou: sem leitura de saúde há `minutes` minutos. */
   cronStalled?: { minutes: number }
+  /** O aviso é de que o vigia externo (`tredane-uptime`, página de estado) parou. */
+  uptimeStalled?: { reason: string }
 }
 
 export type EmailSendResult =

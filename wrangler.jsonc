@@ -282,6 +282,8 @@
         // DEC-355 (Proposto): Worker cujos erros o vigia lê. Precisa também do secret
         // CF_OBSERVABILITY_TOKEN (wrangler secret put --env production); sem ele o vigia não corre.
         "ERROR_WATCH_SERVICE": "tredane-dev-production",
+        // DEC-355: o cron de 10 min vigia o vigia externo (tredane-uptime) por aqui. Só produção.
+        "UPTIME_STATUS_URL": "https://status.tredane.com/status.json",
         "AUTH_MODE": "clerk",
         // DEC-248(1) / #1106: Web Push real. Exige secrets VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY e
         // VAPID_SUBJECT (wrangler secret put --env production) ANTES do deploy; sem eles o painel
