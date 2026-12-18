@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { Button, Input, Label, Text, TextArea, TextField } from 'react-aria-components'
 import { PanelApiError, type PanelApi } from '../../api'
@@ -141,7 +142,7 @@ export function AiProfileCard({
     gbUrl: initialGoogleBusinessUrl ?? '',
     policy: initialReschedulePolicy ?? '',
   })
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   // Com os dois campos preenchidos, o cartão abre como resumo (uma linha por campo).

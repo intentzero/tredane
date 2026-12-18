@@ -65,7 +65,7 @@ describe('Recursos — coluna de contexto segue a rota', () => {
     render(<Harness />)
     expectTab('Profissionais')
 
-    fireEvent.click(within(context()).getByRole('button', { name: 'Salas' }))
+    fireEvent.click(within(context()).getByRole('button', { name: /^Salas e equipamentos/ }))
     expect(window.location.pathname).toMatch(/\/recursos\/salas$/)
     expectTab('Salas')
 
@@ -85,7 +85,9 @@ describe('Recursos — coluna de contexto segue a rota', () => {
   it('botões móveis também navegam (sem estado local)', () => {
     window.history.replaceState(null, '', panelHref({ kind: 'area', area: 'clinica', tenantId: 't', section: 'recursos' }))
     render(<Harness />)
-    fireEvent.click(screen.getByRole('button', { name: 'Salas e equipamentos' }))
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Tipo de recurso' })).getByRole('button', { name: 'Salas e equipamentos' }),
+    )
     expect(window.location.pathname).toMatch(/\/recursos\/salas$/)
     expectTab('Salas')
   })

@@ -1211,6 +1211,28 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { windows: ClinicWeeklyWindow[] }
     },
 
+    /** DEC-369: horário diferente numa data; `windows: []` volta ao semanal; `dryRun` só pré-visualiza. */
+    async setDateHours(
+      tenantId: string,
+      resourceId: string,
+      civilDate: string,
+      body: { windows: Array<{ startMinute: number; endMinute: number }>; dryRun?: boolean },
+      opts?: FetchOpts,
+    ): Promise<SetDateHoursResponse> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/config/resources/${encodeURIComponent(resourceId)}/dates/${encodeURIComponent(civilDate)}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as SetDateHoursResponse
+    },
+
     async createBlock(
       tenantId: string,
       body: CreateBlockBody,
@@ -3543,6 +3565,25 @@ export type ClinicWeeklyWindow = {
   endMinute: number
 }
 
+/** DEC-369: uma janela de uma data com horário diferente (substitui o dia da semana). */
+export type ClinicDateHours = {
+  id: string
+  resourceId: string
+  /** AAAA-MM-DD no fuso da clínica. */
+  civilDate: string
+  startMinute: number
+  endMinute: number
+}
+
+export type SetDateHoursResponse = {
+  saved: boolean
+  windows: ClinicDateHours[]
+  /** Horários marcados nessa data que ficam fora das novas horas; continuam marcados. */
+  appointmentsOutside: CreateBlockResponse['affectedAppointments']
+  /** Só na clínica: ninguém da equipe ativa atende nesse dia. */
+  nobodyAttends: boolean
+}
+
 export type ClinicBlock = {
   id: string
   resourceId: string
@@ -3625,6 +3666,8 @@ export type ClinicConfigSnapshot = {
   services: ClinicService[]
   resources: ClinicResource[]
   weeklyWindows: ClinicWeeklyWindow[]
+  /** DEC-369: datas com horário diferente, de hoje em diante (ausente em servidores antigos). */
+  dateHours?: ClinicDateHours[]
   blocks: ClinicBlock[]
   readiness: ClinicConfigReadiness
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDeadline, formatWaId, nearestAlternatives, originRoute, uniqueTimes, visibleDays } from './agendarModel'
+import { formatDeadline, formatWaId, nearestAlternatives, originRoute, uniqueTimes, visibleDays, defaultNotify, seatsLabel } from './agendarModel'
 
 const s = (startsAt: number, professionalId = 'p') => ({
   startsAt, endsAt: startsAt + 1, occupiesUntil: startsAt + 1, professionalId, professionalName: professionalId, roomResourceId: null, roomResourceName: null,
@@ -39,7 +39,6 @@ describe('agendarModel', () => {
 
 describe('DEC-053 (Confirmado, card t1868s7504)', () => {
   it('aviso ligado só com conversa e janela de 24 h aberta', async () => {
-    const { defaultNotify } = await import('./agendarModel')
     expect(defaultNotify(true, { open: true })).toBe(true)
     expect(defaultNotify(true, { open: false })).toBe(false)
     expect(defaultNotify(true, null)).toBe(false)
@@ -49,7 +48,6 @@ describe('DEC-053 (Confirmado, card t1868s7504)', () => {
 
 describe('seatsLabel — sala compartilhada (DEC-059)', () => {
   it('«2 de 3», «último lugar» e nada em sala de 1 lugar', async () => {
-    const { seatsLabel } = await import('./agendarModel')
     expect(seatsLabel({ roomCapacity: 3, roomSeatsFree: 2 })).toBe('2 de 3')
     expect(seatsLabel({ roomCapacity: 3, roomSeatsFree: 1 })).toBe('último lugar')
     expect(seatsLabel({ roomCapacity: null, roomSeatsFree: null })).toBeNull()
