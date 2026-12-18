@@ -5,7 +5,7 @@ papel: [responsavel]
 telas: [TEL-09]
 jornadas: [JRN-15]
 estado: confirmado
-revisado: 2026-12-15
+revisado: 2026-12-18
 sidebar:
   order: 4
 ---
@@ -16,7 +16,22 @@ import capClinicaServicos from '../../../assets/capturas/clinica-servicos.png'
 
 ## Quando usar
 
-Na configuração da clínica e sempre que mudar preço, duração ou quem faz um procedimento. A assistente e a agenda usam só o que está aqui. Antes, cadastre [horário](/clinica/horario-e-folgas/), [salas](/clinica/salas-e-equipamentos/) e [profissionais](/clinica/profissionais/); dá para voltar depois.
+Na configuração da clínica e sempre que mudar preço, duração ou quem faz um procedimento. A assistente e a agenda usam só o que está aqui. Antes, cadastre o [horário](/clinica/horario-e-folgas/) e as [profissionais](/clinica/profissionais/), e as [salas](/clinica/salas-e-equipamentos/) se algum serviço precisar; dá para voltar depois.
+
+## O primeiro serviço
+
+Enquanto a clínica não tem nenhum serviço, <span class="ui">Adicionar serviço</span> abre **Qual é o primeiro serviço?**, com o passo da configuração no topo.
+
+<Steps>
+
+1. Escreva o nome, como o cliente pede, a **Duração (min)** e o **Preço**. Sem preço, a IA não informa valor e diz que a equipe confirma.
+2. Se a clínica tem salas, responda **Onde acontece?**: toque nas salas possíveis ou em <span class="ui">Sem espaço definido</span>. Sem salas, o serviço fica sem sala definida.
+3. Confira o que já fica definido: quem faz (todas as profissionais ativas) e o intervalo depois (15 min). Para mudar, ou para opções e público, toque em <span class="ui">Mais opções: variantes, para quem</span>.
+4. Toque em <span class="ui">Salvar e continuar</span>. O painel abre o passo seguinte da configuração.
+
+</Steps>
+
+Do segundo serviço em diante, <span class="ui">Adicionar serviço</span> abre a ficha completa.
 
 ## Cadastrar um serviço
 
