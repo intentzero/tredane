@@ -27191,6 +27191,15 @@ button.hub-tile:focus-visible {
   }
 
   /*
+   * DEC-372 (2), quadro 6: com o Agendar aberto é ele o marcado no menu, e não a Agenda. Fica no
+   * tom premido do lima, com um anel por dentro na cor do texto, para se ler como «aqui».
+   */
+  .panel-nav a.panel-nav-desk-agendar[aria-current='page'] {
+    background: var(--color-accent-pressed);
+    box-shadow: inset 0 0 0 2px var(--color-accent-on-fill);
+  }
+
+  /*
    * Grupo do fundo do menu (DEC-370): aviso «precisam de você», Clínica e conta, nesta ordem e em
    * todas as áreas. Só o primeiro do grupo empurra com `margin-top: auto`; com duas margens
    * automáticas o espaço livre dividia-se e a Clínica ficava a meio, mais acima ou mais abaixo

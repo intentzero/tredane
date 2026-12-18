@@ -84,8 +84,11 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
       : {}),
   }
   // DEC-338 (6): no celular, com o Agendar aberto, fica marcado o «Agendar» do centro e não a
-  // Agenda. No tablet e no desktop o menu lateral continua a marcar a Agenda.
-  const agendarOpen = showAgendar && shown?.area === 'agenda' && shown.section === 'agendar'
+  // Agenda. DEC-372 (2), quadro 6: no desktop vale o mesmo para o «Agendar» lima do menu lateral.
+  // No tablet o menu não tem «Agendar» e continua a marcar a Agenda.
+  const showDeskAgendar = desktop && !agendaOnly
+  const agendarOpen =
+    (showAgendar || showDeskAgendar) && shown?.area === 'agenda' && shown.section === 'agendar'
   /** A rota de cada aba: Clientes e Agenda voltam à vista em que se estava (DEC-334, DEC-338). */
   const tabRoute = (area: PanelArea): PanelRoute =>
     phone && area === 'clientes'
@@ -147,12 +150,15 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
         </span>
       )}
       {/* DEC-353: no desktop o «Agendar» lima é o primeiro do menu lateral, por cima das áreas. */}
-      {desktop && !agendaOnly ? (
+      {showDeskAgendar ? (
         <a
           className="panel-nav-desk-agendar"
           href={panelHref(agendarRoute)}
+          aria-current={agendarOpen ? 'page' : undefined}
           onClick={(e) => {
             e.preventDefault()
+            // DEC-338 (3): o toque repetido não acrescenta histórico nem recomeça o fluxo.
+            if (agendarOpen) return
             navigatePanel(agendarRoute)
           }}
         >
