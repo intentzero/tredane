@@ -4,7 +4,7 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 /*
- * Cerca do expediente (DEC-361, Paulo 17/12/2026).
+ * Cerca do expediente (DEC-369, Paulo 17/12/2026).
  *
  * Classe: quem decide se uma data ou um instante está aberto juntava, cada um à sua maneira, o
  * horário semanal e os bloqueios. Um horário diferente numa data só valeria onde alguém se
@@ -68,7 +68,7 @@ function hitsInText(file: string, text: string): Hit[] {
   return hits
 }
 
-describe('cerca do expediente (DEC-361)', () => {
+describe('cerca do expediente (DEC-369)', () => {
   it('fora de config/, o horário semanal e os bloqueios só se leem pelo módulo do expediente', () => {
     const hits = sourceFiles(srcDir)
       .filter((path) => !path.startsWith(OWNER_DIR + sep))

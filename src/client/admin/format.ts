@@ -264,6 +264,8 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'worker_errors.watch_failed': 'O vigia de erros do Worker falhou',
   'worker_errors.watch_alert': 'Alerta de falha do vigia de erros',
   'worker_errors.cron_stalled': 'Alerta de cron de saúde parado',
+  'worker_errors.uptime_check_failed': 'A página de estado não respondeu ao vigia',
+  'worker_errors.uptime_stalled': 'Alerta de vigia externo parado',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */

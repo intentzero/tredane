@@ -13,6 +13,8 @@ import { runSpendWatch, spendThresholdsFromEnv } from '../costs/spend-watch'
 import { cfWarnUsdFromEnv, fetchCfUsage, runCfWatch } from '../costs/cf-usage'
 import { errorMinFromEnv, fetchWorkerErrors, handleWatchFailure, runErrorWatch, type ErrorWatchDeps } from './error-watch'
 import { runCronWatch } from './cron-watch'
+import { readUptimeStatus, runUptimeWatch } from './uptime-watch'
+import { defaultFetch } from '../worker/default-fetch'
 import { resolveAppBaseUrlFromEnv, resolveEmailTransport } from '../email/resolve'
 
 /** Tem de coincidir com `triggers.crons` em `wrangler.jsonc`. */
@@ -231,6 +233,34 @@ export async function runCronWatchCron(env: WorkerBindings, nowMs = Date.now()):
       outcome: out.state === 'stale' ? (out.alerted ? 'alerted' : 'stale_repeat') : out.state,
       detail: out.state === 'no_data' ? {} : { ageMin: out.ageMin },
     })
+  } catch (err) {
+    emitOpsLog({ ...base, level: 'error', outcome: 'error', detail: { error: err instanceof Error ? err.message : 'erro' } })
+  }
+}
+
+/** DEC-355: vigia do vigia externo (`tredane-uptime`), no cron de 10 min, só em produção. Nunca lança. */
+export async function runUptimeWatchCron(env: WorkerBindings, nowMs = Date.now(), fetchImpl: typeof fetch = defaultFetch): Promise<void> {
+  const base = { channel: 'ops' as const, event: 'ops.uptime_watch', correlationId: newCorrelationId('uptimewatch'), operation: 'ops.uptime_watch' }
+  const url = env.UPTIME_STATUS_URL?.trim()
+  if (!url) return
+  try {
+    const db = fromD1(env.DB)
+    const toEmails = await listCostAlertRecipients(db)
+    const out = await runUptimeWatch({
+      db,
+      nowMs,
+      service: env.ERROR_WATCH_SERVICE?.trim() || 'worker',
+      read: () => readUptimeStatus(url, fetchImpl, nowMs),
+      email: toEmails.length > 0 ? resolveEmailTransport(env) : null,
+      toEmails,
+      appBaseUrl: resolveAppBaseUrlFromEnv(env),
+      newId: () => crypto.randomUUID(),
+    })
+    emitOpsLog(
+      out.ok
+        ? { ...base, level: 'info', outcome: 'ok', detail: { ageMin: out.ageMin } }
+        : { ...base, level: out.alerted ? 'error' : 'warn', outcome: out.alerted ? 'alerted' : 'check_failed', detail: { reason: out.reason, failedRuns: out.failedRuns, emailed: out.emailed } },
+    )
   } catch (err) {
     emitOpsLog({ ...base, level: 'error', outcome: 'error', detail: { error: err instanceof Error ? err.message : 'erro' } })
   }

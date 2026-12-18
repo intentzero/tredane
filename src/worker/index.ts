@@ -11,7 +11,7 @@ import { runReviewSamplesPurge } from '../review-samples'
 import { purgeExpiredClientWebRows } from '../clientweb/cleanup'
 import { purgeSupportRecords } from '../support/retention'
 import { systemClock } from '../db/clock'
-import { HEALTH_CRON, runCfWatchCron, runCronWatchCron, runErrorWatchCron, runHealthRefresh, runSpendWatchCron } from '../ops/health-cron'
+import { HEALTH_CRON, runCfWatchCron, runCronWatchCron, runErrorWatchCron, runHealthRefresh, runSpendWatchCron, runUptimeWatchCron } from '../ops/health-cron'
 import { CRON_WATCH_CRON } from '../ops/cron-watch'
 import type { WorkerBindings } from './bindings'
 import type { InboundQueueMessage } from '../whatsapp/queue-types'
@@ -63,6 +63,8 @@ const worker = {
         await runCfWatchCron(env)
         // DEC-355: erros do Worker de produção; o seu try próprio não deixa um vigia derrubar os outros.
         await runErrorWatchCron(env)
+        // DEC-355: o vigia externo (tredane-uptime) vigia este Worker; este vigia-o a ele.
+        await runUptimeWatchCron(env)
       }
       return
     }
