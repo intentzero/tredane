@@ -3234,8 +3234,12 @@ export type ContactProfile = {
   unrecorded: number
   cancelled: number
   cancelledByClient: number
+  /** DEC-281 (ii): da pessoa (página ou equipe a pedido dela); só estes dão etiqueta. Ausente em respostas antigas. */
+  cancelledByContact?: number
   rescheduled: number
   rescheduledByClient: number
+  /** DEC-281 (ii): da pessoa (página ou equipe a pedido dela); só estas dão etiqueta. Ausente em respostas antigas. */
+  rescheduledByContact?: number
   /** DEC-327 (6): `null` para quem não é a responsável. */
   spentCents: number | null
   attendedWithoutPrice: number | null

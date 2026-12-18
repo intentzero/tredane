@@ -4,12 +4,14 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createControllableClock } from '../../db/clock'
+import { APPOINTMENT_CHANGE_REASONS } from '../constants'
 import { upsertContact } from '../contacts'
 import { workerCaller } from '../index'
 import { WEB_BOOKING_ACTOR_ID } from '../proposals/execute-confirm'
 import type { ClinicDb, SqlValue } from '../store'
 import { bootClinicDb } from '../test-db'
 import {
+  CHANGE_REASON_IS_CONTACTS_OWN,
   PROFILE_LABEL_RULES,
   contactProfileForRole,
   inferSexFromVisits,
@@ -52,6 +54,7 @@ function visit(over: Partial<ProfileVisit> = {}): ProfileVisit {
     status: 'confirmed',
     attendance: 'arrived',
     cancelledBy: null,
+    changeReason: null,
     priceCents: 10_000,
     forThirdParty: false,
     line: null,
@@ -89,7 +92,7 @@ describe('inferSexFromVisits — só responde quando as marcações da própria 
 })
 
 describe('profileLabels — limites', () => {
-  const base = { booked: 0, attended: 0, noShows: 0, cancelled: 0, rescheduled: 0 }
+  const base = { booked: 0, attended: 0, noShows: 0, cancelledByContact: 0, rescheduledByContact: 0 }
   const ids = (p: typeof base) => profileLabels(p).map((l) => l.id)
   const r = PROFILE_LABEL_RULES
 
@@ -110,10 +113,10 @@ describe('profileLabels — limites', () => {
   })
 
   it('desmarca e remarca medem-se contra o total marcado', () => {
-    expect(ids({ ...base, booked: 6, cancelled: 3 })).toEqual(['desmarca'])
-    expect(ids({ ...base, booked: 10, cancelled: 3 })).toEqual([])
-    expect(ids({ ...base, booked: 6, rescheduled: 3 })).toEqual(['remarca'])
-    expect(ids({ ...base, booked: 10, rescheduled: 3 })).toEqual([])
+    expect(ids({ ...base, booked: 6, cancelledByContact: 3 })).toEqual(['desmarca'])
+    expect(ids({ ...base, booked: 10, cancelledByContact: 3 })).toEqual([])
+    expect(ids({ ...base, booked: 6, rescheduledByContact: 3 })).toEqual(['remarca'])
+    expect(ids({ ...base, booked: 10, rescheduledByContact: 3 })).toEqual([])
   })
 
   it('cada etiqueta diz os números que a deram', () => {
@@ -127,7 +130,10 @@ describe('summarizeContactProfile', () => {
     const p = summarizeContactProfile({
       nowMs: NOW,
       teamSex: null,
-      rescheduleActors: [WEB_BOOKING_ACTOR_ID, 'user_1'],
+      reschedules: [
+        { actorId: WEB_BOOKING_ACTOR_ID, reason: 'contato_remarcou' },
+        { actorId: 'user_1', reason: 'clinica_cancelou' },
+      ],
       visits: [
         visit({ startsAt: NOW - 3 * DAY }),
         visit({ startsAt: NOW - 2 * DAY, priceCents: 5_000 }),
@@ -146,8 +152,10 @@ describe('summarizeContactProfile', () => {
       unrecorded: 1,
       cancelled: 2,
       cancelledByClient: 1,
+      cancelledByContact: 1,
       rescheduled: 2,
       rescheduledByClient: 1,
+      rescheduledByContact: 1,
       spentCents: 15_000,
       attendedWithoutPrice: 1,
       lastAttendedAt: NOW - DAY,
@@ -160,15 +168,112 @@ describe('summarizeContactProfile', () => {
 
   it('a escolha da equipe vale mais do que as marcações', () => {
     const visits = [visit({ line: 'feminino' })]
-    const inferred = summarizeContactProfile({ nowMs: NOW, teamSex: null, rescheduleActors: [], visits })
+    const inferred = summarizeContactProfile({ nowMs: NOW, teamSex: null, reschedules: [], visits })
     expect(inferred.sex).toMatchObject({ value: 'feminino', source: 'bookings' })
     const team = summarizeContactProfile({
       nowMs: NOW,
       teamSex: { value: 'masculino', setByDisplayName: 'Ana', setAt: NOW },
-      rescheduleActors: [],
+      reschedules: [],
       visits,
     })
     expect(team.sex).toEqual({ value: 'masculino', source: 'team', setByDisplayName: 'Ana', setAt: NOW })
+  })
+})
+
+describe('DEC-281 (ii): cancelar e remarcar contam pelo motivo', () => {
+  const team = 'user_equipe'
+  const cancelledVisit = (actor: string, reason: string) =>
+    visit({ status: 'cancelled', attendance: null, cancelledBy: actor, changeReason: reason })
+
+  it('todo motivo da lista está classificado, e só os do contato contam', () => {
+    expect(Object.keys(CHANGE_REASON_IS_CONTACTS_OWN).sort()).toEqual([...APPOINTMENT_CHANGE_REASONS].sort())
+    const own = APPOINTMENT_CHANGE_REASONS.filter((r) => CHANGE_REASON_IS_CONTACTS_OWN[r])
+    expect(own.sort()).toEqual(['contato_desistiu', 'contato_remarcou'])
+  })
+
+  // Matriz: cada motivo × quem fez × cancelar ou remarcar.
+  for (const reason of APPOINTMENT_CHANGE_REASONS) {
+    for (const actor of [team, WEB_BOOKING_ACTOR_ID]) {
+      const who = actor === team ? 'equipe' : 'página'
+      const expected = actor === WEB_BOOKING_ACTOR_ID || CHANGE_REASON_IS_CONTACTS_OWN[reason]
+      it(`cancelado pela ${who} com «${reason}»`, () => {
+        const p = summarizeContactProfile({
+          nowMs: NOW,
+          teamSex: null,
+          reschedules: [],
+          visits: [cancelledVisit(actor, reason)],
+        })
+        if (reason === 'nao_compareceu') {
+          // Cancelado com «não compareceu» é falta, não cancelamento (outcome.ts).
+          expect(p).toMatchObject({ noShows: 1, cancelled: 0, cancelledByContact: 0 })
+        } else {
+          expect(p).toMatchObject({ noShows: 0, cancelled: 1, cancelledByContact: expected ? 1 : 0 })
+        }
+      })
+      it(`remarcado pela ${who} com «${reason}»`, () => {
+        const p = summarizeContactProfile({
+          nowMs: NOW,
+          teamSex: null,
+          reschedules: [{ actorId: actor, reason }],
+          visits: [visit()],
+        })
+        expect(p).toMatchObject({ rescheduled: 1, rescheduledByContact: expected ? 1 : 0 })
+      })
+    }
+  }
+
+  it('motivo ausente ou desconhecido não conta para a pessoa', () => {
+    const p = summarizeContactProfile({
+      nowMs: NOW,
+      teamSex: null,
+      reschedules: [
+        { actorId: team, reason: null },
+        { actorId: team, reason: 'toString' },
+      ],
+      visits: [visit({ status: 'cancelled', attendance: null, cancelledBy: team, changeReason: null })],
+    })
+    expect(p).toMatchObject({ cancelled: 1, cancelledByContact: 0, rescheduled: 2, rescheduledByContact: 0 })
+  })
+
+  it('a clínica que cancela três vezes não etiqueta a pessoa; a pessoa que desiste três vezes, sim', () => {
+    const base = [visit(), visit(), visit()]
+    const byClinic = summarizeContactProfile({
+      nowMs: NOW,
+      teamSex: null,
+      reschedules: [],
+      visits: [...base, ...[1, 2, 3].map(() => cancelledVisit(team, 'clinica_cancelou'))],
+    })
+    expect(byClinic.cancelled).toBe(3)
+    expect(byClinic.labels.map((l) => l.id)).not.toContain('desmarca')
+    const byContact = summarizeContactProfile({
+      nowMs: NOW,
+      teamSex: null,
+      reschedules: [],
+      visits: [...base, ...[1, 2, 3].map(() => cancelledVisit(team, 'contato_desistiu'))],
+    })
+    expect(byContact.labels).toContainEqual({
+      id: 'desmarca',
+      text: 'Desmarca com frequência',
+      reason: 'Cancelou 3 de 6 horários',
+    })
+  })
+
+  it('remarcações da clínica não dão «Remarca com frequência»', () => {
+    const visits = [visit(), visit()]
+    const byClinic = summarizeContactProfile({
+      nowMs: NOW,
+      teamSex: null,
+      reschedules: [1, 2, 3].map(() => ({ actorId: team, reason: 'clinica_cancelou' })),
+      visits,
+    })
+    expect(byClinic.labels.map((l) => l.id)).not.toContain('remarca')
+    const byContact = summarizeContactProfile({
+      nowMs: NOW,
+      teamSex: null,
+      reschedules: [1, 2, 3].map(() => ({ actorId: team, reason: 'contato_remarcou' })),
+      visits,
+    })
+    expect(byContact.labels.map((l) => l.id)).toContain('remarca')
   })
 })
 
@@ -189,12 +294,13 @@ describe('readContactProfile — leitura do banco', () => {
       status?: string
       attendance?: string | null
       cancelledBy?: string | null
+      changeReason?: string | null
     }) => {
       const id = `apt_${++n}`
       db.run(
         `INSERT INTO appointments (id, tenant_id, service_id, professional_id, starts_at, ends_at,
-           status, created_at, contact_id, attendance, cancelled_by)
-         VALUES (?, ?, ?, 'pro_1', ?, ?, ?, ?, ?, ?, ?)`,
+           status, created_at, contact_id, attendance, cancelled_by, change_reason)
+         VALUES (?, ?, ?, 'pro_1', ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         T,
         o.serviceId,
@@ -205,6 +311,7 @@ describe('readContactProfile — leitura do banco', () => {
         o.contactId,
         o.attendance ?? null,
         o.cancelledBy ?? null,
+        o.changeReason ?? null,
       )
       return id
     }
@@ -276,8 +383,10 @@ describe('readContactProfile — leitura do banco', () => {
       noShows: 1,
       cancelled: 1,
       cancelledByClient: 1,
+      cancelledByContact: 1,
       rescheduled: 1,
       rescheduledByClient: 1,
+      rescheduledByContact: 1,
       spentCents: 8000 + 7500,
       attendedWithoutPrice: 0,
     })
@@ -285,6 +394,36 @@ describe('readContactProfile — leitura do banco', () => {
     expect(p.sex).toMatchObject({ value: 'feminino', source: 'bookings' })
     expect(suggestedSexForContact(db, T, contact.id)).toBe('feminino')
     expect(readContactProfile(db, 'ten_outro', contact.id, clock)).toBeNull()
+  })
+
+  it('DEC-281 (ii): lê o motivo do cancelamento e o de cada remarcação; «não compareceu» é falta', () => {
+    const { db, clock, contact, apt } = boot()
+    apt({ contactId: contact.id, serviceId: 'svc_f', startsAt: NOW - 6 * DAY, attendance: 'arrived' })
+    apt({ contactId: contact.id, serviceId: 'svc_f', startsAt: NOW - 5 * DAY, status: 'cancelled', cancelledBy: 'user_1', changeReason: 'clinica_cancelou' })
+    apt({ contactId: contact.id, serviceId: 'svc_f', startsAt: NOW - 4 * DAY, status: 'cancelled', cancelledBy: 'user_1', changeReason: 'contato_desistiu' })
+    apt({ contactId: contact.id, serviceId: 'svc_f', startsAt: NOW - 3 * DAY, status: 'cancelled', cancelledBy: 'user_1', changeReason: 'nao_compareceu' })
+    const moved = apt({ contactId: contact.id, serviceId: 'svc_f', startsAt: NOW - 2 * DAY, attendance: 'arrived' })
+    for (const [i, reason] of ['clinica_cancelou', 'contato_remarcou'].entries()) {
+      db.run(
+        `INSERT INTO appointment_events (id, tenant_id, appointment_id, operation, actor_id, reason, occurred_at)
+         VALUES (?, ?, ?, 'rescheduled', 'user_1', ?, ?)`,
+        `evt_r${i}`,
+        T,
+        moved,
+        reason,
+        NOW - 10 * DAY + i,
+      )
+    }
+    const p = readContactProfile(db, T, contact.id, clock)!
+    expect(p).toMatchObject({
+      booked: 5,
+      attended: 2,
+      noShows: 1,
+      cancelled: 2,
+      cancelledByContact: 1,
+      rescheduled: 2,
+      rescheduledByContact: 1,
+    })
   })
 
   it('marcação de proposta para terceiro não sugere sexo', () => {

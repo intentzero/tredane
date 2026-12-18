@@ -7,11 +7,35 @@
  * não entra no contexto da IA. O único uso automático é pré-escolher «Para quem é?» na página.
  */
 import type { Clock } from '../../db/clock'
+import type { AppointmentChangeReason } from '../constants'
 import { assertClinicSchemaReady } from '../migrations'
+import { isMissedAppointment } from '../scheduling/outcome'
 import { WEB_BOOKING_ACTOR_ID } from '../proposals/execute-confirm'
 import type { ClinicDb } from '../store'
 
 export type ContactSex = 'feminino' | 'masculino'
+
+/**
+ * DEC-281 (ii) (Paulo, 18/12/2026): que motivo de cancelar ou remarcar diz algo sobre a pessoa.
+ * Um `Record` sobre todos os motivos: um motivo novo não compila sem ser classificado aqui.
+ * `nao_compareceu` é falta, não cancelamento (`isMissedAppointment`), e nunca chega a esta conta.
+ */
+export const CHANGE_REASON_IS_CONTACTS_OWN: Record<AppointmentChangeReason, boolean> = {
+  contato_desistiu: true,
+  contato_remarcou: true,
+  clinica_cancelou: false,
+  nao_compareceu: false,
+  outro: false,
+}
+
+/** O cancelamento ou a remarcação foi da própria pessoa: feito na página, ou pela equipe a pedido dela. */
+export function isContactsOwnChange(change: { actorId: string | null; reason: string | null }): boolean {
+  if (change.actorId === WEB_BOOKING_ACTOR_ID) return true
+  const reason = change.reason as AppointmentChangeReason | null
+  return reason != null && Object.hasOwn(CHANGE_REASON_IS_CONTACTS_OWN, reason)
+    ? CHANGE_REASON_IS_CONTACTS_OWN[reason]
+    : false
+}
 
 /** Limites das etiquetas (DEC-281, **Proposto**: os números esperam o Paulo). */
 export const PROFILE_LABEL_RULES = {
@@ -38,6 +62,8 @@ export type ProfileVisit = {
   status: 'confirmed' | 'cancelled'
   attendance: 'arrived' | 'no_show' | null
   cancelledBy: string | null
+  /** Motivo da última mudança do horário; num cancelado, o do cancelamento. */
+  changeReason: string | null
   /** Preço da visita: combo, soma das variantes ou preço do serviço; null se faltar algum. */
   priceCents: number | null
   /** Marcação feita para outra pessoa: não diz nada sobre o sexo do contato. */
@@ -56,8 +82,12 @@ export type ContactProfile = {
   cancelled: number
   /** Dos cancelados, quantos a própria pessoa cancelou na página. */
   cancelledByClient: number
+  /** Dos cancelados, quantos foram da pessoa (página ou equipe a pedido dela); só estes dão etiqueta. */
+  cancelledByContact: number
   rescheduled: number
   rescheduledByClient: number
+  /** Das remarcações, quantas foram da pessoa (página ou equipe a pedido dela); só estas dão etiqueta. */
+  rescheduledByContact: number
   /** Soma dos horários com «chegou». */
   spentCents: number
   /** Horários com «chegou» sem preço cadastrado: ficam fora da soma. */
@@ -93,7 +123,7 @@ export function inferSexFromVisits(visits: readonly ProfileVisit[]): ContactSex 
 }
 
 export function profileLabels(
-  p: Pick<ContactProfile, 'booked' | 'attended' | 'noShows' | 'cancelled' | 'rescheduled'>,
+  p: Pick<ContactProfile, 'booked' | 'attended' | 'noShows' | 'cancelledByContact' | 'rescheduledByContact'>,
 ): ProfileLabel[] {
   const out: ProfileLabel[] = []
   const r = PROFILE_LABEL_RULES
@@ -108,18 +138,20 @@ export function profileLabels(
       reason: `Faltou a ${p.noShows} de ${decided} horários`,
     })
   }
-  if (p.cancelled >= r.desmarca.minCount && pct(p.cancelled, p.booked) >= r.desmarca.minSharePct) {
+  const cancelled = p.cancelledByContact
+  if (cancelled >= r.desmarca.minCount && pct(cancelled, p.booked) >= r.desmarca.minSharePct) {
     out.push({
       id: 'desmarca',
       text: 'Desmarca com frequência',
-      reason: `${p.cancelled} de ${p.booked} horários cancelados`,
+      reason: `Cancelou ${cancelled} de ${p.booked} horários`,
     })
   }
-  if (p.rescheduled >= r.remarca.minCount && pct(p.rescheduled, p.booked) >= r.remarca.minSharePct) {
+  const rescheduled = p.rescheduledByContact
+  if (rescheduled >= r.remarca.minCount && pct(rescheduled, p.booked) >= r.remarca.minSharePct) {
     out.push({
       id: 'remarca',
       text: 'Remarca com frequência',
-      reason: `${p.rescheduled} remarcações em ${p.booked} horários`,
+      reason: `Remarcou ${rescheduled} vezes em ${p.booked} horários`,
     })
   }
   return out
@@ -127,8 +159,8 @@ export function profileLabels(
 
 export function summarizeContactProfile(input: {
   visits: readonly ProfileVisit[]
-  /** Quem fez cada remarcação (id do ator). */
-  rescheduleActors: readonly (string | null)[]
+  /** Cada remarcação: quem a fez (id do ator) e o motivo gravado. */
+  reschedules: readonly { actorId: string | null; reason: string | null }[]
   teamSex: { value: ContactSex; setByDisplayName: string | null; setAt: number | null } | null
   nowMs: number
 }): ContactProfile {
@@ -138,19 +170,22 @@ export function summarizeContactProfile(input: {
   let unrecorded = 0
   let cancelled = 0
   let cancelledByClient = 0
+  let cancelledByContact = 0
   let spentCents = 0
   let attendedWithoutPrice = 0
   let lastAttendedAt: number | null = null
   const byService = new Map<string, { serviceId: string; name: string; count: number; lastAt: number }>()
 
   for (const v of visits) {
+    // A falta tem duas formas gravadas (cancelado com «não compareceu» ou «não veio»): é falta.
+    if (isMissedAppointment({ changeReason: v.changeReason, attendance: v.attendance })) {
+      noShows += 1
+      continue
+    }
     if (v.status === 'cancelled') {
       cancelled += 1
       if (v.cancelledBy === WEB_BOOKING_ACTOR_ID) cancelledByClient += 1
-      continue
-    }
-    if (v.attendance === 'no_show') {
-      noShows += 1
+      if (isContactsOwnChange({ actorId: v.cancelledBy, reason: v.changeReason })) cancelledByContact += 1
       continue
     }
     if (v.attendance !== 'arrived') {
@@ -178,14 +213,16 @@ export function summarizeContactProfile(input: {
     attended,
     noShows,
     cancelled,
-    rescheduled: input.rescheduleActors.length,
+    cancelledByContact,
+    rescheduled: input.reschedules.length,
+    rescheduledByContact: input.reschedules.filter(isContactsOwnChange).length,
   }
   const inferred = input.teamSex ? null : inferSexFromVisits(visits)
   return {
     ...counts,
     unrecorded,
     cancelledByClient,
-    rescheduledByClient: input.rescheduleActors.filter((a) => a === WEB_BOOKING_ACTOR_ID).length,
+    rescheduledByClient: input.reschedules.filter((r) => r.actorId === WEB_BOOKING_ACTOR_ID).length,
     spentCents,
     attendedWithoutPrice,
     lastAttendedAt,
@@ -230,13 +267,14 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
     attendance: string | null
     charged_cents: number | null
     cancelled_by: string | null
+    change_reason: string | null
     service_name: string | null
     service_audience: string | null
     service_price_cents: number | null
     third_party: number
   }>(
     `SELECT a.id, a.service_id, a.starts_at, a.status, a.attendance, a.charged_cents, a.cancelled_by,
-            s.name AS service_name, s.audiencia AS service_audience, s.price_cents AS service_price_cents,
+            a.change_reason, s.name AS service_name, s.audiencia AS service_audience, s.price_cents AS service_price_cents,
             EXISTS (
               SELECT 1 FROM appointment_proposals p
               WHERE p.tenant_id = a.tenant_id AND p.appointment_id = a.id
@@ -298,6 +336,7 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
       status: row.status === 'cancelled' ? 'cancelled' : 'confirmed',
       attendance: row.attendance === 'arrived' || row.attendance === 'no_show' ? row.attendance : null,
       cancelledBy: row.cancelled_by,
+      changeReason: row.change_reason,
       priceCents,
       forThirdParty: row.third_party === 1,
       line,
@@ -323,20 +362,20 @@ export function readContactProfile(
     contactId,
   )
   if (!contact) return null
-  const rescheduleActors = db
-    .all<{ actor_id: string | null }>(
-      `SELECT e.actor_id
+  const reschedules = db
+    .all<{ actor_id: string | null; reason: string | null }>(
+      `SELECT e.actor_id, e.reason
        FROM appointment_events e
        JOIN appointments a ON a.tenant_id = e.tenant_id AND a.id = e.appointment_id
        WHERE e.tenant_id = ? AND e.operation = 'rescheduled' AND a.contact_id = ?`,
       tenantId,
       contactId,
     )
-    .map((r) => r.actor_id)
+    .map((r) => ({ actorId: r.actor_id, reason: r.reason }))
   const teamSex = asSex(contact.sex)
   return summarizeContactProfile({
     visits: readProfileVisits(db, tenantId, contactId),
-    rescheduleActors,
+    reschedules,
     teamSex: teamSex
       ? { value: teamSex, setByDisplayName: contact.sex_set_by_display_name, setAt: contact.sex_set_at }
       : null,
