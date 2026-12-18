@@ -29017,4 +29017,21 @@ button.quem-e-photo {
 .pro-invite-pending {
   color: var(--color-success-ink);
 }
+/* Reenviar pela ficha (DEC-371): o estado do convite, o botão e a resposta, juntos. */
+.pro-invite-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.pro-invite-state > p {
+  margin: 0;
+}
+.pro-invite-lapsed {
+  color: var(--color-warning-ink);
+}
+.pro-invite-state > .pro-invite-resend {
+  width: auto;
+  min-height: var(--size-touch);
+}
 /* ====== CONVITE PELA FICHA: FIM ====== */

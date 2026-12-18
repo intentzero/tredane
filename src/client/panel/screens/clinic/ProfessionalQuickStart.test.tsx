@@ -1,6 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ClinicConfigSnapshot, ClinicResource, PanelApi, TeamMemberLite } from '../../api'
+import type {
+  ClinicConfigSnapshot,
+  ClinicResource,
+  PanelApi,
+  TeamInvitation,
+  TeamMemberLite,
+} from '../../api'
 import { ResourceForm } from './ResourcesScreen'
 
 vi.mock('../../routes', async (orig) => ({
@@ -58,7 +64,30 @@ function pro(over: Partial<ClinicResource> = {}): ClinicResource {
   } as ClinicResource
 }
 
-function api(members: TeamMemberLite[] = [OWNER]) {
+function invitation(over: Partial<TeamInvitation> = {}): TeamInvitation {
+  return {
+    id: 'inv_paula',
+    tenantId: 't',
+    email: 'paula@clinica.example',
+    role: 'professional',
+    status: 'pending',
+    issuedAt: 0,
+    expiresAt: Date.now() + 86_400_000,
+    lastResentAt: null,
+    manageActions: { canResend: true, canCancel: true },
+    resend: {
+      cooldownMs: 600_000,
+      cooldownRemainingMs: 0,
+      windowMs: 86_400_000,
+      maxPerWindow: 5,
+      usedInWindow: 0,
+      remainingInWindow: 5,
+    },
+    ...over,
+  }
+}
+
+function api(members: TeamMemberLite[] = [OWNER], invitations: TeamInvitation[] = []) {
   return {
     getMe: vi.fn(async () => ({
       kind: 'user',
@@ -66,7 +95,8 @@ function api(members: TeamMemberLite[] = [OWNER]) {
       sessionId: 's',
       isSuperadmin: false,
     })),
-    getTeam: vi.fn(async () => ({ tenantId: 't', members, invitations: [] })),
+    getTeam: vi.fn(async () => ({ tenantId: 't', members, invitations })),
+    resendInvitation: vi.fn(async () => ({ invitation: invitation({ lastResentAt: Date.now() }), emailSent: true })),
     getProfessionalLogin: vi.fn(async () => null),
     upsertResource: vi.fn(async (_t: string, body: { name: string }) => ({
       ...pro({ id: `pro_${body.name.toLowerCase()}`, name: body.name }),
@@ -321,8 +351,7 @@ describe('Ficha completa: convidar por e-mail (DEC-371)', () => {
     expect(a.upsertResource).not.toHaveBeenCalled()
   })
 
-  it('a ficha à espera mostra que o convite foi enviado', async () => {
-    const a = api()
+  function waitingProfile(a: PanelApi) {
     ;(a.getProfessionalLogin as ReturnType<typeof vi.fn>).mockResolvedValue({
       email: 'paula@clinica.example',
       alsoAttendant: false,
@@ -339,11 +368,59 @@ describe('Ficha completa: convidar por e-mail (DEC-371)', () => {
         onSaved={vi.fn(async () => undefined)}
       />,
     )
+  }
+
+  it('a ficha à espera mostra que o convite foi enviado e reenvia o mesmo convite', async () => {
+    const a = api([OWNER], [invitation()])
+    waitingProfile(a)
     expect(
       await screen.findByText(/Convite enviado para paula@clinica.example/),
     ).toBeTruthy()
     expect(
       screen.getByRole('radio', { name: 'Convidar por e-mail' }).getAttribute('aria-checked'),
     ).toBe('true')
+    fireEvent.click(await screen.findByRole('button', { name: 'Reenviar convite' }))
+    await waitFor(() => expect(a.resendInvitation).toHaveBeenCalledWith('t', 'inv_paula', expect.anything()))
+    expect(await screen.findByText('Convite reenviado. O link anterior deixa de valer.')).toBeTruthy()
+    expect(a.linkProfessionalLogin).not.toHaveBeenCalled()
+  })
+
+  it('reenvia também o convite que a Equipe mandou para o mesmo e-mail', async () => {
+    const a = api([OWNER], [invitation({ id: 'inv_equipe', role: 'attendant', email: 'Paula@Clinica.example' })])
+    waitingProfile(a)
+    fireEvent.click(await screen.findByRole('button', { name: 'Reenviar convite' }))
+    await waitFor(() => expect(a.resendInvitation).toHaveBeenCalledWith('t', 'inv_equipe', expect.anything()))
+  })
+
+  it('dentro dos 10 minutos o botão diz quando volta a dar; sem reenvios, diz o limite', async () => {
+    const cooling = invitation({ lastResentAt: Date.now() - 60_000 })
+    const a = api([OWNER], [cooling])
+    waitingProfile(a)
+    const btn = await screen.findByRole('button', { name: 'Reenviar em 9 min' })
+    expect(btn.hasAttribute('disabled') || btn.getAttribute('aria-disabled') === 'true').toBe(true)
+    cleanup()
+    const spent = invitation({ resend: { ...invitation().resend, remainingInWindow: 0, usedInWindow: 5 } })
+    waitingProfile(api([OWNER], [spent]))
+    expect(await screen.findByRole('button', { name: 'Limite de reenvios' })).toBeTruthy()
+  })
+
+  it('convite expirado ou cancelado: diz que já não vale e manda um novo pela ficha', async () => {
+    const a = api([OWNER], [invitation({ status: 'expired' })])
+    ;(a.linkProfessionalLogin as ReturnType<typeof vi.fn>).mockResolvedValue({ invitationSent: true, pending: true })
+    waitingProfile(a)
+    expect(await screen.findByText(/já não vale: expirou ou foi cancelado/)).toBeTruthy()
+    expect(screen.queryByText(/Convite enviado para paula/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar convite novo' }))
+    await waitFor(() =>
+      expect(a.linkProfessionalLogin).toHaveBeenCalledWith(
+        't',
+        'pro_paula',
+        { email: 'paula@clinica.example', alsoAttendant: false },
+        expect.anything(),
+      ),
+    )
+    expect(a.resendInvitation).not.toHaveBeenCalled()
+    expect(await screen.findByText('Convite novo enviado para paula@clinica.example.')).toBeTruthy()
+    await waitFor(() => expect(a.getTeam).toHaveBeenCalledTimes(2))
   })
 })

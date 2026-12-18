@@ -9,6 +9,7 @@ import type {
   ClinicConfigSnapshot,
   PanelApi,
   ResourceFutureAppointment,
+  TeamInvitation,
   TeamMemberLite,
 } from '../../api'
 import { PanelApiError } from '../../api'
@@ -50,6 +51,7 @@ import { AvatarMark } from '../../ui/AvatarMark'
 import { memberLabel } from '../../team/memberLabel'
 import { useChannelName } from '../../tenant/TenantContext'
 import { SetupTop } from './SetupTop'
+import { canResendNow, pendingInvitationFor, resendButtonLabel } from './inviteResend'
 
 type ListProps = {
   tenantId: string
@@ -272,6 +274,12 @@ export function ResourceForm({
     inviteDraft?.clerkUserId ?? null,
   )
   const [teamMembers, setTeamMembers] = useState<TeamMemberLite[] | null>(null)
+  // DEC-371: os convites pendentes, para a ficha à espera saber se o dela ainda vale e reenviá-lo.
+  const [teamInvitations, setTeamInvitations] = useState<TeamInvitation[] | null>(null)
+  const [teamReload, setTeamReload] = useState(0)
+  const [resendBusy, setResendBusy] = useState(false)
+  const [resendNote, setResendNote] = useState<{ ok: boolean; text: string } | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
   // DEC-371: convidar pela ficha quem ainda não está na Equipe. null: decide-se pela Equipe.
   const [inviteChoice, setInviteChoice] = useState<boolean | null>(inviteDraft ? false : null)
   // A ficha guardada espera o aceite do convite (o e-mail guardado ainda não tem conta).
@@ -304,6 +312,7 @@ export function ResourceForm({
       .then((snap) => {
         if (cancelled) return
         setTeamMembers(snap.members.filter((m) => m.status === 'active'))
+        setTeamInvitations(snap.invitations ?? [])
         setTeamLoadError(null)
       })
       .catch((err) => {
@@ -313,7 +322,7 @@ export function ResourceForm({
     return () => {
       cancelled = true
     }
-  }, [api, generation, kind, tenantId])
+  }, [api, generation, kind, tenantId, teamReload])
   useEffect(() => {
     if (!firstProfessional || !api.getMe) return
     let cancelled = false
@@ -383,6 +392,51 @@ export function ResourceForm({
     inviteChoice ?? (teamMembers !== null && eligibleMembers.length === 0 && !existing)
   // O convite já saiu para o e-mail que está no campo: diz-se uma vez, por cima do interruptor.
   const invitePending = inviting && pendingInvite && email.trim() === savedLogin.email.trim()
+  // O convite que vale para o e-mail guardado (o da ficha ou um da Equipe); null: expirou ou foi
+  // cancelado; undefined: a Equipe ainda não chegou.
+  const liveInvitation =
+    !invitePending || teamInvitations === null
+      ? undefined
+      : pendingInvitationFor(teamInvitations, savedLogin.email)
+  const inviteCooling = liveInvitation != null && !canResendNow(liveInvitation, nowMs)
+  useEffect(() => {
+    if (!inviteCooling) return
+    const id = window.setInterval(() => setNowMs(Date.now()), 15_000)
+    return () => window.clearInterval(id)
+  }, [inviteCooling])
+
+  async function resendInvite() {
+    if (!existing || resendBusy) return
+    const fo = { generation, expectGeneration: () => generation }
+    setResendBusy(true)
+    setResendNote(null)
+    try {
+      if (liveInvitation) {
+        const result = await api.resendInvitation(tenantId, liveInvitation.id, fo)
+        setResendNote(
+          result.emailSent
+            ? { ok: true, text: 'Convite reenviado. O link anterior deixa de valer.' }
+            : { ok: false, text: 'O convite continua pendente, mas o e-mail não saiu. Tente de novo daqui a pouco.' },
+        )
+      } else {
+        // Expirou ou foi cancelado na Equipe: a ficha manda um convite novo para o mesmo e-mail.
+        const linked = await api.linkProfessionalLogin?.(
+          tenantId,
+          existing.id,
+          { email: savedLogin.email.trim(), alsoAttendant: savedLogin.alsoAttendant },
+          fo,
+        )
+        setPendingInvite(linked?.pending ?? false)
+        setResendNote({ ok: true, text: `Convite novo enviado para ${savedLogin.email.trim()}.` })
+      }
+    } catch (err) {
+      setResendNote({ ok: false, text: friendlyError(err, 'Não foi possível reenviar o convite.') })
+    } finally {
+      setNowMs(Date.now())
+      setTeamReload((n) => n + 1)
+      setResendBusy(false)
+    }
+  }
   const timeZone = snap.settings?.timezone ?? 'America/Sao_Paulo'
   const label = kind === 'professional' ? 'profissional' : 'sala ou equipamento'
   const showCategory = category.trim() !== ''
@@ -763,6 +817,7 @@ export function ResourceForm({
           fo,
         )
         setPendingInvite(linked?.pending ?? false)
+        setTeamReload((n) => n + 1)
         setSavedLogin({
           email: email.trim(),
           alsoAttendant,
@@ -1062,10 +1117,40 @@ export function ResourceForm({
             <p className="clinic-footnote">Acesso: {email.trim()}</p>
           ) : null}
           {invitePending ? (
-            <p className="clinic-footnote pro-invite-pending" role="status">
-              Convite enviado para {savedLogin.email.trim()}. A linha já aparece na agenda; a
-              pessoa entra quando aceitar.
-            </p>
+            <div className="pro-invite-state">
+              {liveInvitation === null ? (
+                <p className="clinic-footnote pro-invite-lapsed" role="status">
+                  O convite para {savedLogin.email.trim()} já não vale: expirou ou foi cancelado.
+                  A linha continua na agenda.
+                </p>
+              ) : (
+                <p className="clinic-footnote pro-invite-pending" role="status">
+                  Convite enviado para {savedLogin.email.trim()}. A linha já aparece na agenda; a
+                  pessoa entra quando aceitar.
+                </p>
+              )}
+              {liveInvitation !== undefined ? (
+                <Button
+                  className="panel-btn panel-btn-secondary pro-invite-resend"
+                  isDisabled={resendBusy || inviteCooling}
+                  onPress={() => void resendInvite()}
+                >
+                  {resendBusy
+                    ? 'Enviando…'
+                    : liveInvitation
+                      ? resendButtonLabel(liveInvitation, nowMs, 'Reenviar convite')
+                      : 'Enviar convite novo'}
+                </Button>
+              ) : null}
+              {resendNote ? (
+                <p
+                  className={resendNote.ok ? 'clinic-footnote pro-invite-pending' : 'clinic-form-error'}
+                  role={resendNote.ok ? 'status' : 'alert'}
+                >
+                  {resendNote.text}
+                </p>
+              ) : null}
+            </div>
           ) : null}
           <Switch className="clinic-switch" isSelected={alsoAttendant} onChange={setAlsoAttendant}>
             <span className="clinic-switch-track" aria-hidden>

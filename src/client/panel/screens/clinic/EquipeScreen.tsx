@@ -19,6 +19,7 @@ import {
   TextField,
 } from 'react-aria-components'
 import type { PanelApi, TeamInvitation, TeamMemberLite, TeamSnapshot } from '../../api'
+import { canResendNow, resendButtonLabel } from './inviteResend'
 import { PanelApiError } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import {
@@ -89,29 +90,6 @@ export function expiresInLabel(expiresAt: number, nowMs: number): string {
     return hours === 1 ? 'expira em 1 hora' : `expira em ${hours} horas`
   }
   return `expira em ${Math.round(ms / (24 * hourMs))} dias`
-}
-
-function cooldownLeftMs(inv: TeamInvitation, nowMs: number): number {
-  if (inv.lastResentAt != null) {
-    return Math.max(0, inv.resend.cooldownMs - (nowMs - inv.lastResentAt))
-  }
-  return Math.max(0, inv.resend.cooldownRemainingMs)
-}
-
-function resendButtonLabel(inv: TeamInvitation, nowMs: number): string {
-  const left = cooldownLeftMs(inv, nowMs)
-  if (left > 0) {
-    const mins = Math.max(1, Math.ceil(left / 60_000))
-    return mins === 1 ? 'Reenviar em 1 min' : `Reenviar em ${mins} min`
-  }
-  if (inv.resend.remainingInWindow <= 0) return 'Limite de reenvios'
-  return 'Reenviar'
-}
-
-function canResendNow(inv: TeamInvitation, nowMs: number): boolean {
-  if (!inv.manageActions.canCancel) return false
-  if (inv.resend.remainingInWindow <= 0) return false
-  return cooldownLeftMs(inv, nowMs) === 0
 }
 
 function hasLinkedFicha(m: TeamMemberLite): boolean {
