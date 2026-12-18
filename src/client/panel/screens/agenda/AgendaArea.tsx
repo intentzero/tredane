@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import type { PanelApi } from '../../api'
 import { useAuthSession } from '../../auth/AuthContext'
 import { useTenant } from '../../tenant/TenantContext'
 import { InboxRealtimeProvider } from '../../realtime/InboxRealtime'
@@ -63,7 +65,7 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate, fromWe
   // (DEC-250); no tablet, em tela cheia.
   if (section === 'compromisso' && appointmentId && !wide && !narrow && !isProfessional) {
     return (
-      <CompromissoScreen
+      <TabletCompromisso
         tenantId={tenantId}
         appointmentId={appointmentId}
         api={api}
@@ -95,5 +97,44 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate, fromWe
         }
       />
     </InboxRealtimeProvider>
+  )
+}
+
+/**
+ * DEC-372 (1): no tablet o horário abre em tela cheia, sem a agenda por trás. A presença marca-se
+ * aqui como no desktop e no celular; a responsável e a atendente marcam (a profissional não abre
+ * esta tela). Se a gravação falha, a tela relê o horário em vez de ficar com o que não gravou.
+ */
+export function TabletCompromisso({
+  tenantId,
+  appointmentId,
+  api,
+  generation,
+  isOwner,
+}: {
+  tenantId: string
+  appointmentId: string
+  api: PanelApi
+  generation: number
+  isOwner: boolean
+}) {
+  const [reload, setReload] = useState(0)
+  return (
+    <CompromissoScreen
+      key={reload}
+      tenantId={tenantId}
+      appointmentId={appointmentId}
+      api={api}
+      generation={generation}
+      isOwner={isOwner}
+      onSetAttendance={(id, attendance) => {
+        api
+          .setAppointmentAttendance(tenantId, id, attendance, {
+            generation,
+            expectGeneration: () => generation,
+          })
+          .catch(() => setReload((n) => n + 1))
+      }}
+    />
   )
 }
