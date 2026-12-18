@@ -187,6 +187,28 @@ export function renderSpendAlertEmail(payload: SpendAlertEmailPayload): Rendered
 /** DEC-355: aviso de erros do Worker de produção ao superadmin. */
 export function renderErrorAlertEmail(payload: ErrorAlertEmailPayload): RenderedEmail {
   const service = sanitizeEmailSubjectPart(payload.service) || 'worker'
+  if (payload.uptimeStalled) {
+    const head = 'O vigia externo da produção (página de estado) parou'
+    const lines = [
+      `${head}.`,
+      '',
+      `- ${sanitizeEmailSubjectPart(payload.uptimeStalled.reason)}`,
+      '',
+      'Enquanto isto durar, uma queda da produção não gera aviso e a página de estado não a mostra. Veja o Worker tredane-uptime no painel da Cloudflare (gatilho de cron e logs ops.uptime). Este aviso repete no máximo de 6 em 6 horas.',
+    ]
+    return {
+      subject: sanitizeEmailSubjectPart(`Tredane — ${head}`),
+      text: lines.join('\n'),
+      html: [
+        htmlParagraphs(`${head}.`),
+        `<ul>${lines
+          .filter((l) => l.startsWith('- '))
+          .map((l) => `<li>${escapeHtml(l.slice(2))}</li>`)
+          .join('')}</ul>`,
+        htmlParagraphs(lines[lines.length - 1] ?? ''),
+      ].join(''),
+    }
+  }
   if (payload.cronStalled) {
     const head = `O cron de saúde de ${service} parou`
     const lines = [
