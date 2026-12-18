@@ -11,10 +11,9 @@ import type { ClinicDb } from '../store'
 import { sayAct } from './dialogue-acts'
 import { isClinicOpenForHandoff, nextClinicOpening } from './human-handoff'
 import { locationMapOfferBody } from './location-map-offer'
-import { listProfessionalOpeningWindows } from './opening-source'
+import { loadClinicOpening } from './opening-source'
 import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
-import { formatOpeningHours } from './schedule-context'
-import { weekdayOfCivil } from './slot-offer'
+import { formatOpeningHoursOn } from './schedule-context'
 
 /** Factos que o código sabe escrever, na ordem em que saem. */
 export const WRITABLE_CLINIC_FACTS = [
@@ -34,13 +33,12 @@ export function isWritableClinicFact(key: string): key is WritableFact {
 }
 
 function nowSentence(db: ClinicDb, tenantId: string, clock: Clock): string | null {
-  const windows = listProfessionalOpeningWindows(db, tenantId, clock)
-  if (windows.length === 0) return null
+  const clinicOpening = loadClinicOpening(db, tenantId, clock)
+  if (clinicOpening.weekly.length === 0) return null
   if (isClinicOpenForHandoff(db, tenantId, clock)) {
     const tz = ensureClinicSettings(db, tenantId, clock).timezone || 'America/Sao_Paulo'
     const today = clinicCivilDateFromUtc(tz, clock.nowMs())
-    const line = formatOpeningHours(windows)[weekdayOfCivil(today) - 1]
-    const hours = line ? line.slice(line.indexOf(':') + 1).trim() : ''
+    const hours = formatOpeningHoursOn(clinicOpening.onDate(today))
     return hours ? `Estamos abertos agora. Hoje: ${hours}.` : 'Estamos abertos agora.'
   }
   const opening = nextClinicOpening(db, tenantId, clock)

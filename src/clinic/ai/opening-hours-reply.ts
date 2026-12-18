@@ -11,10 +11,10 @@ import { sayAct } from './dialogue-acts'
 import { isOpeningDayAsk } from './opening-day-ask'
 import {
   clinicWideClosureOnCivilDay,
-  listProfessionalOpeningWindows,
+  loadClinicOpening,
 } from './opening-source'
 import { addCivilDays, weekdayOfCivil } from './slot-offer'
-import { formatOpeningHours } from './schedule-context'
+import { formatOpeningHours, formatOpeningHoursOn } from './schedule-context'
 import { hasBookingDayOrPeriodCue, parseTemporal } from './nlu/temporal'
 
 /** Mesma família que `catalog-reply` HOURS + variantes e typos comuns. */
@@ -82,14 +82,6 @@ function weekdayFromText(text: string): number | null {
     if (re.test(folded)) return dow
   }
   return null
-}
-
-function clinicProfessionalWindows(
-  db: ClinicDb,
-  tenantId: string,
-  clock: Clock,
-): Array<{ dayOfWeek: number; startMinute: number; endMinute: number }> {
-  return listProfessionalOpeningWindows(db, tenantId, clock)
 }
 
 function formatUpcomingClinicClosures(
@@ -241,8 +233,8 @@ function hoursReplyFor(
   conversationId: string,
   onMissing?: () => void,
 ): string {
-  const windows = clinicProfessionalWindows(db, tenantId, clock)
-  const lines = formatOpeningHours(windows)
+  const opening = loadClinicOpening(db, tenantId, clock)
+  const lines = formatOpeningHours(opening.weekly)
   if (lines.length === 0) {
     onMissing?.()
     return sayAct(
@@ -264,11 +256,8 @@ function hoursReplyFor(
   const nextOpenAfter = (asked: string): string | null => {
     for (let i = 1; i <= 14; i++) {
       const date = addCivilDays(asked, i)
-      if (clinicWideClosureOnCivilDay(db, tenantId, date, civilTz, windows).closed) continue
-      const dow = weekdayOfCivil(date)
-      const weeklyLine = lines[dow - 1]
-      if (!weeklyLine) continue
-      const hours = weeklyLine.slice(weeklyLine.indexOf(':') + 1).trim()
+      if (clinicWideClosureOnCivilDay(db, tenantId, date, civilTz, opening).closed) continue
+      const hours = formatOpeningHoursOn(opening.onDate(date))
       if (!hours || hours === 'fechado') continue
       return `${dayAskLabel(date, today)}: ${hours}`
     }
@@ -283,7 +272,7 @@ function hoursReplyFor(
     }
   } else if (askedDate != null) {
     const label = dayAskLabel(askedDate, today)
-    const closure = clinicWideClosureOnCivilDay(db, tenantId, askedDate, civilTz, windows)
+    const closure = clinicWideClosureOnCivilDay(db, tenantId, askedDate, civilTz, opening)
     if (closure.closed) {
       const next = nextOpenAfter(askedDate)
       lista = next ? `${label}: fechado\n${next}` : `${label}: fechado`
@@ -295,27 +284,23 @@ function hoursReplyFor(
         ? `${cap} a clínica está fechada (${closure.note}).${nextSentence}`
         : `${cap} a clínica está fechada.${nextSentence}`
     } else {
-      const dow = weekdayOfCivil(askedDate)
-      const weeklyLine = lines[dow - 1]
-      if (weeklyLine) {
-        const hours = weeklyLine.slice(weeklyLine.indexOf(':') + 1).trim()
-        const closedDay = hours === 'fechado'
-        const next = closedDay ? nextOpenAfter(askedDate) : null
-        lista = next ? `${label}: fechado\n${next}` : `${label}: ${hours}`
-        const cap = label.charAt(0).toUpperCase() + label.slice(1)
-        fallback = closedDay
-          ? next
-            ? `${cap}: fechamos. A próxima abertura é ${next.replace(': ', ', ')}.`
-            : `${cap}: fechamos.`
-          : `${cap}: atendemos ${hours}.`
-      }
+      const hours = formatOpeningHoursOn(opening.onDate(askedDate))
+      const closedDay = hours === 'fechado'
+      const next = closedDay ? nextOpenAfter(askedDate) : null
+      lista = next ? `${label}: fechado\n${next}` : `${label}: ${hours}`
+      const cap = label.charAt(0).toUpperCase() + label.slice(1)
+      fallback = closedDay
+        ? next
+          ? `${cap}: fechamos. A próxima abertura é ${next.replace(': ', ', ')}.`
+          : `${cap}: fechamos.`
+        : `${cap}: atendemos ${hours}.`
     }
   }
 
   // ADR-0020 §5.19: a hora pedida, se cai fora do expediente (do dia pedido, ou de todos os dias).
   if (askedTime != null) {
-    const open = askedDate == null || !clinicWideClosureOnCivilDay(db, tenantId, askedDate, civilTz, windows).closed
-    const spans = askedDate == null ? windows : windows.filter((w) => w.dayOfWeek === weekdayOfCivil(askedDate))
+    const open = askedDate == null || !clinicWideClosureOnCivilDay(db, tenantId, askedDate, civilTz, opening).closed
+    const spans = askedDate == null ? opening.weekly : opening.onDate(askedDate)
     const sentence = open ? timePositionSentence(askedTime, spans, askedDate == null) : null
     if (sentence) {
       lista = `${lista}\n${sentence}`

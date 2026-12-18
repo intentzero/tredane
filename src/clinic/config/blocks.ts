@@ -64,6 +64,48 @@ export function listBlocks(
     .map(toBlock)
 }
 
+/** Bloqueio só com o que a ocupação e a agenda leem. */
+export type BlockSpanSql = {
+  id: string
+  resource_id: string
+  starts_at: number
+  ends_at: number
+  reason: string
+}
+
+/**
+ * Bloqueios que tocam [startsAt, endsAt): de um recurso e os da clínica inteira, ou de todos os
+ * recursos quando `resourceId` é null. Fora de `config/` lê-se bloqueios só por aqui (DEC-369).
+ */
+export function listBlockSpansOverlapping(
+  db: ClinicDb,
+  tenantId: string,
+  range: { startsAt: number; endsAt: number },
+  resourceId: string | null,
+): BlockSpanSql[] {
+  if (resourceId === null) {
+    return db.all<BlockSpanSql>(
+      `SELECT id, resource_id, starts_at, ends_at, reason FROM resource_blocks
+       WHERE tenant_id = ? AND starts_at < ? AND ends_at > ?
+       ORDER BY starts_at, id`,
+      tenantId,
+      range.endsAt,
+      range.startsAt,
+    )
+  }
+  return db.all<BlockSpanSql>(
+    `SELECT id, resource_id, starts_at, ends_at, reason FROM resource_blocks
+     WHERE tenant_id = ? AND (resource_id = ? OR resource_id = ?)
+       AND starts_at < ? AND ends_at > ?
+     ORDER BY starts_at, id`,
+    tenantId,
+    resourceId,
+    CLINIC_SCOPE_ID,
+    range.endsAt,
+    range.startsAt,
+  )
+}
+
 /**
  * Cria bloqueio pontual. Lista compromissos afectados sem cancelá-los (DEC-008 / #28).
  * dryRun=true só devolve a lista (pré-visualização na UI).

@@ -5,10 +5,10 @@
 import type { Clock } from '../db/clock'
 import {
   clinicWideClosureOnCivilDay,
-  listProfessionalOpeningWindows,
-  type OpeningWindow,
+  loadClinicOpening,
+  type ClinicOpening,
 } from '../clinic/ai/opening-source'
-import { localHHMM, weekdayOfCivil } from '../clinic/ai/slot-offer'
+import { localHHMM } from '../clinic/ai/slot-offer'
 import type { ClinicDb } from '../clinic/store'
 
 /**
@@ -24,11 +24,10 @@ export function classifyEmptyDayReason(
   tenantId: string,
   date: string,
   tz: string,
-  windows: readonly OpeningWindow[],
+  opening: ClinicOpening,
 ): ClientWebEmptyDayReason {
-  const dow = weekdayOfCivil(date)
-  if (!windows.some((w) => w.dayOfWeek === dow)) return 'closed'
-  if (clinicWideClosureOnCivilDay(db, tenantId, date, tz, windows).closed) return 'closed'
+  if (opening.onDate(date).length === 0) return 'closed'
+  if (clinicWideClosureOnCivilDay(db, tenantId, date, tz, opening).closed) return 'closed'
   return 'full'
 }
 
@@ -41,16 +40,15 @@ export function emptyDaysForRange(
   datesWithoutSlots: readonly string[],
 ): ClientWebEmptyDay[] {
   if (datesWithoutSlots.length === 0) return []
-  const windows = listProfessionalOpeningWindows(db, tenantId, clock)
+  const opening = loadClinicOpening(db, tenantId, clock)
   const now = clock.nowMs()
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
   const hhmm = localHHMM(tz, now)
   const nowMinute = Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3))
   return datesWithoutSlots.map((date) => {
-    const reason = classifyEmptyDayReason(db, tenantId, date, tz, windows)
+    const reason = classifyEmptyDayReason(db, tenantId, date, tz, opening)
     if (reason === 'full' && date === today) {
-      const dow = weekdayOfCivil(date)
-      const lastEnd = Math.max(...windows.filter((w) => w.dayOfWeek === dow).map((w) => w.endMinute))
+      const lastEnd = Math.max(...opening.onDate(date).map((w) => w.endMinute))
       if (nowMinute >= lastEnd) return { date, reason: 'ended' as const }
     }
     return { date, reason }

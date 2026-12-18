@@ -3,7 +3,7 @@ import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { setWeeklyWindowsOp, upsertResourceOp, upsertServiceOp } from '../config'
-import { listEffectiveWeeklyWindows } from '../config/availability'
+import { loadWorkingHours } from '../config/working-hours'
 import { candidateBreaksHolds } from './hold-fit'
 import { createOccupancyDayIndex } from './occupancy'
 import { clinicDayBounds } from './timezone'
@@ -56,7 +56,7 @@ describe('candidateBreaksHolds: ler os holds do dia uma vez dá o mesmo que a le
       )
       const ctx = {
         timezone: TZ,
-        windows: listEffectiveWeeklyWindows(db, TENANT).filter((w) => w.resourceId === pro.id),
+        dayWindows: (date: string) => loadWorkingHours(db, TENANT).dayWindows(pro.id, date),
         nowMs: clock.nowMs(),
       }
       const day = clinicDayBounds(TZ, '2024-01-08')

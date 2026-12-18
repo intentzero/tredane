@@ -7,12 +7,13 @@
  */
 import type { Clock } from '../../db/clock'
 import { SCHEDULE_GRID_MINUTES } from '../constants'
-import { listEffectiveWeeklyWindows } from '../config/availability'
+import { listBlockSpansOverlapping } from '../config/blocks'
 import { listResources } from '../config/resources'
 import { CLINIC_SCOPE_ID } from '../config/types'
+import { loadWorkingHours } from '../config/working-hours'
 import type { ClinicDb } from '../store'
 import { listConfirmedOccupyingResource, type Interval } from './occupancy'
-import { clinicDayBounds, clinicDayOfWeek, slotStartUtc } from './timezone'
+import { clinicDayBounds, formatCivilDate, slotStartUtc } from './timezone'
 import type {
   AgendaBlockView,
   AgendaDayAvailability,
@@ -20,14 +21,6 @@ import type {
 } from './booking-types'
 
 const STEP_MS = SCHEDULE_GRID_MINUTES * 60_000
-
-type BlockSql = {
-  id: string
-  resource_id: string
-  starts_at: number
-  ends_at: number
-  reason: string
-}
 
 function merge(list: Interval[]): Interval[] {
   const sorted = [...list]
@@ -87,27 +80,24 @@ export function buildAgendaAvailability(
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id))
   if (pros.length === 0) return []
 
-  const allWindows = listEffectiveWeeklyWindows(db, tenantId)
+  const hours = loadWorkingHours(db, tenantId)
   const days = civilDates.map((date) => {
     const { dayStartsAt, dayEndsAt, civil } = clinicDayBounds(timezone, date)
-    return { date, dayStartsAt, dayEndsAt, civil, dow: clinicDayOfWeek(timezone, dayStartsAt) }
+    return { date, civilDate: formatCivilDate(civil), dayStartsAt, dayEndsAt, civil }
   })
   const rangeStartsAt = days[0]!.dayStartsAt
   const rangeEndsAt = days[days.length - 1]!.dayEndsAt
   const minuteToUtc = (day: (typeof days)[number], minute: number) =>
     minute >= 24 * 60 ? day.dayEndsAt : slotStartUtc(timezone, day.civil, minute)
 
-  const blocks = db.all<BlockSql>(
-    `SELECT id, resource_id, starts_at, ends_at, reason FROM resource_blocks
-     WHERE tenant_id = ? AND starts_at < ? AND ends_at > ?
-     ORDER BY starts_at, id`,
+  const blocks = listBlockSpansOverlapping(
+    db,
     tenantId,
-    rangeEndsAt,
-    rangeStartsAt,
+    { startsAt: rangeStartsAt, endsAt: rangeEndsAt },
+    null,
   )
 
   return pros.map((pro) => {
-    const windows = allWindows.filter((w) => w.resourceId === pro.id)
     const proBlocks = blocks.filter(
       (b) => b.resource_id === pro.id || b.resource_id === CLINIC_SCOPE_ID,
     )
@@ -118,8 +108,8 @@ export function buildAgendaAvailability(
     const daily: AgendaDayAvailability[] = days.map((day) => {
       const dayRange = { startsAt: day.dayStartsAt, endsAt: day.dayEndsAt }
       const open = merge(
-        windows
-          .filter((w) => w.dayOfWeek === day.dow)
+        hours
+          .dayWindows(pro.id, day.civilDate)
           .map((w) => ({
             startsAt: minuteToUtc(day, w.startMinute),
             endsAt: minuteToUtc(day, w.endMinute),

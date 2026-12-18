@@ -2,7 +2,7 @@ import type { Clock } from '../../db/clock'
 import { SCHEDULE_GRID_MINUTES } from '../constants'
 import { NotFoundError } from '../errors'
 import type { ClinicDb } from '../store'
-import { listEffectiveWeeklyWindows } from '../config/availability'
+import { loadWorkingHours } from '../config/working-hours'
 import { computeConfigReadiness } from '../config/readiness'
 import { getResource } from '../config/resources'
 import { getService } from '../config/services'
@@ -101,14 +101,13 @@ export function checkSlotAvailability(
     reasons.push('outside_weekly_hours')
   }
 
-  const allWindows = listEffectiveWeeklyWindows(db, tenantId)
   const place = {
     range,
-    dayOfWeek,
+    civilDate: date,
     startMinute,
     occMins,
     dayEndsAt,
-    allWindows,
+    hours: loadWorkingHours(db, tenantId),
     asOf,
     timezone,
     excludeAppointmentId: input.excludeAppointmentId,

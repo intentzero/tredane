@@ -5,18 +5,11 @@
  * Relógio da clínica; sem rótulo IANA.
  */
 import type { Clock } from '../db/clock'
-import { listEffectiveWeeklyWindows } from '../clinic/config/availability'
+import { loadWorkingHours } from '../clinic/config/working-hours'
 import { ensureClinicSettings } from '../clinic/config/settings'
 import { clinicCivilDateFromUtc } from '../clinic/scheduling/timezone'
 import type { ClinicDb } from '../clinic/store'
 import { isCancelRequest, isRescheduleRequest } from './route-intent'
-
-function weekdayOf(civilDate: string): number {
-  const [y, m, d] = civilDate.split('-').map(Number) as [number, number, number]
-  // UTC noon evita DST edge; civilDate já é do fuso da clínica.
-  const dow = new Date(Date.UTC(y, m - 1, d, 12, 0)).getUTCDay()
-  return dow === 0 ? 7 : dow
-}
 
 
 export type ClinicTodayOpenState = {
@@ -49,8 +42,8 @@ export function clinicTodayOpenState(
   const tz = settings.timezone || 'America/Sao_Paulo'
   const now = clock.nowMs()
   const today = clinicCivilDateFromUtc(tz, now)
-  const dow = weekdayOf(today)
-  const windows = listEffectiveWeeklyWindows(db, tenantId).filter((w) => w.dayOfWeek === dow)
+  const hours = loadWorkingHours(db, tenantId)
+  const windows = hours.resourceIds().flatMap((id) => hours.dayWindows(id, today))
   if (windows.length === 0) return { opensAt: null, closesAt: null, openNow: false }
   const minute = (() => {
     const label = new Intl.DateTimeFormat('en-GB', {

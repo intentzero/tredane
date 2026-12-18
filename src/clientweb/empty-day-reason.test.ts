@@ -6,7 +6,7 @@ import { createBlockOp, setWeeklyWindowsOp, upsertResourceOp } from '../clinic/c
 import { CLINIC_SCOPE_ID } from '../clinic/config/types'
 import { zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import { classifyEmptyDayReason, emptyDaysForRange } from './empty-day-reason'
-import { listProfessionalOpeningWindows } from '../clinic/ai/opening-source'
+import { loadClinicOpening } from '../clinic/ai/opening-source'
 
 const TENANT = 'clinic-demo-a'
 const TZ = 'America/Sao_Paulo'
@@ -20,7 +20,7 @@ describe('empty-day-reason (TRE-33)', () => {
       const room = upsertResourceOp(db, caller, { kind: 'room', name: 'Sala 1' }, clock)
       const pro = upsertResourceOp(db, caller, { kind: 'professional', name: 'Paula', homeRoomId: room.id }, clock)
       setWeeklyWindowsOp(db, caller, { resourceId: pro.id, windows: [{ dayOfWeek: 1, startMinute: 9 * 60, endMinute: 18 * 60 }] }, clock)
-      const windows = listProfessionalOpeningWindows(db, TENANT, clock)
+      const windows = loadClinicOpening(db, TENANT, clock)
       expect(classifyEmptyDayReason(db, TENANT, '2024-01-07', TZ, windows)).toBe('closed')
       expect(classifyEmptyDayReason(db, TENANT, '2024-01-08', TZ, windows)).toBe('full')
       expect(emptyDaysForRange(db, TENANT, clock, TZ, ['2024-01-07', '2024-01-08'])).toEqual([
@@ -71,7 +71,7 @@ describe('empty-day-reason (TRE-33)', () => {
         { resourceId: CLINIC_SCOPE_ID, startsAt: start, endsAt: end, reason: 'feriado', note: 'Dia da Consciência Negra' },
         clock,
       )
-      const windows = listProfessionalOpeningWindows(db, TENANT, clock)
+      const windows = loadClinicOpening(db, TENANT, clock)
       expect(classifyEmptyDayReason(db, TENANT, '2024-01-08', TZ, windows)).toBe('closed')
     } finally {
       close()
