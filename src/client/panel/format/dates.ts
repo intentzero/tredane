@@ -222,6 +222,30 @@ export function formatMonthHeading(ms: number, timeZone: string, now: number = D
   return p.year === zonedParts(now, timeZone).year ? cap : `${cap} de ${p.year}`
 }
 
+/** Dia da semana (0 = domingo … 6 = sábado) de uma data civil «AAAA-MM-DD». */
+export function civilWeekday(isoDate: string): number {
+  const [y, m, d] = civilParts(isoDate)
+  return new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay()
+}
+
+/** Ano, mês e dia de uma data civil «AAAA-MM-DD» (sem fuso: não é um instante). */
+export function civilParts(isoDate: string): [number, number, number] {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  return [y!, m!, d!]
+}
+
+/**
+ * «qua. 16/12» para uma data civil «AAAA-MM-DD» (o dia da agenda, do Agendar, de uma folga):
+ * a mesma forma de `formatShortDate`, com o ano a mais de meio ano de `now`.
+ */
+export function formatCivilShortDate(isoDate: string, now: number = Date.now()): string {
+  const [y, m, d] = civilParts(isoDate)
+  const base = `${pad(d)}/${pad(m)}`
+  const noon = Date.UTC(y, m - 1, d, 12)
+  const dayMonth = Math.abs(noon - now) < YEARLESS_SPAN_MS ? base : `${base}/${y}`
+  return `${WEEKDAY_SHORT[civilWeekday(isoDate)]} ${dayMonth}`
+}
+
 /**
  * «16/12/1990»: uma data civil guardada como «AAAA-MM-DD» (aniversário), que não é um
  * instante e por isso não tem fuso.
