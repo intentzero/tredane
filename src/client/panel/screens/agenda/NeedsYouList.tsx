@@ -1,104 +1,141 @@
-import type { AgendaAppointmentItem, AgendaPendingPix } from '../../api'
+import type { AgendaWait } from '../../api'
 import { durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { shortName } from './dayList'
-import { formatSlotTime } from './format'
+import { civilDateInZone, formatShortDate, formatSlotTime } from './format'
 
 type Props = {
   timezone: string
   now: number
   professionals: AgendaProfessional[]
-  /** DEC-235 (3): horários de hoje já começados com presença por marcar. */
-  attendance: AgendaAppointmentItem[]
-  /** DEC-236: Pix de sinal por pagar com horário; não reserva. */
-  pendingPix: AgendaPendingPix[]
+  /**
+   * DEC-372 (1): «Precisa de você» é a lista do servidor (`AgendaViewResponse.waits`), a mesma
+   * que o Início conta: presença por marcar (DEC-235 (3)), Pix por pagar (DEC-236) e presença
+   * perguntada sem resposta (DEC-234). Já filtrada por quem pode marcar presença.
+   */
+  waits: readonly AgendaWait[]
   onSetAttendance?: (id: string, attendance: 'arrived' | 'no_show') => void
   onOpenConversation?: (conversationId: string) => void
   onOpen: (id: string) => void
 }
 
+/** Hora, ou dia e hora quando não é hoje («qui, 19 dez · 10:00»). */
+function whenLabel(ms: number, timezone: string, now: number): string {
+  const day = civilDateInZone(ms, timezone)
+  const time = formatSlotTime(ms, timezone)
+  return day === civilDateInZone(now, timezone) ? time : `${formatShortDate(day, timezone)} · ${time}`
+}
+
 /**
- * «Precisa de você» (DEC-235, DEC-236): a mesma lista na coluna do desktop e,
- * pela DEC-250, na faixa do celular.
+ * «Precisa de você» (DEC-235, DEC-236, DEC-372): a mesma lista na Agenda do dia no desktop,
+ * na coluna da Semana e na faixa do tablet.
  */
 export function NeedsYouList({
   timezone,
   now,
   professionals,
-  attendance,
-  pendingPix,
+  waits,
   onSetAttendance,
   onOpenConversation,
   onOpen,
 }: Props) {
-  const proName = (id: string) => shortName(professionals.find((p) => p.id === id)?.name ?? '')
+  const proName = (id: string | null) => (id ? shortName(professionals.find((p) => p.id === id)?.name ?? '') : '')
   return (
     <ul className="agenda-needs-list">
-      {pendingPix.map((p) => {
-        const at = formatSlotTime(p.startsAt, timezone)
-        const pro = proName(p.professionalId)
+      {waits.map((w) => {
+        if (w.kind === 'pix') {
+          const at = w.startsAt != null ? whenLabel(w.startsAt, timezone, now) : null
+          const pro = proName(w.professionalId)
+          return (
+            <li key={w.key} className="agenda-needs-item agenda-needs-item--pix">
+              <span className="agenda-needs-who agenda-needs-who--static">
+                <strong>{w.contactLabel}</strong> · aguarda Pix
+              </span>
+              <span className="agenda-needs-meta">
+                {[
+                  at ? `${at}${pro ? ` com ${pro}` : ''}` : null,
+                  w.expiresAt != null ? `vence às ${formatSlotTime(w.expiresAt, timezone)}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              {w.conversationId && onOpenConversation ? (
+                <span className="agenda-needs-actions">
+                  <button
+                    type="button"
+                    className="agenda-needs-open"
+                    aria-label={`Abrir conversa: ${w.contactLabel}, Pix pendente${at ? ` às ${at}` : ''}`}
+                    onClick={() => onOpenConversation(w.conversationId!)}
+                  >
+                    Abrir conversa
+                  </button>
+                </span>
+              ) : null}
+            </li>
+          )
+        }
+        if (w.kind === 'presence') {
+          const at = whenLabel(w.startsAt, timezone, now)
+          return (
+            <li key={w.key} className="agenda-needs-item">
+              <button type="button" className="agenda-needs-who" onClick={() => onOpen(w.appointmentId)}>
+                <strong>{w.contactLabel}</strong> · não confirmou presença
+              </button>
+              <span className="agenda-needs-meta">
+                {at}
+                {proName(w.professionalId) ? ` com ${proName(w.professionalId)}` : ''}
+                {w.deadlineAt != null ? ` · prazo ${whenLabel(w.deadlineAt, timezone, now)}` : ''}
+              </span>
+            </li>
+          )
+        }
+        const at = formatSlotTime(w.startsAt, timezone)
         return (
-          <li key={p.id} className="agenda-needs-item agenda-needs-item--pix">
-            <span className="agenda-needs-who agenda-needs-who--static">
-              <strong>{p.contactLabel}</strong> · aguarda Pix
-            </span>
+          <li key={w.key} className="agenda-needs-item">
+            <button type="button" className="agenda-needs-who" onClick={() => onOpen(w.appointmentId)}>
+              <strong>{w.contactLabel}</strong> · presença por marcar
+            </button>
             <span className="agenda-needs-meta">
               {at}
-              {pro ? ` com ${pro}` : ''}
-              {p.expiresAt != null ? ` · vence às ${formatSlotTime(p.expiresAt, timezone)}` : ''}
+              {proName(w.professionalId) ? ` com ${proName(w.professionalId)}` : ''} · começou há{' '}
+              {durationLabel(Math.max(0, now - w.startsAt))}
             </span>
-            {p.conversationId && onOpenConversation ? (
+            {onSetAttendance ? (
               <span className="agenda-needs-actions">
                 <button
                   type="button"
-                  className="agenda-needs-open"
-                  aria-label={`Abrir conversa: ${p.contactLabel}, Pix pendente às ${at}`}
-                  onClick={() => onOpenConversation(p.conversationId!)}
+                  className="agenda-needs-yes"
+                  aria-label={`Chegou: ${w.contactLabel}, ${at}`}
+                  onClick={() => onSetAttendance(w.appointmentId, 'arrived')}
                 >
-                  Abrir conversa
+                  Chegou
+                </button>
+                <button
+                  type="button"
+                  className="agenda-needs-no"
+                  aria-label={`Não veio: ${w.contactLabel}, ${at}`}
+                  onClick={() => onSetAttendance(w.appointmentId, 'no_show')}
+                >
+                  Não veio
                 </button>
               </span>
             ) : null}
           </li>
         )
       })}
-      {attendance.map((a) => (
-        <li key={a.id} className="agenda-needs-item">
-          <button type="button" className="agenda-needs-who" onClick={() => onOpen(a.id)}>
-            <strong>{a.contactLabel || 'Sem nome'}</strong> · presença por marcar
-          </button>
-          <span className="agenda-needs-meta">
-            {formatSlotTime(a.startsAt, timezone)} com {shortName(a.professionalName)} · começou há{' '}
-            {durationLabel(Math.max(0, now - a.startsAt))}
-          </span>
-          <span className="agenda-needs-actions">
-            <button
-              type="button"
-              className="agenda-needs-yes"
-              aria-label={`Chegou: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
-              onClick={() => onSetAttendance?.(a.id, 'arrived')}
-            >
-              Chegou
-            </button>
-            <button
-              type="button"
-              className="agenda-needs-no"
-              aria-label={`Não veio: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
-              onClick={() => onSetAttendance?.(a.id, 'no_show')}
-            >
-              Não veio
-            </button>
-          </span>
-        </li>
-      ))}
     </ul>
   )
 }
 
-/** «1 presença · 1 Pix» — o resumo da faixa do celular e do cartão de hoje na semana. */
-export function needsSummary(attendanceN: number, pixN: number): string {
+/** «1 presença · 1 Pix · 1 confirmação» — o resumo da faixa do tablet. */
+export function needsSummary(waits: readonly AgendaWait[]): string {
+  const n = (kind: AgendaWait['kind']) => waits.filter((w) => w.kind === kind).length
+  const att = n('attendance')
+  const pix = n('pix')
+  const asked = n('presence')
   const parts: string[] = []
-  if (attendanceN > 0) parts.push(`${attendanceN} ${attendanceN === 1 ? 'presença' : 'presenças'}`)
-  if (pixN > 0) parts.push(`${pixN} Pix`)
+  if (att > 0) parts.push(`${att} ${att === 1 ? 'presença' : 'presenças'}`)
+  if (pix > 0) parts.push(`${pix} Pix`)
+  if (asked > 0) parts.push(`${asked} ${asked === 1 ? 'confirmação' : 'confirmações'}`)
   return parts.join(' · ')
 }
 

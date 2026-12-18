@@ -4121,6 +4121,14 @@ export type HomeQueueItem =
       deadlineAt: number | null
     }
   | {
+      /** DEC-372 (1): marcação de hoje já começada, sem «Chegou» nem «Não veio». */
+      kind: 'attendance'
+      key: string
+      appointmentId: string
+      contactLabel: string
+      startsAt: number
+    }
+  | {
       kind: 'mine'
       key: 'mine'
       count: number
@@ -4219,7 +4227,44 @@ export type AgendaViewResponse = {
   availability?: AgendaProfessionalAvailability[]
   /** DEC-236: Pix de sinal por pagar com horário no intervalo; não reserva. Sem valor. */
   pendingPix?: AgendaPendingPix[]
+  /**
+   * DEC-372 (1): «Precisa de você» — a mesma lista que o Início conta (`src/clinic/scheduling/waits.ts`),
+   * relativa a agora e não ao intervalo pedido. Ausente em respostas antigas e na vista da profissional.
+   */
+  waits?: AgendaWait[]
 }
+
+/** Espelha `AgendaWait` do servidor, sem o valor do Pix. */
+export type AgendaWait =
+  | {
+      kind: 'attendance'
+      key: string
+      appointmentId: string
+      contactLabel: string
+      conversationId: string | null
+      professionalId: string
+      startsAt: number
+    }
+  | {
+      kind: 'pix'
+      key: string
+      chargeId: string
+      contactLabel: string
+      conversationId: string | null
+      professionalId: string | null
+      startsAt: number | null
+      expiresAt: number | null
+    }
+  | {
+      kind: 'presence'
+      key: string
+      appointmentId: string
+      contactLabel: string
+      conversationId: string | null
+      professionalId: string
+      startsAt: number
+      deadlineAt: number | null
+    }
 
 export type AgendaPendingPix = {
   id: string

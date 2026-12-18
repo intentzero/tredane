@@ -37,6 +37,7 @@ function view(): AgendaViewResult {
     holds: [],
     availability: [],
     pendingPix: [],
+    waits: [],
   } as unknown as AgendaViewResult
 }
 

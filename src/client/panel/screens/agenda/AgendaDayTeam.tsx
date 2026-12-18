@@ -1,5 +1,5 @@
 import { isAgendarGhost } from './agendarGhost'
-import type { CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import type { AgendaAppointmentItem, AgendaPendingPix, AgendaProfessionalAvailability } from '../../api'
 import { arrivedLabel, attendancePending } from './AttendanceBar'
 import { durationLabel } from './AgendaDayList'
@@ -8,7 +8,7 @@ import { shortName } from './dayList'
 import { formatSlotTime } from './format'
 import { freeSlotsOfDay } from './freeSlots'
 import { buildLane, buildRoomLane } from './lanes'
-import { hourWidthFor, itemsOfRow, type LineRow } from './lineRows'
+import { fitHourWidth, hourWidthFor, itemsOfRow, openingScrollLeft, type LineRow } from './lineRows'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
 import { DAY_TEAM_RULER, hoursUnderNowPill } from './nowPill'
@@ -20,6 +20,11 @@ const CHAR_PX = 7
 const PAD_PX = 16
 /** «Fora do expediente» só se escreve numa faixa com pelo menos isto de largura. */
 const OFF_LABEL_PX = 140
+/** A coluna dos nomes (`--dteam-name` em panel.css) e as duas bordas da caixa. */
+const NAME_PX = 148
+const BOX_BORDER_PX = 2
+/** Abaixo disto o bloco perde o recheio de 8 px e fica com 4 px (`--tight`): a hora continua inteira. */
+const TIGHT_PX = 52
 
 /** O texto cabe no bloco sem cortar? (estimativa; o CSS nunca põe reticências). */
 const fits = (text: string, px: number) => text.length * CHAR_PX + PAD_PX <= px
@@ -43,6 +48,27 @@ type Props = {
   /** Ausente na vista só de leitura: sem «+». */
   onScheduleAt?: (startsAt: number, professionalId: string) => void
   highlightProfessionalId?: string | null
+  /**
+   * DEC-372 (1), desktop: a linha do tempo ocupa a largura da caixa e só alarga a hora quando a
+   * hora de início de uma marcação não caberia; sem isto (tablet), a hora mede como antes.
+   */
+  fit?: boolean
+}
+
+/** Largura útil da caixa (para a linha do tempo caber); 0 até haver layout. */
+function useBoxWidth(ref: RefObject<HTMLElement | null>, on: boolean): number {
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!on || !el) return
+    const read = () => setWidth(el.clientWidth)
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref, on])
+  return width
 }
 
 type Mark = { cls: 'todo' | 'yes' | 'no'; text: string }
@@ -75,8 +101,11 @@ export function AgendaDayTeam({
   onPickRow,
   onScheduleAt,
   highlightProfessionalId = null,
+  fit = false,
 }: Props) {
   const newIds = useAgendaNewIds()
+  const boxRef = useRef<HTMLDivElement | null>(null)
+  const boxWidth = useBoxWidth(boxRef, fit)
   const byRoom = rows.some((r) => r.kind === 'room')
   // Por sala, a faixa de horas cobre o expediente de quem atende no dia.
   const ids = byRoom
@@ -111,17 +140,33 @@ export function AgendaDayTeam({
         .filter((f) => f.endsAt - f.startsAt >= QUARTER)
     : []
   // DEC-270: a hora alarga até a marcação mais curta ter espaço para a hora e o nome.
-  const hourWidth = hourWidthFor(items)
-  const trackPx = hours.length * hourWidth
+  // DEC-372 (1): no desktop a hora é a largura que há a dividir pelas horas, e só alarga
+  // quando a hora de início de uma marcação não caberia.
+  const available = boxWidth - NAME_PX - BOX_BORDER_PX
+  const fitted = fit && available > 0 ? fitHourWidth(available, hours.length, items) : null
+  const hourWidth = fitted ? fitted.hourWidth : hourWidthFor(items)
+  const trackPx = fitted ? fitted.trackPx : hours.length * hourWidth
   const pxOf = (widthPct: number) => (widthPct / 100) * trackPx
   const underNow = hoursUnderNowPill(hours, nowPct != null ? nowMin : null, { ...DAY_TEAM_RULER, pxPerMin: hourWidth / 60 })
+  // DEC-372 (1): quando a faixa rola, abre na hora atual (uma vez por dia aberto), e não às 08:00.
+  const opened = useRef<string | null>(null)
+  const openKey = `${date}:${fitted ? 'fit' : 'base'}`
+  useEffect(() => {
+    const el = boxRef.current
+    // No desktop espera pela largura medida: a primeira pintura ainda usa a hora de antes.
+    if (!el || opened.current === openKey || (fit && !fitted)) return
+    if (el.scrollWidth <= el.clientWidth + 1) return
+    opened.current = openKey
+    if (!isToday) return
+    el.scrollLeft = openingScrollLeft(nowMin, range.startHour, hourWidth)
+  })
   const style = {
     ['--dteam-min' as string]: `${trackPx}px`,
     ['--dteam-hours' as string]: String(hours.length),
   } as CSSProperties
 
   return (
-    <div className="agenda-dteam" style={style} role="region" aria-label={`Agenda do dia, uma linha por ${byRoom ? 'sala' : 'profissional'}`} tabIndex={0}>
+    <div ref={boxRef} className={`agenda-dteam${fitted && !fitted.scrolls ? ' agenda-dteam--fit' : ''}`} style={style} role="region" aria-label={`Agenda do dia, uma linha por ${byRoom ? 'sala' : 'profissional'}`} tabIndex={0}>
       <div className="agenda-dteam-inner">
         <div className="agenda-dteam-ruler" aria-hidden>
           <span className="agenda-dteam-corner" />
@@ -214,7 +259,8 @@ export function AgendaDayTeam({
                       aria-label={`Livre ${time}–${formatSlotTime(f.endsAt, timezone)}, ${durationLabel(f.endsAt - f.startsAt)}, ${row.name}${pix}. Marcar nesse horário`}
                       onClick={() => onScheduleAt?.(f.startsAt, f.professionalId)}
                     >
-                      + {time}
+                      {/* DEC-270: nada cortado — sem lugar para a hora, fica o «+» (a hora vai no rótulo). */}
+                      {fits(`+ ${time}`, pxOf(at.width)) ? `+ ${time}` : '+'}
                     </button>
                   )
                 })}
@@ -257,7 +303,7 @@ export function AgendaDayTeam({
                       key={item.id}
                       type="button"
                       role="listitem"
-                      className={`agenda-dteam-block${toneOfItem && !isRoom ? ` ${toneClass(toneOfItem(item))}` : ''}${item.endsAt <= now ? ' agenda-dteam-block--past' : ''}`}
+                      className={`agenda-dteam-block${toneOfItem && !isRoom ? ` ${toneClass(toneOfItem(item))}` : ''}${item.endsAt <= now ? ' agenda-dteam-block--past' : ''}${fitted && px < TIGHT_PX ? ' agenda-dteam-block--tight' : ''}`}
                       style={{
                         left: `${at.left}%`,
                         width: `${at.width}%`,

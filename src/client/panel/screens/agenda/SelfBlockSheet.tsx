@@ -116,7 +116,7 @@ export function SelfBlockSheet({
       title="Bloquear o meu horário"
     >
       <p className="panel-subtitle">
-        Fecha um intervalo só na sua coluna. Os compromissos já marcados ficam; horários novos
+        Fecha um intervalo só na sua coluna. As marcações que já existem ficam; horários novos
         deixam de aparecer.
       </p>
       <ClinicCheck isSelected={allDay} onChange={setAllDay}>
@@ -136,11 +136,11 @@ export function SelfBlockSheet({
       )}
       {impact && impact.length > 0 ? (
         <p className="clinic-footnote" role="status">
-          Há {impact.length} compromisso(s) neste intervalo
+          {impact.length === 1 ? 'Há 1 marcação' : `Há ${impact.length} marcações`} neste intervalo
           {impact[0]
             ? ` (ex.: ${formatSlotTime(impact[0].startsAt, timezone)} ${impact[0].contactLabel ?? ''})`
             : ''}
-          . Eles não serão cancelados.
+          . Não serão canceladas.
         </p>
       ) : null}
       {error ? (

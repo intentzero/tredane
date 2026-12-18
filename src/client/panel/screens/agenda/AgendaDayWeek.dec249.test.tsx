@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 import { itemTone, roomTone, toneClass, toneMode } from './tones'
@@ -140,7 +140,9 @@ describe('DEC-249 — dia por sala e «Próxima» no desktop', () => {
     expect(document.querySelectorAll('.agenda-grid-coldiv')).toHaveLength(1)
     expect(block.textContent).toContain('Bronzeamento · Solário')
     expect(block.className).toContain('agenda-card--tone-2')
-    const legend = screen.getByRole('group', { name: 'Filtrar por sala' })
+    // DEC-372 (1): os filtros saíram da coluna para «Filtrar»; a lista das salas é a legenda das cores.
+    fireEvent.click(screen.getByRole('button', { name: /^Filtrar/ }))
+    const legend = await screen.findByRole('group', { name: 'Filtrar por sala' })
     expect(legend.querySelectorAll('.agenda-room-dot')).toHaveLength(3)
   })
 
@@ -168,7 +170,7 @@ describe('DEC-249 — dia por sala e «Próxima» no desktop', () => {
     expect(document.querySelector('.agenda-room-dot')).toBeNull()
   })
 
-  it('hoje, a próxima marcação abre no topo da coluna, com a conversa quando existe', async () => {
+  it('hoje, sem horário aberto, a próxima marcação fica no lugar do horário, com a conversa quando existe', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const next = await screen.findByRole('region', { name: /Próxima · em 2 h 25/ })
     expect(within(next).getByText('Fernanda Costa')).toBeTruthy()
