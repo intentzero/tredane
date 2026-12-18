@@ -15,7 +15,8 @@ import { effectiveSignalPolicyParts, getPixSignalSettings, signalPolicyInForce }
 import type { ClinicDb } from '../store'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import { queryAvailability } from '../scheduling/query'
-import { clinicClosureLinesForAi, loadClinicOpening } from './opening-source'
+import { clinicClosureLinesForAi, clinicWideClosureOnCivilDay, loadClinicOpening, type ClinicOpening } from './opening-source'
+import { addCivilDays } from './slot-offer'
 
 export const AI_FREE_SLOT_DAYS = 7
 export const AI_FREE_SLOT_MAX_SERVICES = 3
@@ -75,6 +76,38 @@ export function formatOpeningHoursOn(
 ): string {
   const line = formatOpeningHours(windows.map((w) => ({ ...w, dayOfWeek: 1 })))[0]!
   return line.slice(line.indexOf(':') + 1).trim()
+}
+
+/** Data dos próximos dias com horas diferentes das da sua semana (DEC-361 (c)). */
+export type SpecialHoursDay = { date: string; hours: string }
+
+/**
+ * Datas de `today` a `today + days - 1` cujas horas (união das profissionais) diferem das do seu
+ * dia da semana. Dias fechados pela clínica ficam de fora: esses são fechamentos.
+ */
+export function upcomingSpecialHours(
+  opening: ClinicOpening,
+  today: string,
+  isClosed: (date: string) => boolean,
+  days = 7,
+): SpecialHoursDay[] {
+  const weekly = formatOpeningHours(opening.weekly)
+  const out: SpecialHoursDay[] = []
+  for (let i = 0; i < days; i++) {
+    const date = addCivilDays(today, i)
+    const usual = weekly[weekdayOf(date) - 1] ?? ''
+    const hours = formatOpeningHoursOn(opening.onDate(date))
+    if (hours === usual.slice(usual.indexOf(':') + 1).trim()) continue
+    if (isClosed(date)) continue
+    out.push({ date, hours })
+  }
+  return out
+}
+
+/** «sábado, 20/12» */
+export function specialDayLabel(date: string): string {
+  const [, m, d] = date.split('-')
+  return `${WEEKDAYS[weekdayOf(date)]}, ${d}/${m}`
 }
 
 export function formatClinicTime(timeZone: string, utcMs: number): string {
@@ -184,6 +217,9 @@ export async function buildClinicAiContext(
   const opening = loadClinicOpening(db, tenantId, clock)
   const openingHours = formatOpeningHours(opening.weekly)
   const closureLines = clinicClosureLinesForAi(db, tenantId, today, tz, opening)
+  const specialLines = upcomingSpecialHours(opening, today, (date) =>
+    clinicWideClosureOnCivilDay(db, tenantId, date, tz, opening).closed,
+  ).map((s) => `Horário especial ${specialDayLabel(s.date)}: ${s.hours}`)
 
   const freeSlots: AiFreeSlotDay[] = []
   if (agendaMode === 'full') {
@@ -246,7 +282,7 @@ export async function buildClinicAiContext(
       timezone: tz,
       nowLabel,
       today,
-      openingHours: opening.weekly.length > 0 ? [...openingHours, ...closureLines] : [],
+      openingHours: opening.weekly.length > 0 ? [...openingHours, ...specialLines, ...closureLines] : [],
       reschedulePolicy: settings.reschedulePolicy || null,
       // DEC-180/210: o texto do sinal só com o sinal ligado — a mesma regra da resposta
       // «Remarcar e cancelar» (`signalPolicyInForce`).

@@ -57,6 +57,7 @@ import {
   updateClinicTimezone,
 } from './settings'
 import { setWeeklyWindows } from './availability'
+import { setDateHours, type SetDateHoursInput, type SetDateHoursResult } from './date-hours'
 import { loadConfigSnapshot } from './snapshot'
 import { reviewClinicServices } from './service-review'
 import { abuseLimitsFromEnv, type AbuseLimits } from '../ai/abuse-limits'
@@ -377,6 +378,38 @@ export function setWeeklyWindowsOp(
       clock,
     )
     return windows
+  })
+}
+
+/** DEC-361: horário diferente numa data. Só audita o que grava; `dryRun` só pré-visualiza. */
+export function setDateHoursOp(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  input: SetDateHoursInput,
+  clock: Clock,
+): SetDateHoursResult {
+  const meta = prepare(db, caller, clock)
+  return db.transactionSync(() => {
+    const result = setDateHours(db, meta.tenantId, input, clock)
+    if (result.saved) {
+      writeOperationalAudit(
+        db,
+        {
+          tenantId: meta.tenantId,
+          actor: caller.actorId ?? caller.kind,
+          action: 'config.date_hours_updated',
+          objectType: 'resource',
+          objectId: input.resourceId,
+          detail: {
+            civilDate: input.civilDate,
+            windowCount: result.windows.length,
+            appointmentsOutside: result.appointmentsOutside.length,
+          },
+        },
+        clock,
+      )
+    }
+    return result
   })
 }
 

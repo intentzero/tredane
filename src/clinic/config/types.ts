@@ -1,3 +1,4 @@
+import type { DateHoursRow } from './date-hours'
 import type { ServiceAudience } from '../catalog/audience'
 import type { VariantSelection } from '../catalog/variant-selection'
 import type { BlockReason, ResourceKind } from '../constants'
@@ -332,6 +333,8 @@ export type ConfigSnapshot = {
   services: ServiceRow[]
   resources: ResourceRow[]
   weeklyWindows: WeeklyWindowRow[]
+  /** DEC-361: datas com horário próprio, de hoje em diante. */
+  dateHours: DateHoursRow[]
   blocks: ResourceBlockRow[]
   readiness: ConfigReadiness
 }

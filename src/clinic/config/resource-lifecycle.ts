@@ -395,6 +395,7 @@ export function deleteResourceOp(
       )
     }
     db.run(`DELETE FROM weekly_windows WHERE tenant_id = ? AND resource_id = ?`, t, resource.id)
+    db.run(`DELETE FROM date_hours WHERE tenant_id = ? AND resource_id = ?`, t, resource.id)
     db.run(`DELETE FROM resource_blocks WHERE tenant_id = ? AND resource_id = ?`, t, resource.id)
     db.run(
       `DELETE FROM service_professionals WHERE tenant_id = ? AND professional_id = ?`,

@@ -14,7 +14,7 @@ import {
   loadClinicOpening,
 } from './opening-source'
 import { addCivilDays, weekdayOfCivil } from './slot-offer'
-import { formatOpeningHours, formatOpeningHoursOn } from './schedule-context'
+import { formatOpeningHours, formatOpeningHoursOn, specialDayLabel, upcomingSpecialHours } from './schedule-context'
 import { hasBookingDayOrPeriodCue, parseTemporal } from './nlu/temporal'
 
 /** Mesma família que `catalog-reply` HOURS + variantes e typos comuns. */
@@ -262,6 +262,18 @@ function hoursReplyFor(
       return `${dayAskLabel(date, today)}: ${hours}`
     }
     return null
+  }
+
+  // DEC-361 (c): a semana e as datas com horário diferente dos próximos 7 dias.
+  if (askedDate == null) {
+    const special = upcomingSpecialHours(opening, today, (date) =>
+      clinicWideClosureOnCivilDay(db, tenantId, date, civilTz, opening).closed,
+    )
+    if (special.length > 0) {
+      const specialLines = special.map((s) => `${specialDayLabel(s.date)}: ${s.hours}`)
+      lista = `${lista}\n\nHorário especial:\n${specialLines.join('\n')}`
+      fallback = `Funcionamos assim:\n${lista}`
+    }
   }
 
   if (HOLIDAY_ASK.test(body) && askedDate == null) {

@@ -38,6 +38,22 @@ describe('expediente por data (DEC-361)', () => {
     expect(hours.hasHours('ninguem')).toBe(false)
   })
 
+  it('a data com horário próprio substitui o seu dia; quem segue a clínica herda as datas dela', () => {
+    const dated = workingHoursFromWeekly(
+      [row('ana', 3, 540, 1080), row('bia', 3, 540, 1080)],
+      [
+        { resourceId: '__clinic__', civilDate: '2026-12-20', startMinute: 540, endMinute: 780 },
+        { resourceId: 'bia', civilDate: '2026-12-16', startMinute: 600, endMinute: 660 },
+      ],
+      new Set(['ana']),
+    )
+    expect(dated.dayWindows('ana', '2026-12-20')).toEqual([{ startMinute: 540, endMinute: 780 }])
+    expect(dated.dayWindows('bia', '2026-12-20')).toEqual([])
+    expect(dated.dayWindows('bia', '2026-12-16')).toEqual([{ startMinute: 600, endMinute: 660 }])
+    expect(dated.dayWindows('ana', '2026-12-16')).toEqual([{ startMinute: 540, endMinute: 1080 }])
+    expect(dated.weeklyPattern('bia')).toHaveLength(1)
+  })
+
   it('cobrir exige a duração inteira dentro de uma janela', () => {
     const day = hours.dayWindows('ana', '2026-12-16')
     expect(windowsCover(day, 11 * 60, 60)).toBe(true)
