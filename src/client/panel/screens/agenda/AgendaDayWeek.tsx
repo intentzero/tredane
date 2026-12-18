@@ -1344,6 +1344,7 @@ export function AgendaDayWeek({
             isOwner={isOwner}
             onClose={closePanel}
             onChanged={() => void load()}
+            onSetAttendance={canMarkAttendance ? (id, attendance) => void setAttendance(id, attendance) : undefined}
           />
         </AgendaSheet>
       ) : null}
@@ -1472,6 +1473,7 @@ export function AgendaDayWeek({
             isOwner={isOwner}
             onClose={closePanel}
             onChanged={() => void load()}
+            onSetAttendance={canMarkAttendance ? (id, attendance) => void setAttendance(id, attendance) : undefined}
           />
         </aside>
       ) : null}
