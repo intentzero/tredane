@@ -47,7 +47,10 @@ export function AssistantHub({
               icon={BookOpen}
               title="Respostas da clínica"
               detail={`${hasLink ? 'Localização preenchida' : 'Sem link de localização'} · regras e perguntas frequentes`}
-              state={hasLink ? 'neutral' : 'todo'}
+              // «Falta» é só dos passos da configuração (`setupSteps.ts`, prontidão do servidor). O
+              // link de localização não é um deles (DEC-211): a clínica fica pronta sem ele, por
+              // isso a linha diz o que tem e não acusa falta (revisão do desktop, 17/12/2026).
+              state="neutral"
               onPress={go('conhecimento')}
             />
           </li>
