@@ -49,6 +49,7 @@ import {
   groupZones,
   serviceClaims,
 } from './variantGroups'
+import { SetupTop } from './SetupTop'
 
 /** Preço que o sinal percentual enxerga: a linha, ou a soma das variantes em uso. */
 function signalBaseCents(withVariants: boolean, price: string, zones: ZoneDraft[]): number | null {
@@ -839,6 +840,7 @@ export function ServiceForm({
             <span className="panel-subtitle">Clínica</span>
           </div>
         </header>
+        <SetupTop tenantId={tenantId} snap={snap} current="servicos" />
         <ServiceQuickStart
           name={name}
           onName={setName}

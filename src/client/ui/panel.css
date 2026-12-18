@@ -28851,3 +28851,105 @@ button.quem-e-photo {
   color: var(--color-text-secondary);
 }
 /* ====== INÍCIO: O CAMINHO DA CONFIGURAÇÃO: FIM ====== */
+
+/* ====== TOPO DOS PASSOS DA CONFIGURAÇÃO (DEC-368) ====== */
+.setup-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.setup-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.setup-top-count {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.setup-top-later {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding-inline: var(--space-2);
+  margin-inline-end: calc(-1 * var(--space-2));
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-ink);
+  text-decoration: none;
+}
+
+.setup-top-later:focus-visible,
+.setup-top-chip:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.setup-top-bar {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.setup-top-bar span {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.setup-top-bar span[data-state="done"] {
+  background: var(--color-success-ink);
+}
+
+.setup-top-bar span[data-state="current"] {
+  background: var(--color-primary-base);
+}
+
+.setup-top-done {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.setup-top-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.setup-top-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setup-top-chip > svg {
+  flex: none;
+}
+
+.setup-top-chip[data-pressed],
+.setup-top-chip:active,
+.setup-top-later:active {
+  filter: brightness(0.94);
+}
+/* ====== TOPO DOS PASSOS DA CONFIGURAÇÃO: FIM ====== */

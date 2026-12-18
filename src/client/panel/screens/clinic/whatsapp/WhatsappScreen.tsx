@@ -3,7 +3,7 @@
  * Embedded Signup: synthetic (fixtures) em META_MODE≠live; live = FB SDK v4.
  */
 import { Check, ChevronLeft, History, Repeat, Smartphone, Unplug, UserRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import type { PanelApi, WhatsappConnection, WhatsappSignupPurpose } from '../../../api'
 import { PanelApiError } from '../../../api'
@@ -58,6 +58,8 @@ type Props = {
   isOwner?: boolean
   /** A agenda já está configurada (serviço, profissional, horário e sala): a equipe já marca. */
   agendaReady?: boolean
+  /** DEC-368: o topo dos passos da configuração, quando a clínica ainda se configura. */
+  setupTop?: ReactNode
 }
 
 async function runEmbeddedSignup(
@@ -142,6 +144,7 @@ export function WhatsappScreen({
   clinicName,
   isOwner = false,
   agendaReady = false,
+  setupTop = null,
 }: Props) {
   const { conn, error, detail, loading, reload, setConn } = useWhatsapp(
     api,
@@ -410,6 +413,7 @@ export function WhatsappScreen({
     // «Conectando…» enquanto a janela da Meta está aberta.
     return (
       <div className="clinic-stack whatsapp-stack wa-connect">
+        {setupTop}
         {agendaReady ? (
           <p className="wa-connect-ready">
             <Check size={16} aria-hidden />A agenda já aceita marcações feitas pela equipe.

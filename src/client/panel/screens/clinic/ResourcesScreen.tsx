@@ -45,6 +45,7 @@ import { afterProfessionalSaved, setupNextLabel, setupTarget } from './setupStep
 import { AvatarMark } from '../../ui/AvatarMark'
 import { memberLabel } from '../../team/memberLabel'
 import { useChannelName } from '../../tenant/TenantContext'
+import { SetupTop } from './SetupTop'
 
 type ListProps = {
   tenantId: string
@@ -872,6 +873,7 @@ export function ResourceForm({
             <span className="panel-subtitle">Clínica</span>
           </div>
         </header>
+        <SetupTop tenantId={tenantId} snap={snap} current="profissionais" />
         <ProfessionalQuickStart
           myName={me.displayName?.trim() ?? ''}
           saving={saving}

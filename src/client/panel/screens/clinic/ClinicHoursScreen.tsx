@@ -30,6 +30,7 @@ import { MonthCalendar, type CalendarEntry } from './MonthCalendar'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { UndoToast, useToast } from '../../states/UndoToast'
+import { SetupTop } from './SetupTop'
 
 type Props = {
   tenantId: string
@@ -284,6 +285,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
         </section>
       )}
 
+      {setup ? <SetupTop tenantId={tenantId} snap={snap} current="horario" /> : null}
       {setup ? (
         <HoursQuickSetup
           common={commonPreset}

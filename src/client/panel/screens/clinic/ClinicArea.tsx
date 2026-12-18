@@ -32,6 +32,7 @@ import { EquipeScreen } from './EquipeScreen'
 import { ClinicSubScreen } from './ClinicSubHeader'
 import { ClinicPageHeader } from './ClinicPageHeader'
 import { ClinicSkeleton, type ClinicSkeletonShape } from './ClinicSkeleton'
+import { SetupTop } from './SetupTop'
 
 type Props = {
   tenantId: string
@@ -332,6 +333,7 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
           clinicName={clinicName}
           isOwner={isOwner}
           agendaReady={snap?.readiness.agendaConfigured ?? false}
+          setupTop={snap && isOwner ? <SetupTop tenantId={tenantId} snap={snap} current="whatsapp" /> : null}
         />,
       ),
     )

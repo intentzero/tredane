@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClinicConfigSnapshot, ClinicResource, PanelApi, TeamMemberLite } from '../../api'
 import { ResourceForm } from './ResourcesScreen'
 
-vi.mock('../../routes', () => ({ navigatePanel: vi.fn() }))
+vi.mock('../../routes', async (orig) => ({
+  ...(await orig<typeof import('../../routes')>()),
+  navigatePanel: vi.fn(),
+}))
 
 afterEach(() => {
   cleanup()
