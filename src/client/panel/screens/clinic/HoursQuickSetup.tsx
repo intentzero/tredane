@@ -1,3 +1,4 @@
+import { Info, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'react-aria-components'
 import { DayHoursFields } from './DayHoursFields'
@@ -59,9 +60,14 @@ export function HoursQuickSetup({ note, common, followers, saving, onSave }: Pro
     <section className="hours-setup" aria-labelledby="hours-setup-t">
       <header className="hours-setup-head">
         {note ? (
-          <span className="hours-setup-flag" data-tone={note.tone}>
-            {note.text}
-          </span>
+          <p className="hours-setup-flag" data-tone={note.tone}>
+            {note.tone === 'warn' ? (
+              <TriangleAlert aria-hidden size={16} strokeWidth={2} />
+            ) : (
+              <Info aria-hidden size={16} strokeWidth={2} />
+            )}
+            <span>{note.text}</span>
+          </p>
         ) : null}
         <h2 id="hours-setup-t" className="hours-setup-title">
           Quando a clínica atende?
