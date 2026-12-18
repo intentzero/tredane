@@ -1,6 +1,6 @@
 # Alerta de erros do Worker de produção
 
-**Estado:** **Proposto** (DEC-355, 16/12/2026). Implementado e **ligado em produção** desde 17/12/2026 (o segredo existe; `ops.error_watch` corre com `outcome: ok`).
+**Estado:** **Confirmado** (DEC-355, Paulo, 18/12/2026; proposta de 16/12/2026). Implementado e **ligado em produção** desde 17/12/2026 (o segredo existe; `ops.error_watch` corre com `outcome: ok`).
 
 ## O que faz
 

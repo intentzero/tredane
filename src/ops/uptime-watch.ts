@@ -1,5 +1,5 @@
 /**
- * Vigia do vigia externo (DEC-355, **Proposto**). O Worker `tredane-uptime` vigia a produção
+ * Vigia do vigia externo (DEC-355, **Confirmado**). O Worker `tredane-uptime` vigia a produção
  * minuto a minuto; se ele parar, a página de estado diz «Sem verificação recente», mas ninguém é
  * avisado. Este passo, no cron de 10 minutos do Worker principal e só em produção
  * (`UPTIME_STATUS_URL`), lê `status.json` e avisa se a última verificação tem mais de 5 minutos ou se

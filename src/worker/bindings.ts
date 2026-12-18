@@ -63,7 +63,7 @@ export type WorkerBindings = {
   /** US$ por dia acima do incluído no plano que dispara o aviso da Cloudflare (padrão 5, provisório). */
   CF_SPEND_PLATFORM_WARN_USD?: string
   /**
-   * DEC-355 (**Proposto**): token da Cloudflare só com leitura do Workers Observability, para o vigia
+   * DEC-355 (**Confirmado**): token da Cloudflare só com leitura do Workers Observability, para o vigia
    * dos erros do Worker (`src/ops/error-watch.ts`). Secret. Sem ele (ou sem `CF_ACCOUNT_ID` e
    * `ERROR_WATCH_SERVICE`) o vigia não corre.
    */
