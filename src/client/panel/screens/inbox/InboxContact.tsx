@@ -4,7 +4,7 @@ import { nextUpcoming, splitByNow } from '../../upcoming'
 import { useAgendaChangedTick } from '../../agendaNovelties'
 import { eventConcernsContact, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { requestAgendarOpen } from './agendarFocus'
-import { Button, Menu, MenuItem, MenuTrigger, Popover, Switch } from 'react-aria-components'
+import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components'
 import {
   PanelApiError,
   type InboxContactDetail,
@@ -30,6 +30,7 @@ import { useClinicTimezone } from '../../clinicTimezone'
 import { formatDateTime, formatDateTimeRange, formatDayMonth, formatMonthYear, formatShortDate } from '../../format/dates'
 import { formatMoney } from '../../format/money'
 import { CONTACT_SIGNAL_WAIVE_REASONS, displaySignalWaiveReason } from '../../../../clinic/pix/signal-waive-reasons'
+import { Switch } from '../../../ui/Switch'
 
 type Props = {
   tenantId: string
@@ -779,7 +780,6 @@ export function InboxContactScreen({
             <p className="ic-profile-note">O Agendar confirma sem pedir Pix, mesmo com o sinal da clínica ligado.</p>
           </div>
           <Switch
-            className="clinic-switch"
             isSelected={signalWaivedDraft}
             onChange={(v) => {
               setSignalWaivedDraft(v)
@@ -788,9 +788,6 @@ export function InboxContactScreen({
             }}
             aria-label="Dispensar sinal"
           >
-            <span className="clinic-switch-track" aria-hidden>
-              <span className="clinic-switch-thumb" />
-            </span>
           </Switch>
         </div>
         {signalWaivedDraft ? (

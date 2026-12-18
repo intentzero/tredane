@@ -21,6 +21,7 @@ import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
 import { AttendanceBar, attendanceMarked, attendancePending, type AttendanceValue } from './AttendanceBar'
 import { ChargedSection } from './ChargedSection'
+import { AppointmentHistory } from './AppointmentHistory'
 import { onChargedSaved } from './ChargedPrompt'
 import type { AttendanceBefore } from './useChargePrompt'
 import { useChannelName } from '../../tenant/TenantContext'
@@ -476,6 +477,10 @@ export function CompromissoScreen({
           />
         ) : null}
 
+        {mode === 'view' && detail.contactId ? (
+          <AppointmentHistory api={api} tenantId={tenantId} contactId={detail.contactId} generation={generation} />
+        ) : null}
+
         {/* Com o campo rápido aberto logo acima, o bloco do valor não se repete por baixo. */}
         {isOwner && mode === 'view' && detail.status === 'confirmed' && detail.attendance === 'arrived' && !afterAttendance ? (
           <ChargedSection
@@ -664,9 +669,10 @@ export function CompromissoScreen({
           </div>
         ) : null}
 
+        {/* DEC-281 (Paulo, 18/12/2026): «Histórico» é o bloco da cliente (AppointmentHistory); aqui são as alterações deste horário. */}
         {detail.events.length > 0 ? (
           <h2 className="panel-legend" style={{ padding: '0 16px' }}>
-            Histórico
+            Alterações deste horário
           </h2>
         ) : null}
         <ul className="acomp-history">

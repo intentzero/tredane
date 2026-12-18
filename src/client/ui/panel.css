@@ -2715,10 +2715,6 @@ button.panel-auth-inline-link {
   gap: var(--space-1);
 }
 
-.clinic-deadline-unit .panel-segmented {
-  height: var(--size-control-md);
-}
-
 .clinic-deadline-unit-select {
   display: flex;
   flex-direction: column;
@@ -3125,8 +3121,8 @@ button.panel-auth-inline-link {
 }
 
 /*
- * Ficha com rodapé docado (mesmo padrão que Agendar: scroll + footer fora do
- * fluxo sticky). O conteúdo rola limpo por cima de Cancelar/Salvar; a barra
+ * Ficha com rolagem própria (scroll por dentro da área). O «Salvar» é a barra fixa
+ * `DraftSaveBar`, sticky no fim da rolagem e só com mudanças (DEC-377 (3)); a barra
  * inferior do shell fica no viewport (inset:0), não a meio do ecrã.
  */
 .clinic-form--dock {
@@ -3149,21 +3145,6 @@ button.panel-auth-inline-link {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.clinic-footer-dock {
-  flex: none;
-  z-index: 2;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-  border-top: var(--size-border-width) solid var(--color-line-border);
-  background: var(--color-surface-card);
-}
-
-/* Com barra inferior do shell, ela já reserva a safe-area. */
-.panel-app:has(> .panel-nav) .clinic-footer-dock {
-  padding-bottom: var(--space-3);
 }
 
 /* Mobile: o shell não rola — a ficha docada preenche o main e rola por dentro. */
@@ -3201,12 +3182,6 @@ button.panel-auth-inline-link {
   padding: 0 0 var(--space-4);
 }
 
-.clinic-panel-body > .clinic-form--dock > .clinic-footer-dock {
-  padding-left: 0;
-  padding-right: 0;
-  padding-bottom: var(--space-3);
-}
-
 /* Folga após rodapé sticky ainda no fluxo (horário / DraftSaveBar). */
 .panel-sticky-clearance {
   flex: none;
@@ -3222,7 +3197,6 @@ button.panel-auth-inline-link {
  * no mesmo estado — o main ganha a altura; no desktop (≥768) a nav é lateral
  * e não usa esta regra. */
 :root[data-keyboard='open'] .clinic-footer-sticky,
-:root[data-keyboard='open'] .clinic-footer-dock,
 :root[data-keyboard='open'] .kn-footer {
   display: none;
 }
@@ -5799,28 +5773,54 @@ button.panel-auth-inline-link {
   padding-inline: var(--space-2);
 }
 
-/* Alternador segmentado (Dia | Semana). */
+/* Seletor de segmentos (DEC-377 (2), Paulo, 18/12/2026): a única pele, a do componente
+ * `Segmented` (`panel/ui/Segmented.tsx`). Trilho afundado, um segmento por opção com a mesma
+ * largura; trilho de 48 px no celular (DEC-357), segmento de `--size-control-default` a partir
+ * de 768 px. O lugar
+ * (margens) é de quem o põe; não criar outra classe de segmentos (`ui/component-fence.test.ts`). */
 .panel-segmented {
+  flex: none;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: var(--space-1);
-  margin: 0 var(--space-4);
+  margin: 0;
   padding: 3px;
   border-radius: var(--radius-md);
   background: var(--color-surface-sunken);
 }
 
 .panel-segmented-item {
-  min-height: var(--size-control-default);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  /* 48 px no trilho: o segmento mais os 3 px do trilho em cima e em baixo. */
+  min-height: calc(48px - 6px);
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
   font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 768px) {
+  .panel-segmented-item {
+    min-height: var(--size-control-default);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+}
+
+.panel-segmented-icon {
+  display: inline-flex;
 }
 
 .panel-segmented-item[data-selected] {
@@ -5829,8 +5829,9 @@ button.panel-auth-inline-link {
   box-shadow: 0 0 0 var(--size-border-width) var(--color-line-border);
 }
 
-.panel-card .panel-segmented {
-  margin: 0;
+.panel-segmented-item[data-disabled] {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .panel-segmented-item[data-focus-visible] {
@@ -8232,52 +8233,6 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
 }
 
-/* A pastilha continua 28 px; a caixa do botão é o alvo de 44 px (issue #272). */
-.week-switch {
-  flex: none;
-  position: relative;
-  width: 48px;
-  height: var(--size-touch);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.week-switch::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  width: 48px;
-  height: 28px;
-  border-radius: var(--radius-pill);
-  background: var(--color-line-disabled);
-}
-
-.week-switch[aria-checked='true']::before {
-  background: var(--color-primary-fill);
-}
-
-.week-switch-knob {
-  position: absolute;
-  top: 11px;
-  left: 3px;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-card);
-  transition: left var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.week-switch[aria-checked='true'] .week-switch-knob {
-  left: 23px;
-}
-
-.week-switch:focus-visible {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
-}
-
 .week-editor-windows {
   display: flex;
   flex-direction: column;
@@ -9017,56 +8972,14 @@ button.panel-auth-inline-link {
   width: auto;
 }
 
-.clinic-switch {
-  display: flex;
-  align-items: center;
+/* Texto ao lado do interruptor nas listas da Clínica («Mostrar inativos», «Também atende»):
+ * a pele é do `Switch` partilhado (DEC-377 (1)). */
+.clinic-toggle-text {
   gap: var(--space-2);
   min-height: var(--size-control-default);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
   color: var(--color-text-secondary);
-  cursor: pointer;
-}
-
-.clinic-switch-track {
-  flex: none;
-  position: relative;
-  width: 44px;
-  height: 26px;
-  border-radius: var(--radius-pill);
-  background: var(--color-line-control);
-  transition: background var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.clinic-switch-thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-card);
-  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.clinic-switch[data-selected] .clinic-switch-track {
-  background: var(--color-primary-fill);
-}
-
-.clinic-switch[data-selected] .clinic-switch-thumb {
-  transform: translateX(18px);
-}
-
-.clinic-switch[data-focus-visible] .clinic-switch-track {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .clinic-switch-track,
-  .clinic-switch-thumb {
-    transition: none;
-  }
 }
 
 
@@ -9862,6 +9775,21 @@ button.panel-auth-inline-link {
   .hours-savebar .panel-btn {
     width: auto;
     min-width: 120px;
+  }
+}
+
+/* DEC-377 (3): no painel lateral do desktop (ficha do serviço, da sala) a coluna é estreita:
+ * a frase fica por cima e os botões por baixo, à direita, para nada sair da barra. */
+@media (min-width: 1280px) {
+  .clinic-panel-body .hours-savebar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .clinic-panel-body .hours-savebar .clinic-footer-actions {
+    justify-content: flex-end;
   }
 }
 
@@ -10903,42 +10831,6 @@ button.panel-auth-inline-link {
   margin: 0;
 }
 
-.vc-seg {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
-}
-
-.vc-seg-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--size-control-sm);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.vc-seg-item[data-selected] {
-  background: var(--color-surface-card);
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-medium);
-  box-shadow: var(--elevation-e1);
-}
-
-.vc-seg-item[data-focus-visible] {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
-}
-
 .vc {
   display: flex;
   flex-direction: column;
@@ -11335,8 +11227,8 @@ button.panel-auth-inline-link {
 .agenda-room-free,
 .agenda-room-person,
 .clinic-nav-icon,
-.clinic-switch,
 .clinic-tab,
+.clinic-toggle-text,
 .day-editor-day,
 .hold-option--two,
 .inbox-msg-retry,
@@ -11358,7 +11250,6 @@ button.panel-auth-inline-link {
 .panel-select-trigger,
 .panel-sheet-option,
 .panel-slot,
-.vc-seg-item,
 .week-editor-add,
 .week-editor-copy {
   position: relative;
@@ -11372,8 +11263,8 @@ button.panel-auth-inline-link {
 .agenda-room-free::after,
 .agenda-room-person::after,
 .clinic-nav-icon::after,
-.clinic-switch::after,
 .clinic-tab::after,
+.clinic-toggle-text::after,
 .day-editor-day::after,
 .hold-option--two::after,
 .inbox-msg-retry::after,
@@ -11395,7 +11286,6 @@ button.panel-auth-inline-link {
 .panel-select-trigger::after,
 .panel-sheet-option::after,
 .panel-slot::after,
-.vc-seg-item::after,
 .week-editor-add::after,
 .week-editor-copy::after {
   content: '';
@@ -13834,6 +13724,77 @@ button.panel-auth-inline-link {
   margin: 0;
 }
 
+/* DEC-281 (M-121) — gasto à direita da linha, só para a responsável. */
+.clientes-row-spent {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* DEC-281 (M-121) — a regra e a ordem do filtro por etiqueta, por baixo dos filtros. */
+.clientes-filter-summary {
+  margin: 0 var(--space-4) var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+/* DEC-281 (vii) — Histórico no horário (M-102): só leitura. */
+.appt-history {
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.appt-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.appt-history-h {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.appt-history-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.appt-history-facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+
+.appt-history-facts dt,
+.appt-history-of {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-regular);
+}
+
+.appt-history-facts dd {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  font-weight: var(--font-weight-medium);
+}
+
 .appt-actions {
   display: flex;
   flex-direction: column;
@@ -14538,32 +14499,6 @@ button.panel-auth-inline-link {
   flex: 1;
 }
 
-.agenda-view-toggle.panel-segmented {
-  margin: 0;
-  flex: none;
-  width: auto;
-}
-
-.agenda-view-toggle .panel-segmented-item {
-  min-height: 30px;
-  padding: 0 var(--space-4);
-}
-
-/* DEC-264: «Linhas · Grade» ao lado de Dia/Semana, com o mesmo tamanho. */
-.agenda-layout-toggle.panel-segmented {
-  margin: 0;
-  flex: none;
-  width: auto;
-}
-
-.agenda-layout-toggle .panel-segmented-item {
-  min-height: 30px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-3);
-}
-
 @media (min-width: 768px) {
   .agenda-day > .agenda-weekstrip {
     padding-top: var(--space-1);
@@ -14593,11 +14528,6 @@ button.panel-auth-inline-link {
 
 .agenda-mhead .agenda-today {
   flex: none;
-}
-
-.agenda-mhead .agenda-view-toggle .panel-segmented-item {
-  min-height: 36px;
-  padding: 0 var(--space-3);
 }
 
 .agenda-weekstrip-arrow {
@@ -15001,14 +14931,6 @@ button.panel-auth-inline-link {
   gap: var(--space-2);
 }
 
-.clinic-card-footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: var(--size-border-width) solid var(--color-line-divider);
-}
-
 .clinic-card-notice {
   display: inline-flex;
   align-items: center;
@@ -15028,20 +14950,6 @@ button.panel-auth-inline-link {
 
 .clinic-card-notice[data-tone='error'] {
   color: var(--color-danger-ink);
-}
-
-@media (min-width: 768px) {
-  .clinic-card-footer {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-4);
-  }
-
-  .clinic-card-footer :is(.panel-btn-primary, .panel-btn-secondary, .panel-btn-danger) {
-    flex: none;
-    width: auto;
-  }
 }
 
 /* Ferramentas só de staging: recolhidas, no fim, com selo. */
@@ -15289,17 +15197,6 @@ button.panel-auth-inline-link {
   color: var(--color-danger-ink);
 }
 
-.svc-mode {
-  min-height: var(--size-touch);
-}
-
-.svc-mode .vc-seg-item,
-.svc-aud .vc-seg-item {
-  min-height: calc(var(--size-touch) - 6px);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
-
 .svc-mode-note {
   margin-top: calc(-1 * var(--space-1));
 }
@@ -15521,14 +15418,6 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
-}
-
-.svc-dirty {
-  align-self: center;
-  margin-right: auto;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  color: var(--color-attention-ink);
 }
 
 .clinic-words-link .clinic-nav-row > svg:first-child {
@@ -15941,52 +15830,6 @@ button.panel-auth-inline-link {
 }
 .acomp-knowledge-hint {
   margin: 0 0 var(--space-3);
-}
-
-/* M-74: interruptor de verdade (era caixa de seleção). Mesmo desenho do «Mostrar inativos». */
-.panel-switch {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  position: relative;
-  width: 44px;
-  height: 26px;
-  margin: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-line-control);
-  cursor: pointer;
-  transition: background var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.panel-switch::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-card);
-  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.panel-switch:checked {
-  background: var(--color-primary-fill);
-}
-
-.panel-switch:checked::before {
-  transform: translateX(18px);
-}
-
-.panel-switch:focus-visible {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
-}
-
-.panel-switch:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 .panel-saved-flash {
@@ -16498,12 +16341,8 @@ button.panel-auth-inline-link {
 .kn-new-cat > .panel-btn-secondary { flex: none; width: auto; padding-inline: var(--space-4); }
 
 .kn-switch-row { padding: var(--space-3) var(--space-4); }
-.kn-switch { display: flex; align-items: center; gap: var(--space-3); width: 100%; cursor: pointer; }
-.kn-switch-track { order: 2; flex: none; width: 52px; height: 32px; padding: 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--color-line-control); display: flex; align-items: center; transition: background var(--motion-duration-fast) var(--motion-easing-standard); }
-.kn-switch-knob { width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--color-surface-card); box-shadow: var(--elevation-e1); transition: transform var(--motion-duration-fast) var(--motion-easing-standard); }
-.kn-switch[data-selected] .kn-switch-track { background: var(--color-primary-fill); }
-.kn-switch[data-selected] .kn-switch-knob { transform: translateX(20px); }
-.kn-switch[data-focus-visible] .kn-switch-track { outline: var(--size-focus-ring-width) solid var(--color-primary-base); outline-offset: var(--size-focus-ring-offset); }
+/* «Publicar agora»: a linha toda é o interruptor, com a pista à direita (DEC-377 (1)). */
+.kn-publish { display: flex; width: 100%; }
 
 .kn-actions { justify-content: flex-end; width: 100%; }
 .kn-actions .panel-btn-primary { min-height: var(--size-touch); }
@@ -19408,53 +19247,6 @@ button.panel-auth-inline-link {
   }
 }
 
-/* ——— DEC-251 / DEC-259: Acompanhar no celular, total grande e barra neutra ——— */
-.acomp-strip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-1) 0 var(--space-2);
-  color: var(--color-text-primary);
-}
-
-.acomp-strip-head {
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.acomp-strip-total {
-  font-size: var(--font-size-hero);
-  line-height: var(--line-height-hero);
-  font-weight: var(--font-weight-regular);
-  letter-spacing: var(--letter-spacing-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.acomp-strip-label {
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--color-text-secondary);
-}
-
-.acomp-strip-bar {
-  display: flex;
-  gap: 3px;
-  height: 6px;
-}
-
-.acomp-strip-seg {
-  flex-basis: 0;
-  min-width: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-stage-concluido-tint);
-}
-
-.acomp-strip-seg[data-current='true'] {
-  background: var(--color-text-primary);
-}
-
 /* A aba escolhida enche com a tinta do texto. */
 .acomp-tabs .panel-chip[aria-selected='true'],
 .acomp-tabs .panel-chip[data-selected],
@@ -21152,12 +20944,6 @@ button.panel-auth-inline-link {
   gap: var(--space-2);
 }
 
-.contact-agenda-segment {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.contact-agenda-segment > .react-aria-Radio,
 .contact-agenda-option {
   display: flex;
   flex: 1;
@@ -21172,18 +20958,12 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-.contact-agenda-segment > .react-aria-Radio {
-  align-items: center;
-}
-
-.contact-agenda-segment > .react-aria-Radio[data-selected],
 .contact-agenda-option[data-selected] {
   border-color: var(--color-primary-base);
   background: var(--color-primary-tint);
   color: var(--color-primary-ink);
 }
 
-.contact-agenda-segment > .react-aria-Radio[data-focus-visible],
 .contact-agenda-option[data-focus-visible],
 .contact-agenda-check[data-focus-visible] {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
@@ -21937,7 +21717,6 @@ button.hub-tile:focus-visible {
 .clinic-h2,
 .hub-next-title,
 .hub-tile-big,
-.acomp-strip-total,
 .ic-name,
 .kn-quota-n,
 .panel-auth-title,
@@ -23448,8 +23227,7 @@ button.hub-tile:focus-visible {
   }
 
 
-  .agenda-dhead .agenda-view-toggle {
-    flex: none;
+  .agenda-dhead-row > .panel-segmented {
     margin-left: var(--space-1);
   }
 
@@ -23551,7 +23329,7 @@ button.hub-tile:focus-visible {
   .panel-shell-header[data-compact] .agenda-dhead-dots,
   .panel-shell-header[data-compact] .agenda-dhead-week,
   .panel-shell-header[data-compact] .agenda-dhead-hoje,
-  .panel-shell-header[data-compact] .agenda-dhead .agenda-view-toggle {
+  .panel-shell-header[data-compact] .agenda-dhead-row > .panel-segmented {
     display: none;
   }
 
@@ -25845,7 +25623,7 @@ button.hub-tile:focus-visible {
  * barra é do «Agendar», em lima, no centro. Nas etapas em andamento o bloco «N precisam de
  * você» deu lugar a uma linha que leva à fila do Início (abaixo de 1280 px). */
 /* DEC-357 (Paulo, 17/12/2026): o título e um seletor de dois segmentos com 48 px, no trilho
-   afundado dos outros seletores (`.panel-segmented`). É o único nível de escolha no topo:
+   afundado dos outros seletores (`Segmented`, DEC-377 (2)). É o único nível de escolha no topo:
    a faixa das etapas saiu de «Em andamento» e o chip «Todas» saiu dos filtros. */
 .clientes-view-head {
   flex: none;
@@ -25862,30 +25640,6 @@ button.hub-tile:focus-visible {
   font-size: var(--font-size-display);
   line-height: var(--line-height-display);
   color: var(--color-text-primary);
-}
-
-.clientes-view-switch.panel-segmented {
-  margin: 0;
-  padding: var(--space-1);
-  border-radius: var(--radius-pill);
-}
-
-.clientes-view-switch .panel-segmented-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-message);
-  line-height: var(--line-height-message);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.clientes-view-switch .panel-segmented-item:focus-visible {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
 }
 
 /* Clientes vai de borda a borda no celular: o cabeçalho da vista traz o gutter. */
@@ -27795,7 +27549,7 @@ button.quem-e-photo {
 
 /* Horários e procedimentos */
 .ic-history-tabs {
-  flex: none;
+  margin: 0 var(--space-4);
 }
 
 .ic-history-panel {
@@ -29308,7 +29062,7 @@ button.quem-e-photo {
     margin-inline: 0;
   }
 
-  .clinic-list-header--desk > .clinic-switch {
+  .clinic-list-header--desk > .clinic-toggle-text {
     flex: none;
   }
 

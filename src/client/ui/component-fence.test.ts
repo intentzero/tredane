@@ -19,8 +19,18 @@
  *   DEC-377 (5));
  * - vazio: `EmptyState` (`panel/states/StatusScreens.tsx`), forma grande para a tela ou a coluna;
  * - vazio-linha: `EmptyState compact`, a linha vazia de uma lista curta (DEC-377 (4));
- * - interruptor, segmentos e «Salvar» da Clínica: ainda sem componente partilhado; a cerca só
- *   impede uma pele nova enquanto a referência não é decidida.
+ * - interruptor: `Switch` (`ui/Switch.tsx`, DEC-377 (1)); é o único arquivo onde as classes da
+ *   pele (`panel-switch`) podem estar, e o único que usa o `Switch` do React Aria ou `role="switch"`;
+ * - segmentos: `Segmented` (`panel/ui/Segmented.tsx`, DEC-377 (2)); só ele usa o
+ *   `ToggleButtonGroup` do React Aria e as classes `panel-segmented*`;
+ * - «Salvar» da Clínica (DEC-377 (3)): `DraftSaveBar` (`panel/screens/clinic/DraftSaveBar.tsx`).
+ *   A família conta só o «Salvar» posto ao nível da tela: rodapé de cartão (`clinic-card-footer`),
+ *   rodapé docado da ficha (`clinic-footer-dock`) e uma barra fixa feita à mão (`hours-savebar`
+ *   fora do próprio `DraftSaveBar`). Não conta `clinic-footer-actions`, que é a fila de botões
+ *   genérica de folhas, diálogos e do próprio `DraftSaveBar` (folhas e formulários curtos mantêm
+ *   o botão no rodapé da folha), nem o passo da configuração inicial (`setup-quick-actions`,
+ *   `hours-setup-save`): «Salvar e continuar» com «A seguir: …» é o passo de um fluxo, que se
+ *   salva também sem mudança (o horário sugerido), e não um rascunho de configuração.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -30,6 +40,11 @@ import { describe, expect, it } from 'vitest'
 const clientDir = join(__dirname, '..')
 const BASELINE_PATH = join(__dirname, 'component-fence.baseline.json')
 const SCANNED = ['panel/', 'ui/']
+
+/** Onde a pele de cada família é a referência e não conta como feita à mão. */
+const REFERENCE_HOME: Partial<Record<string, readonly string[]>> = {
+  'ui/Switch.tsx': ['interruptor'],
+}
 
 type Family = 'aviso' | 'vazio' | 'vazio-linha' | 'interruptor' | 'segmentos' | 'salvar'
 
@@ -64,13 +79,12 @@ export const HANDMADE: Record<Family, readonly string[]> = {
     'clientes-view-switch',
     'acomp-strip-seg',
   ],
-  salvar: [
-    'clinic-footer-actions',
-    'clinic-card-footer',
-    'hours-savebar',
-    'setup-quick-actions',
-    'hours-setup-save',
-  ],
+  salvar: ['clinic-card-footer', 'clinic-footer-dock', 'hours-savebar'],
+}
+
+/** O próprio componente partilhado usa a classe da família: aí ela não é feita à mão. */
+const HOME: Record<string, string> = {
+  'hours-savebar': 'panel/screens/clinic/DraftSaveBar.tsx',
 }
 
 const FAMILY_OF = new Map<string, Family>(
@@ -161,7 +175,7 @@ export function handmadeIn(text: string): Array<{ family: Family; cls: string }>
   return out
 }
 
-function scan(file: string): Hit[] {
+function scan(file: string, rel: string): Hit[] {
   const src = readFileSync(file, 'utf8')
   const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, kind)
@@ -176,7 +190,9 @@ function scan(file: string): Hit[] {
       ts.isTemplateTail(node)
     ) {
       const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
-      for (const h of handmadeIn((node as ts.LiteralLikeNode).text)) hits.push({ ...h, line })
+      for (const h of handmadeIn((node as ts.LiteralLikeNode).text)) {
+        if (HOME[h.cls] !== rel) hits.push({ ...h, line })
+      }
     }
     ts.forEachChild(node, visit)
   }
@@ -190,7 +206,8 @@ function scanAll(): { counts: Counts; hits: Record<string, Hit[]> } {
   for (const file of sourceFiles(clientDir)) {
     const rel = relative(clientDir, file).split(sep).join('/')
     if (!SCANNED.some((d) => rel.startsWith(d))) continue
-    const found = scan(file)
+    const home = REFERENCE_HOME[rel] ?? []
+    const found = scan(file, rel).filter((h) => !home.includes(h.family))
     if (found.length === 0) continue
     hits[rel] = found
     const byFamily: Partial<Record<Family, number>> = {}
@@ -225,6 +242,71 @@ function shrink(baseline: Counts, actual: Counts): Counts {
   return sorted(out)
 }
 
+/**
+ * Interruptor feito à mão sem as classes da família: um `role="switch"` em JSX ou o `Switch` do
+ * React Aria importado fora de `ui/Switch.tsx`. Vale para todo o `src/client` (painel, página do
+ * cliente, admin), porque o nome da classe nova seria outro.
+ */
+export function handmadeSwitchesIn(file: string, src: string): string[] {
+  const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, kind)
+  const out: string[] = []
+  const at = (n: ts.Node) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      node.moduleSpecifier.text === 'react-aria-components'
+    ) {
+      const named = node.importClause?.namedBindings
+      if (named && ts.isNamedImports(named)) {
+        for (const el of named.elements) {
+          if ((el.propertyName ?? el.name).text === 'Switch') out.push(`${file}:${at(el)}  Switch do React Aria`)
+        }
+      }
+    }
+    if (
+      ts.isJsxAttribute(node) &&
+      node.name.getText(sf) === 'role' &&
+      node.initializer &&
+      ((ts.isStringLiteral(node.initializer) && node.initializer.text === 'switch') ||
+        (ts.isJsxExpression(node.initializer) &&
+          node.initializer.expression &&
+          ts.isStringLiteralLike(node.initializer.expression) &&
+          node.initializer.expression.text === 'switch'))
+    ) {
+      out.push(`${file}:${at(node)}  role="switch"`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return out
+}
+
+describe('um só interruptor (DEC-377 (1))', () => {
+  it('fora de ui/Switch.tsx ninguém desenha um interruptor', () => {
+    const found: string[] = []
+    for (const file of sourceFiles(clientDir)) {
+      const rel = relative(clientDir, file).split(sep).join('/')
+      if (rel === 'ui/Switch.tsx') continue
+      found.push(...handmadeSwitchesIn(rel, readFileSync(file, 'utf8')))
+    }
+    expect(
+      found.join('\n'),
+      'Interruptor feito à mão. Use o Switch de src/client/ui/Switch.tsx (docs/design/components.md).',
+    ).toBe('')
+  })
+
+  it('apanha o role e o import', () => {
+    expect(
+      handmadeSwitchesIn(
+        'x.tsx',
+        "import { Button, Switch as S } from 'react-aria-components'\nconst a = <button role=\"switch\" />\nconst b = <i role={'switch'} />\nconst c = '[role=\"switch\"]'",
+      ),
+    ).toEqual(['x.tsx:1  Switch do React Aria', 'x.tsx:2  role="switch"', 'x.tsx:3  role="switch"'])
+  })
+})
+
 describe('cerca dos componentes repetidos à mão', () => {
   const { counts, hits } = scanAll()
   let baseline: Counts = existsSync(BASELINE_PATH)
@@ -251,7 +333,7 @@ describe('cerca dos componentes repetidos à mão', () => {
     expect(
       over.join('\n\n'),
       'Classe feita à mão de um componente que o painel já tem. Use o componente partilhado '
-        + '(Banner, EmptyState; ver docs/design/components.md); não suba a linha de base.',
+        + '(Banner, EmptyState, Switch, Segmented, DraftSaveBar; ver docs/design/components.md); não suba a linha de base.',
     ).toBe('')
   })
 
@@ -266,6 +348,22 @@ describe('cerca dos componentes repetidos à mão', () => {
     expect(
       stale.join('\n'),
       'Desça a base com COMPONENT_FENCE_SHRINK=1 npx vitest run src/client/ui/component-fence.test.ts',
+    ).toBe('')
+  })
+
+  it('DEC-377 (2): só o Segmented desenha um seletor de segmentos', () => {
+    const owner = 'panel/ui/Segmented.tsx'
+    const outside: string[] = []
+    for (const file of sourceFiles(clientDir)) {
+      const rel = relative(clientDir, file).split(sep).join('/')
+      if (!SCANNED.some((d) => rel.startsWith(d)) || rel === owner) continue
+      const src = readFileSync(file, 'utf8')
+      if (/\bToggleButtonGroup\b/.test(src)) outside.push(`${rel}: ToggleButtonGroup`)
+      if (/\bpanel-segmented(-item)?\b/.test(src)) outside.push(`${rel}: panel-segmented`)
+    }
+    expect(
+      outside.join('\n'),
+      'Use o componente Segmented (panel/ui/Segmented.tsx); não monte outro seletor de segmentos.',
     ).toBe('')
   })
 
@@ -292,5 +390,11 @@ describe('cerca dos componentes repetidos à mão', () => {
     ])
     expect(handmadeIn('panel-banner panel-banner-warn')).toEqual([])
     expect(handmadeIn('panel-segmented-item')).toEqual([])
+  })
+
+  it('o «Salvar» da Clínica conta só o lugar ao nível da tela (DEC-377 (3))', () => {
+    expect(handmadeIn('clinic-footer-actions')).toEqual([])
+    expect(handmadeIn('clinic-card-footer')).toEqual([{ family: 'salvar', cls: 'clinic-card-footer' }])
+    expect(counts['panel/screens/clinic/DraftSaveBar.tsx']?.salvar).toBeUndefined()
   })
 })

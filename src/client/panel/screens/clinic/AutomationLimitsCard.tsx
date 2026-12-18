@@ -4,6 +4,7 @@ import { Button, Input, Label, TextField } from 'react-aria-components'
 import { PanelApiError, type AbuseLimitsDto, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { Banner } from '../../states/Banner'
+import { Switch } from '../../../ui/Switch'
 
 type Props = {
   tenantId: string
@@ -161,28 +162,24 @@ export function AutomationLimitsCard({ tenantId, api, generation }: Props) {
         desmarca nada.
       </p>
 
-      <label className="panel-switch-row">
+      <Switch
+        className="panel-switch-row"
+        trackAt="end"
+        isSelected={enabled}
+        isDisabled={busy}
+        onChange={(next) => {
+          setEnabled(next)
+          void save({ enabled: next })
+        }}
+        aria-label="Limitar excessos"
+      >
         <span>
           <span className="panel-switch-label">Limitar excessos</span>
           <span className="panel-muted-sm">
             Recomendado ligado. Desligado, a clínica fica sem teto próprio (a plataforma mantém o seu).
           </span>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          className="panel-switch"
-          checked={enabled}
-          disabled={busy}
-          aria-checked={enabled}
-          onChange={(e) => {
-            const next = e.target.checked
-            setEnabled(next)
-            void save({ enabled: next })
-          }}
-          aria-label="Limitar excessos"
-        />
-      </label>
+      </Switch>
 
       <Button
         className="panel-btn-ghost"

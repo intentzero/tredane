@@ -1,6 +1,7 @@
 /** Cliente HTTP do painel — Bearer + cancelamento por geração de tenant (#22). */
 
 import type { ClinicAccent } from '../../clinic-brand/accents'
+import type { ClientesQueryFilter } from './areaQueries'
 
 export type AuthMode = 'synthetic' | 'clerk'
 
@@ -2133,7 +2134,7 @@ export function createPanelApi(getToken: TokenGetter) {
       tenantId: string,
       query: {
         q?: string
-        filter?: 'all' | 'blocked' | 'with_appointment' | 'concluded' | 'birthday_month'
+        filter?: ClientesQueryFilter
         limit?: number
       } = {},
       opts?: FetchOpts,
@@ -3156,6 +3157,10 @@ export type InboxDirectoryContact = InboxContact & {
   /** DEC-349: dia e mês do aniversário (sem o ano) e o «sim» às ofertas. */
   birthday?: { day: number; month: number } | null
   offersAccepted?: boolean
+  /** DEC-281 (M-121): só nos filtros por etiqueta, quantas vezes compareceu. */
+  attended?: number
+  /** DEC-281 (M-121): só nos filtros por etiqueta e só para a responsável. */
+  spentCents?: number
 }
 
 export type PersonSearchConversation = {
@@ -3234,14 +3239,20 @@ export type ContactProfile = {
   unrecorded: number
   cancelled: number
   cancelledByClient: number
+  /** DEC-281 (ii): da pessoa (página ou equipe a pedido dela); só estes dão etiqueta. Ausente em respostas antigas. */
+  cancelledByContact?: number
   rescheduled: number
   rescheduledByClient: number
+  /** DEC-281 (ii): da pessoa (página ou equipe a pedido dela); só estas dão etiqueta. Ausente em respostas antigas. */
+  rescheduledByContact?: number
   /** DEC-327 (6): `null` para quem não é a responsável. */
   spentCents: number | null
   attendedWithoutPrice: number | null
   lastAttendedAt: number | null
+  /** Próximo horário confirmado por vir; ausente em respostas antigas. */
+  nextAppointmentAt?: number | null
   procedures: Array<{ serviceId: string; name: string; count: number; lastAt: number }>
-  labels: Array<{ id: 'frequente' | 'falta' | 'desmarca' | 'remarca'; text: string; reason: string }>
+  labels: Array<{ id: 'frequente' | 'falta' | 'desmarca' | 'remarca' | 'semVoltar'; text: string; reason: string }>
   sex: {
     value: 'feminino' | 'masculino' | null
     source: 'team' | 'bookings' | null

@@ -79,7 +79,7 @@ describe('Horário da clínica', () => {
     const onSaved = vi.fn(async () => undefined)
     render(<ClinicHoursScreen tenantId="t" snap={snap()} api={a} generation={1} onSaved={onSaved} />)
     const sw = await editDay('Sábado')
-    expect(sw.getAttribute('aria-checked')).toBe('false')
+    expect((sw as HTMLInputElement).checked).toBe(false)
     expect(screen.getByText('Ninguém agenda no sábado.')).toBeTruthy()
     fireEvent.click(sw)
     expect(screen.getByText('Clientes podem agendar no sábado.')).toBeTruthy()

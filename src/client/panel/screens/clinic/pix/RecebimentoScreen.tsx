@@ -8,12 +8,10 @@ import {
   Button,
   Input,
   Label,
-  Switch,
   TextArea,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
 } from 'react-aria-components'
+import { Segmented, type SegmentedOption } from '../../../ui/Segmented'
 import type { PanelApi, PixSnapshot, PixSignalSettings } from '../../../api'
 import { PanelApiError } from '../../../api'
 import { getClinicTimezone } from '../../../clinicTimezone'
@@ -23,7 +21,8 @@ import { ErrorState } from '../../../states/StatusScreens'
 import { friendlyError } from '../../../copy/errors'
 import { Banner } from '../../../states/Banner'
 import { ClinicSkeleton } from '../ClinicSkeleton'
-import { BusyLabel, CardNotice, type CardNoticeValue } from '../CardFooter'
+import { BusyLabel, type CardNoticeValue } from '../CardFooter'
+import { DraftSaveBar } from '../DraftSaveBar'
 import {
   BOOKING_LEAD_PRESETS_MINUTES,
   CREDIT_WINDOW_PRESETS_MINUTES,
@@ -46,6 +45,7 @@ import {
   type DeadlineUnit,
 } from './deadlinePresets'
 import { buildSignalPolicyPreview } from '../../../../../clinic/pix/signal-policy-text'
+import { Switch } from '../../../../ui/Switch'
 
 type Props = {
   tenantId: string
@@ -65,6 +65,11 @@ type CustomDurationState = {
 
 type PolicyKind = PixSignalSettings['policyKind']
 type AmountKind = PixSignalSettings['amountKind']
+
+const AMOUNT_KINDS: ReadonlyArray<SegmentedOption<AmountKind>> = [
+  { id: 'fixed', label: 'Valor fixo (R$)' },
+  { id: 'percent', label: '% do serviço' },
+]
 
 function fromMinutes(
   minutes: number,
@@ -185,6 +190,55 @@ function pendingPixBody(p: { count: number; lastExpiresAt: number | null }): str
   return `${valid} Se o cliente pagar, o sinal cai nesta conta, mesmo depois de desconectar. Nada é cancelado.`
 }
 
+/** O formulário das regras como ficaria ao carregar estas definições (base do rascunho). */
+function formFromSettings(s: PixSignalSettings) {
+  const windowMins =
+    s.creditWindowMinutes
+    ?? (s.creditWindowHours != null ? s.creditWindowHours * 60 : 24 * 60)
+  return {
+    enabled: s.enabled ?? false,
+    amountKind: (s.amountKind ?? 'fixed') as AmountKind,
+    fixedText: formatFixedInput(s.fixedCents ?? 5000),
+    percentText: String(s.percent ?? 30),
+    deadline: fromDeadlineSeconds(s.deadlineSeconds),
+    lead: fromMinutes(s.bookingLeadMinutes ?? 0, isBookingLeadPreset, OTHER_LEAD_SEED_MINUTES),
+    policyKind: (s.policyKind ?? 'credit_next') as PolicyKind,
+    creditWindow: fromMinutes(windowMins, isCreditWindowPreset, OTHER_CREDIT_WINDOW_SEED_MINUTES),
+    customPolicy: s.customPolicyText ?? '',
+  }
+}
+
+function durationMinutes(d: CustomDurationState): number | null {
+  return d.custom ? combineCustomDeadline(Number(d.amount), d.unit) : d.minutes
+}
+
+/** Alteração por salvar = um bloco da regra (ligado, valor, prazo, antecedência, política). */
+function countSignalChanges(
+  base: ReturnType<typeof formFromSettings>,
+  draft: ReturnType<typeof formFromSettings>,
+): number {
+  let n = 0
+  if (draft.enabled !== base.enabled) n++
+  if (
+    draft.enabled
+    && (draft.amountKind !== base.amountKind
+      || (draft.amountKind === 'fixed'
+        ? parseFixedCents(draft.fixedText) !== parseFixedCents(base.fixedText)
+        : draft.percentText.trim() !== base.percentText.trim()))
+  )
+    n++
+  if (draft.deadline.minutes !== base.deadline.minutes) n++
+  if (durationMinutes(draft.lead) !== durationMinutes(base.lead)) n++
+  if (
+    draft.policyKind !== base.policyKind
+    || (draft.policyKind === 'credit_next'
+      && durationMinutes(draft.creditWindow) !== durationMinutes(base.creditWindow))
+    || (draft.policyKind === 'custom' && draft.customPolicy.trim() !== base.customPolicy.trim())
+  )
+    n++
+  return n
+}
+
 export function RecebimentoScreen({ tenantId, api, generation }: Props) {
   const [snap, setSnap] = useState<PixSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -212,6 +266,18 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
     lastExpiresAt: number | null
   } | null>(null)
 
+  const applyForm = useCallback((f: ReturnType<typeof formFromSettings>) => {
+    setEnabled(f.enabled)
+    setAmountKind(f.amountKind)
+    setFixedText(f.fixedText)
+    setPercentText(f.percentText)
+    setDeadline(f.deadline)
+    setLead(f.lead)
+    setPolicyKind(f.policyKind)
+    setCreditWindow(f.creditWindow)
+    setCustomPolicy(f.customPolicy)
+  }, [])
+
   const reload = useCallback(async () => {
     setError(null)
     try {
@@ -220,28 +286,12 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
         expectGeneration: () => generation,
       })
       setSnap(next)
-      const s = next.signalSettings
-      setEnabled(s.enabled ?? false)
-      setAmountKind(s.amountKind ?? 'fixed')
-      setFixedText(formatFixedInput(s.fixedCents ?? 5000))
-      setPercentText(String(s.percent ?? 30))
-      setDeadline(fromDeadlineSeconds(s.deadlineSeconds))
-      setLead(
-        fromMinutes(s.bookingLeadMinutes ?? 0, isBookingLeadPreset, OTHER_LEAD_SEED_MINUTES),
-      )
-      setPolicyKind(s.policyKind ?? 'credit_next')
-      const windowMins =
-        s.creditWindowMinutes
-        ?? (s.creditWindowHours != null ? s.creditWindowHours * 60 : 24 * 60)
-      setCreditWindow(
-        fromMinutes(windowMins, isCreditWindowPreset, OTHER_CREDIT_WINDOW_SEED_MINUTES),
-      )
-      setCustomPolicy(s.customPolicyText ?? '')
+      applyForm(formFromSettings(next.signalSettings))
     } catch (err) {
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
       setError(friendlyError(err, 'Não conseguimos carregar. Tente de novo.'))
     }
-  }, [api, tenantId, generation])
+  }, [api, tenantId, generation, applyForm])
 
   useEffect(() => {
     void reload()
@@ -518,6 +568,17 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
 
   const accountNotice = notice?.card === 'account' ? notice : null
   const policyNotice = notice?.card === 'policy' ? notice : null
+  const changeCount = countSignalChanges(formFromSettings(snap.signalSettings), {
+    enabled,
+    amountKind,
+    fixedText,
+    percentText,
+    deadline,
+    lead,
+    policyKind,
+    creditWindow,
+    customPolicy,
+  })
   const leadOtherPressed = lead.custom || !isBookingLeadPreset(lead.minutes)
   const creditOtherPressed =
     creditWindow.custom || !isCreditWindowPreset(creditWindow.minutes)
@@ -565,22 +626,28 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
           </TextField>
         )}
         {connected && disconnectWarn ? (
-          <Banner tone="warn" title={pendingPixTitle(disconnectWarn.count)} role="alert">
+          <Banner
+            tone="warn"
+            title={pendingPixTitle(disconnectWarn.count)}
+            role="alert"
+            action={
+              <>
+                <Button className="panel-btn-danger" isDisabled={busy !== null} onPress={() => void onDisconnect()}>
+                  <BusyLabel busy={busy === 'disconnect'} busyText="Desconectando…">
+                    Desconectar mesmo assim
+                  </BusyLabel>
+                </Button>
+                <Button className="panel-btn" isDisabled={busy !== null} onPress={() => setDisconnectWarn(null)}>
+                  Voltar
+                </Button>
+              </>
+            }
+          >
             <p>{pendingPixBody(disconnectWarn)}</p>
-            <div className="clinic-card-footer">
-              <Button className="panel-btn-danger" isDisabled={busy !== null} onPress={() => void onDisconnect()}>
-                <BusyLabel busy={busy === 'disconnect'} busyText="Desconectando…">
-                  Desconectar mesmo assim
-                </BusyLabel>
-              </Button>
-              <Button className="panel-btn" isDisabled={busy !== null} onPress={() => setDisconnectWarn(null)}>
-                Voltar
-              </Button>
-            </div>
           </Banner>
         ) : null}
-        <div className="clinic-card-footer">
-          <CardNotice notice={accountNotice} />
+        <SettingsNotice notice={accountNotice} />
+        <div className="clinic-footer-actions">
           {connected && disconnectWarn ? null : connected ? (
             <Button
               className="panel-btn-danger"
@@ -622,14 +689,10 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
             </span>
           </div>
           <Switch
-            className="clinic-switch"
             isSelected={enabled}
             onChange={setEnabled}
             aria-label="Pedir sinal ao agendar"
           >
-            <span className="clinic-switch-track" aria-hidden>
-              <span className="clinic-switch-thumb" />
-            </span>
           </Switch>
         </div>
 
@@ -639,23 +702,14 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
               <span id="pix-amount-label" className="clinic-deadline-label">
                 Valor do sinal (toda a clínica)
               </span>
-              <ToggleButtonGroup
-                className="panel-segmented"
+              <Segmented
                 aria-label="Tipo de valor"
-                selectionMode="single"
-                selectedKeys={new Set([amountKind])}
-                onSelectionChange={(keys) => {
-                  const next = [...keys][0]
-                  if (next === 'fixed' || next === 'percent') setAmountKind(next)
+                options={AMOUNT_KINDS}
+                value={amountKind}
+                onChange={(next) => {
+                  if (next) setAmountKind(next)
                 }}
-              >
-                <ToggleButton id="fixed" className="panel-segmented-item">
-                  Valor fixo (R$)
-                </ToggleButton>
-                <ToggleButton id="percent" className="panel-segmented-item">
-                  % do serviço
-                </ToggleButton>
-              </ToggleButtonGroup>
+              />
               {amountKind === 'fixed' ? (
                 <TextField className="clinic-field clinic-signal-money">
                   <Label>Valor em reais</Label>
@@ -893,22 +947,38 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
           </p>
         )}
 
-        <div className="clinic-card-footer">
-          <CardNotice notice={policyNotice} />
-          <Button
-            className="panel-btn-primary"
-            isDisabled={saveDisabled}
-            onPress={() => void onSaveSettings()}
-          >
-            <BusyLabel busy={busy === 'save'} busyText="Salvando…">
-              Salvar regras do sinal
-            </BusyLabel>
-          </Button>
-        </div>
+        <SettingsNotice notice={policyNotice} />
         <p className="clinic-footnote">
           Atendentes não editam esta tela — só podem dispensar o sinal na ficha do cliente.
         </p>
       </section>
+
+      {/* DEC-377 (3): o «Salvar» das regras vive na barra fixa, só com mudanças por salvar. */}
+      <DraftSaveBar
+        count={changeCount}
+        saving={busy === 'save'}
+        canSave={!saveDisabled}
+        saveLabel="Salvar regras do sinal"
+        onDiscard={() => {
+          applyForm(formFromSettings(snap.signalSettings))
+          setNotice(null)
+        }}
+        onSave={() => void onSaveSettings()}
+      />
     </div>
+  )
+}
+
+/** A resposta de uma ação no próprio cartão (DEC-175), como aviso em linha (DEC-377 (3)). */
+function SettingsNotice({ notice }: { notice: CardNoticeValue | null }) {
+  if (!notice) return null
+  return (
+    <Banner
+      tone={notice.tone === 'error' ? 'error' : 'ok'}
+      role={notice.tone === 'error' ? 'alert' : 'status'}
+      inline
+    >
+      <p>{notice.text}</p>
+    </Banner>
   )
 }

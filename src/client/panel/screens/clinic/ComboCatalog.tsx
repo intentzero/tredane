@@ -1,10 +1,8 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   Button,
   Input,
   Label,
-  Radio,
-  RadioGroup,
   TextField,
   ToggleButton,
 } from 'react-aria-components'
@@ -22,6 +20,7 @@ import { formatPriceCents, parsePriceToCents } from './format'
 import { MoneyField } from './MoneyField'
 import type { ZoneDraft } from './VariantCatalog'
 import { Banner } from '../../states/Banner'
+import { Segmented, type SegmentedOption } from '../../ui/Segmented'
 
 export type ComboDraft = {
   key: string
@@ -49,6 +48,12 @@ type Facts = {
   saveCents: number | null
   warn: string | null
 }
+
+const COMBO_GENDERS: ReadonlyArray<SegmentedOption<ComboGenderFilter>> = [
+  { id: 'feminino', label: 'Feminino' },
+  { id: 'masculino', label: 'Masculino' },
+  { id: 'ambos', label: 'Ambos' },
+]
 
 const GENDER_HELP: Record<ComboGenderFilter, string> = {
   feminino: 'Mostra zonas femininas e «Todos». Masculino fica de fora.',
@@ -100,6 +105,7 @@ function factsOf(combo: ComboDraft, zones: ZoneDraft[], lower: string, pluralLow
 
 /** Combos de variantes (DEC-080): conjuntos com preço próprio, aplicados sozinhos na visita. */
 export function ComboCatalog({ singular, plural, zones, combos, onCombos }: Props) {
+  const idBase = useId()
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [genderToastKey, setGenderToastKey] = useState<string | null>(null)
   const labels = variantKindLabels({ variantKind: singular, variantKindPlural: plural })
@@ -203,30 +209,20 @@ export function ComboCatalog({ singular, plural, zones, combos, onCombos }: Prop
                         onChange={(price) => patch(combo.key, { price })}
                       />
                     </div>
-                    <RadioGroup
-                      className="vc-combo-gender"
-                      orientation="horizontal"
-                      value={combo.gender}
-                      onChange={(v) => {
-                        if (v === 'feminino' || v === 'masculino' || v === 'ambos') {
-                          setGender(combo, v)
-                        }
-                      }}
-                    >
-                      <Label className="vc-label">Para quem</Label>
-                      <div className="vc-seg">
-                        <Radio value="feminino" className="vc-seg-item">
-                          Feminino
-                        </Radio>
-                        <Radio value="masculino" className="vc-seg-item">
-                          Masculino
-                        </Radio>
-                        <Radio value="ambos" className="vc-seg-item">
-                          Ambos
-                        </Radio>
-                      </div>
+                    <div className="vc-combo-gender">
+                      <span className="vc-label" id={`${idBase}-gender-${combo.key}`}>
+                        Para quem
+                      </span>
+                      <Segmented
+                        aria-labelledby={`${idBase}-gender-${combo.key}`}
+                        options={COMBO_GENDERS}
+                        value={combo.gender}
+                        onChange={(v) => {
+                          if (v) setGender(combo, v)
+                        }}
+                      />
                       <p className="clinic-footnote">{GENDER_HELP[combo.gender]}</p>
-                    </RadioGroup>
+                    </div>
                     {genderToastKey === combo.key ? (
                       <Banner tone="warn" role="status" inline>
                         <p>{GENDER_DROP_TOAST}</p>

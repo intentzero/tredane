@@ -52,6 +52,12 @@ function renderForm(
   return { onSaved }
 }
 
+/** DEC-377 (3): o «Salvar» só aparece com mudanças; muda o nome para o rascunho ficar sujo. */
+function touchName() {
+  const field = screen.getByRole('textbox', { name: 'Nome no catálogo' }) as HTMLInputElement
+  fireEvent.change(field, { target: { value: `${field.value} ` } })
+}
+
 describe('ServiceForm — duração e variantes', () => {
   it('aceita um número de minutos fora da lista antiga', async () => {
     const upsertService = vi.fn(async () => svc({ durationMinutes: 7 }))
@@ -431,6 +437,7 @@ describe('ServiceForm — catálogo de variantes', () => {
     // DEC-180: UI de sinal por serviço some; nota aponta para Recebimento.
     expect(screen.queryByRole('button', { name: /Sinal Pix/i })).toBeNull()
     expect(screen.getByText(/Sinal ativo nesta clínica/)).toBeTruthy()
+    touchName()
     fireEvent.click(screen.getByRole('button', { name: 'Salvar serviço' }))
     await waitFor(() => expect(upsertService).toHaveBeenCalled())
     const body = (upsertService.mock.calls[0] as unknown[])[1] as Record<string, unknown>
@@ -696,10 +703,12 @@ describe('ServiceForm — combos de variantes (DEC-080)', () => {
   it('filtra chips por «Para quem» e tira zonas incompatíveis ao trocar', () => {
     renderForm(base(), {})
     fireEvent.click(screen.getByRole('button', { name: /Buço \+ axila/ }))
-    const comboGender = screen.getByText('Mostra zonas femininas e «Todos». Masculino fica de fora.').closest(
-      '[role="radiogroup"]',
+    // DEC-377 (2): o «Para quem» do combo é o Segmented (radiogroup), com a nota por baixo.
+    const comboField = screen.getByText('Mostra zonas femininas e «Todos». Masculino fica de fora.').closest(
+      '.vc-combo-gender',
     ) as HTMLElement
-    expect(comboGender).toBeTruthy()
+    expect(comboField).toBeTruthy()
+    const comboGender = within(comboField).getByRole('radiogroup', { name: 'Para quem' })
     expect(within(comboGender).getByRole('radio', { name: 'Feminino' })).toBeTruthy()
     const chips = screen.getByRole('group', { name: /O que entra no combo/ })
     expect(within(chips).queryByRole('button', { name: /^Peitoral/ })).toBeNull()
@@ -1039,14 +1048,13 @@ describe('ServiceForm — layout do painel (overflow horizontal)', () => {
     expect(css).not.toMatch(
       /\.clinic-footer-sticky\s*\{[^}]*margin:\s*0\s+calc\(var\(--space-4\)\s*\*\s*-1\)/s,
     )
-    // M-64 Opção A: teclado aberto (data-keyboard=open) esconde o rodapé sticky/docado.
+    // M-64 Opção A: teclado aberto (data-keyboard=open) esconde o rodapé sticky.
     expect(css).toMatch(
-      /:root\[data-keyboard=['"]open['"]\]\s*\.clinic-footer-sticky\s*,\s*:root\[data-keyboard=['"]open['"]\]\s*\.clinic-footer-dock\s*,\s*:root\[data-keyboard=['"]open['"]\]\s*\.kn-footer\s*\{[^}]*display:\s*none/s,
+      /:root\[data-keyboard=['"]open['"]\]\s*\.clinic-footer-sticky\s*,\s*:root\[data-keyboard=['"]open['"]\]\s*\.kn-footer\s*\{[^}]*display:\s*none/s,
     )
-    // Ficha docada: scroll + footer fora do sticky (variantes/combos não ficam sob Salvar).
+    // Ficha com rolagem própria; o «Salvar» é a barra fixa no fim da rolagem (DEC-377 (3)).
     expect(css).toMatch(/\.clinic-form--dock\s*\{[^}]*height:\s*100%/s)
     expect(css).toMatch(/\.clinic-form-scroll\s*\{[^}]*overflow-y:\s*auto/s)
-    expect(css).toMatch(/\.clinic-footer-dock\s*\{[^}]*flex:\s*none/s)
     // Shell pregado ao viewport — evita barra inferior a meio do ecrã.
     expect(css).toMatch(/\.panel-app\s*\{[^}]*position:\s*fixed[^}]*inset:\s*0/s)
     expect(css).toMatch(
@@ -1057,14 +1065,21 @@ describe('ServiceForm — layout do painel (overflow horizontal)', () => {
     expect(css).toMatch(/\.svc-format-item\s*\{[^}]*min-width:\s*0/s)
   })
 
-  it('ficha do serviço usa scroll + rodapé docado (não sticky no fluxo)', () => {
+  it('DEC-377 (3): o «Salvar» da ficha é a barra fixa, só com mudanças, e «Descartar» repõe', () => {
     renderForm(svc({ name: 'Massagem' }), {})
+    expect(screen.queryByRole('button', { name: 'Salvar serviço' })).toBeNull()
+    const nameField = screen.getByRole('textbox', { name: 'Nome no catálogo' }) as HTMLInputElement
+    fireEvent.change(nameField, { target: { value: 'Massagem relaxante' } })
     const save = screen.getByRole('button', { name: 'Salvar serviço' })
-    const footer = save.closest('.clinic-footer-dock')
-    expect(footer).toBeTruthy()
-    expect(footer?.classList.contains('clinic-footer-sticky')).toBe(false)
-    expect(document.querySelector('.clinic-form--dock')).toBeTruthy()
-    expect(document.querySelector('.clinic-form-scroll')).toBeTruthy()
+    const bar = save.closest('.hours-savebar')
+    expect(bar).toBeTruthy()
+    expect(bar?.closest('.clinic-form-scroll')).toBeTruthy()
+    expect(screen.getByText('Alterações por salvar')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    expect(screen.queryByRole('button', { name: 'Salvar serviço' })).toBeNull()
+    expect((screen.getByRole('textbox', { name: 'Nome no catálogo' }) as HTMLInputElement).value).toBe(
+      'Massagem',
+    )
   })
 
   it('mostra o título e os três cartões de formato sem cortar o texto', () => {
@@ -1097,8 +1112,8 @@ describe('ServiceForm — layout do painel (overflow horizontal)', () => {
     expect(copy).toContain('Uma opção')
     expect(copy).toContain('Várias juntas')
     expect(copy).not.toMatch(/\bno o cliente escolhe\b/)
-    const uma = within(group).getByRole('radio', { name: /Uma opção/ }) as HTMLInputElement
-    expect(uma.checked).toBe(true)
+    const uma = within(group).getByRole('radio', { name: /Uma opção/ })
+    expect(uma.getAttribute('aria-checked')).toBe('true')
   })
 })
 
@@ -1248,8 +1263,8 @@ describe('ServiceForm — opções agrupadas e palavras (DEC-176)', () => {
     expect(screen.queryByText(/só para feminino/)).toBeNull()
     const qualquer = within(screen.getByRole('radiogroup', { name: 'Para quem' })).getByRole('radio', {
       name: 'Qualquer',
-    }) as HTMLInputElement
-    expect(qualquer.checked).toBe(true)
+    })
+    expect(qualquer.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Salvar serviço' }))
     await waitFor(() => expect(upsertService).toHaveBeenCalled())
     expect((upsertService.mock.calls[0] as unknown[])[1]).toMatchObject({ audiencia: 'qualquer' })
@@ -1327,6 +1342,8 @@ describe('ServiceForm — opções agrupadas e palavras (DEC-176)', () => {
     )
     // A palavra não entrou na lista; Aplicar / Salvar não disparam o PUT.
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+    expect(screen.queryByRole('button', { name: 'Salvar serviço' })).toBeNull()
+    touchName()
     fireEvent.click(screen.getByRole('button', { name: 'Salvar serviço' }))
     await waitFor(() => expect(upsertService).toHaveBeenCalled())
     expect(replaceServiceZones).toHaveBeenCalled()
@@ -1372,6 +1389,8 @@ describe('ServiceForm — opções agrupadas e palavras (DEC-176)', () => {
       }),
       { upsertService, replaceServiceZones } as unknown as Partial<PanelApi>,
     )
+    // O nome entra na frase do erro: suja o rascunho por outro campo.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Serviço ativo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Salvar serviço' }))
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toMatch(

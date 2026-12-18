@@ -1,7 +1,8 @@
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { MEDIA } from '../../ui/breakpoints'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Button, Input, Label, NumberField, Radio, RadioGroup, SearchField, TextArea, TextField } from 'react-aria-components'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Button, Input, Label, NumberField, SearchField, TextArea, TextField } from 'react-aria-components'
+import { Segmented, type SegmentedOption } from '../../ui/Segmented'
 import { Check, ChevronRight, MessageSquareText, Minus, Search, TriangleAlert } from 'lucide-react'
 import {
   suggestVariantKindPlural,
@@ -38,6 +39,7 @@ import { afterServiceSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { friendlyError } from '../../copy/errors'
 import { useClinicPanelCloseGuard } from './ClinicPanel'
 import { DeleteServiceDialog } from './ResourceLifecycleDialogs'
+import { DraftSaveBar } from './DraftSaveBar'
 import { UnsavedChangesDialog } from './UnsavedChangesDialog'
 import { fromWeekDraft, toWeekDraft, type WeekDraft } from './clinicHours'
 import { WeekEditor } from './WeekEditor'
@@ -275,6 +277,18 @@ export function ServicesList({ tenantId, snap, suggestions }: ListProps) {
   )
 }
 
+const CHOICE_MODES: ReadonlyArray<SegmentedOption<'unica' | 'uma' | 'varias'>> = [
+  { id: 'unica', label: 'Só um' },
+  { id: 'uma', label: 'Uma opção' },
+  { id: 'varias', label: 'Várias juntas' },
+]
+
+const AUDIENCES: ReadonlyArray<SegmentedOption<'qualquer' | 'feminino' | 'masculino'>> = [
+  { id: 'qualquer', label: 'Qualquer' },
+  { id: 'feminino', label: 'Feminino' },
+  { id: 'masculino', label: 'Masculino' },
+]
+
 type FormProps = {
   tenantId: string
   entityId: string
@@ -286,7 +300,16 @@ type FormProps = {
   focusPart?: ClinicaFichaPart
 }
 
-export function ServiceForm({
+/**
+ * DEC-377 (3): «Descartar» na barra fixa volta a ficha ao que estava salvo. A ficha tem o rascunho
+ * em muitos estados; montá-la de novo é a forma de os repor todos juntos.
+ */
+export function ServiceForm(props: FormProps) {
+  const [resetKey, setResetKey] = useState(0)
+  return <ServiceFormBody key={resetKey} {...props} onDiscard={() => setResetKey((k) => k + 1)} />
+}
+
+function ServiceFormBody({
   tenantId,
   entityId,
   snap,
@@ -294,7 +317,8 @@ export function ServiceForm({
   generation,
   onSaved,
   focusPart,
-}: FormProps) {
+  onDiscard,
+}: FormProps & { onDiscard: () => void }) {
   const existing = entityId === 'novo' ? null : snap.services.find((s) => s.id === entityId)
   // Paulo (TRE-89): inativas não entram no picker «Quem faz» nem na seleção editável.
   // Ao abrir a ficha, ids inativos saem do rascunho; gravar limpa a ligação no serviço.
@@ -318,6 +342,7 @@ export function ServiceForm({
   const [name, setName] = useState(existing?.name ?? '')
   const [duration, setDuration] = useState(existing?.durationMinutes ?? 60)
   const [buffer, setBuffer] = useState(existing?.bufferMinutes ?? 15)
+  const audienceLabelId = useId()
   const [audiencia, setAudiencia] = useState<'feminino' | 'masculino' | 'qualquer'>(
     existing?.audiencia === 'feminino' || existing?.audiencia === 'masculino'
       ? existing.audiencia
@@ -452,6 +477,9 @@ export function ServiceForm({
   const markClean = () => {
     baselineKey.current = draftKeyRef.current
   }
+  // Ligação a profissional inativa: o rascunho já a tirou ao abrir; só salvar a limpa no serviço.
+  const unlinksInactive =
+    existing != null && existing.professionalIds.some((id) => !professionals.some((p) => p.id === id))
   const pendingLeave = useRef<(() => void) | null>(null)
   const [unsavedOpen, setUnsavedOpen] = useState(false)
 
@@ -966,30 +994,19 @@ export function ServiceForm({
         <h2 id="svc-price" className="clinic-section-title">
           Como o cliente escolhe
         </h2>
-        <RadioGroup
-          className="vc-seg svc-mode"
+        <Segmented
           aria-label="Como o cliente escolhe"
-          orientation="horizontal"
+          options={CHOICE_MODES}
           value={withVariants ? variantSelection : 'unica'}
           onChange={(v) => {
             if (v === 'unica') {
               setWithVariants(false)
-            } else {
+            } else if (v) {
               setWithVariants(true)
-              setVariantSelection(v === 'uma' ? 'uma' : 'varias')
+              setVariantSelection(v)
             }
           }}
-        >
-          <Radio value="unica" className="vc-seg-item">
-            Só um
-          </Radio>
-          <Radio value="uma" className="vc-seg-item">
-            Uma opção
-          </Radio>
-          <Radio value="varias" className="vc-seg-item">
-            Várias juntas
-          </Radio>
-        </RadioGroup>
+        />
         <p className="clinic-footnote svc-mode-note">
           {!withVariants
             ? 'Sempre o mesmo preço e a mesma duração.'
@@ -998,27 +1015,19 @@ export function ServiceForm({
               : 'O cliente junta opções na mesma visita. Preço e tempo somam. Ex.: zonas de depilação.'}
         </p>
         <div className="svc-who-for">
-          <RadioGroup
-            className="svc-aud"
-            orientation="horizontal"
-            value={audiencia}
-            onChange={(v) => {
-              if (v === 'feminino' || v === 'masculino' || v === 'qualquer') setAudiencia(v)
-            }}
-          >
-            <Label className="vc-label">Para quem</Label>
-            <div className="vc-seg">
-              <Radio value="qualquer" className="vc-seg-item">
-                Qualquer
-              </Radio>
-              <Radio value="feminino" className="vc-seg-item">
-                Feminino
-              </Radio>
-              <Radio value="masculino" className="vc-seg-item">
-                Masculino
-              </Radio>
-            </div>
-          </RadioGroup>
+          <div className="svc-aud">
+            <span className="vc-label" id={audienceLabelId}>
+              Para quem
+            </span>
+            <Segmented
+              aria-labelledby={audienceLabelId}
+              options={AUDIENCES}
+              value={audiencia}
+              onChange={(v) => {
+                if (v) setAudiencia(v)
+              }}
+            />
+          </div>
           {audienceConflict ? (
             <div className="svc-conflict" role="status">
               <TriangleAlert aria-hidden size={16} />
@@ -1316,29 +1325,19 @@ export function ServiceForm({
           )}
         </section>
       ) : null}
-      </div>
-      <div className="clinic-footer-actions clinic-footer-dock">
-        {dirty ? (
-          <span className="svc-dirty" role="status">
-            Alterações por salvar
-          </span>
-        ) : null}
-        <Button
-          className="panel-btn panel-btn-ghost clinic-desktop-hide"
-          isDisabled={saving}
-          onPress={() =>
-            navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
-          }
-        >
-          Cancelar
-        </Button>
-        <Button
-          className="panel-btn panel-btn-primary"
-          isDisabled={saving || !name.trim()}
-          onPress={() => void save()}
-        >
-          {saving ? 'Salvando…' : 'Salvar serviço'}
-        </Button>
+      {/* DEC-377 (3): o «Salvar» da ficha vive na barra fixa, só com mudanças por salvar. */}
+      <DraftSaveBar
+        count={dirty || unlinksInactive ? 1 : 0}
+        message={<strong>Alterações por salvar</strong>}
+        saving={saving}
+        canSave={Boolean(name.trim())}
+        saveLabel="Salvar serviço"
+        onDiscard={() => {
+          markClean()
+          onDiscard()
+        }}
+        onSave={() => void save()}
+      />
       </div>
       {existing ? (
         <DeleteServiceDialog

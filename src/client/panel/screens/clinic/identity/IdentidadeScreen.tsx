@@ -22,7 +22,9 @@ import {
 } from "../../../../../clinic-brand/accents";
 import type { ClinicBrandView, PanelApi } from "../../../api";
 import { PanelApiError } from "../../../api";
+import { Banner } from "../../../states/Banner";
 import { ErrorState } from "../../../states/StatusScreens";
+import { DraftSaveBar } from "../DraftSaveBar";
 import { ClinicSkeleton } from "../ClinicSkeleton";
 import { BusyLabel, CardNotice, type CardNoticeValue } from "../CardFooter";
 import { clinicInitials } from "../../../shell/clinicTone";
@@ -166,157 +168,166 @@ export function IdentidadeScreen({
   const accentChanged = accent !== brand.accent;
 
   return (
-    <div className="clinic-stack identity-layout">
-      <div className="identity-main">
-        <section
-          className="panel-card identity-card"
-          aria-labelledby="identity-logo-t"
-        >
-          <h2 id="identity-logo-t" className="identity-card-title">
-            Logotipo
-          </h2>
-          <div className="identity-logo-row">
-            <LogoPreview name={clinicName} logoUrl={brand.logoUrl} size="lg" />
-            <div className="identity-logo-copy">
-              {isOwner ? (
-                <div className="identity-logo-actions">
-                  <FileTrigger
-                    acceptedFileTypes={LOGO_ACCEPT}
-                    onSelect={(f) => void onPick(f)}
-                  >
-                    <Button
-                      className="panel-btn-primary"
-                      isDisabled={busy !== null}
-                    >
-                      <BusyLabel busy={busy === "logo"} busyText="Enviando…">
-                        <ImageUp aria-hidden size={18} strokeWidth={2} />
-                        {brand.logoUrl ? "Trocar logotipo" : "Enviar logotipo"}
-                      </BusyLabel>
-                    </Button>
-                  </FileTrigger>
-                  {brand.logoUrl ? (
-                    <Button
-                      className="panel-btn-danger"
-                      isDisabled={busy !== null}
-                      onPress={() => void onRemove()}
-                    >
-                      <BusyLabel busy={busy === "remove"} busyText="Removendo…">
-                        <Trash2 aria-hidden size={18} strokeWidth={2} />
-                        Remover
-                      </BusyLabel>
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-              <p className="panel-muted-sm">
-                PNG, JPEG ou WebP, até 2 MB e pelo menos 256 px. Aparece na
-                página de agendar, na prévia do link no {channel} e na escolha
-                da clínica.
-              </p>
-              <CardNotice notice={logoNotice} />
-            </div>
-          </div>
-        </section>
-
-        <section
-          className="panel-card identity-card"
-          aria-labelledby="identity-accent-t"
-        >
-          <div>
-            <h2 id="identity-accent-t" className="identity-card-title">
-              Cor de destaque
-            </h2>
-            <p className="panel-muted-sm">
-              Só na página de agendar da cliente: botões, seleção e links. O
-              painel continua violeta.
-            </p>
-          </div>
-          <RadioGroup
-            aria-labelledby="identity-accent-t"
-            className="identity-accents"
-            value={accent}
-            isDisabled={!isOwner || busy !== null}
-            onChange={(v) => {
-              if (isClinicAccent(v)) {
-                setAccent(v);
-                setAccentNotice(null);
-              }
-            }}
+    <div className="clinic-stack">
+      <div className="identity-layout">
+        <div className="identity-main">
+          <section
+            className="panel-card identity-card"
+            aria-labelledby="identity-logo-t"
           >
-            {CLINIC_ACCENTS.map((a) => (
-              <Radio
-                key={a}
-                value={a}
-                className="identity-accent"
-                data-accent={a}
-              >
-                <span className="identity-accent-swatches" aria-hidden="true">
-                  <span className="identity-swatch identity-swatch--fill" />
-                  <span className="identity-swatch identity-swatch--tint" />
-                </span>
-                <Label className="identity-accent-name">
-                  {CLINIC_ACCENT_LABELS[a]}
-                </Label>
-                {suggested === a ? (
-                  <span className="identity-accent-tag">
-                    Mais perto do logotipo
-                  </span>
+            <h2 id="identity-logo-t" className="identity-card-title">
+              Logotipo
+            </h2>
+            <div className="identity-logo-row">
+              <LogoPreview
+                name={clinicName}
+                logoUrl={brand.logoUrl}
+                size="lg"
+              />
+              <div className="identity-logo-copy">
+                {isOwner ? (
+                  <div className="identity-logo-actions">
+                    <FileTrigger
+                      acceptedFileTypes={LOGO_ACCEPT}
+                      onSelect={(f) => void onPick(f)}
+                    >
+                      <Button
+                        className="panel-btn-primary"
+                        isDisabled={busy !== null}
+                      >
+                        <BusyLabel busy={busy === "logo"} busyText="Enviando…">
+                          <ImageUp aria-hidden size={18} strokeWidth={2} />
+                          {brand.logoUrl
+                            ? "Trocar logotipo"
+                            : "Enviar logotipo"}
+                        </BusyLabel>
+                      </Button>
+                    </FileTrigger>
+                    {brand.logoUrl ? (
+                      <Button
+                        className="panel-btn-danger"
+                        isDisabled={busy !== null}
+                        onPress={() => void onRemove()}
+                      >
+                        <BusyLabel
+                          busy={busy === "remove"}
+                          busyText="Removendo…"
+                        >
+                          <Trash2 aria-hidden size={18} strokeWidth={2} />
+                          Remover
+                        </BusyLabel>
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : null}
-                {accent === a ? (
-                  <Check
-                    className="identity-accent-check"
-                    aria-hidden
-                    size={18}
-                    strokeWidth={2.5}
-                  />
-                ) : null}
-              </Radio>
-            ))}
-          </RadioGroup>
-          {isOwner ? (
-            <div className="clinic-card-footer">
-              <CardNotice notice={accentNotice} />
-              {accentChanged ? (
-                <Button
-                  className="panel-btn"
-                  isDisabled={busy !== null}
-                  onPress={() => setAccent(brand.accent)}
-                >
-                  Cancelar
-                </Button>
-              ) : null}
-              <Button
-                className="panel-btn-primary"
-                isDisabled={!accentChanged || busy !== null}
-                onPress={() => void onSaveAccent()}
-              >
-                <BusyLabel busy={busy === "accent"} busyText="Salvando…">
-                  Salvar
-                </BusyLabel>
-              </Button>
+                <p className="panel-muted-sm">
+                  PNG, JPEG ou WebP, até 2 MB e pelo menos 256 px. Aparece na
+                  página de agendar, na prévia do link no {channel} e na escolha
+                  da clínica.
+                </p>
+                <CardNotice notice={logoNotice} />
+              </div>
             </div>
-          ) : (
-            <p className="clinic-footnote">
-              Só a responsável pela clínica altera a identidade.
-            </p>
-          )}
-        </section>
+          </section>
+
+          <section
+            className="panel-card identity-card"
+            aria-labelledby="identity-accent-t"
+          >
+            <div>
+              <h2 id="identity-accent-t" className="identity-card-title">
+                Cor de destaque
+              </h2>
+              <p className="panel-muted-sm">
+                Só na página de agendar da cliente: botões, seleção e links. O
+                painel continua violeta.
+              </p>
+            </div>
+            <RadioGroup
+              aria-labelledby="identity-accent-t"
+              className="identity-accents"
+              value={accent}
+              isDisabled={!isOwner || busy !== null}
+              onChange={(v) => {
+                if (isClinicAccent(v)) {
+                  setAccent(v);
+                  setAccentNotice(null);
+                }
+              }}
+            >
+              {CLINIC_ACCENTS.map((a) => (
+                <Radio
+                  key={a}
+                  value={a}
+                  className="identity-accent"
+                  data-accent={a}
+                >
+                  <span className="identity-accent-swatches" aria-hidden="true">
+                    <span className="identity-swatch identity-swatch--fill" />
+                    <span className="identity-swatch identity-swatch--tint" />
+                  </span>
+                  <Label className="identity-accent-name">
+                    {CLINIC_ACCENT_LABELS[a]}
+                  </Label>
+                  {suggested === a ? (
+                    <span className="identity-accent-tag">
+                      Mais perto do logotipo
+                    </span>
+                  ) : null}
+                  {accent === a ? (
+                    <Check
+                      className="identity-accent-check"
+                      aria-hidden
+                      size={18}
+                      strokeWidth={2.5}
+                    />
+                  ) : null}
+                </Radio>
+              ))}
+            </RadioGroup>
+            {accentNotice ? (
+              <Banner
+                tone={accentNotice.tone === "error" ? "error" : "ok"}
+                role={accentNotice.tone === "error" ? "alert" : "status"}
+                inline
+              >
+                <p>{accentNotice.text}</p>
+              </Banner>
+            ) : null}
+            {isOwner ? null : (
+              <p className="clinic-footnote">
+                Só a responsável pela clínica altera a identidade.
+              </p>
+            )}
+          </section>
+        </div>
+
+        <aside className="identity-aside" aria-labelledby="identity-preview-t">
+          <span id="identity-preview-t" className="identity-aside-title">
+            Como a cliente vê
+          </span>
+          <ClientPreview
+            name={clinicName}
+            logoUrl={brand.logoUrl}
+            accent={accent}
+          />
+          <p className="panel-muted-sm">
+            A sugestão vem da cor dominante do logotipo; quem escolhe é a
+            responsável.
+          </p>
+        </aside>
       </div>
 
-      <aside className="identity-aside" aria-labelledby="identity-preview-t">
-        <span id="identity-preview-t" className="identity-aside-title">
-          Como a cliente vê
-        </span>
-        <ClientPreview
-          name={clinicName}
-          logoUrl={brand.logoUrl}
-          accent={accent}
+      {/* DEC-377 (3): o «Salvar» da tela vive na barra fixa, só com a cor mudada. */}
+      {isOwner ? (
+        <DraftSaveBar
+          count={accentChanged ? 1 : 0}
+          saving={busy === "accent"}
+          canSave={busy === null}
+          onDiscard={() => setAccent(brand.accent)}
+          onSave={() => void onSaveAccent()}
         />
-        <p className="panel-muted-sm">
-          A sugestão vem da cor dominante do logotipo; quem escolhe é a
-          responsável.
-        </p>
-      </aside>
+      ) : null}
     </div>
   );
 }

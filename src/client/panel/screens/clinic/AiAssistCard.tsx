@@ -17,6 +17,7 @@ import {
 } from '../../../../clinic/ai/policy-conflict'
 import { useChannelName } from '../../tenant/TenantContext'
 import { Banner } from '../../states/Banner'
+import { Switch } from '../../../ui/Switch'
 
 /**
  * Opt-in de IA por clínica (política de privacidade §6). Default desligado.
@@ -68,7 +69,14 @@ export function AiAssistCard({
       <h2 id="ai-optin-t" className="panel-title-md">
         Atendimento automático no {channel}
       </h2>
-      <label className="panel-switch-row">
+      <Switch
+        className="panel-switch-row"
+        trackAt="end"
+        isSelected={enabled}
+        isDisabled={busy}
+        onChange={(on) => void toggle(on)}
+        aria-label={`Atendimento automático no ${channel}`}
+      >
         <span>
           <span className="panel-switch-label">
             {enabled ? 'Ligado' : 'Desligado'}
@@ -84,17 +92,7 @@ export function AiAssistCard({
             Salvo
           </span>
         ) : null}
-        <input
-          type="checkbox"
-          role="switch"
-          className="panel-switch"
-          checked={enabled}
-          disabled={busy}
-          aria-checked={enabled}
-          onChange={(e) => void toggle(e.target.checked)}
-          aria-label={`Atendimento automático no ${channel}`}
-        />
-      </label>
+      </Switch>
       <details className="ai-optin-more">
         <summary>Como funciona e o que acontece com as mensagens</summary>
         <p className="panel-muted-sm">
