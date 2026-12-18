@@ -5,6 +5,7 @@
 import type { AvailabilitySlot } from '../../api'
 import type { PanelRoute } from '../../routes'
 import { formatDayLabel, formatSlotTime } from './format'
+import { minuteOfDay } from '../../format/dates'
 
 export type ScheduleContext = {
   conversationId?: string
@@ -434,10 +435,7 @@ export function isoDayOfWeek(date: string): number {
 
 /** Minuto do dia no fuso da clínica. */
 export function minuteOfDayInZone(ms: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    .formatToParts(new Date(ms))
-  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0)
-  return n('hour') * 60 + n('minute')
+  return minuteOfDay(ms, timeZone)
 }
 
 /**
