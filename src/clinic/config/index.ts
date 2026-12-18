@@ -63,6 +63,8 @@ export {
 } from './resources'
 export { listEffectiveWeeklyWindows, listWeeklyWindows, setWeeklyWindows } from './availability'
 export { listBlocks, createResourceBlock, deleteResourceBlock } from './blocks'
+export { listDateHours, setDateHours } from './date-hours'
+export type { DateHoursRow, SetDateHoursInput, SetDateHoursResult } from './date-hours'
 export {
   listAffectedAppointments,
   insertSyntheticAppointment,
@@ -123,6 +125,7 @@ export {
   upsertResourceOp,
   setResourceActiveOp,
   setWeeklyWindowsOp,
+  setDateHoursOp,
   createBlockOp,
   deleteBlockOp,
   listUnmatchedTermsOp,

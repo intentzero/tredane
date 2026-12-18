@@ -20,6 +20,7 @@ import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
 import { assertClinicSchemaReady } from '../migrations'
 import { weekStartCivil } from '../scheduling/views'
+import { listAgendaWaits } from '../scheduling/waits'
 import { addCivilDays } from '../ai/slot-offer'
 import { clinicCivilDateFromUtc, clinicDayBounds } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
@@ -52,7 +53,7 @@ export type HomeSummary = {
     queue: HomeQueueItem[]
     total: number
     /**
-     * Parte do `total` que não é conversa (Pix e presença). É o selo da aba Início no
+     * Parte do `total` que não é conversa (Pix, presença perguntada e presença por marcar). É o selo da aba Início no
      * painel: as conversas têm o selo próprio na aba Conversas (DEC-306).
      */
     nonConversationTotal: number
@@ -148,6 +149,14 @@ export type HomeQueueItem =
       contactLabel: string
       startsAt: number
       deadlineAt: number | null
+    }
+  | {
+      /** DEC-372 (1): marcação de hoje já começada, sem «Chegou» nem «Não veio» (a mesma regra da Agenda). */
+      kind: 'attendance'
+      key: string
+      appointmentId: string
+      contactLabel: string
+      startsAt: number
     }
   | {
       kind: 'mine'
@@ -327,7 +336,7 @@ export function homeSummaryOp(
     tenantId,
   )
 
-  const queue = buildHomeQueue(db, tenantId, caller.actorId ?? null, clock, now)
+  const queue = buildHomeQueue(db, tenantId, caller.actorId ?? null, clock, now, timezone)
   // DEC-326 (6)(iv): grava os dias que já fecharam, para a linha da Ocupação.
   recordClosedDays(db, tenantId, timezone, today, clock)
 
@@ -380,6 +389,7 @@ function buildHomeQueue(
   viewerId: string | null,
   clock: Clock,
   now: number,
+  timezone: string,
 ): { queue: HomeQueueItem[]; total: number; nonConversationTotal: number } {
   const waitAlertAt = makeWaitAlertCalculator(db, tenantId, clock)
   const candidates: QueueCandidate[] = []
@@ -431,69 +441,49 @@ function buildHomeQueue(
     })
   }
 
-  const pix = db.all<{
-    id: string
-    conversation_id: string | null
-    amount_cents: number
-    starts_at: number | null
-    expires_at: number | null
-    display_name: string | null
-    address: string | null
-  }>(
-    `SELECT p.id, p.conversation_id, p.amount_cents, p.starts_at, p.expires_at,
-            ct.display_name, ca.address
-       FROM pix_charges p
-       LEFT JOIN contacts ct ON ct.tenant_id = p.tenant_id AND ct.id = p.contact_id
-       ${primaryAddressJoin()}
-      WHERE p.tenant_id = ? AND p.status = 'awaiting_payment'
-        AND (p.expires_at IS NULL OR p.expires_at > ?)
-      ORDER BY p.expires_at IS NULL, p.expires_at, p.id`,
-    tenantId,
-    now,
-  )
-  for (const r of pix) {
-    candidates.push({
-      item: {
-        kind: 'pix',
-        key: `pix:${r.id}`,
-        chargeId: r.id,
-        conversationId: r.conversation_id,
-        contactLabel: label(r.display_name, r.address),
-        amountCents: Number(r.amount_cents),
-        startsAt: r.starts_at,
-        expiresAt: r.expires_at,
-      },
-      urgentAt: r.expires_at ?? r.starts_at ?? Number.MAX_SAFE_INTEGER,
-      late: r.expires_at != null && r.expires_at - now <= HOME_PIX_SOON_MS,
-    })
-  }
-
-  const presence = db.all<{
-    id: string
-    contact_label: string | null
-    starts_at: number
-    presence_deadline_at: number | null
-  }>(
-    `SELECT id, contact_label, starts_at, presence_deadline_at FROM appointments
-      WHERE tenant_id = ? AND status = 'confirmed'
-        AND presence_state = 'asked' AND starts_at > ?
-      ORDER BY presence_deadline_at IS NULL, presence_deadline_at, starts_at, id`,
-    tenantId,
-    now,
-  )
-  for (const r of presence) {
-    candidates.push({
-      item: {
-        kind: 'presence',
-        key: `presence:${r.id}`,
-        appointmentId: r.id,
-        contactLabel: label(r.contact_label),
-        startsAt: r.starts_at,
-        deadlineAt: r.presence_deadline_at,
-      },
-      urgentAt: r.presence_deadline_at ?? r.starts_at,
-      late: false,
-    })
+  // DEC-372 (1): Pix, presença perguntada e presença por marcar vêm da mesma lista que a Agenda lê.
+  for (const w of listAgendaWaits(db, tenantId, timezone, now)) {
+    if (w.kind === 'pix') {
+      candidates.push({
+        item: {
+          kind: 'pix',
+          key: w.key,
+          chargeId: w.chargeId,
+          conversationId: w.conversationId,
+          contactLabel: w.contactLabel,
+          amountCents: w.amountCents,
+          startsAt: w.startsAt,
+          expiresAt: w.expiresAt,
+        },
+        urgentAt: w.expiresAt ?? w.startsAt ?? Number.MAX_SAFE_INTEGER,
+        late: w.expiresAt != null && w.expiresAt - now <= HOME_PIX_SOON_MS,
+      })
+    } else if (w.kind === 'presence') {
+      candidates.push({
+        item: {
+          kind: 'presence',
+          key: w.key,
+          appointmentId: w.appointmentId,
+          contactLabel: w.contactLabel,
+          startsAt: w.startsAt,
+          deadlineAt: w.deadlineAt,
+        },
+        urgentAt: w.deadlineAt ?? w.startsAt,
+        late: false,
+      })
+    } else {
+      candidates.push({
+        item: {
+          kind: 'attendance',
+          key: w.key,
+          appointmentId: w.appointmentId,
+          contactLabel: w.contactLabel,
+          startsAt: w.startsAt,
+        },
+        urgentAt: w.startsAt,
+        late: false,
+      })
+    }
   }
 
   if (viewerId) {
@@ -538,7 +528,7 @@ function buildHomeQueue(
   )
   const total = candidates.reduce((n, c) => n + (c.item.kind === 'mine' ? c.item.count : 1), 0)
   const nonConversationTotal = candidates.filter(
-    (c) => c.item.kind === 'pix' || c.item.kind === 'presence',
+    (c) => c.item.kind === 'pix' || c.item.kind === 'presence' || c.item.kind === 'attendance',
   ).length
   return {
     queue: candidates.slice(0, HOME_QUEUE_LIMIT).map((c) => c.item),

@@ -191,6 +191,24 @@ export function serializeAgendaView(
           endsAt: p.endsAt,
           expiresAt: p.expiresAt,
         })),
+    // DEC-372 (1): «Precisa de você», a mesma lista do Início. Sem valor do Pix (como `pendingPix`);
+    // a vista da profissional não a recebe.
+    waits: professionalView
+      ? []
+      : result.waits.map((w) =>
+          w.kind !== 'pix'
+            ? w
+            : {
+                kind: w.kind,
+                key: w.key,
+                chargeId: w.chargeId,
+                contactLabel: w.contactLabel,
+                conversationId: w.conversationId,
+                professionalId: w.professionalId,
+                startsAt: w.startsAt,
+                expiresAt: w.expiresAt,
+              },
+        ),
   }
 }
 

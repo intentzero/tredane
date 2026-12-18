@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  // Página de estado pública e vigia externo da produção (DEC-355, Proposto). Worker à parte do
+  // Página de estado pública e vigia externo da produção (DEC-355, Confirmado). Worker à parte do
   // principal: se tredane-dev-production cair, este continua a verificar e a avisar.
   // Deploy: Actions → Deploy uptime, ou `npx wrangler deploy --config uptime/wrangler.jsonc`.
   "name": "tredane-uptime",

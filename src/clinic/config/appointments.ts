@@ -4,7 +4,7 @@ import type { ClinicDb } from '../store'
 import { CLINIC_SCOPE_ID, type AppointmentRow } from './types'
 import { assertTimeRange } from './validation'
 
-type AppointmentSql = {
+export type AppointmentSql = {
   id: string
   tenant_id: string
   service_id: string

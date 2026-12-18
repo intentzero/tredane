@@ -1,5 +1,5 @@
 /**
- * DEC-355 (Proposto) — vigia dos erros do Worker de produção.
+ * DEC-355 (Confirmado) — vigia dos erros do Worker de produção.
  *
  * Prova da classe: um erro que chega ao vigia nunca vira «zero erros» por formato desconhecido
  * (a resposta que não se reconhece é erro explícito); o texto do erro perde o que identifica

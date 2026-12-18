@@ -92,23 +92,35 @@ const dayView = () => document.querySelector('.agenda-grid, .agenda-dteam') as H
 /** O bloco da linha do tempo mostra o primeiro nome; o nome inteiro vai no rótulo. */
 const shows = (el: HTMLElement, re: RegExp) => within(el).queryAllByLabelText(re).length > 0
 
-describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
-  it('mostra mês e filtros ao lado da grade, sem repetir a lista do dia; Agendar fica na barra (DEC-170)', async () => {
+/** DEC-372 (1): no Dia do desktop o mês abre a partir da data e os filtros a partir de «Filtrar». */
+async function openMonth() {
+  fireEvent.click(await screen.findByRole('button', { name: /Escolher outro dia$/ }))
+  return screen.findByRole('dialog', { name: 'Escolher dia' })
+}
+async function openFilters() {
+  fireEvent.click(await screen.findByRole('button', { name: /^Filtrar/ }))
+  return screen.findByRole('dialog', { name: 'Filtrar a agenda' })
+}
+
+describe('Agenda — Dia no desktop (DEC-372 (1), quadro 4)', () => {
+  it('o dia ocupa a largura: sem coluna de contexto; mês na data, filtros em «Filtrar», Agendar na barra (DEC-170)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
-    expect(within(context).queryByRole('button', { name: 'Agendar' })).toBeNull()
+    await waitFor(() => expect(dayView()).toBeTruthy())
+    expect(screen.queryByRole('complementary', { name: 'Contexto da agenda' })).toBeNull()
     const nav = screen.getByRole('group', { name: 'Navegação de data' })
     expect(within(nav).getByRole('button', { name: 'Hoje' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: /^Quarta, 28 de outubro/ })).toBeTruthy()
-    expect(within(context).getByRole('group', { name: 'Escolher o dia' })).toBeTruthy()
-    expect(within(context).getByRole('group', { name: 'Filtrar por profissional' })).toBeTruthy()
-    expect(within(context).getByRole('group', { name: 'Filtrar por sala' })).toBeTruthy()
+    const month = await openMonth()
+    expect(within(month).getByRole('group', { name: 'Escolher o dia' })).toBeTruthy()
     // Dias do mês vizinho só completam a grade: esbatidos e fora da leitura de ecrã.
-    const outside = context.querySelectorAll('.agenda-month-out')
+    const outside = month.querySelectorAll('.agenda-month-out')
     expect(outside.length).toBeGreaterThan(0)
     outside.forEach((d) => expect(d.getAttribute('aria-hidden')).toBe('true'))
-    expect(within(context).getByRole('button', { name: /^Sala 1, \d+ horári/ })).toBeTruthy()
-    expect(within(context).queryByText(/Laura Pires/)).toBeNull()
+    fireEvent.keyDown(month, { key: 'Escape' })
+    const filters = await openFilters()
+    expect(within(filters).getByRole('group', { name: 'Filtrar por profissional' })).toBeTruthy()
+    expect(within(filters).getByRole('group', { name: 'Filtrar por sala' })).toBeTruthy()
+    expect(within(filters).getByRole('button', { name: /^Sala 1, \d+ horári/ })).toBeTruthy()
     expect(shows(dayView(), /Laura Pires/)).toBe(true)
     expect(document.querySelector('.agenda-weekstrip')).toBeNull()
   })
@@ -116,16 +128,13 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
   it('o dia marcado no mês é o da grade e escolher outro pede a agenda desse dia', async () => {
     const api = mockApi()
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
-    // A agenda e o cadastro chegam em chamadas separadas: espera as duas antes de mexer no mês,
-    // senão a segunda resposta pode redesenhar a coluna depois do clique (teste instável no CI).
     await screen.findByLabelText(/Laura Pires/)
-    await within(within(context).getByRole('group', { name: 'Filtrar por profissional' })).findByRole('button', { name: /Dra\. Paula/ })
-    const today = within(context).getByRole('button', { name: /, 28 de outubro/ })
+    const month = await openMonth()
+    const today = within(month).getByRole('button', { name: /, 28 de outubro/ })
     expect(today.getAttribute('aria-pressed')).toBe('true')
     expect(today.getAttribute('aria-current')).toBe('date')
-    fireEvent.click(within(context).getByRole('button', { name: 'Próximo mês' }))
-    fireEvent.click(await within(context).findByRole('button', { name: /, 3 de novembro/ }))
+    fireEvent.click(within(month).getByRole('button', { name: 'Próximo mês' }))
+    fireEvent.click(await within(month).findByRole('button', { name: /, 3 de novembro/ }))
     await waitFor(() =>
       expect(api.queryAgenda).toHaveBeenLastCalledWith(
         't',
@@ -137,17 +146,22 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
 
   it('filtro por sala vale para a grade; «Limpar filtros» volta a tudo', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
-    fireEvent.click(within(context).getByRole('button', { name: /^Sala 1,/ }))
+    await screen.findByLabelText(/Laura Pires/)
+    let filters = await openFilters()
+    fireEvent.click(await within(filters).findByRole('button', { name: /^Sala 1,/ }))
     expect(shows(dayView(), /Carla Mendes/)).toBe(false)
     expect(shows(dayView(), /Laura Pires, Depilação a laser/)).toBe(true)
-    fireEvent.click(within(context).getByRole('button', { name: 'Limpar filtros' }))
+    // O botão diz quantos filtros estão ligados.
+    fireEvent.keyDown(filters, { key: 'Escape' })
+    expect(await screen.findByRole('button', { name: 'Filtrar, 1 filtro' })).toBeTruthy()
+    filters = await openFilters()
+    fireEvent.click(within(filters).getByRole('button', { name: 'Limpar filtros' }))
     await waitFor(() => expect(shows(dayView(), /Carla Mendes, Drenagem/)).toBe(true))
   })
 
   it('«Agendar» da barra leva o dia que está a ver', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
-    await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    await waitFor(() => expect(dayView()).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: 'Agendar' }))
     await waitFor(() =>
       expect(navigatePanel).toHaveBeenCalledWith(
@@ -178,7 +192,7 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
       holds: [],
     })
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
-    await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    await waitFor(() => expect(dayView()).toBeTruthy())
     expect(screen.getByRole('button', { name: 'Agendar' })).toBeTruthy()
     expect(document.querySelector('.agenda-empty')).toBeNull()
     expect(screen.queryByText(/Nenhum horário marcado/)).toBeNull()
@@ -256,7 +270,8 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
       }
     })
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    await screen.findByLabelText(/Laura Pires/)
+    let context = await openMonth()
     const day = async (fragment: RegExp) => within(context).findByRole('button', { name: fragment })
     const dot = (button: HTMLElement) => button.querySelectorAll('.agenda-month-dot')
 
@@ -276,7 +291,11 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
     const held = await day(/, 20 de outubro, 1 marcação/)
     expect(dot(held)).toHaveLength(1)
 
-    fireEvent.click(within(context).getByRole('button', { name: /^Sala 1,/ }))
+    fireEvent.keyDown(context, { key: 'Escape' })
+    const filters = await openFilters()
+    fireEvent.click(await within(filters).findByRole('button', { name: /^Sala 1,/ }))
+    fireEvent.keyDown(filters, { key: 'Escape' })
+    context = await openMonth()
     expect(dot(await day(/, 4 de outubro, 1 marcação/))).toHaveLength(1)
     expect(dot(await day(/, 11 de outubro, sem marcações/))).toHaveLength(0)
     expect(dot(await day(/, 20 de outubro, sem marcações/))).toHaveLength(0)
@@ -311,8 +330,7 @@ describe('Agenda — presença no grid acima da linha agora', () => {
         canMarkAttendance
       />,
     )
-    // Laura também aparece em «Precisa de você» (DEC-235); o teste olha para a grade.
-    await screen.findAllByText(/Laura Pires/)
+    await screen.findByLabelText(/^09:00, Laura Pires/)
     // DEC-262: «Todas» é uma linha por profissional; o bloco diz «Marcar presença» no rótulo.
     expect(screen.getByRole('listitem', { name: /^09:00, Laura Pires, .*Marcar presença$/ })).toBeTruthy()
     // Com uma profissional escolhida, a grade de horas dela marca a presença no próprio bloco.

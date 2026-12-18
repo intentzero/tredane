@@ -63,7 +63,13 @@ import {
   EARLIEST_FREE_HORIZON_DAYS,
   FICHA_ROWS,
   WAIVE_REASONS,
+  autoDay,
   defaultConfirmationMessage,
+  emptyDayReason,
+  emptyDayText,
+  minuteOfDayInZone,
+  reviewNotice,
+  whenLabel,
   defaultNotify,
   formatBrl,
   formatDeadline,
@@ -120,6 +126,11 @@ type Props = {
     onClose: () => void
     onSelection: (selection: AgendarSelection | null) => void
     pick: AgendarPick | null
+    /**
+     * DEC-372 (2): a marcação foi feita; a agenda troca o tracejado pelo bloco da marcação e
+     * destaca-o uma vez.
+     */
+    onBooked?: (appointmentId: string) => void
   }
 }
 
@@ -177,7 +188,7 @@ function needsLine(svc: Service | undefined): boolean {
   return zones.some((z) => z.audience === 'feminino') && zones.some((z) => z.audience === 'masculino')
 }
 
-/** Linha implícita nas variantes escolhidas (para a revisão e o reagendamento). */
+/** Linha implícita nas variantes escolhidas (para a revisão e a remarcação). */
 function lineOf(zones: Array<{ audience?: string }>): Line | null {
   if (zones.some((z) => z.audience === 'feminino')) return 'feminino'
   if (zones.some((z) => z.audience === 'masculino')) return 'masculino'
@@ -389,6 +400,14 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   const prefill = useRef<{ time: string; professionalId?: string; date?: string; filter?: string } | null>(
     ctx.time ? { time: ctx.time, professionalId: ctx.professionalId } : null,
   )
+  /**
+   * DEC-372 (2): a equipe já escolheu o dia (tocou num dia, no mês, num horário, num livre da
+   * agenda) ou ele veio com hora marcada (Agenda, remarcar). Até lá o dia segue o primeiro
+   * com vagas.
+   */
+  const dayTouched = useRef(Boolean(ctx.time || ctx.rescheduleAppointmentId))
+  /** Depois de marcar, a grade não se recarrega: o horário ocupado não é um conflito. */
+  const doneRef = useRef(false)
 
   const timezone = config?.settings.timezone ?? 'America/Sao_Paulo'
   const allDays = useMemo(
@@ -497,7 +516,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
 
   const reloadSlots = useCallback(async () => {
     if (!serviceId || !date) return
-    if (submittingRef.current) return
+    if (submittingRef.current || doneRef.current) return
     const svc = config?.services.find((s) => s.id === serviceId)
     const visit = visitQuote(svc, zoneIds)
     if (visit.zoned && visit.zones.length === 0) {
@@ -636,6 +655,15 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     // As zonas entram pela duração somada (`visit.minutes`), não pela lista.
   }, [slotsReady, serviceId, visit.minutes, professionalId, allDays, api, tenantId, fo])
 
+  // DEC-372 (2): o primeiro dia com vagas vem escolhido; um dia sem vagas não fica escolhido calado.
+  useEffect(() => {
+    const next = autoDay({ touched: dayTouched.current, current: date, earliest })
+    if (next !== date) {
+      setSelected(null)
+      setDate(next)
+    }
+  }, [earliest, date])
+
   const packageCombos = activeCombosForLine(service, line)
   const amountCents = service ? signalAmountCents(service, visit.zoned ? visit.priceCents : service.priceCents) : null
   const percentBlocked = Boolean(
@@ -686,16 +714,21 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   // DEC-320 (5): o horário escolhido vai para a agenda ao lado como bloco tracejado.
   const onSelection = panel?.onSelection
   const contactName = contact?.name ?? contact?.phone ?? null
+  // Depois de marcar, o tracejado fica até a agenda trazer a marcação; um link ou um Pix não marcam.
+  const ghostStays = !success || Boolean(success.appointmentId)
   useEffect(() => {
     if (!onSelection) return
-    onSelection(selected && service ? { slot: selected, serviceName: service.name, contactLabel: contactName } : null)
-  }, [onSelection, selected, service, contactName])
+    onSelection(
+      selected && service && ghostStays ? { slot: selected, serviceName: service.name, contactLabel: contactName } : null,
+    )
+  }, [onSelection, selected, service, contactName, ghostStays])
   useEffect(() => () => onSelection?.(null), [onSelection])
 
   // DEC-320 (5): um livre tocado na agenda ao lado preenche «Quando».
   const pick = panel?.pick
   useEffect(() => {
     if (!pick) return
+    dayTouched.current = true
     setConflict(null)
     // O livre tocado é de uma profissional: ela passa a ser o filtro de «Quando», porque com
     // «Qualquer» o servidor oferece uma só profissional por hora e ela pode não ser esta.
@@ -805,6 +838,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   }
 
   function pickTime(slot: AvailabilitySlot) {
+    dayTouched.current = true
     setSelected(slot)
     setConflict(null)
   }
@@ -921,9 +955,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     : null
   const zonesNames = visit.zoned && visit.zones.length > 0 ? visit.zones.map((z) => z.name).join(', ') : null
   const priceNow = visit.zoned ? (visit.zones.length > 0 ? visit.priceCents : null) : (service?.priceCents ?? null)
-  const whenSummary = selected
-    ? `${whenDay(date, timezone, allDays[0])} · ${formatSlotTime(selected.startsAt, timezone)}–${formatSlotTime(selected.endsAt, timezone)}`
-    : null
+  const whenSummary = selected ? whenLabel(date, allDays[0], timezone, selected.startsAt, selected.endsAt) : null
   const whoSummary = selected
     ? `com ${shortProName(selected.professionalName)}${selected.roomResourceName ? ` · ${selected.roomResourceName}` : ''}`
     : null
@@ -995,6 +1027,18 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       : new Set<number>()
   const lostLabel = conflict?.lostStartsAt != null ? formatSlotTime(conflict.lostStartsAt, timezone) : null
   const stripDays = visibleDays(allDays, date, 7)
+  /** Enquanto se procura o primeiro dia com vagas, o dia aberto ainda pode mudar: sem «vazio». */
+  const waitingAutoDay = !dayTouched.current && (earliest === 'searching' || earliest === null)
+  const emptyText = emptyDayText(
+    emptyDayReason({
+      date,
+      today: allDays[0],
+      nowMinute: minuteOfDayInZone(Date.now(), timezone),
+      durationMinutes: visit.minutes ?? service?.durationMinutes ?? 0,
+      professionalIds: professionalId === ANY ? (service?.professionalIds ?? []) : [professionalId],
+      windows: config.weeklyWindows ?? [],
+    }),
+  )
   const earliestLabel =
     earliest && typeof earliest === 'object'
       ? `${whenDay(earliest.date, timezone, allDays[0]).toLowerCase()} ${formatSlotTime(earliest.slot.startsAt, timezone)}`
@@ -1124,6 +1168,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
               data-today={isToday || undefined}
               aria-label={`${isToday ? 'hoje' : l.weekday} ${Number(l.day)}`}
               onClick={() => {
+                dayTouched.current = true
                 setDate(d)
                 setSelected(null)
               }}
@@ -1140,6 +1185,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         horizonDays={EARLIEST_FREE_HORIZON_DAYS}
         onUse={() => {
           if (!earliest || typeof earliest !== 'object') return
+          dayTouched.current = true
           setDate(earliest.date)
           setSelected(earliest.slot)
           setConflict(null)
@@ -1150,10 +1196,10 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
           Horário
         </h2>
         {loadingSlots && options.length === 0 ? <InlineLoading label="Carregando horários…" /> : null}
-        {availability && availability.date === date && options.length === 0 && !loadingSlots ? (
+        {availability && availability.date === date && options.length === 0 && !loadingSlots && !waitingAutoDay ? (
           <div className="agd-empty" role="status">
             <Clock aria-hidden size={22} strokeWidth={2} />
-            <p>Sem horários livres neste dia.</p>
+            <p>{emptyText}</p>
           </div>
         ) : null}
         {options.length > 0 ? (
@@ -1351,6 +1397,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         zoneIds={visit.zones.map((z) => z.id)}
         slot={selected}
         date={date}
+        today={allDays[0]}
         timezone={timezone}
         contact={contact}
         window24={window24}
@@ -1364,7 +1411,11 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         onSubmitting={(on) => {
           submittingRef.current = on
         }}
-        onSuccess={(s) => setSuccess(s)}
+        onSuccess={(s) => {
+          doneRef.current = true
+          setSuccess(s)
+          if (s.appointmentId) panel?.onBooked?.(s.appointmentId)
+        }}
         onEdit={openRow}
         canChangeClient={!clientLocked}
       />
@@ -1441,13 +1492,15 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       value={date}
       timezone={timezone}
       onPick={(d) => {
+        dayTouched.current = true
         setDate(d)
         setSelected(null)
         setCalendarOpen(false)
       }}
     />
   )
-  const title = reschedule ? 'Remarcar horário' : 'Novo agendamento'
+  // DEC-372 (4): «marcação» e «Remarcar» no texto da equipe; nunca «agendamento» nem «Reagendar».
+  const title = reschedule ? 'Remarcar horário' : 'Novo horário'
 
   /* ---------- Desktop: a ficha em acordeão, ao lado da agenda ---------- */
   if (accordion) {
@@ -1464,6 +1517,8 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
           {FICHA_ROWS.map((row, i) => {
             const v = rowView(row)
             const open = fichaRowOf(step) === row
+            // DEC-372 (2): no «Tudo certo?» o resumo é um só (o da revisão), não as linhas feitas por cima.
+            if (step === 'revisar' && !open) return null
             if (open) {
               return (
                 <section
@@ -1663,6 +1718,8 @@ type ReviewProps = {
   zoneIds: string[]
   slot: AvailabilitySlot
   date: string
+  /** Hoje no fuso da clínica, para «Hoje» e «Amanhã». */
+  today: string | undefined
   timezone: string
   contact: Contact | null
   window24: MessagingWindow | null
@@ -1690,9 +1747,8 @@ function ReviewStep(p: ReviewProps) {
   const channel = useChannelName()
   const { api, tenantId, fo, ctx, service, slot, timezone } = p
   const start = formatSlotTime(slot.startsAt, timezone)
-  const end = formatSlotTime(slot.endsAt, timezone)
   const dayLabel = formatDayLabel(p.date, timezone)
-  const whenLong = `${dayLabel.weekday} ${slashDate(p.date)}, ${start}–${end}`
+  const whenLong = whenLabel(p.date, p.today, timezone, slot.startsAt, slot.endsAt)
   const whenShort = `${dayLabel.weekday} ${slashDate(p.date)}, ${start}`
   const canNotify = Boolean(ctx.conversationId) && p.window24?.open === true
   // DEC-053 (Confirmado, card t1868s7504): com conversa, ligado dentro da janela
@@ -1950,42 +2006,42 @@ function ReviewStep(p: ReviewProps) {
 
   // Preferir a linha do Agendar: variantes só `ambos` não bastam para `lineOf` (fica null).
   const reviewLine = p.line ?? lineOf(visitQuote(service, p.zoneIds).zones)
-  const reviewServiceLabel = reviewLine
-    ? `${service.name} · ${genderLabel(reviewLine)} · ${Math.round((slot.endsAt - slot.startsAt) / 60000)} min`
-    : base.serviceLabel
+  const minutes = Math.round((slot.endsAt - slot.startsAt) / 60000)
   const quote = visitQuote(service, p.zoneIds)
   const zonesDetail = quote.zoned && quote.zones.length > 0 ? quote.zones.map((z) => z.name).join(', ') : null
   const total = quote.zoned ? (quote.zones.length > 0 ? quote.priceCents : null) : service.priceCents
+  const name = p.contact?.name?.trim() || null
+  const phone = p.contact?.phone?.trim() || null
   const summary = (
-    <dl className="agd-review-rows">
-      <ReviewRow
-        label="Cliente"
-        value={p.contact?.name || p.contact?.phone || 'Sem contato vinculado'}
-        onEdit={p.canChangeClient ? () => p.onEdit('cliente') : undefined}
-      />
-      <ReviewRow
-        label="Serviço"
-        value={reviewServiceLabel}
-        detail={quote.combo ? `${zonesDetail} · combo ${quote.combo.combo.name}` : zonesDetail}
-        onEdit={() => p.onEdit('servico')}
-      />
-      <ReviewRow
-        label="Quando"
-        value={whenLong}
-        detail={`com ${slot.professionalName}${slot.roomResourceName ? ` · ${slot.roomResourceName}` : ''}`}
-        onEdit={() => p.onEdit('quando')}
-      />
-      {total != null ? (
-        <div className="agd-review-total">
-          <dt>Total</dt>
-          <dd>{formatBrl(total)}</dd>
-        </div>
-      ) : null}
-    </dl>
+    <ReviewSummary
+      client={{ name, phone }}
+      service={{
+        name: reviewLine ? `${service.name} · ${genderLabel(reviewLine)}` : service.name,
+        detail: [quote.combo ? `${zonesDetail} · combo ${quote.combo.combo.name}` : zonesDetail, `${minutes} min`]
+          .filter(Boolean)
+          .join(' · '),
+      }}
+      when={{
+        label: whenLong,
+        detail: `com ${slot.professionalName}${slot.roomResourceName ? ` · ${slot.roomResourceName}` : ''}`,
+      }}
+      totalCents={total}
+      onEdit={p.onEdit}
+      canChangeClient={p.canChangeClient}
+    />
   )
+  const linkNotice = reviewNotice({
+    name: name ?? phone,
+    channel,
+    hasConversation: Boolean(ctx.conversationId),
+    windowOpen: p.window24?.open === true,
+    notify: true,
+    what: 'link',
+  })
+  const noticeName = name ?? phone
 
   return (
-        <section className="agd-review" aria-label={p.reschedule ? 'Revisar o reagendamento' : 'Revisar'}>
+        <section className="agd-review" aria-label={p.reschedule ? 'Revisar a remarcação' : 'Revisar'}>
           <div className="agd-review-body">
             {summary}
             {err ? (
@@ -2040,18 +2096,13 @@ function ReviewStep(p: ReviewProps) {
                   <h3 id="agd-proposal-title" className="agd-proposal-title">
                     Link pelo {channel}
                   </h3>
+                  <NoticeLine notice={linkNotice} />
                   {canNotify ? (
                     <p className="agd-proposal-hint">
                       O cliente recebe o botão «Abrir agenda» (página inicial com as marcações) e escolhe o dia e a hora.
                       O horário escolhido aqui não fica reservado: só fica marcado depois de o cliente confirmar na página.
                     </p>
-                  ) : (
-                    <p className="agd-proposal-hint" role="note">
-                      {ctx.conversationId
-                        ? 'A janela de 24 h está fechada: o link não pode ser enviado. Retome o contato pelo cliente.'
-                        : `Sem conversa vinculada não dá para enviar o link pelo ${channel}.`}
-                    </p>
-                  )}
+                  ) : null}
                 </section>
                 <Button
                   className="panel-btn panel-btn-primary agd-btn"
@@ -2113,8 +2164,10 @@ function ReviewStep(p: ReviewProps) {
                       </TextField>
                     ) : null}
                     <NoticeField
+                      name={noticeName}
                       canNotify={canNotify}
                       hasConversation={Boolean(ctx.conversationId)}
+                      windowOpen={p.window24?.open === true}
                       notify={notify}
                       setNotify={setNotifyByUser}
                       message={message}
@@ -2144,8 +2197,10 @@ function ReviewStep(p: ReviewProps) {
                   </label>
                 ) : null}
                 <NoticeField
+                  name={noticeName}
                   canNotify={canNotify}
                   hasConversation={Boolean(ctx.conversationId)}
+                  windowOpen={p.window24?.open === true}
                   notify={notify}
                   setNotify={setNotifyByUser}
                   message={message}
@@ -2155,17 +2210,51 @@ function ReviewStep(p: ReviewProps) {
                   {busy
                     ? 'Confirmando…'
                     : p.reschedule
-                      ? 'Confirmar reagendamento'
+                      ? 'Confirmar remarcação'
                       : p.paidSignalMode
                         ? 'Confirmar com sinal pago'
                         : notify
                           ? 'Confirmar e enviar'
-                          : 'Confirmar agendamento'}
+                          : 'Confirmar horário'}
                 </Button>
               </>
             )}
           </div>
         </section>
+  )
+}
+
+/**
+ * DEC-372 (2): o único resumo do «Tudo certo?»: Cliente (nome e telefone), Serviço (nome e
+ * duração), Quando (dia e hora, com quem e onde), um «Alterar» em cada, e o total.
+ */
+export function ReviewSummary(p: {
+  client: { name: string | null; phone: string | null }
+  service: { name: string; detail: string | null }
+  when: { label: string; detail: string }
+  totalCents: number | null
+  onEdit: (row: FichaRow) => void
+  canChangeClient: boolean
+}) {
+  const clientValue = p.client.name ?? p.client.phone ?? 'Contato sem nome'
+  const clientDetail = p.client.name && p.client.phone ? p.client.phone : null
+  return (
+    <dl className="agd-review-rows" aria-label="Resumo">
+      <ReviewRow
+        label="Cliente"
+        value={clientValue}
+        detail={clientDetail}
+        onEdit={p.canChangeClient ? () => p.onEdit('cliente') : undefined}
+      />
+      <ReviewRow label="Serviço" value={p.service.name} detail={p.service.detail} onEdit={() => p.onEdit('servico')} />
+      <ReviewRow label="Quando" value={p.when.label} detail={p.when.detail} onEdit={() => p.onEdit('quando')} />
+      {p.totalCents != null ? (
+        <div className="agd-review-total">
+          <dt>Total</dt>
+          <dd>{formatBrl(p.totalCents)}</dd>
+        </div>
+      ) : null}
+    </dl>
   )
 }
 
@@ -2186,26 +2275,46 @@ function ReviewRow({ label, value, detail, onEdit }: { label: string; value: str
   )
 }
 
+/** DEC-372 (2): o que acontece com a mensagem à cliente, e porquê, numa linha e meia. */
+function NoticeLine({ notice }: { notice: ReturnType<typeof reviewNotice> }) {
+  return (
+    <div className="agd-notice-line" role="note" data-sends={notice.sends || undefined}>
+      {notice.sends ? (
+        <CheckCheck aria-hidden size={20} strokeWidth={2} />
+      ) : (
+        <TriangleAlert aria-hidden size={20} strokeWidth={2} />
+      )}
+      <div>
+        <strong>{notice.text}</strong>
+        <span>{notice.reason}</span>
+      </div>
+    </div>
+  )
+}
+
 function NoticeField(p: {
+  name: string | null
   canNotify: boolean
   hasConversation: boolean
+  windowOpen: boolean
   notify: boolean
   setNotify: (v: boolean) => void
   message: string
   setMessage: (v: string) => void
 }) {
   const channel = useChannelName()
-  if (!p.canNotify) {
-    return (
-      <p className="agd-note" role="note">
-        {p.hasConversation
-          ? `Aviso pelo ${channel} indisponível: a janela de 24 h está fechada. Fora dela só um modelo aprovado pode ser enviado.`
-          : `Sem conversa vinculada: o aviso pelo ${channel} não será enviado.`}
-      </p>
-    )
-  }
+  const notice = reviewNotice({
+    name: p.name,
+    channel,
+    hasConversation: p.hasConversation,
+    windowOpen: p.windowOpen,
+    notify: p.notify,
+    what: 'aviso',
+  })
+  if (!p.canNotify) return <NoticeLine notice={notice} />
   return (
     <div className="agd-notice">
+      <NoticeLine notice={notice} />
       <label className="agd-check">
         <input type="checkbox" checked={p.notify} onChange={(e) => p.setNotify(e.target.checked)} />
         <span>Enviar confirmação ao contato pelo {channel}</span>
@@ -2236,12 +2345,12 @@ function AgendarSuccess(props: {
     success.kind === 'signal'
       ? 'Sinal enviado'
       : success.kind === 'waived'
-        ? 'Horário agendado sem sinal'
+        ? 'Horário marcado sem sinal'
         : success.kind === 'rescheduled'
-          ? 'Horário reagendado'
+          ? 'Horário remarcado'
           : success.kind === 'proposed'
           ? 'Link enviado'
-          : 'Horário agendado'
+          : 'Horário marcado'
   const noticeText: Record<NoticeStatus, string> = {
     sent: success.kind === 'signal' ? 'Cobrança enviada' : 'Mensagem enviada',
     failed: 'Não enviada',
@@ -2288,7 +2397,7 @@ function AgendarSuccess(props: {
           </div>
         </dl>
         {success.notice === 'failed' && success.noticeDetail ? (
-          <p className="panel-meta">{success.noticeDetail} O compromisso continua confirmado.</p>
+          <p className="panel-meta">{success.noticeDetail} A marcação continua confirmada.</p>
         ) : null}
         {success.notice === 'proposal_handoff' && success.noticeDetail ? (
           <p className="panel-meta">{success.noticeDetail}</p>

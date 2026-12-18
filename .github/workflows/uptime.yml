@@ -1,4 +1,4 @@
-# Vigia externo da produção (DEC-355, Proposto): chama /api/health de 10 em 10 minutos, de fora da
+# Vigia externo da produção (DEC-355, Confirmado): chama /api/health de 10 em 10 minutos, de fora da
 # Cloudflare, para avisar se o Worker inteiro cair (os vigias de dentro dele não correm então).
 # Aviso = uma issue `producao-fora` atribuída a quem gere o repositório (o GitHub manda e-mail) e o
 # job falha só na primeira corrida em baixo; as seguintes não repetem o aviso. Quando volta, a issue

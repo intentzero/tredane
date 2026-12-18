@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { bootAdminDb } from '../db/test-db'
 import { asyncFromSync } from '../db/admin/async-store'
 import { createSimulatedEmailTransport } from '../email/simulated'
-import { CRON_ALERT_REPEAT_MS, CRON_STALE_MS, runCronWatch } from './cron-watch'
+import { CRON_ALERT_REPEAT_MS, CRON_STALE_MS, runCronWatch, CRON_WATCH_CRON } from './cron-watch'
+import { HEALTH_CRON } from './health-cron'
 
 const NOW = Date.UTC(2026, 11, 17, 15, 5, 0)
 let seq = 0
@@ -80,8 +81,6 @@ describe('runCronWatch', () => {
 describe('gatilhos em wrangler.jsonc', () => {
   it('produção tem o gatilho do vigia e o de saúde; staging não tem o do vigia', async () => {
     const { readFileSync } = await import('node:fs')
-    const { HEALTH_CRON } = await import('./health-cron')
-    const { CRON_WATCH_CRON } = await import('./cron-watch')
     const text = readFileSync('wrangler.jsonc', 'utf8')
     const prod = text.slice(text.indexOf('"production": {'))
     const staging = text.slice(text.indexOf('"staging": {'), text.indexOf('"production": {'))

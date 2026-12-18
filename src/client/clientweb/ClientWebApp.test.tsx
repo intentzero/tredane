@@ -118,6 +118,33 @@ describe('ClientWebApp (C-01, C-09)', () => {
     document.documentElement.removeAttribute('data-accent')
   })
 
+  it('DEC-340: o acento chega ao <html> no mesmo commit que a página (sem janela para uma folha)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/c/exchange')) return new Response('{}', { status: 200 })
+        return new Response(JSON.stringify({ ...STATE, clinicName: 'Clínica Aurora', clinicAccent: 'petroleo' }), {
+          status: 200,
+        })
+      }),
+    )
+    // O observador corre numa microtarefa logo depois de o DOM mudar, antes de o React correr os
+    // efeitos passivos adiados: vê o <html> como uma folha aberta nesse instante o veria.
+    const seen: Array<string | null> = []
+    const observer = new MutationObserver(() => {
+      const root = document.querySelector('.cw-root')
+      if (root?.getAttribute('data-accent') === 'petroleo' && seen.length === 0) {
+        seen.push(document.documentElement.getAttribute('data-accent'), document.title)
+      }
+    })
+    observer.observe(document.body, { subtree: true, attributes: true, childList: true })
+    render(<ClientWebApp />)
+    await screen.findByRole('heading', { name: 'Olá, Marina' })
+    observer.disconnect()
+    expect(seen).toEqual(['petroleo', 'Clínica Aurora'])
+    document.documentElement.removeAttribute('data-accent')
+  })
+
   it('DEC-340: sem logotipo ficam as iniciais', async () => {
     mockApi()
     const { container } = render(<ClientWebApp />)

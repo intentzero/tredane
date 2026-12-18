@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { useVisualViewportSheet } from '../../ui/useVisualViewportSheet'
 
 /**
@@ -22,7 +23,7 @@ export function ClinicSheet({
   children: ReactNode
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   // Desktop: painel lateral — não aplicar o pin do visualViewport.
   const sheetStyle = useVisualViewportSheet(isOpen && !wide, { mode: 'lift' })
   // Ao abrir, o foco vai para o título (#251); ao fechar, o react-aria devolve a quem abriu.

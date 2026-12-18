@@ -16,6 +16,8 @@ import type {
   ServiceRow,
   ServiceComboInput,
   ServiceZoneInput,
+  SetDateHoursInput,
+  SetDateHoursResult,
   SetWeeklyWindowsInput,
   UpdateAbuseLimitsInput,
   UpsertResourceInput,
@@ -124,6 +126,8 @@ export type ClinicConfigGateway = {
     caller: ClinicCaller,
     input: SetWeeklyWindowsInput,
   ): Promise<WeeklyWindowRow[]>
+  /** DEC-369: horário diferente numa data. */
+  setDateHours(caller: ClinicCaller, input: SetDateHoursInput): Promise<SetDateHoursResult>
   createBlock(caller: ClinicCaller, input: CreateBlockInput): Promise<CreateBlockResult>
   deleteBlock(caller: ClinicCaller, blockId: string): Promise<{ ok: true }>
   /** DEC-075 / S5 — «Permitir os dois» no bloco (só responsável). */
@@ -248,6 +252,9 @@ export function createMemoryClinicConfigGateway(
     },
     async setWeeklyWindows(caller, input) {
       return clinicConfig.setWeeklyWindowsOp(db, caller, input, clock)
+    },
+    async setDateHours(caller, input) {
+      return clinicConfig.setDateHoursOp(db, caller, input, clock)
     },
     async createBlock(caller, input) {
       return clinicConfig.createBlockOp(db, caller, input, clock)

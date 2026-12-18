@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bootAdminDb } from '../db/test-db'
 import { createControllableClock } from '../db/clock'
-import {
-  assertSafePushPayload,
-  buildNeedsPersonPayload,
-  buildNewConversationPayload,
-  buildNewMessagePayload,
-} from './send'
+import { assertSafePushPayload, buildNeedsPersonPayload, buildNewConversationPayload, buildNewMessagePayload, buildTestPushPayload } from './send'
 import {
   deletePushSubscriptionsForMember,
   listNewConversationSubscriptions,
@@ -242,7 +237,6 @@ describe('push / PWA (#42)', () => {
 
 describe('aviso de teste (DEC-248(1))', () => {
   it('corpo fixo com a clínica e passa a guarda de payload', async () => {
-    const { buildTestPushPayload, assertSafePushPayload } = await import('./send')
     const p = buildTestPushPayload({ tenantId: 't1', tenantName: 'Clínica Aurora' })
     expect(p).toMatchObject({
       kind: 'test',

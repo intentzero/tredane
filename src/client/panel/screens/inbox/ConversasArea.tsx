@@ -12,14 +12,16 @@ import { useTenant } from '../../tenant/TenantContext'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import type { ConversasSection } from '../../routes'
 import { InboxContactScreen } from './InboxContact'
+import { fichaContactOf } from './fichaPrefetch'
 import { InboxList } from './InboxList'
 import { InboxThread } from './InboxThread'
 import { AgendarScreen, type AgendarDraft } from '../agenda/AgendarScreen'
 import { AgendarMinimizeContext } from '../agenda/AgendarSteps'
-import { ShellIdentity, useOnline } from '../../shell/ShellIdentity'
+import { ShellIdentity } from '../../shell/ShellIdentity'
 import { InboxRealtimeProvider } from '../../realtime/InboxRealtime'
 import { friendlyError } from '../../copy/errors'
 import { useOutsideClose } from '../../ui/useOutsideClose'
+import { MEDIA } from '../../ui/breakpoints'
 import { useVisualViewportSheet } from '../../ui/useVisualViewportSheet'
 import { consumeAgendarOpen } from './agendarFocus'
 import { useDetailEntry } from '../../../ui/stepMotion'
@@ -32,6 +34,8 @@ type Props = {
   contactId?: string
   /** `?filtro=minhas` (DEC-271(a)): a lista abre em «Minhas». */
   filter?: 'mine'
+  /** Ficha aberta pela folha da etapa (`?etapa=`): o «Voltar» devolve a ela. */
+  fromOpportunityId?: string
 }
 
 /** Quem vê, por sessão (o `api` muda quando a sessão muda). */
@@ -58,6 +62,7 @@ export function ConversasArea({
   conversationId,
   contactId,
   filter,
+  fromOpportunityId,
 }: Props) {
   const { api, status, authMode } = useAuthSession()
   const { generation, active } = useTenant()
@@ -93,9 +98,11 @@ export function ConversasArea({
   if (!api || status.phase !== 'ready') {
     return <LoadingState label="Preparando sessão…" />
   }
-  if (!viewerId) {
+  // DEC-359 (ii): a ficha não depende de quem vê; só a lista e a conversa esperam por isso.
+  if (!viewerId && section !== 'contato') {
     return <LoadingState label="Identificando você…" />
   }
+  const viewer = viewerId ?? ''
 
   const sectionView = (staffDisplayName: string | null) => (
     <ConversasSectionView
@@ -104,9 +111,10 @@ export function ConversasArea({
       conversationId={conversationId}
       contactId={contactId}
       filter={filter}
+      fromOpportunityId={fromOpportunityId}
       api={api}
       generation={generation}
-      viewerId={viewerId}
+      viewerId={viewer}
       isOwner={isOwner}
       staffDisplayName={staffDisplayName}
     />
@@ -118,11 +126,11 @@ export function ConversasArea({
       {authMode === 'clerk' ? (
         <ClerkStaffDisplayName>
           {(clerkName) =>
-            sectionView(clerkName ?? synthStaffFirstName(viewerId))
+            sectionView(clerkName ?? synthStaffFirstName(viewer))
           }
         </ClerkStaffDisplayName>
       ) : (
-        sectionView(synthStaffFirstName(viewerId))
+        sectionView(synthStaffFirstName(viewer))
       )}
     </InboxRealtimeProvider>
   )
@@ -134,6 +142,7 @@ function ConversasSectionView({
   conversationId,
   contactId,
   filter,
+  fromOpportunityId,
   api,
   generation,
   viewerId,
@@ -181,6 +190,7 @@ function ConversasSectionView({
         <ContactViaConversation
           tenantId={tenantId}
           conversationId={conversationId}
+          fromOpportunityId={fromOpportunityId}
           api={api}
           generation={generation}
           isOwner={isOwner}
@@ -200,6 +210,7 @@ function ConversasSectionView({
         tenantId={tenantId}
         contactId={resolvedContactId}
         conversationId={conversationId}
+        fromOpportunityId={fromOpportunityId}
         api={api}
         generation={generation}
         isOwner={isOwner}
@@ -233,7 +244,7 @@ function ConversasSectionView({
 }
 
 /** Abaixo disto o painel do contato abre fechado (acima, abre aberto). */
-export const CONTACT_INLINE_QUERY = '(min-width: 1280px)'
+export const CONTACT_INLINE_QUERY = MEDIA.desktop
 
 const PANEL_KEY = 'tredane.contactPanel'
 
@@ -712,7 +723,7 @@ function ConversasAgendarPanel({
   )
 }
 
-const WIDE_QUERY = '(min-width: 1024px)'
+const WIDE_QUERY = MEDIA.wide
 
 function useMediaQuery(query: string): boolean {
   const get = () =>
@@ -752,6 +763,7 @@ function useWideLayout(): boolean {
 function ContactViaConversation({
   tenantId,
   conversationId,
+  fromOpportunityId,
   api,
   generation,
   isOwner,
@@ -759,16 +771,25 @@ function ContactViaConversation({
 }: {
   tenantId: string
   conversationId: string
+  fromOpportunityId?: string
   api: NonNullable<ReturnType<typeof useAuthSession>['api']>
   generation: number
   isOwner: boolean
   /** DEC-162 / DEC-074: Agendar no painel da conversa (desktop). */
   onAgendar?: () => void
 }) {
-  const [contactId, setContactId] = useState<string | null>(null)
+  // DEC-359 (ii): quem abriu a ficha já disse o contato; sem isso, pergunta-se à conversa.
+  const [contactId, setContactId] = useState<string | null>(() =>
+    fichaContactOf(api, tenantId, generation, conversationId),
+  )
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const told = fichaContactOf(api, tenantId, generation, conversationId)
+    if (told) {
+      setContactId(told)
+      return
+    }
     let cancelled = false
     void api
       .getInboxConversation(tenantId, conversationId, {}, {
@@ -797,6 +818,7 @@ function ContactViaConversation({
       tenantId={tenantId}
       contactId={contactId}
       conversationId={conversationId}
+      fromOpportunityId={fromOpportunityId}
       api={api}
       generation={generation}
       isOwner={isOwner}
@@ -811,7 +833,6 @@ function ContactViaConversation({
  */
 function ConversasListHead({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   const { active, listState } = useTenant()
-  const online = useOnline()
   if (active.phase !== 'ready') return null
   const ctx = active.context
   return (
@@ -823,7 +844,6 @@ function ConversasListHead({ onShowShortcuts }: { onShowShortcuts: () => void })
           name={ctx.name}
           area="conversas"
           tenants={listState.phase === 'ready' ? listState.tenants : []}
-          offline={!online}
         />
       </div>
       {/* DEC-343: a porta visível dos atalhos (também abre com ?). */}

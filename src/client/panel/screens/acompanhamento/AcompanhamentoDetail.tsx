@@ -9,8 +9,7 @@ import {
   STAGE_LABELS,
   STAGE_ORDER,
   STAGE_TAB_LABELS,
-  appointmentLine,
-  linkedMissed,
+  appointmentFact,
   contactLabel,
   relativeTime,
 } from './format'
@@ -24,6 +23,7 @@ import { useClinicTimezone } from '../../clinicTimezone'
 import { friendlyError } from '../../copy/errors'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { useStaffLabel } from '../../team/TeamDirectory'
+import { prefetchFicha } from '../inbox/fichaPrefetch'
 
 type Props = {
   tenantId: string
@@ -162,6 +162,22 @@ export function AcompanhamentoDetail({
     : data.stage === 'em_atendimento' && data.hasPendingPix
       ? 'Aguardando Pix'
       : null
+  // «Próximo» só com horário que ainda não começou; o ligado que passou é «Último».
+  const appointment = appointmentFact(
+    data.linkedAppointment,
+    data.nextAppointmentStartsAt,
+    data.missingAppointment,
+    Date.now(),
+    (ms) =>
+      new Date(ms).toLocaleString('pt-BR', {
+        weekday: 'short',
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: timezone,
+      }),
+  )
   const openConversation = () =>
     navigatePanel({
       kind: 'area',
@@ -170,7 +186,17 @@ export function AcompanhamentoDetail({
       section: 'thread',
       conversationId: data.conversationId,
     })
-  const openContact = () =>
+  // DEC-359 (ii): a ficha pede os dados ao carregar em «Ver contato», antes de largar.
+  const prefetchContact = () =>
+    prefetchFicha({
+      api,
+      tenantId,
+      generation,
+      contactId: data.contactId,
+      conversationId: data.conversationId,
+    })
+  const openContact = () => {
+    prefetchContact()
     navigatePanel({
       kind: 'area',
       area: 'conversas',
@@ -178,7 +204,9 @@ export function AcompanhamentoDetail({
       section: 'contato',
       conversationId: data.conversationId,
       contactId: data.contactId,
+      fromOpportunityId: opportunityId,
     })
+  }
 
   return (
     <div className="acomp-detail acomp-detail--v2">
@@ -267,23 +295,8 @@ export function AcompanhamentoDetail({
             <dd>{relativeTime(data.lastInteractionAt)}</dd>
           </div>
           <div className="acomp-d-facts-wide">
-            <dt>Próximo compromisso</dt>
-            <dd>
-              {data.linkedAppointment && !linkedMissed(data.linkedAppointment)
-                ? new Date(data.linkedAppointment.startsAt).toLocaleString('pt-BR', {
-                    weekday: 'short',
-                    day: '2-digit',
-                    month: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZone: timezone,
-                  })
-                : appointmentLine(
-                    data.linkedAppointment?.startsAt,
-                    data.missingAppointment,
-                    linkedMissed(data.linkedAppointment),
-                  )}
-            </dd>
+            <dt>{appointment.label}</dt>
+            <dd>{appointment.value}</dd>
             {data.missingAppointment ? (
               <Button
                 className="panel-btn-primary panel-btn-accent acomp-d-fact-action"
@@ -347,7 +360,7 @@ export function AcompanhamentoDetail({
       </div>
 
       <footer className="acomp-d-foot">
-        <Button className="acomp-d-round" aria-label={`Ver contato de ${name}`} onPress={openContact}>
+        <Button className="acomp-d-round" aria-label={`Ver contato de ${name}`} onPressStart={prefetchContact} onPress={openContact}>
           <UserRound aria-hidden size={20} strokeWidth={2} />
         </Button>
         <Button className="panel-btn-primary acomp-d-main" onPress={openConversation}>

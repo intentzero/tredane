@@ -1,12 +1,13 @@
-import { ChevronLeft, ChevronRight, DoorOpen, Plus, UsersRound } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, DoorOpen, ListFilter, Plus, UsersRound } from 'lucide-react'
 import { lastAgendaView, rememberAgendaView } from './agendaView'
 import { useTabReset } from '../../shell/tabReselect'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Button, Dialog, DialogTrigger, Popover, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import {
   PanelApiError,
   type AgendaAppointmentItem,
   type AgendaViewResponse,
+  type AgendaWait,
   type ClinicConfigSnapshot,
   type PanelApi,
   type ScheduleHold,
@@ -23,7 +24,9 @@ import { useVisiblePolling } from '../../ui/useVisiblePolling'
 import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useOnline } from '../../shell/ShellIdentity'
-import { AgendaContext } from './AgendaContext'
+import { AgendaContext, AgendaFilters, AgendaNextCard } from './AgendaContext'
+import { AgendaDayFoot } from './AgendaDayFoot'
+import { AgendaMiniMonth } from './AgendaMiniMonth'
 import { AgendaDayTeam } from './AgendaDayTeam'
 import { GROUP_BY_PREF, asGroupBy, hourWidthFor, layoutOf, lineRowsOf, readGroupBy, writeGroupBy, type GroupBy, type LineRow } from './lineRows'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
@@ -37,6 +40,7 @@ import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
 import { AgendarScreen } from './AgendarScreen'
 import { ghostItem, isAgendarGhost, type AgendarPick, type AgendarSelection } from './agendarGhost'
+import { useFollowGhost, useHighlightBooked } from './agendarFollow'
 import { AgendaNewIdsContext, AgendaNoveltiesStrip, NewPill } from './Novelties'
 import { markAgendaSeen, useAgendaNovelties } from '../../agendaNovelties'
 import { SelfBlockSheet } from './SelfBlockSheet'
@@ -156,6 +160,9 @@ export function AgendaDayWeek({
   const [agendarSel, setAgendarSel] = useState<AgendarSelection | null>(null)
   /** DEC-320 (5): o livre tocado na agenda, que preenche «Quando» no painel. */
   const [agendarPick, setAgendarPick] = useState<AgendarPick | null>(null)
+  /** DEC-372 (2): a marcação acabada de fazer no painel, a destacar quando chegar. */
+  const [agendarBooked, setAgendarBooked] = useState<string | null>(null)
+  const agendarRoot = useRef<HTMLDivElement | null>(null)
   const [blockOpen, setBlockOpen] = useState(false)
   // DEC-327 (5)(c): o campo rápido do valor depois de «Chegou» (só a responsável).
   const [chargePrompt, setChargePrompt] = useState<ChargedPromptTarget | null>(null)
@@ -216,6 +223,9 @@ export function AgendaDayWeek({
   const returnFocus = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
   const panelOpen = wide && openId != null
+  // DEC-372 (1): no Dia do desktop o horário abre por baixo da linha do tempo, ao lado de
+  // «Precisa de você», e não por cima da agenda; o mês e os filtros saem da coluna.
+  const dayWide = wide && routeView === 'day' && !agendar && !readOnly
   // DEC-324: trocar de horário com o painel aberto, o conteúdo esmaece e sobe 8 px.
   useDetailEntry(panelRef, panelOpen ? openId : null, { fromEmpty: false })
   // DEC-250: no celular o horário abre numa folha por cima do dia.
@@ -224,12 +234,14 @@ export function AgendaDayWeek({
   const lastSheetId = useRef<string | null>(null)
   if (openId != null) lastSheetId.current = openId
   const sheetId = sheetOpen ? openId : lastSheetId.current
-  useOutsideClose(panelRef, () => closePanel(), panelOpen)
+  // O horário ao lado da fila não tapa nada: só fecha com × ou Esc (e tocar de novo no bloco).
+  useOutsideClose(panelRef, () => closePanel(), panelOpen && !dayWide)
 
   // Esc fecha o painel; o foco vai ao painel ao abrir e volta ao item ao fechar.
   useEffect(() => {
     if (!panelOpen) return
     panelRef.current?.focus({ preventScroll: true })
+    if (dayWide) panelRef.current?.scrollIntoView?.({ block: 'nearest' })
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented) closePanel()
     }
@@ -286,6 +298,8 @@ export function AgendaDayWeek({
         version: result.version,
         chargedCents: result.attendance === 'arrived' ? a.chargedCents : null,
       }))
+      // DEC-372 (1): «Precisa de você» é do servidor; relê para a fila e o Início ficarem iguais.
+      void load()
     } catch {
       if (pendingAttendance.current.get(id)?.seq !== seq) return
       pendingAttendance.current.delete(id)
@@ -477,6 +491,18 @@ export function AgendaDayWeek({
     if (!ghostDay) return
     setDate((cur) => (view === 'day' ? ghostDay : ghostDay < cur || ghostDay > shiftCivil(cur, 6) ? ghostDay : cur))
   }, [ghostDay, view])
+  // DEC-372 (2): a agenda vai até à hora do tracejado; depois de confirmar, o bloco da marcação
+  // toma o lugar do tracejado (quando a agenda a traz) e destaca-se uma vez.
+  const bookedArrived =
+    agendarBooked != null &&
+    agendarSel != null &&
+    (data?.appointments ?? []).some(
+      (a) => a.id === agendarBooked && a.startsAt === agendarSel.slot.startsAt && a.status !== 'cancelled',
+    )
+  const ghostKey =
+    agendar && agendarSel && !bookedArrived ? `${agendarSel.slot.startsAt}:${agendarSel.slot.professionalId}` : null
+  useFollowGhost(agendarRoot, ghostKey, data)
+  useHighlightBooked(agendarRoot, agendarBooked, bookedArrived)
 
   // «ao vivo» na legenda do dia no celular (DEC-316 B); antes do retorno cedo (regra dos hooks).
   const online = useOnline()
@@ -508,7 +534,7 @@ export function AgendaDayWeek({
     )
   }
 
-  const ghost = agendar && agendarSel ? ghostItem(agendarSel) : null
+  const ghost = agendar && agendarSel && !bookedArrived ? ghostItem(agendarSel) : null
   const allAppointments = [
     ...(data?.appointments ?? []).filter((a) => a.status !== 'cancelled'),
     ...(ghost ? [ghost] : []),
@@ -646,19 +672,16 @@ export function AgendaDayWeek({
     (byDay.get(date) ?? []).filter((a) => a.professionalId === id && !isAgendarGhost(a)).length
   const roomCountOf = (id: string) =>
     (byDay.get(date) ?? []).filter((a) => a.roomResourceId === id && !isAgendarGhost(a)).length
-  // DEC-235 (3) / DEC-236 / DEC-250: «Precisa de você» — coluna no desktop, faixa no celular.
-  const needsAttendance =
-    canMarkAttendance && !readOnly
-      ? (byDay.get(today) ?? []).filter((a) => attendancePending(a, now)).sort((a, b) => a.startsAt - b.startsAt)
-      : []
-  const needsPix = readOnly
+  // DEC-372 (1): «Precisa de você» é a lista do servidor, a mesma que o Início conta (Pix,
+  // presença perguntada e presença de hoje por marcar), relativa a agora e não ao dia à vista.
+  // A presença marcada aqui sai já (cartão otimista); a próxima leitura confirma.
+  const waits: AgendaWait[] = readOnly
     ? []
-    : (data?.pendingPix ?? []).filter((p) => {
-        const civil = civilDayOf(p.startsAt, timezone)
-        return (
-          (view === 'week' ? weekDays.includes(civil) : civil === date)
-          && (selected.length === 0 || selected.includes(p.professionalId))
-        )
+    : (data?.waits ?? []).filter((w) => {
+        if (w.kind !== 'attendance') return true
+        if (!canMarkAttendance) return false
+        const local = data?.appointments.find((a) => a.id === w.appointmentId)
+        return !local || (local.status === 'confirmed' && local.attendance == null)
       })
   const openConversation = (conversationId: string) =>
     navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId })
@@ -696,6 +719,16 @@ export function AgendaDayWeek({
   const lineItems = view === 'day' ? (byDay.get(date) ?? []).filter(passesFilters) : [...weekItems.values()].flat()
   const lineRows = lineRowsOf(groupBy, shownPros, professionals, shownRooms, rooms, lineItems)
 
+  const toggle = (set: (fn: (cur: string[]) => string[]) => void, id: string) =>
+    set((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
+  const filterCount = selected.length + selectedRooms.length
+  const monthMarks = agendaMonthMarks(
+    monthData?.appointments ?? [],
+    monthData?.holds ?? [],
+    monthData?.timezone ?? timezone,
+    selected,
+    selectedRooms,
+  )
   // DEC-170: no desktop, navegação, data, Dia/Semana e Agendar vão para o
   // cabeçalho do shell; no celular, uma linha (data + Dia/Semana) e a faixa
   // de dias com setas de semana.
@@ -807,6 +840,63 @@ export function AgendaDayWeek({
     </ToggleButtonGroup>
   )
 
+  // DEC-372 (1): por baixo da linha do tempo (ou ao lado da coluna larga de uma profissional),
+  // «Precisa de você» e o horário aberto, que já não tapa o dia.
+  const dayFoot = dayWide ? (
+    <AgendaDayFoot
+      timezone={timezone}
+      now={now}
+      professionals={professionals}
+      waits={waits}
+      holds={holds}
+      onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
+      onOpenConversation={openConversation}
+      onOpen={(id) => openAppointment(id)}
+      onOpenHold={(h) =>
+        navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId: h.conversationId })
+      }
+      detailRef={panelRef}
+      detailOpen={panelOpen}
+      detail={
+        panelOpen ? (
+          <CompromissoScreen
+            key={openId}
+            tenantId={tenantId}
+            appointmentId={openId!}
+            api={api}
+            generation={generation}
+            isOwner={isOwner}
+            inline
+            onClose={closePanel}
+            onChanged={() => void load()}
+            onSetAttendance={canMarkAttendance ? (id, attendance) => void setAttendance(id, attendance) : undefined}
+          />
+        ) : nextToday ? (
+          <AgendaNextCard
+            next={nextToday}
+            now={now}
+            timezone={timezone}
+            api={api}
+            tenantId={tenantId}
+            onOpen={(id) => openAppointment(id)}
+            onOpenConversation={openConversation}
+          />
+        ) : (
+          <p className="agenda-dayfoot-hint">Toque num horário para ver aqui quem vem, o que faz e o que fazer.</p>
+        )
+      }
+    />
+  ) : null
+  const withFoot = (timeline: ReactNode, shape: 'lines' | 'column') =>
+    dayFoot ? (
+      <div className={`agenda-daywide agenda-daywide--${shape}`}>
+        {timeline}
+        {dayFoot}
+      </div>
+    ) : (
+      timeline
+    )
+
   const work = (
     <div className="agenda-day" data-screen={view === 'week' ? 'm13-semana' : 'm06-agenda'}>
       {narrow ? (
@@ -892,14 +982,78 @@ export function AgendaDayWeek({
             </div>
             {/* Abaixo de 1440 px a barra não tem lugar para a data por extenso: mostra a forma
                 curta do celular e o leitor de tela continua a ler a longa. */}
+            {dayWide ? (
+              // DEC-372 (1): o mês saiu da coluna; abre a partir da data, no próprio cabeçalho.
+              <h2 className="agenda-bar-title agenda-bar-title--pick">
+                <DialogTrigger>
+                  <Button className="agenda-bar-datebtn" aria-label={`${subtitle}. Escolher outro dia`}>
+                    <CalendarDays aria-hidden size={18} strokeWidth={2} />
+                    <span className="agenda-bar-title-full">{subtitle}</span>
+                    <span className="agenda-bar-title-short" aria-hidden="true">
+                      {formatShortDate(date, timezone)}
+                    </span>
+                  </Button>
+                  <Popover className="panel-popover agenda-pop" placement="bottom start">
+                    <Dialog className="agenda-pop-dialog" aria-label="Escolher dia">
+                      {({ close }) => (
+                        <AgendaMiniMonth
+                          date={date}
+                          today={today}
+                          timezone={timezone}
+                          marks={monthMarks}
+                          onViewMonth={onViewMonth}
+                          onPick={(day) => {
+                            setDate(day)
+                            close()
+                          }}
+                        />
+                      )}
+                    </Dialog>
+                  </Popover>
+                </DialogTrigger>
+              </h2>
+            ) : (
             <h2 className="agenda-bar-title">
               <span className="agenda-bar-title-full">{subtitle}</span>
               <span className="agenda-bar-title-short" aria-hidden="true">
                 {view === 'week' ? formatShortDateRange(weekDays[0]!, weekDays[6]!, timezone) : formatShortDate(date, timezone)}
               </span>
             </h2>
+            )}
             {onToday ? <span className="agenda-bar-badge">Hoje</span> : null}
             <span className="agenda-bar-spacer" />
+            {dayWide && (professionals.length > 1 || rooms.length > 1) ? (
+              // DEC-372 (1): os filtros por profissional e sala, que viviam na coluna, ficam aqui.
+              <DialogTrigger>
+                <Button
+                  className={`agenda-bar-btn agenda-bar-filter${filterCount > 0 ? ' is-on' : ''}`}
+                  aria-label={filterCount > 0 ? `Filtrar, ${filterCount} ${filterCount === 1 ? 'filtro' : 'filtros'}` : 'Filtrar'}
+                >
+                  <ListFilter aria-hidden size={18} strokeWidth={2} />
+                  <span>Filtrar</span>
+                  {filterCount > 0 ? <span className="agenda-bar-filter-count" aria-hidden>{filterCount}</span> : null}
+                </Button>
+                <Popover className="panel-popover agenda-pop" placement="bottom end">
+                  <Dialog className="agenda-pop-dialog agenda-pop-filters" aria-label="Filtrar a agenda">
+                    <AgendaFilters
+                      professionals={professionals}
+                      rooms={rooms}
+                      selectedPros={selected}
+                      selectedRooms={selectedRooms}
+                      countOf={countOf}
+                      roomCountOf={roomCountOf}
+                      roomTone={tones === 'room' ? (id) => roomTone(rooms, id) : undefined}
+                      onTogglePro={(id) => toggle(setSelected, id)}
+                      onToggleRoom={(id) => toggle(setSelectedRooms, id)}
+                      onClearFilters={() => {
+                        setSelected([])
+                        setSelectedRooms([])
+                      }}
+                    />
+                  </Dialog>
+                </Popover>
+              </DialogTrigger>
+            ) : null}
             {viewToggle}
             {showGroupBy ? groupBySwitch : null}
             {readOnly && highlightProfessionalId ? (
@@ -980,8 +1134,7 @@ export function AgendaDayWeek({
           timezone={timezone}
           now={now}
           professionals={professionals}
-          attendance={needsAttendance}
-          pendingPix={needsPix}
+          waits={waits}
           onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
           onOpenConversation={openConversation}
           onOpen={(id) => openAppointment(id)}
@@ -1058,6 +1211,7 @@ export function AgendaDayWeek({
             onOpenConversation={readOnly ? undefined : openConversation}
           />
         ) : dayTeam ? (
+          withFoot(
           <AgendaDayTeam
             rows={lineRows}
             toneOfItem={tones === 'room' ? toneOfItem : undefined}
@@ -1072,8 +1226,12 @@ export function AgendaDayWeek({
             onPickRow={pickRow}
             onScheduleAt={goScheduleAt}
             highlightProfessionalId={highlightProfessionalId}
-          />
+            fit={dayWide}
+          />,
+          'lines',
+          )
         ) : view === 'day' ? (
+          withFoot(
           <DayGrid
             items={(byDay.get(date) ?? []).filter(passesFilters)}
             professionals={shownPros}
@@ -1093,7 +1251,9 @@ export function AgendaDayWeek({
             allRooms={rooms}
             mode={groupBy}
             toneOfItem={tones === 'room' ? toneOfItem : undefined}
-          />
+          />,
+          'column',
+          )
         ) : (
           <>
             {narrow ? null : (
@@ -1105,7 +1265,7 @@ export function AgendaDayWeek({
               byDay={summaryItems}
               availability={weekAvailability}
               selected={selected}
-              needs={needsAttendance.length + needsPix.length}
+              needs={waits.length}
             />
             )}
             <AgendaWeekGrid
@@ -1174,7 +1334,7 @@ export function AgendaDayWeek({
         />
       ) : null}
       {narrow && !readOnly && sheetId ? (
-        <AgendaSheet isOpen={sheetOpen} label="Compromisso" onClose={closePanel}>
+        <AgendaSheet isOpen={sheetOpen} label="Marcação" onClose={closePanel}>
           <CompromissoScreen
             key={sheetId}
             tenantId={tenantId}
@@ -1213,7 +1373,7 @@ export function AgendaDayWeek({
   if (agendar) {
     // DEC-320 (4): o painel de 456 px à direita; a agenda encolhe e continua clicável.
     return (
-      <div className="agenda-with-agendar">
+      <div className="agenda-with-agendar" ref={agendarRoot}>
         {work}
         <aside className="agenda-agendar-panel" aria-label="Agendar horário">
           <AgendarScreen
@@ -1225,6 +1385,10 @@ export function AgendaDayWeek({
                 navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: view === 'week' ? 'semana' : 'dia', date }),
               onSelection: setAgendarSel,
               pick: agendarPick,
+              onBooked: (id) => {
+                setAgendarBooked(id)
+                void load()
+              },
             }}
           />
         </aside>
@@ -1249,8 +1413,10 @@ export function AgendaDayWeek({
           })
       : []
 
-  const toggle = (set: (fn: (cur: string[]) => string[]) => void, id: string) =>
-    set((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
+  // DEC-372 (1): no Dia, o dia ocupa a largura; o mês e os filtros vivem no cabeçalho e o
+  // horário aberto fica por baixo da linha do tempo (`dayFoot`).
+  if (dayWide) return <div className="agenda-wide agenda-wide--day">{work}</div>
+
   return (
     <div className="agenda-wide">
       <AgendaContext
@@ -1264,18 +1430,11 @@ export function AgendaDayWeek({
         selectedRooms={selectedRooms}
         countOf={countOf}
         roomCountOf={roomCountOf}
-        monthMarks={agendaMonthMarks(
-          monthData?.appointments ?? [],
-          monthData?.holds ?? [],
-          monthData?.timezone ?? timezone,
-          selected,
-          selectedRooms,
-        )}
+        monthMarks={monthMarks}
         onViewMonth={onViewMonth}
         holds={holds}
-        needsYou={needsAttendance}
+        waits={waits}
         onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
-        pendingPix={needsPix}
         onOpenConversation={openConversation}
         next={nextToday}
         api={api}
@@ -1302,7 +1461,7 @@ export function AgendaDayWeek({
           ref={panelRef}
           tabIndex={-1}
           className="agenda-panel"
-          aria-label="Compromisso"
+          aria-label="Marcação"
         >
           <CompromissoScreen
             key={openId}
@@ -1547,6 +1706,7 @@ function DayGrid({
           <div
             key={item.id}
             role="listitem"
+            data-appointment-id={item.id}
             className={`agenda-block-wrap${mark ? ` agenda-block-wrap--attendance agenda-block-wrap--att-${attendanceMarked(item) ? 'done' : 'pending'}${height < 60 ? ' agenda-block-wrap--short' : ''}` : ''}`}
             style={{
               top,

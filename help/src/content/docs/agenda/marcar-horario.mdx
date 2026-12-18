@@ -5,7 +5,7 @@ papel: [equipe, responsavel]
 telas: [TEL-04, TEL-05]
 jornadas: [JRN-03]
 estado: confirmado
-revisado: 2026-12-15
+revisado: 2026-12-18
 sidebar:
   order: 1
 ---
@@ -26,14 +26,14 @@ O Agendar faz uma pergunta de cada vez. No celular e no tablet abre já na prime
 2. **Cliente.** Se começou pela Agenda, busque o cliente pelo nome ou telefone. A partir da conversa ele já vem preenchido, com <span class="ui">Alterar</span>, e o Agendar começa no serviço.
 3. **Serviço.** Busque pelo nome ou escolha em <span class="ui">Já fez antes</span>, que mostra os serviços que o cliente já fez. Se o serviço tem variantes para os dois públicos, escolha <span class="ui">Para quem</span> (Feminino ou Masculino) e depois as variantes; toque em <span class="ui">Continuar</span>.
 4. Se o serviço tiver combos, um toque em <span class="ui">Atalho de pacote</span> marca todas as variantes do combo. O preço do combo aparece como «Combo aplicado», com a economia.
-5. **Quando.** Escolha o dia e o horário; cada horário diz quem atende. Para uma profissional em especial, troque <span class="ui">Qualquer profissional</span> pelo nome dela. <span class="ui">Mais cedo livre</span> mostra o primeiro horário dos próximos 14 dias; <span class="ui">Ver mês</span> abre o calendário. Toque em <span class="ui">Continuar</span>.
-6. **Tudo certo?** Confira cliente, serviço, quando e total. <span class="ui">Alterar</span> em cada linha volta à pergunta.
+5. **Quando.** O primeiro dia com horários livres já vem escolhido. Escolha o horário (ou outro dia); cada horário diz quem atende. Um dia sem horários diz porquê, por exemplo «Hoje já fechou». Para uma profissional em especial, troque <span class="ui">Qualquer profissional</span> pelo nome dela. <span class="ui">Mais cedo livre</span> mostra o primeiro horário dos próximos 14 dias; <span class="ui">Ver mês</span> abre o calendário. Toque em <span class="ui">Continuar</span>.
+6. **Tudo certo?** Confira o cliente (com o telefone), o serviço (com a duração), quando (dia, hora, profissional e sala) e o total. <span class="ui">Alterar</span> em cada linha volta à pergunta. Por baixo, o aviso diz se o cliente recebe a mensagem pelo WhatsApp e porquê; se não recebe, avise por outro meio. Toque em <span class="ui">Confirmar horário</span>.
 
 </Steps>
 
 ## No computador
 
-A partir de 1024 px, o Agendar abre num painel à direita e a agenda continua à vista. O horário escolhido aparece tracejado na agenda, no Dia e na Semana, até ser marcado. Clicar num espaço livre da agenda preenche **Quando** com essa hora e essa profissional.
+A partir de 1024 px, o Agendar abre num painel à direita e a agenda continua à vista. A agenda vai até ao dia e à hora escolhidos e mostra o horário tracejado, no Dia e na Semana, até ser marcado. Depois de confirmar, o tracejado dá lugar à marcação, que se destaca uma vez. Clicar num espaço livre da agenda preenche **Quando** com essa hora e essa profissional.
 
 <Captura src={capAgendaAgendar} alt="Agendar no celular: a primeira pergunta, «Para quem é?», com a busca e a lista de clientes; no topo, fechar e o passo 1 de 4." />
 
@@ -46,7 +46,7 @@ Em «Tudo certo?», com conversa e sem sinal, aparecem duas opções:
 
 Com sinal, só o link: o horário fica reservado quando o Pix for pago.
 
-Sem conversa ligada, o horário é marcado direto e o cliente não recebe aviso pelo WhatsApp.
+Sem conversa ligada, o horário é marcado direto e o cliente não recebe aviso pelo WhatsApp: «Tudo certo?» diz «… não tem conversa aberta: avise por outro meio.»
 
 <Aside type="note" title="Serviço com sinal">
 O horário só é reservado quando o Pix for pago; até lá continua livre para outras pessoas. Para enviar o sinal, abra o Agendar a partir da conversa.

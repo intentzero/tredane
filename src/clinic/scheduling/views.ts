@@ -21,6 +21,7 @@ import type {
   AppointmentListItem,
 } from './booking-types'
 import { buildAgendaAvailability } from './agenda-availability'
+import { listAgendaWaits } from './waits'
 import { PRESENCE_COLUMNS, presenceViewFromRow, type PresenceSql } from './presence-plan'
 import { HOLD_SELECT, mapHold, type HoldSql, type ScheduleHoldView } from './hold-rows'
 import {
@@ -217,6 +218,7 @@ export function queryAgendaViewOp(
       input.professionalId ?? null,
       clock.nowMs(),
     ),
+    waits: input.view === 'month' ? [] : listAgendaWaits(db, meta.tenantId, timezone, clock.nowMs()),
     availability:
       input.view === 'month'
         ? []

@@ -1,5 +1,6 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Ellipsis, Eye, EyeOff, MessageCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { nextUpcoming, splitByNow } from '../../upcoming'
 import { useAgendaChangedTick } from '../../agendaNovelties'
 import { eventConcernsContact, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { requestAgendarOpen } from './agendarFocus'
@@ -10,6 +11,8 @@ import {
   type PanelApi,
 } from '../../api'
 import { navigatePanel } from '../../routes'
+import { fichaAfterDeleteRoute, fichaBackRoute } from './fichaBack'
+import { forgetFicha, peekFicha, takeFicha } from './fichaPrefetch'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
 import { ContactSexField } from './ContactProfileSection'
@@ -37,6 +40,8 @@ type Props = {
    * Mesmo conteúdo canónico (Opção C Confirmada).
    */
   origin?: 'conversas' | 'clientes'
+  /** Aberta pela folha do contato em andamento: o «Voltar» devolve a essa folha. */
+  fromOpportunityId?: string
   /**
    * DEC-162 / DEC-074: quando o Contato está no contexto da conversa (painel desktop),
    * Agendar abre o fluxo in-context do pai em vez de ir para a área Agenda.
@@ -98,12 +103,17 @@ export function InboxContactScreen({
   generation,
   isOwner,
   origin = 'conversas',
+  fromOpportunityId,
   onAgendar,
 }: Props) {
+  const backRoute = fichaBackRoute({ tenantId, origin, conversationId, fromOpportunityId })
   const staffName = useStaffLabel()
-  const [data, setData] = useState<InboxContactDetail | null>(null)
+  // DEC-359 (ii): se o toque já trouxe a ficha, ela nasce com os dados e sem carregando.
+  const [data, setData] = useState<InboxContactDetail | null>(() =>
+    peekFicha(api, tenantId, generation, contactId),
+  )
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => data === null)
   // DEC-356: a ficha sobe como folha com o carregando; o conteúdo entra quando chega.
   const contentEntry = useContentEntry(data !== null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -166,16 +176,32 @@ export function InboxContactScreen({
   })
   // A releitura pela agenda não apaga o que a pessoa está a editar (isenção do sinal).
   const draftsFor = useRef<string | null>(null)
+  // A primeira leitura deste contato (antes de qualquer releitura) pode usar o pedido do toque.
+  const readKey = `${tenantId}|${generation}|${contactId}|${agendaTick}|${liveTick}`
+  const firstRead = useRef<string | null>(readKey)
+  const lastContact = useRef(contactId)
+  if (lastContact.current !== contactId) {
+    lastContact.current = contactId
+    firstRead.current = readKey
+  }
   useEffect(() => {
     let cancelled = false
     ;(async () => {
       setLoading(true)
       setError(null)
       try {
-        const res = await api.getInboxContact(tenantId, contactId, {
-          generation,
-          expectGeneration: () => generation,
-        })
+        const fetchNow = () =>
+          api.getInboxContact(tenantId, contactId, {
+            generation,
+            expectGeneration: () => generation,
+          })
+        // O pedido feito ao tocar serve só a primeira leitura; se falhou, pede-se de novo aqui.
+        const early = firstRead.current === readKey ? takeFicha(api, tenantId, generation, contactId) : null
+        const res = early ? await early.catch(fetchNow) : await fetchNow()
+        if (!cancelled) {
+          forgetFicha(api, tenantId, generation, contactId)
+          firstRead.current = null
+        }
         if (!cancelled) {
           setData(res)
           if (draftsFor.current !== contactId) {
@@ -235,19 +261,7 @@ export function InboxContactScreen({
         description={error}
         actionLabel="Voltar"
         onAction={() =>
-          navigatePanel(
-            origin === 'clientes'
-              ? { kind: 'area', area: 'clientes', tenantId, section: 'lista' }
-              : conversationId
-                ? {
-                    kind: 'area',
-                    area: 'conversas',
-                    tenantId,
-                    section: 'thread',
-                    conversationId,
-                  }
-                : { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
-          )
+          navigatePanel(backRoute)
         }
       />
     )
@@ -259,11 +273,15 @@ export function InboxContactScreen({
     conversationId ??
     data.conversations.find((c) => c.status !== 'closed')?.id ??
     data.conversations[0]?.id
-  const upcoming = data.appointments?.upcoming ?? []
-  const past = data.appointments?.past ?? []
+  // «Próximo horário» só o que ainda não começou, no relógio da tela (a ficha fica aberta).
+  const { upcoming, past } = splitByNow(
+    data.appointments?.upcoming ?? [],
+    data.appointments?.past ?? [],
+    Date.now(),
+  )
   const focusConversation = data.conversations.find((c) => c.id === summaryConversationId) ?? null
   const otherConversations = data.conversations.filter((c) => c.id !== focusConversation?.id)
-  const nextAppointment = upcoming[0] ?? null
+  const nextAppointment = nextUpcoming(upcoming, Date.now())
   const canEdit = data.contact.blockedAt == null
   const canBlock = data.contact.blockedAt == null
   const first = firstNameOf(label) ?? 'a cliente'
@@ -382,11 +400,7 @@ export function InboxContactScreen({
       setConfirmOpen(false)
       setData(null)
       // Voltar já à lista — evita thread/pipeline em cache com o contato ainda aberto.
-      navigatePanel(
-        origin === 'clientes'
-          ? { kind: 'area', area: 'clientes', tenantId, section: 'lista' }
-          : { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
-      )
+      navigatePanel(fichaAfterDeleteRoute({ tenantId, origin, conversationId, fromOpportunityId }))
     } catch (err) {
       // Não registar nome/telefone no console — mensagem genérica ao usuário.
       setDeleteError(deleteErrorMessage(err))
@@ -403,19 +417,7 @@ export function InboxContactScreen({
           className="panel-icon-btn"
           aria-label="Voltar"
           onPress={() =>
-            navigatePanel(
-              origin === 'clientes'
-                ? { kind: 'area', area: 'clientes', tenantId, section: 'lista' }
-                : conversationId
-                  ? {
-                      kind: 'area',
-                      area: 'conversas',
-                      tenantId,
-                      section: 'thread',
-                      conversationId,
-                    }
-                  : { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
-            )
+            navigatePanel(backRoute)
           }
         >
           <ChevronLeft aria-hidden size={22} strokeWidth={2} />

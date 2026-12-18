@@ -1,3 +1,4 @@
+import { Info, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'react-aria-components'
 import { DayHoursFields } from './DayHoursFields'
@@ -17,6 +18,8 @@ const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 type Preset = { id: string; label: string; days: number[]; shape: DayShape }
 
 type Props = {
+  /** O que vale sem semana da clínica: quem fica sem marcações (`coverageNote`, DEC-163). */
+  note: { text: string; tone: 'warn' | 'info' } | null
   /** Horário mais comum das profissionais com horário próprio (DEC-163), se houver. */
   common: { week: WeekDraft; label: string } | null
   /** Quem segue o horário da clínica e muda junto, para a linha de resumo. */
@@ -39,7 +42,7 @@ function presetFromWeek(week: WeekDraft): { days: number[]; shape: DayShape } {
  * abertos e abre, fecha e pausa; «Salvar horário» grava a semana inteira. Dias diferentes
  * (sábado só de manhã) ajustam-se depois, na semana.
  */
-export function HoursQuickSetup({ common, followers, saving, onSave }: Props) {
+export function HoursQuickSetup({ note, common, followers, saving, onSave }: Props) {
   const presets: Preset[] = [
     { id: 'wk', label: 'Seg a sex, 9h às 18h', days: [1, 2, 3, 4, 5], shape: BASE },
     { id: 'sat', label: 'Seg a sáb, 9h às 18h', days: [1, 2, 3, 4, 5, 6], shape: BASE },
@@ -56,7 +59,16 @@ export function HoursQuickSetup({ common, followers, saving, onSave }: Props) {
   return (
     <section className="hours-setup" aria-labelledby="hours-setup-t">
       <header className="hours-setup-head">
-        <span className="hours-setup-flag">Ainda sem horário: ninguém consegue agendar</span>
+        {note ? (
+          <p className="hours-setup-flag" data-tone={note.tone}>
+            {note.tone === 'warn' ? (
+              <TriangleAlert aria-hidden size={16} strokeWidth={2} />
+            ) : (
+              <Info aria-hidden size={16} strokeWidth={2} />
+            )}
+            <span>{note.text}</span>
+          </p>
+        ) : null}
         <h2 id="hours-setup-t" className="hours-setup-title">
           Quando a clínica atende?
         </h2>

@@ -11,8 +11,8 @@ import type { Clock } from '../../db/clock'
 import { listBlocks } from '../config/blocks'
 import { CLINIC_SCOPE_ID } from '../config/types'
 import { ensureClinicSettings } from '../config/settings'
-import { listProfessionalOpeningWindows, type OpeningWindow } from '../ai/opening-source'
-import { addCivilDays, weekdayOfCivil } from '../ai/slot-offer'
+import { loadClinicOpening, type ClinicOpening } from '../ai/opening-source'
+import { addCivilDays } from '../ai/slot-offer'
 import { clinicCivilDateFromUtc, zonedCivilToUtc } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
 
@@ -63,19 +63,19 @@ function subtract(open: Interval[], closed: readonly Interval[]): Interval[] {
  */
 export function openTimeDeadline(
   since: number,
-  windows: readonly OpeningWindow[],
+  opening: ClinicOpening,
   closures: readonly Interval[],
   tz: string,
   minutes = WAIT_ALERT_OPEN_MINUTES,
 ): number | null {
   let remaining = minutes * 60_000
-  if (windows.length === 0) return since + remaining
+  if (opening.weekly.length === 0) return since + remaining
   let date = clinicCivilDateFromUtc(tz, since)
   for (let i = 0; i < MAX_DAYS; i++) {
-    const dow = weekdayOfCivil(date)
     const day = mergeIntervals(
-      windows
-        .filter((w) => w.dayOfWeek === dow && w.endMinute > w.startMinute)
+      opening
+        .onDate(date)
+        .filter((w) => w.endMinute > w.startMinute)
         .map((w) => ({
           startsAt: civilMinuteToUtc(tz, date, w.startMinute),
           endsAt: civilMinuteToUtc(tz, date, w.endMinute),
@@ -100,10 +100,10 @@ export function makeWaitAlertCalculator(
   clock: Clock,
 ): (since: number) => number | null {
   const tz = ensureClinicSettings(db, tenantId, clock).timezone || 'America/Sao_Paulo'
-  const windows = listProfessionalOpeningWindows(db, tenantId, clock)
+  const opening = loadClinicOpening(db, tenantId, clock)
   const closures = listBlocks(db, tenantId, CLINIC_SCOPE_ID).map((b) => ({
     startsAt: b.startsAt,
     endsAt: b.endsAt,
   }))
-  return (since) => openTimeDeadline(since, windows, closures, tz)
+  return (since) => openTimeDeadline(since, opening, closures, tz)
 }
