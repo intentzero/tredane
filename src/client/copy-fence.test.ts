@@ -57,7 +57,7 @@ const RULES: ReadonlyArray<{ rule: Rule; scope: Scope; re: RegExp; label: string
   {
     rule: 'pt-PT',
     scope: 'todos',
-    re: /(?:^\s*A \p{L}+(?:ar|er|ir)(?:\s*:|(?!\p{L}).*(?:…|\.\.\.)\s*$)|(?<!\p{L})(?:está|estão|estava|continua|continuam|fica|ficam) a \p{L}+(?:ar|er|ir)(?!\p{L}))/iu,
+    re: /(?:^\s*A (?!seguir(?!\p{L}))\p{L}+(?:ar|er|ir)(?:\s*:|(?!\p{L}).*(?:…|\.\.\.)\s*$)|(?<!\p{L})(?:está|estão|estava|continua|continuam|fica|ficam) a \p{L}+(?:ar|er|ir)(?!\p{L}))/iu,
     label: '«A carregar…», «está a fazer» (use o gerúndio: «Carregando…»)',
   },
   // Glossário (DEC-372 (4)).
@@ -247,6 +247,8 @@ describe('cerca da língua dos textos (DEC-372)', () => {
     // O que fica: português do Brasil, chaves e classes.
     expect(rules('Escolher arquivo…')).toEqual([])
     expect(rules('Carregando os serviços…', 'clientweb/x.tsx', true)).toEqual([])
+    // «A seguir: …» é locução do português do Brasil também, não a forma «A carregar…».
+    expect(rules('A seguir: ', 'panel/x.tsx', true)).toEqual([])
     expect(rules('A mudar de clínica…')).toEqual(['pt-PT'])
     expect(rules('A corrigir')).toEqual([])
     expect(rules('A partir de amanhã.')).toEqual([])
