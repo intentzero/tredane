@@ -32,6 +32,9 @@ import {
   parsePriceToCents,
 } from './format'
 import { MoneyField } from './MoneyField'
+import { ServiceQuickStart } from './ServiceQuickStart'
+import { ServiceRoomChoice } from './ServiceRoomChoice'
+import { afterServiceSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { friendlyError } from '../../copy/errors'
 import { useClinicPanelCloseGuard } from './ClinicPanel'
 import { DeleteServiceDialog } from './ResourceLifecycleDialogs'
@@ -48,6 +51,7 @@ import {
   groupZones,
   serviceClaims,
 } from './variantGroups'
+import { SetupTop } from './SetupTop'
 
 /** Preço que o sinal percentual enxerga: a linha, ou a soma das variantes em uso. */
 function signalBaseCents(withVariants: boolean, price: string, zones: ZoneDraft[]): number | null {
@@ -383,6 +387,16 @@ export function ServiceForm({
   )
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  // Primeiro serviço da clínica: só nome, duração e preço; o resto com um padrão à vista.
+  const firstService = !existing && snap.services.length === 0
+  const [fullForm, setFullForm] = useState(false)
+  const quick = firstService && !fullForm
+  const [continueAfterSave, setContinueAfterSave] = useState(false)
+  const quickRooms = rooms
+    .filter((r) => r.active)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  // DEC-364 (ii): sem salas, o primeiro serviço fica «Sem sala definida»; com salas, pergunta-se.
+  const quickAsksRooms = quickRooms.length > 0
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -611,10 +625,23 @@ export function ServiceForm({
     id: 'intervalo' | 'horas' | 'explicacao' | 'equipamento',
   ) => setOpenRule((cur) => (cur === id ? null : id))
 
-  async function save() {
+  useEffect(() => {
+    if (!continueAfterSave || !snap.services.some((s) => s.active)) return
+    // Para onde ir decide-o o snapshot que o servidor devolveu, não a previsão do rótulo.
+    const step = setupTarget(snap, 'servicos')
+    navigatePanel(
+      step
+        ? { kind: 'area', area: 'clinica', tenantId, ...step }
+        : { kind: 'area', area: 'clinica', tenantId, section: 'servicos' },
+    )
+  }, [continueAfterSave, snap, tenantId])
+
+  async function save(where?: { space: 'none' | 'rooms'; roomIds: string[] }) {
     setFormError(null)
     setSpaceError(null)
-    if (space === 'unset' || (space === 'rooms' && roomIds.length === 0)) {
+    const space_ = where?.space ?? space
+    const roomIds_ = where?.roomIds ?? roomIds
+    if (space_ === 'unset' || (space_ === 'rooms' && roomIds_.length === 0)) {
       setSpaceError('Escolha uma ou mais salas, ou Sem espaço definido. O que você digitou continua aqui.')
       return
     }
@@ -631,7 +658,7 @@ export function ServiceForm({
       active,
       professionalIds: proIds,
       roomRequirement:
-        space === 'none' ? { mode: 'none' } : { mode: 'rooms', resourceIds: roomIds },
+        space_ === 'none' ? { mode: 'none' } : { mode: 'rooms', resourceIds: roomIds_ },
       equipmentResourceId: equipmentId,
       // DEC-180: sinal é global em Recebimento — preserva o espelho do serviço.
       requiresSignal: existing?.requiresSignal ?? false,
@@ -786,7 +813,9 @@ export function ServiceForm({
       }
       await onSaved()
       dirtyRef.current = false
-      navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
+      // Do primeiro serviço segue-se para o passo que falta, quando o snapshot já o tiver.
+      if (where) setContinueAfterSave(true)
+      else navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
     } catch (err) {
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
       // Falha não apaga o formulário (critério #28).
@@ -799,6 +828,66 @@ export function ServiceForm({
   }
 
   const serviceCount = snap.services.length
+
+  if (quick || continueAfterSave) {
+    const nextLabel = setupNextLabel(afterServiceSaved(snap), 'servicos', snap)
+    return (
+      <div className="clinic-stack clinic-form">
+        <header className="clinic-page-head clinic-desktop-hide">
+          <Button
+            className="panel-icon-btn"
+            aria-label="Voltar"
+            onPress={() => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })}
+          >
+            ‹
+          </Button>
+          <div className="clinic-page-head-copy">
+            <h1 className="panel-title">Serviços</h1>
+            <span className="panel-subtitle">Clínica</span>
+          </div>
+        </header>
+        <SetupTop tenantId={tenantId} snap={snap} current="servicos" />
+        <ServiceQuickStart
+          name={name}
+          onName={setName}
+          duration={duration}
+          onDuration={setDuration}
+          price={price}
+          onPrice={setPrice}
+          who={professionals.length > 0 ? professionals.map((p) => p.name).join(', ') : 'Ninguém ainda'}
+          where="Sem sala definida"
+          whereChoice={
+            quickAsksRooms ? (
+              <ServiceRoomChoice
+                rooms={quickRooms}
+                space={space}
+                roomIds={roomIds}
+                onChange={(nextSpace, nextIds) => {
+                  setSpaceError(null)
+                  setSpace(nextSpace)
+                  setRoomIds(nextIds)
+                }}
+              />
+            ) : undefined
+          }
+          whereError={spaceError}
+          buffer={buffer}
+          saving={saving || continueAfterSave}
+          error={formError}
+          nextLabel={nextLabel}
+          onSave={() => void save(quickAsksRooms ? undefined : { space: 'none', roomIds: [] })}
+          onMore={() => {
+            // A ficha completa abre com o que já se escolheu aqui; sem salas, «Sem espaço definido».
+            if (!quickAsksRooms) {
+              setSpace('none')
+              setRoomIds([])
+            }
+            setFullForm(true)
+          }}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="clinic-form clinic-form--dock">
@@ -1017,46 +1106,16 @@ export function ServiceForm({
         <h2 id="svc-where" className="clinic-section-title">
           Onde acontece <span className="clinic-required">obrigatório</span>
         </h2>
-        <div className="block-form-chips" role="group" aria-label="Onde acontece">
-          <button
-            type="button"
-            className="block-form-chip"
-            aria-pressed={space === 'none'}
-            onClick={() => {
-              setSpaceError(null)
-              if (space === 'none') {
-                setSpace('unset')
-              } else {
-                setSpace('none')
-                setRoomIds([])
-              }
-            }}
-          >
-            Sem espaço definido
-          </button>
-          {rooms
-            .filter((r) => r.active || roomIds.includes(r.id))
-            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-            .map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className="block-form-chip"
-                aria-pressed={space === 'rooms' && roomIds.includes(r.id)}
-                onClick={() => {
-                  setSpaceError(null)
-                  const selected = space === 'rooms' && roomIds.includes(r.id)
-                  const next = selected
-                    ? roomIds.filter((id) => id !== r.id)
-                    : [...roomIds, r.id]
-                  setRoomIds(next)
-                  setSpace(next.length > 0 ? 'rooms' : 'unset')
-                }}
-              >
-                {r.active ? r.name : `${r.name} (inativa)`}
-              </button>
-            ))}
-        </div>
+        <ServiceRoomChoice
+          rooms={rooms}
+          space={space}
+          roomIds={roomIds}
+          onChange={(nextSpace, nextIds) => {
+            setSpaceError(null)
+            setSpace(nextSpace)
+            setRoomIds(nextIds)
+          }}
+        />
         <p className="clinic-footnote">
           A marcação nova ocupa a primeira sala livre desta lista, por ordem de nome. Sem espaço
           definido não ocupa sala.

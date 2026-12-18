@@ -25,6 +25,8 @@ type Props = {
   /** Quem segue o horário da clínica e muda junto, para a linha de resumo. */
   followers: string[]
   saving: boolean
+  /** Passo da configuração que falta depois deste, para «A seguir: …»; sem ele o botão só guarda. */
+  nextLabel?: string
   onSave: (week: WeekDraft) => void
 }
 
@@ -42,7 +44,7 @@ function presetFromWeek(week: WeekDraft): { days: number[]; shape: DayShape } {
  * abertos e abre, fecha e pausa; «Salvar horário» grava a semana inteira. Dias diferentes
  * (sábado só de manhã) ajustam-se depois, na semana.
  */
-export function HoursQuickSetup({ note, common, followers, saving, onSave }: Props) {
+export function HoursQuickSetup({ note, common, followers, saving, nextLabel, onSave }: Props) {
   const presets: Preset[] = [
     { id: 'wk', label: 'Seg a sex, 9h às 18h', days: [1, 2, 3, 4, 5], shape: BASE },
     { id: 'sat', label: 'Seg a sáb, 9h às 18h', days: [1, 2, 3, 4, 5, 6], shape: BASE },
@@ -143,8 +145,9 @@ export function HoursQuickSetup({ note, common, followers, saving, onSave }: Pro
             isDisabled={saving || problem !== null}
             onPress={() => onSave(week)}
           >
-            {saving ? 'Salvando…' : 'Salvar horário'}
+            {saving ? 'Salvando…' : nextLabel ? 'Salvar e continuar' : 'Salvar horário'}
           </Button>
+          {nextLabel ? <p className="setup-next">A seguir: {nextLabel.toLowerCase()}</p> : null}
         </div>
       </div>
     </section>

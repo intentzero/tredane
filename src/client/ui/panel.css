@@ -13627,6 +13627,7 @@ button.panel-auth-inline-link {
 /* ——— DEC-163 (Paulo, 11/11/2026): Clínica em uso ——— */
 .hub-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
@@ -13635,8 +13636,9 @@ button.panel-auth-inline-link {
   background: var(--color-warning-tint);
 }
 
+/* O texto pede 12 rem antes de o botão ir para baixo: no celular quebra em duas linhas, não por palavra. */
 .hub-strip-text {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -13655,6 +13657,7 @@ button.panel-auth-inline-link {
 
 .hub-strip-cta {
   flex: none;
+  width: auto;
   min-height: var(--size-touch);
 }
 
@@ -23190,7 +23193,13 @@ button.hub-tile:focus-visible {
       .words-list,
       .equipe-list,
       .clinic-nav-list,
-      .vc-list
+      .vc-list,
+      .svc-quick-defaults,
+      .wa-connect-have,
+      .wa-connect-bar,
+      .pro-quick-invite,
+      .ready-test,
+      .ready-later
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
       .inicio-kpis-grid > :not(:first-child),
@@ -23226,7 +23235,13 @@ button.hub-tile:focus-visible {
       .svc-ready,
       .hold-summary,
       .agd-empty,
-      .equipe-roles-grid > div
+      .equipe-roles-grid > div,
+      .svc-quick-defaults,
+      .wa-connect-have,
+      .wa-connect-bar,
+      .pro-quick-invite,
+      .ready-test,
+      .ready-later
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
       .inicio-kpis-grid > :not(:first-child),
@@ -28518,6 +28533,753 @@ button.quem-e-photo {
 }
 /* ====== HORÁRIO DA CLÍNICA (DEC-360): FIM ====== */
 
+/* ====== PRIMEIRA PROFISSIONAL (proposta do passo «Quem atende», Paulo 17/12/2026) ======
+ * «Eu atendo» ou «Só outras pessoas» em cartões de escolha; outra pessoa é convidada em
+ * Equipe primeiro (DEC-204), num cartão à parte. */
+.setup-quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.setup-quick-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.setup-quick-lede {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.pro-quick-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pro-quick-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: var(--size-touch);
+  padding: var(--space-3) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+  cursor: pointer;
+}
+
+.pro-quick-choice strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.pro-quick-choice span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.pro-quick-choice[data-selected] {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-tint);
+  box-shadow: var(--elevation-e2);
+}
+
+.pro-quick-choice[data-selected] strong {
+  color: var(--color-primary-ink);
+}
+
+.pro-quick-choice[data-pressed] {
+  background: var(--color-primary-tint);
+}
+
+.pro-quick-choice[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.setup-quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* «A seguir: …» por baixo do botão que guarda e continua (passos da configuração). */
+.setup-next {
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+}
+
+.pro-quick-invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.pro-quick-invite .setup-quick-lede {
+  margin: 0;
+}
+
+.pro-quick-invite-title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.pro-quick-invite-btn {
+  align-self: flex-start;
+}
+
+.setup-quick-full {
+  align-self: center;
+}
+/* ====== PRIMEIRA PROFISSIONAL: FIM ====== */
+
+/* ====== PRIMEIRO SERVIÇO (proposta do passo «Primeiro serviço», Paulo 17/12/2026) ======
+ * Nome, duração e preço; o resto com o padrão à vista num cartão, e «Mais opções» abre a ficha. */
+.svc-quick-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.svc-quick-defaults {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.svc-quick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.svc-quick-row + .svc-quick-row,
+.svc-quick-more {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.svc-quick-row span {
+  color: var(--color-text-secondary);
+}
+
+.svc-quick-row strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  text-align: end;
+}
+
+.svc-quick-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0;
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  color: var(--color-primary-base);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+
+.svc-quick-more[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(-1 * var(--size-focus-ring-width));
+}
+/* ====== PRIMEIRO SERVIÇO: FIM ====== */
+
+/* ====== WHATSAPP POR CONECTAR (DEC-365) ======
+ * O que ter à mão, os passos e o botão sempre à vista no fundo, como a barra do horário. */
+.wa-connect-ready {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-success-ink);
+}
+
+.wa-connect-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wa-connect-head .setup-quick-lede {
+  margin: 0;
+}
+
+.wa-connect-have {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.wa-connect-eyebrow {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.wa-connect-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.wa-connect-item + .wa-connect-item {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.wa-connect-item > svg {
+  flex: none;
+  color: var(--color-primary-base);
+}
+
+.wa-connect-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wa-connect-item strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.wa-connect-item span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.wa-connect-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: wa-step;
+}
+
+.wa-connect-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  counter-increment: wa-step;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-primary);
+}
+
+.wa-connect-steps li::before {
+  content: counter(wa-step);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wa-connect-bar {
+  position: sticky;
+  bottom: var(--space-2);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e2);
+}
+
+.wa-connect-bar .clinic-footnote {
+  margin: 0;
+}
+
+.wa-connect-hint {
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+/* ====== WHATSAPP POR CONECTAR: FIM ====== */
+
+/* ====== CLÍNICA PRONTA (DEC-366) ======
+ * Fecho da configuração: o teste de verdade, a assistente e o que fazer depois. */
+.ready {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ready-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ready-boneco {
+  flex: none;
+}
+
+.ready-count {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-success-ink);
+}
+
+.ready-test,
+.ready-later {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+}
+
+.ready-test {
+  gap: var(--space-3);
+  padding: var(--space-4);
+  box-shadow: var(--elevation-e2);
+}
+
+.ready-later {
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  box-shadow: var(--elevation-e1);
+}
+
+.ready-eyebrow {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-primary-ink);
+}
+
+.ready-later .ready-eyebrow {
+  color: var(--color-text-secondary);
+}
+
+.ready-test-text {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-primary);
+}
+
+.ready-phone {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.ready-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ready-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding: var(--space-2) 0;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.ready-row + .ready-row {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.ready-row > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.ready-row strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ready-row > span > span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.ready-row > svg {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.ready-row[data-pressed],
+.ready-row:active {
+  background: var(--color-primary-tint);
+}
+
+.ready-row:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(-1 * var(--size-focus-ring-width));
+}
+
+.ready-home {
+  align-self: stretch;
+  justify-content: center;
+}
+/* ====== CLÍNICA PRONTA: FIM ====== */
+
+/* ====== INÍCIO: O CAMINHO DA CONFIGURAÇÃO (DEC-367) ====== */
+.inicio-setup-eyebrow {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-primary-ink);
+}
+
+.inicio-setup-head .inicio-setup-count {
+  margin-inline-start: auto;
+}
+
+.inicio-setup-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inicio-setup-steps > li + li {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.inicio-setup-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding: var(--space-2) 0;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.inicio-setup-step[data-pressed],
+.inicio-setup-step:active {
+  background: var(--color-primary-tint);
+}
+
+.inicio-setup-step:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(-1 * var(--size-focus-ring-width));
+}
+
+.inicio-setup-num {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-setup-step[data-state="next"] .inicio-setup-num {
+  background: var(--color-primary-base);
+  color: var(--color-text-on-primary);
+}
+
+.inicio-setup-step[data-state="done"] .inicio-setup-num {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.inicio-setup-text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.inicio-setup-text strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-setup-step[data-state="next"] .inicio-setup-text strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-setup-step[data-state="done"] .inicio-setup-text strong {
+  color: var(--color-text-secondary);
+}
+
+.inicio-setup-text > span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.inicio-setup-now {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-setup-note {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+/* ====== INÍCIO: O CAMINHO DA CONFIGURAÇÃO: FIM ====== */
+
+/* ====== TOPO DOS PASSOS DA CONFIGURAÇÃO (DEC-368) ====== */
+.setup-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.setup-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.setup-top-count {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.setup-top-later {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding-inline: var(--space-2);
+  margin-inline-end: calc(-1 * var(--space-2));
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-ink);
+  text-decoration: none;
+}
+
+.setup-top-later:focus-visible,
+.setup-top-chip:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.setup-top-bar {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.setup-top-bar span {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.setup-top-bar span[data-state="done"] {
+  background: var(--color-success-ink);
+}
+
+.setup-top-bar span[data-state="current"] {
+  background: var(--color-primary-base);
+}
+
+.setup-top-done {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.setup-top-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.setup-top-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setup-top-chip > svg {
+  flex: none;
+}
+
+.setup-top-chip[data-pressed],
+.setup-top-chip:active,
+.setup-top-later:active {
+  filter: brightness(0.94);
+}
+/* ====== TOPO DOS PASSOS DA CONFIGURAÇÃO: FIM ====== */
+
+/* ====== CONVITE PELA FICHA (DEC-371) ====== */
+.pro-quick-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.pro-quick-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.pro-quick-person-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pro-quick-person-copy strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.pro-quick-person-copy span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.pro-invite-pending {
+  color: var(--color-success-ink);
+}
+/* Reenviar pela ficha (DEC-371): o estado do convite, o botão e a resposta, juntos. */
+.pro-invite-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.pro-invite-state > p {
+  margin: 0;
+}
+.pro-invite-lapsed {
+  color: var(--color-warning-ink);
+}
+.pro-invite-state > .pro-invite-resend {
+  width: auto;
+  min-height: var(--size-touch);
+}
+/* ====== CONVITE PELA FICHA: FIM ====== */
+
 /* ——— CABEÇALHO DA SUB-TELA DA CLÍNICA E DETALHE (DEC-372 (3), quadro 5, Paulo 18/12/2026) ———
  * Desktop: o nome da sub-tela é o título do cabeçalho (Fraunces, o papel do título do shell),
  * com «Clínica ›» por cima como caminho de volta e o estado curto ao lado («9 ativos»);
@@ -28642,3 +29404,25 @@ button.quem-e-photo {
     flex: none;
   }
 }
+
+/* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE (DEC-364 (ii), Paulo 18/12/2026) ======
+ * Com salas, o primeiro serviço pergunta onde acontece, com as mesmas etiquetas da ficha
+ * completa (`ServiceRoomChoice`); sem salas, fica «Sem sala definida» na lista do que já vale. */
+.svc-quick-where {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.svc-quick-where > p {
+  margin: 0;
+}
+
+.svc-quick-where-title {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+/* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE: FIM ====== */
