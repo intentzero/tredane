@@ -280,6 +280,80 @@ describe('Horário da clínica — primeira vez e desktop (DEC-360)', () => {
   })
 })
 
+describe('Horário diferente num dia (DEC-361)', () => {
+  const dated = (resourceId: string, civilDate: string, startMinute: number, endMinute: number) => ({
+    id: `${resourceId}-${civilDate}-${startMinute}`, resourceId, civilDate, startMinute, endMinute,
+  })
+
+  function apiWithDates(res: Partial<{ appointmentsOutside: unknown[]; nobodyAttends: boolean }> = {}) {
+    const a = api() as unknown as Record<string, unknown>
+    a.setDateHours = vi.fn(async (_t: string, _r: string, _d: string, body: { windows: unknown[] }) => ({
+      saved: true, windows: body.windows, appointmentsOutside: res.appointmentsOutside ?? [], nobodyAttends: res.nobodyAttends ?? false,
+    }))
+    return a as unknown as PanelApi
+  }
+
+  it('lista a data com horário diferente junto das folgas: «Sáb, 03/01 · abre 09:00–13:00»', () => {
+    const s = snap()
+    s.dateHours = [dated('__clinic__', '2099-01-03', 540, 780)]
+    render(<ClinicHoursScreen tenantId="t" snap={s} api={apiWithDates()} generation={1} onSaved={async () => undefined} />)
+    expect(screen.getByText('Clínica inteira · horário diferente')).toBeTruthy()
+    expect(screen.getByText('Sáb, 03/01 · abre 09:00–13:00')).toBeTruthy()
+  })
+
+  it('«Adicionar» oferece Fechar ou Horário diferente; avisa quem fica fora e que ninguém atende, e deixa salvar', async () => {
+    const a = apiWithDates({
+      appointmentsOutside: [{ id: 'a1', contactLabel: 'Carla', startsAt: Date.UTC(2099, 0, 3, 18), endsAt: Date.UTC(2099, 0, 3, 19), status: 'confirmed' }],
+      nobodyAttends: true,
+    })
+    const onSaved = vi.fn(async () => undefined)
+    render(<ClinicHoursScreen tenantId="t" snap={snap()} api={a} generation={1} onSaved={onSaved} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Horário diferente' }))
+    fireEvent.change(screen.getByLabelText('Dia'), { target: { value: '2099-01-03' } })
+    fireEvent.change(screen.getByLabelText('Fecha às'), { target: { value: '13:00' } })
+    expect(await screen.findByText(/Ninguém da equipe atende neste dia/)).toBeTruthy()
+    expect(await screen.findByText('1 horário marcado fica fora destas horas')).toBeTruthy()
+    const preview = (a.setDateHours as ReturnType<typeof vi.fn>).mock.calls.at(-1)!
+    expect(preview[1]).toBe('__clinic__')
+    expect(preview[3]).toEqual({ windows: [{ startMinute: 540, endMinute: 780 }], dryRun: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    const saved = (a.setDateHours as ReturnType<typeof vi.fn>).mock.calls.at(-1)!
+    expect(saved[3]).toEqual({ windows: [{ startMinute: 540, endMinute: 780 }] })
+    expect(await screen.findByText('Horário de Sáb, 03/01 salvo')).toBeTruthy()
+  })
+
+  it('a data já marcada abre para editar e «Voltar ao horário de sempre» grava sem horas', async () => {
+    const s = snap()
+    s.dateHours = [dated('__clinic__', '2099-01-03', 540, 780)]
+    const a = apiWithDates()
+    render(<ClinicHoursScreen tenantId="t" snap={s} api={a} generation={1} onSaved={async () => undefined} />)
+    fireEvent.click(screen.getByRole('button', { name: /Editar horário diferente de Clínica inteira/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar ao horário de sempre' }))
+    await waitFor(() => {
+      const real = (a.setDateHours as ReturnType<typeof vi.fn>).mock.calls.filter((c) => !c[3].dryRun)
+      expect(real.at(-1)![3]).toEqual({ windows: [] })
+    })
+  })
+
+  it('na ficha: quem tem horário próprio tem «Horário diferente»; quem segue o da clínica não', async () => {
+    const s = snap()
+    s.dateHours = [dated('p2', '2099-01-03', 600, 720)]
+    const common = { tenantId: 't', snap: s, api: apiWithDates(), generation: 1, onSaved: async () => undefined,
+      draftServiceIds: [], onToggleService: vi.fn(), onHoursMode: vi.fn(), ownDraft: toWeekDraft([]), onOwnDraft: vi.fn() }
+    const { unmount } = render(<ProfessionalExtras {...common} resource={s.resources[1]!} hoursMode="own" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Folgas' }))
+    expect(screen.getByText('Horário diferente · Sáb, 03/01')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '+ Horário diferente' })).toBeTruthy()
+    unmount()
+    render(<ProfessionalExtras {...common} resource={s.resources[0]!} hoursMode="clinic" />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Folgas' }))
+    expect(screen.queryByRole('button', { name: '+ Horário diferente' })).toBeNull()
+    expect(screen.getByText(/segue o horário da clínica/)).toBeTruthy()
+  })
+})
+
 describe('Ficha da profissional — rascunho (DEC-105)', () => {
   it('chip de serviço só atualiza o rascunho; não grava no servidor', () => {
     const a = api()

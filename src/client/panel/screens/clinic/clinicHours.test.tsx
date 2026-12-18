@@ -90,3 +90,19 @@ describe('regras do horário (#223)', () => {
     expect(personMark(4, 'beatriz')).toBe('B')
   })
 })
+
+describe('horário diferente numa data (DEC-361)', () => {
+  it('openNow segue a data: aberta no sábado com horário diferente, fechada na segunda que mudou', async () => {
+    const { openNow, toWeekDraft } = await import('./clinicHours')
+    const week = toWeekDraft([1, 2, 3, 4, 5].map((d) => ({ id: `w${d}`, resourceId: '__clinic__', dayOfWeek: d, startMinute: 480, endMinute: 1080 })))
+    const tz = 'America/Sao_Paulo'
+    // Sáb 03/01/2099 10:00 em Brasília (UTC−3).
+    const sat = Date.UTC(2099, 0, 3, 13)
+    expect(openNow(week, sat, tz).open).toBe(false)
+    expect(openNow(week, sat, tz, [], new Map([['2099-01-03', [{ startMinute: 540, endMinute: 780 }]]]))).toEqual({ open: true, closesAt: 780 })
+    // Seg 05/01/2099 17:00: no semanal aberta; a data fecha às 12:00.
+    const mon = Date.UTC(2099, 0, 5, 20)
+    expect(openNow(week, mon, tz).open).toBe(true)
+    expect(openNow(week, mon, tz, [], new Map([['2099-01-05', [{ startMinute: 480, endMinute: 720 }]]])).open).toBe(false)
+  })
+})

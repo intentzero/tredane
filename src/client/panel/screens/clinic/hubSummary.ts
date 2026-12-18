@@ -6,9 +6,12 @@ import type { ClinicConfigSnapshot } from '../../api'
 import { civilMinuteToEpoch } from '../holds/holdFormat'
 import {
   CLINIC_SCOPE_ID,
-  civilClock,
   civilOf,
+  datedOf,
+  dayWindowsOn,
   openNow,
+  weekdayOfIso,
+  type DatedHours,
   toWeekDraft,
   windowsOf,
   type DayWindows,
@@ -74,15 +77,15 @@ export function nextOpening(
   ms: number,
   tz: string,
   clinicBlocks: ReadonlyArray<{ startsAt: number; endsAt: number }> = [],
+  dated: DatedHours = new Map(),
 ): { day: number; minute: number; startsAt: number } | null {
   const today = civilOf(ms, tz)
-  const { day } = civilClock(ms, tz)
   const [y, m, d] = today.split('-').map(Number)
   for (let offset = 0; offset <= 7; offset++) {
-    const wd = ((day - 1 + offset) % 7) + 1
     const date = new Date(Date.UTC(y!, m! - 1, d! + offset))
     const iso = date.toISOString().slice(0, 10)
-    for (const w of week[wd] ?? []) {
+    const wd = weekdayOfIso(iso)
+    for (const w of dayWindowsOn(week, dated, iso)) {
       const startsAt = civilMinuteToEpoch(iso, w.startMinute, tz)
       if (startsAt <= ms) continue
       if (clinicBlocks.some((b) => b.startsAt <= startsAt && startsAt < b.endsAt)) continue
@@ -98,10 +101,11 @@ export function openLine(snap: ClinicConfigSnapshot, ms: number): string {
   if (weekHours(week) === 0) return 'Sem horário da clínica'
   const tz = snap.settings?.timezone ?? snap.readiness.timezone
   const blocks = (snap.blocks ?? []).filter((b) => b.resourceId === CLINIC_SCOPE_ID)
-  const now = openNow(week, ms, tz, blocks)
+  const dated = datedOf(snap, CLINIC_SCOPE_ID)
+  const now = openNow(week, ms, tz, blocks, dated)
   if (now.open && now.closesAt != null)
     return `Aberta agora · fecha às ${formatMinutes(now.closesAt)}`
-  const next = nextOpening(week, ms, tz, blocks)
+  const next = nextOpening(week, ms, tz, blocks, dated)
   if (!next) return 'Fechada agora'
   const sameDay = civilOf(next.startsAt, tz) === civilOf(ms, tz)
   return `Fechada agora · abre ${sameDay ? 'hoje' : WEEKDAY[next.day]}, ${formatMinutes(next.minute)}`
