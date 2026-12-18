@@ -142,6 +142,10 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
     if (initialFilter) setFilter(initialFilter)
   }, [initialFilter])
   const [items, setItems] = useState<InboxDirectoryContact[] | null>(null)
+  // O filtro com que `items` foi pedido. Enquanto o pedido do filtro novo corre, a lista à vista é
+  // a anterior: desenha-se com o formato do filtro dela, nunca com o do filtro escolhido agora
+  // (senão uma linha de etiqueta lê campos que a lista anterior não tem: «Compareceu 0»).
+  const [itemsFilter, setItemsFilter] = useState<Filter>(filter)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -157,7 +161,10 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
             clientesListQuery(filter, q),
             { generation, expectGeneration: () => generation },
           )
-          if (!cancelled) setItems(res.contacts)
+          if (!cancelled) {
+            setItems(res.contacts)
+            setItemsFilter(filter)
+          }
         } catch (err) {
           if (!cancelled) {
             setError(friendlyError(err, 'Não foi possível carregar os clientes.'))
@@ -194,7 +201,10 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
               clientesListQuery(filter, q),
               { generation, expectGeneration: () => generation },
             )
-            .then((res) => setItems(res.contacts))
+            .then((res) => {
+              setItems(res.contacts)
+              setItemsFilter(filter)
+            })
             .catch((err) =>
               setError(friendlyError(err, 'Não foi possível carregar os clientes.')),
             )
@@ -205,7 +215,8 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
   }
 
   const list = items ?? []
-  const emptyAll = list.length === 0 && filter === 'all' && !q.trim()
+  const shown = itemsFilter
+  const emptyAll = list.length === 0 && shown === 'all' && !q.trim()
   // DEC-349: o dia de hoje no fuso da clínica, para «Aniversário hoje».
   const todayDay = zonedParts(Date.now(), timeZone).day
 
@@ -257,9 +268,9 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
         })}
       </div>
 
-      {isLabelFilter(filter) && list.length > 0 ? (
+      {isLabelFilter(shown) && list.length > 0 ? (
         <p className="clientes-filter-summary" role="status">
-          {LABEL_FILTERS.find((l) => l.id === filter)!.summary(list.length)} Ordem: atendimento mais antigo
+          {LABEL_FILTERS.find((l) => l.id === shown)!.summary(list.length)} Ordem: atendimento mais antigo
           primeiro.
         </p>
       ) : null}
@@ -269,18 +280,18 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
           title={
             emptyAll
               ? 'Nenhum cliente ainda'
-              : filter === 'birthday_month' && !q.trim()
+              : shown === 'birthday_month' && !q.trim()
                 ? 'Ninguém faz aniversário este mês'
-                : isLabelFilter(filter) && !q.trim()
+                : isLabelFilter(shown) && !q.trim()
                   ? 'Ninguém com esta etiqueta'
                   : 'Nenhum cliente neste filtro'
           }
           description={
             emptyAll
               ? `Os clientes aparecem aqui quando chegam pelo ${channel} ou são marcados na agenda.`
-              : filter === 'birthday_month' && !q.trim()
+              : shown === 'birthday_month' && !q.trim()
                 ? 'O aniversário entra pela ficha do cliente ou em «Seus dados», na página da cliente.'
-                : isLabelFilter(filter) && !q.trim()
+                : isLabelFilter(shown) && !q.trim()
                   ? 'As etiquetas saem das marcações com presença registrada na Agenda.'
                   : 'Tente outro filtro ou limpe a busca.'
           }
@@ -291,9 +302,9 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
             const label = contactLabel(c)
             const active = c.id === activeContactId
             const visit =
-              isLabelFilter(filter)
+              isLabelFilter(shown)
                 ? { text: labelRowLine(c, timeZone), next: false }
-                : filter === 'birthday_month' && c.birthday
+                : shown === 'birthday_month' && c.birthday
                 ? { text: birthdayLine(c.birthday, c.offersAccepted === true, todayDay), next: false }
                 : c.nextVisit !== undefined || c.lastVisit !== undefined
                   ? visitLine(c, timeZone)
@@ -329,7 +340,7 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
                       {c.blockedAt != null ? (
                         <Badge tone="wait">Bloqueada</Badge>
                       ) : null}
-                      {isLabelFilter(filter) && c.spentCents != null ? (
+                      {isLabelFilter(shown) && c.spentCents != null ? (
                         <span className="clientes-row-spent">{formatMoney(c.spentCents)}</span>
                       ) : null}
                     </span>
