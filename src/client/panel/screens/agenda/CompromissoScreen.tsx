@@ -24,6 +24,7 @@ import { onChargedSaved } from './ChargedPrompt'
 import type { AttendanceBefore } from './useChargePrompt'
 import { useChannelName } from '../../tenant/TenantContext'
 import { prefetchFicha } from '../inbox/fichaPrefetch'
+import { formatMoney } from '../../format/money'
 
 type Props = {
   tenantId: string
@@ -482,10 +483,7 @@ export function CompromissoScreen({
           <div className="inbox-notice" role="status" style={{ margin: '0 16px' }}>
             <strong>Sinal Pix</strong>
             <p>
-              {(paidSignal.amountCents / 100).toLocaleString('pt-BR', {
-                style: 'currency',
-                currency: 'BRL',
-              })}
+              {formatMoney(paidSignal.amountCents)}
               {' · '}
               {paidSignal.status === 'refunded'
                 ? 'Devolvido'
