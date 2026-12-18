@@ -344,7 +344,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
   it('DEC-326 (2): no celular «Seu dia» vem no topo, com o anel, a faixa e a próxima, no lugar de «Hoje na agenda»', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
-      matches: q.startsWith('not all'),
+      matches: q.includes('max-width: 767.98px'),
       media: q,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,

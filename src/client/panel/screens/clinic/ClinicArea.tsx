@@ -17,6 +17,7 @@ import { ClinicContext } from './ClinicContext'
 import { ClinicPanel } from './ClinicPanel'
 import { ConferirScreen } from './ConferirScreen'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { ResourceForm, ResourcesList } from './ResourcesScreen'
 import { ClinicHoursScreen } from './ClinicHoursScreen'
 import { ServiceForm, ServicesList } from './ServicesScreen'
@@ -30,7 +31,7 @@ import { KnowledgeScreen } from './KnowledgeScreen'
 import { WhatsappDevSyncScreen } from './whatsapp/WhatsappDevSyncScreen'
 import { EquipeScreen } from './EquipeScreen'
 import { ClinicSubScreen } from './ClinicSubHeader'
-import { ClinicPageHeader } from './ClinicPageHeader'
+import { ClinicHeadingStateProvider, ClinicPageHeader } from './ClinicPageHeader'
 import { ClinicSkeleton, type ClinicSkeletonShape } from './ClinicSkeleton'
 import { SetupTop } from './SetupTop'
 
@@ -55,7 +56,7 @@ type PageMeta = {
 }
 
 /** DEC-175: título, frase e forma do esqueleto de cada opção da Clínica. */
-function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
+export function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
   switch (section) {
     case 'hub':
       return { title: 'Clínica', shape: 'index', header: false, mobileSub: false, wideColumn: true }
@@ -183,11 +184,16 @@ function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
   }
 }
 
+/** Título de cada opção da Clínica, o mesmo do cabeçalho; também dá o título do separador. */
+export function clinicSectionTitle(section: ClinicaSection, entityId?: string): string {
+  return pageMeta(section, entityId).title
+}
+
 export function ClinicArea({ tenantId, section, entityId, part }: Props) {
   const { api } = useAuthSession()
   const { generation, active } = useTenant()
   const { snap, error, loading, reload } = useClinicConfig(api, tenantId, generation)
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   const clinicName = active.phase === 'ready' ? active.context.name : tenantId
   const isOwner = active.phase === 'ready' && active.context.role === 'owner'
   // null = ainda a perguntar; a Equipe espera por isto para não acrescentar «(você)» depois.
@@ -222,16 +228,21 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
   const baseMeta = pageMeta(section, entityId)
   const meta = editorTitle ? { ...baseMeta, title: editorTitle, description: undefined } : baseMeta
 
+  // DEC-372 (3): a lista da tela põe a contagem curta ao lado do título do desktop.
+  const [headingState, setHeadingState] = useState<string | null>(null)
+
   // DEC-175: título e frase comuns; coluna centrada no desktop.
   const page = (node: ReactNode, header = meta.header) => (
     <div className={`clinic-page${meta.wideColumn ? ' clinic-page--wide' : ''}`}>
       {header ? (
         <ClinicPageHeader
+          tenantId={tenantId}
           title={meta.title}
           description={meta.description}
+          state={headingState}
           back={
             editorTitle
-              ? { label: 'Voltar sem salvar', onPress: () => setKnClose((n) => n + 1) }
+              ? { label: 'Respostas da clínica', onPress: () => setKnClose((n) => n + 1) }
               : section === 'conhecimento' || section.startsWith('assistente-')
               ? {
                   label: 'Assistente',
@@ -242,7 +253,7 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
           }
         />
       ) : null}
-      {node}
+      <ClinicHeadingStateProvider value={setHeadingState}>{node}</ClinicHeadingStateProvider>
     </div>
   )
 

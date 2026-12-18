@@ -39,6 +39,7 @@ import { namesakeNotice, phoneTail, repeatedFirstNames, visitHint } from './cont
 import { useClinicTimezone } from '../../clinicTimezone'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 
 /** DEC-271(b): etapa do ciclo aberto em texto neutro antes da prévia. */
 export function rowStageLabel(c: InboxConversation): string | null {
@@ -164,7 +165,7 @@ export function InboxList({
 }: Props) {
   const staffName = useStaffLabel()
   // DEC-306: no celular a linha não tem «Assumir».
-  const phone = useMediaQuery('(max-width: 767.98px)')
+  const phone = useMediaQuery(MEDIA.phone)
   const [filter, setFilter] = useState<InboxFilter>(initialFilter ?? 'all')
   // A área não remonta ao voltar a Conversas: um novo link com filtro aplica-o.
   useEffect(() => {

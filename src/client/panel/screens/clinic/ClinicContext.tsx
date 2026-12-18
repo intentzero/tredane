@@ -15,6 +15,8 @@ type Props = {
   snap?: ClinicConfigSnapshot
 }
 
+export type ClinicAreaItem = Item
+
 type Item = {
   id: string
   label: string
@@ -78,96 +80,98 @@ export function contextValues(snap: ClinicConfigSnapshot, now: number): Record<s
   return out
 }
 
+// DEC-372 (3): cada rótulo é o título da tela que abre (`pageMeta` em ClinicArea); o início é
+// «Visão geral», sem título de grupo por cima.
+export const CLINIC_AREAS: ReadonlyArray<{ title?: string; items: Item[] }> = [
+  {
+    items: [
+      { id: 'hub', label: 'Visão geral', go: 'hub', sections: ['hub', 'pronta'] },
+      {
+        id: 'conferir',
+        label: 'Conferir',
+        go: 'conferir',
+        sections: ['conferir'],
+      },
+    ],
+  },
+  {
+    title: 'Agenda',
+    items: [
+      {
+        id: 'horarios',
+        label: 'Horário',
+        go: 'horarios',
+        sections: ['horarios'],
+      },
+      {
+        id: 'pro',
+        label: 'Profissionais',
+        go: 'recursos',
+        entity: 'profissionais',
+        sections: ['recursos', 'profissional'],
+      },
+      {
+        id: 'salas',
+        label: 'Salas e equipamentos',
+        go: 'recursos',
+        entity: 'salas',
+        sections: ['sala'],
+      },
+      {
+        id: 'servicos',
+        label: 'Serviços',
+        go: 'servicos',
+        sections: ['servicos', 'servico', 'palavras'],
+      },
+    ],
+  },
+  {
+    title: 'Acesso e canais',
+    items: [
+      {
+        id: 'whatsapp',
+        label: 'WhatsApp',
+        go: 'whatsapp',
+        sections: ['whatsapp'],
+      },
+      {
+        id: 'recebimento',
+        label: 'Recebimento de sinais',
+        go: 'recebimento',
+        sections: ['recebimento'],
+      },
+      {
+        id: 'identidade',
+        label: 'Identidade da clínica',
+        go: 'identidade',
+        sections: ['identidade'],
+      },
+      {
+        id: 'assistente',
+        label: 'Assistente',
+        go: 'assistente',
+        sections: ['assistente', 'conhecimento', 'assistente-protecoes', 'assistente-avaliacoes'],
+      },
+      { id: 'equipe', label: 'Equipe', go: 'equipe', sections: ['equipe'] },
+    ],
+  },
+]
+
 /**
  * Coluna de contexto da Clínica no desktop (≥ 1280 px, #211): as áreas agrupadas e, à direita
  * de cada uma, o seu valor curto (DEC-275(c)). Troca de área sem voltar ao início.
  */
 export function ClinicContext({ tenantId, section, entityId, snap }: Props) {
   const values = useMemo(() => (snap ? contextValues(snap, Date.now()) : null), [snap])
-  const groups: Array<{ title: string; items: Item[] }> = [
-    {
-      title: 'Visão geral',
-      items: [
-        { id: 'hub', label: 'Início', go: 'hub', sections: ['hub', 'pronta'] },
-        {
-          id: 'conferir',
-          label: 'Conferir',
-          go: 'conferir',
-          sections: ['conferir'],
-        },
-      ],
-    },
-    {
-      title: 'Agenda',
-      items: [
-        {
-          id: 'horarios',
-          label: 'Horário',
-          go: 'horarios',
-          sections: ['horarios'],
-        },
-        {
-          id: 'pro',
-          label: 'Profissionais',
-          go: 'recursos',
-          entity: 'profissionais',
-          sections: ['recursos', 'profissional'],
-        },
-        {
-          id: 'salas',
-          label: 'Salas',
-          go: 'recursos',
-          entity: 'salas',
-          sections: ['sala'],
-        },
-        {
-          id: 'servicos',
-          label: 'Serviços',
-          go: 'servicos',
-          sections: ['servicos', 'servico', 'palavras'],
-        },
-      ],
-    },
-    {
-      title: 'Acesso e canais',
-      items: [
-        {
-          id: 'whatsapp',
-          label: 'WhatsApp',
-          go: 'whatsapp',
-          sections: ['whatsapp'],
-        },
-        {
-          id: 'recebimento',
-          label: 'Recebimento',
-          go: 'recebimento',
-          sections: ['recebimento'],
-        },
-        {
-          id: 'identidade',
-          label: 'Identidade',
-          go: 'identidade',
-          sections: ['identidade'],
-        },
-        {
-          id: 'assistente',
-          label: 'Assistente',
-          go: 'assistente',
-          sections: ['assistente', 'conhecimento', 'assistente-protecoes', 'assistente-avaliacoes'],
-        },
-        { id: 'equipe', label: 'Equipe', go: 'equipe', sections: ['equipe'] },
-      ],
-    },
-  ]
   const isCurrent = (item: Item): boolean => {
     if (section === 'recursos') return item.id === (entityId === 'salas' ? 'salas' : 'pro')
     return item.sections.includes(section)
   }
   return (
     <nav className="clinic-context" aria-label="Áreas da clínica">
-      {groups.map((group) => (
-        <div key={group.title} className="clinic-context-group">
-          <h2 className="clinic-context-title">{group.title}</h2>
+      {CLINIC_AREAS.map((group) => (
+        <div key={group.title ?? 'geral'} className="clinic-context-group">
+          {group.title ? <h2 className="clinic-context-title">{group.title}</h2> : null}
           <ul className="clinic-context-list">
             {group.items.map((item) => (
               <li key={item.id}>

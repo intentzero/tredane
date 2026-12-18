@@ -9,7 +9,7 @@
 import { HomeIndicators, Sparkline } from './HomeIndicators'
 import { deltaLine, seriesOf, sparkGeometry } from './indicatorsModel'
 import { useUser } from '@clerk/react'
-import { Check, ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
+import { Check, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type {
@@ -33,6 +33,7 @@ import {
   useInboxRealtime,
 } from '../../realtime/InboxRealtime'
 import type { RealtimeServerEvent } from '../../realtime/connection'
+import { ReconnectingNotice } from '../../realtime/connectionStatus'
 import { freeSlotsOfDay } from '../agenda/freeSlots'
 import { shortName } from '../agenda/dayList'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
@@ -41,6 +42,7 @@ import { Boneco } from '../../../ui/Boneco'
 import { useTenant } from '../../tenant/TenantContext'
 import { clinicSetupSteps } from '../clinic/setupSteps'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { publishHomeQueueCount } from './homeQueueCount'
 import {
   CountUp,
@@ -223,7 +225,7 @@ export function InicioContent({
     [tenantId, generation],
   )
 
-  const realtime = useInboxRealtime((signals) => {
+  useInboxRealtime((signals) => {
     if (signals.length === 0) return
     if (nowProp === undefined) setNow(Date.now())
     summary.reload(true)
@@ -240,9 +242,9 @@ export function InicioContent({
   }, [nowProp])
 
   // Duas colunas só a partir de 1280 px (.inicio-grid); abaixo, as linhas de resumo.
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery(MEDIA.desktop)
   // DEC-326 (4): no celular a fila mostra as 3 mais urgentes; do tablet para cima, todas.
-  const phone = useMediaQuery('not all and (min-width: 768px)')
+  const phone = useMediaQuery(MEDIA.phone)
   // DEC-326 (1): a entrada animada só na primeira abertura do dia.
   const intro = useDailyIntro(tenantId, viewerId, today)
 
@@ -328,12 +330,8 @@ export function InicioContent({
     <HomeIntroContext.Provider value={intro}>
     <div className="inicio" data-intro={intro ? 'true' : undefined}>
       <ClinicHeaderLink tenantId={tenantId} isOwner={isOwner} />
-      {realtime === 'reconnecting' ? (
-        <p className="inicio-reconnecting" role="status">
-          <RotateCw aria-hidden="true" size={16} />
-          Reconectando… as informações podem estar desatualizadas.
-        </p>
-      ) : null}
+      {/* O mesmo estado do «Ao vivo» do menu: os dois nunca se contradizem. */}
+      <ReconnectingNotice className="inicio-reconnecting" />
 
       {/* DEC-284 no desktop, DEC-315 no celular e no tablet: a saudação é o título da tela, no cabeçalho. */}
       <ShellSlot>{hello}</ShellSlot>

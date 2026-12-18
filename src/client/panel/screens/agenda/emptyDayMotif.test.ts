@@ -39,24 +39,28 @@ describe('DEC-333 — boneco dos dias vazios', () => {
   })
 
   it('na Semana o boneco fica no corpo da grade, nunca toca a linha de «agora» e, em hoje, só no que ainda vem', () => {
+    // Matriz de ~47 mil casos: junta as violações e afirma uma vez (um `expect` por caso levava
+    // 4,5 s e passava dos 5 s do teste com a suíte inteira a correr).
+    const bad: string[] = []
     for (const body of [42 * 11, 44 * 11, 72 * 13]) {
       for (const size of [40, 56]) {
         for (const day of year('2026-12-01', 60)) {
+          const at = `${day} body=${body} size=${size}`
           for (let nowTop = 0; nowTop <= body; nowTop += 7) {
             const top = weekMotifTop(day, body, size, nowTop)
             if (top == null) continue
-            expect(top).toBeGreaterThanOrEqual(0)
-            expect(top + size).toBeLessThanOrEqual(body)
-            expect(top >= nowTop + 12 || top + size <= nowTop - 12).toBe(true)
+            if (top < 0) bad.push(`${at} now=${nowTop}: top ${top} < 0`)
+            if (top + size > body) bad.push(`${at} now=${nowTop}: sai do corpo (${top}+${size})`)
+            if (!(top >= nowTop + 12 || top + size <= nowTop - 12)) bad.push(`${at} now=${nowTop}: toca «agora» (${top})`)
           }
           for (let nowTop = 0; nowTop <= body; nowTop += 11) {
             const top = weekMotifTop(day, body, size, nowTop, true)
-            if (top != null) expect(top).toBeGreaterThanOrEqual(nowTop + 12)
+            if (top != null && top < nowTop + 12) bad.push(`${at} hoje now=${nowTop}: antes de «agora» (${top})`)
           }
-          const free = weekMotifTop(day, body, size, null)
-          expect(free).not.toBeNull()
+          if (weekMotifTop(day, body, size, null) == null) bad.push(`${at}: sem lugar livre`)
         }
       }
     }
+    expect(bad.slice(0, 10)).toEqual([])
   })
 })

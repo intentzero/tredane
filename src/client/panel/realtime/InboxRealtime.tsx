@@ -16,6 +16,7 @@ import {
   type RealtimeServerEvent,
   type RealtimeState,
 } from './connection'
+import { useReportRealtimeState } from './connectionStatus'
 
 /**
  * Sinal entregue aos ecrãs do inbox:
@@ -283,6 +284,9 @@ export function InboxRealtimeProvider({
       conn.stop()
     }
   }, [api, tenantId, generation, acceptEvent])
+
+  // O estado desta ligação entra no estado único do shell (menu, cabeçalho, aviso do Início).
+  useReportRealtimeState(state)
 
   return (
     <InboxRealtimeContext.Provider value={{ ...ctx, state }}>

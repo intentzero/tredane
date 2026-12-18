@@ -35,6 +35,7 @@ import { ErrorState } from '../../states/StatusScreens'
 import { ClinicSheet } from './ClinicSheet'
 import { SupportRequestsPanel } from '../../support/SupportRequestsPanel'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { MEDIA } from '../../ui/breakpoints'
 import { navigatePanel } from '../../routes'
 import { writeProfessionalInviteDraft } from './professionalDraft'
 import { memberLabel } from '../../team/memberLabel'
@@ -177,7 +178,7 @@ function EquipeScreenInner({
   // cancelar pede sempre confirmação.
   const [menuInvite, setMenuInvite] = useState<TeamInvitation | null>(null)
   const [cancelInvite, setCancelInvite] = useState<TeamInvitation | null>(null)
-  const narrow = useMediaQuery('(max-width: 767.98px)')
+  const narrow = useMediaQuery(MEDIA.phone)
   const [pendingAction, setPendingAction] = useState<{
     member: TeamMemberLite
     action: MemberAction
@@ -448,7 +449,9 @@ function EquipeScreenInner({
   return (
     <div className="clinic-stack equipe-screen">
       <ClinicPageHeader
+        tenantId={tenantId}
         title="Equipe"
+        state={loading ? null : `${memberCount} ${memberCount === 1 ? 'pessoa' : 'pessoas'}`}
         description="Quem entra no painel e o que pode fazer. Quem executa serviços pode ser convidado já pela ficha, em Profissionais; quem já é membro ganha a ficha em «Também executa serviços…»."
         action={
           <Button

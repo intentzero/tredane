@@ -9,6 +9,7 @@ import {
   refreshTenantHealth,
   type HealthSummaryRow,
 } from './health-summary'
+import { HEALTH_CRON } from './health-cron'
 
 const NOW = 3_100_000_000_000
 const snap = (over: Record<string, unknown> = {}) => ({
@@ -193,7 +194,6 @@ describe('refresh e leitura do resumo (DEC-193)', () => {
 describe('cron de saúde', () => {
   it('o cron do código existe em todos os ambientes de wrangler.jsonc', async () => {
     const { readFileSync } = await import('node:fs')
-    const { HEALTH_CRON } = await import('./health-cron')
     const wrangler = readFileSync(new URL('../../wrangler.jsonc', import.meta.url), 'utf8')
     const lines = wrangler.split('\n').filter((l) => /"crons"\s*:/.test(l))
     // raiz, staging e produção

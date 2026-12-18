@@ -115,6 +115,7 @@ export function ResourcesList({ tenantId, snap, tab = 'professional' }: ListProp
             ? `${activeCount} ${activeCount === 1 ? 'profissional ativa' : 'profissionais ativas'}`
             : `${activeCount} ${activeCount === 1 ? 'sala ativa' : 'salas ativas'}`
         }
+        state={`${activeCount} ${activeCount === 1 ? 'ativa' : 'ativas'}`}
         switchLabel={`Mostrar inativas${inactiveCount > 0 ? ` (${inactiveCount})` : ''}`}
         showInactive={showInactive}
         onShowInactive={setShowInactive}

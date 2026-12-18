@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Button } from 'react-aria-components'
+import { DetailDrawer } from '../../ui/DetailDrawer'
 import { useOutsideClose } from '../../ui/useOutsideClose'
 
 type CloseGuard = {
@@ -44,13 +45,12 @@ type Props = {
 }
 
 /**
- * Painel de edição da Clínica por cima do conteúdo (desktop ≥ 1280 px, DEC-069): 380 px à direita,
- * sem véu. Fecha com ×, Esc ou «Cancelar» do formulário; foco vai ao painel e volta ao item.
- * Com rascunho: diálogo gravar / descartar / continuar (DEC-105).
+ * Edição da Clínica no desktop (DEC-069): a gaveta comum do detalhe (`DetailDrawer`, DEC-372 (3)),
+ * 380 px à direita e sem véu. Fecha com ×, Esc, clique fora ou «Cancelar» do formulário; o foco
+ * entra na gaveta e volta à linha. Com rascunho: diálogo gravar / descartar / continuar (DEC-105).
  */
 export function ClinicPanel({ title, onClose, children }: Props) {
   const ref = useRef<HTMLElement | null>(null)
-  const returnTo = useRef<HTMLElement | null>(null)
   const guardRef = useRef<CloseGuard | null>(null)
   const [fallbackDirty, setFallbackDirty] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -81,20 +81,6 @@ export function ClinicPanel({ title, onClose, children }: Props) {
 
   useOutsideClose(ref, () => closeRef.current())
 
-  useEffect(() => {
-    returnTo.current = document.activeElement as HTMLElement | null
-    ref.current?.focus({ preventScroll: true })
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) closeRef.current()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      const el = returnTo.current
-      if (el && el.isConnected) el.focus({ preventScroll: true })
-    }
-  }, [])
-
   async function saveAndClose() {
     const save = guardRef.current?.save
     if (!save) {
@@ -112,7 +98,7 @@ export function ClinicPanel({ title, onClose, children }: Props) {
 
   return (
     <ClinicPanelGuardContext.Provider value={{ register }}>
-      <aside ref={ref} tabIndex={-1} className="clinic-panel" aria-label={title}>
+      <DetailDrawer ref={ref} label={title} className="clinic-panel" onClose={() => closeRef.current()}>
         <header className="clinic-panel-head">
           <h2 className="panel-title">{title}</h2>
           <Button
@@ -158,7 +144,7 @@ export function ClinicPanel({ title, onClose, children }: Props) {
         >
           {children}
         </div>
-      </aside>
+      </DetailDrawer>
     </ClinicPanelGuardContext.Provider>
   )
 }

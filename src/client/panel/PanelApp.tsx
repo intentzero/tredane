@@ -11,6 +11,7 @@ import {
 import { AcceptInviteScreen } from './screens/AcceptInviteScreen'
 import { ClinicSelector } from './screens/ClinicSelector'
 import { ClinicArea } from './screens/clinic/ClinicArea'
+import { usePanelDocumentTitle } from './shell/documentTitle'
 import { ConversasArea } from './screens/inbox/ConversasArea'
 import { AcompanhamentoArea } from './screens/acompanhamento/AcompanhamentoArea'
 import { AgendaArea } from './screens/agenda/AgendaArea'
@@ -49,6 +50,13 @@ function PanelRouter() {
   const route = usePanelPath()
   const { signedIn, status, authResolved, api } = useAuthSession()
   const { selectTenant, active, generation } = useTenant()
+  // O título do separador sai daqui, da rota, para todas as telas (`shell/documentTitle.ts`).
+  usePanelDocumentTitle(
+    route,
+    route?.kind === 'area' && active.phase === 'ready' && active.context.tenantId === route.tenantId
+      ? active.context.name
+      : null,
+  )
   const role = active.phase === 'ready' ? active.context.role : ''
   // Clerk que não responde (sem rede, script bloqueado) não pode deixar a tela em «Abrindo…» para sempre.
   const [authSlow, setAuthSlow] = useState(false)
