@@ -148,7 +148,7 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
       notifyPushSubscriptionChanged()
       setStatus({
         phase: 'ok',
-        message: `Avisos ativos. Recebe agendamento confirmado, remarcação ou cancelamento feitos pelo cliente, «Precisa de alguém» e mensagens só em conversas que você (ou a equipe) está a atender — com o nome do contato e da clínica, sem o texto da mensagem.`,
+        message: `Avisos ativos. Recebe marcação confirmada, remarcação ou cancelamento feitos pelo cliente, «Precisa de alguém» e mensagens só em conversas que você (ou a equipe) está atendendo — com o nome do contato e da clínica, sem o texto da mensagem.`,
       })
     } catch {
       setStatus({
@@ -207,7 +207,7 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
         await recheck()
         setStatus({
           phase: 'error',
-          message: 'Este aparelho não estava registado. Já registámos; toque de novo para testar.',
+          message: 'Este aparelho não estava registrado. Já registramos; toque de novo para testar.',
         })
       } else if (res.gone) {
         await recheck()
@@ -301,8 +301,8 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
             <span>
               <span className="panel-switch-label">Avisos da clínica</span>
               <span className="panel-muted-sm">
-                Agendamento confirmado, remarcação ou cancelamento pelo cliente,
-                chamada de atendente e mensagens em conversas assumidas ou em handoff
+                Marcação confirmada, remarcação ou cancelamento pelo cliente,
+                chamada de atendente e mensagens em conversas assumidas ou passadas à equipe
               </span>
             </span>
             <input
@@ -381,7 +381,7 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
               onPress={() => void onTest()}
               isDisabled={testing || status.phase === 'working'}
             >
-              {testing ? 'A enviar…' : 'Enviar aviso de teste'}
+              {testing ? 'Enviando…' : 'Enviar aviso de teste'}
             </Button>
           </div>
         ) : null}
@@ -406,8 +406,8 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
         >
           {status.phase === 'working'
             ? active
-              ? 'A guardar…'
-              : 'A ativar…'
+              ? 'Guardando…'
+              : 'Ativando…'
             : active
               ? 'Guardar alterações'
               : 'Ativar avisos'}

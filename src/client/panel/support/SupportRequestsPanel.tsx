@@ -224,7 +224,7 @@ export function SupportRequestsPanel({
                 <ul className="support-request-notes">
                   <li>Qualquer responsável da clínica pode decidir. A primeira decisão vale.</li>
                   <li>Durante o suporte você e a pessoa representada veem um aviso, e você pode encerrar a qualquer momento.</li>
-                  <li>Cada leitura fica registada.</li>
+                  <li>Cada leitura fica registrada.</li>
                 </ul>
                 {decisionError ? (
                   <Banner tone="error" title="Não deu certo">

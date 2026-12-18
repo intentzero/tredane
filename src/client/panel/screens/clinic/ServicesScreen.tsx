@@ -657,7 +657,7 @@ export function ServiceForm({
     const serviceClash = firstSynonymCollision(synonyms, `${selfId}:`, allClaims)
     if (serviceClash) {
       setFormError(
-        `«${serviceClash.word}» já está em ${serviceClash.other}. Deixe a palavra num sítio só. O que você digitou continua aqui.`,
+        `«${serviceClash.word}» já está em ${serviceClash.other}. Deixe a palavra em um lugar só. O que você digitou continua aqui.`,
       )
       setSaving(false)
       return
@@ -670,7 +670,7 @@ export function ServiceForm({
       )
       if (clash) {
         setFormError(
-          `«${clash.word}» em «${group.name}» já está em ${clash.other}. Deixe a palavra num sítio só. O que você digitou continua aqui.`,
+          `«${clash.word}» em «${group.name}» já está em ${clash.other}. Deixe a palavra em um lugar só. O que você digitou continua aqui.`,
         )
         setSaving(false)
         return
@@ -1210,7 +1210,7 @@ export function ServiceForm({
           ) : (
             <p className="clinic-footnote">
               Este serviço já tem marcações (ou Pix/proposta ligada), por isso não pode ser
-              apagado. Basta desativá-lo: sai de novos agendamentos e o histórico fica.
+              apagado. Basta desativá-lo: sai de novas marcações e o histórico fica.
             </p>
           )}
         </section>

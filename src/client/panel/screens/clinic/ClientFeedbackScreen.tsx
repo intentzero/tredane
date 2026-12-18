@@ -130,7 +130,7 @@ export function ClientFeedbackScreen({
           </p>
         ) : (
           <p className="panel-muted-sm">
-            Ainda poucas respostas ({value.total}). A percentagem aparece a partir de {value.minForRate}.
+            Ainda poucas respostas ({value.total}). A porcentagem aparece a partir de {value.minForRate}.
           </p>
         )}
         <dl className="cf-counts">
@@ -168,7 +168,7 @@ export function ClientFeedbackScreen({
       </section>
 
       <p className="panel-muted-sm">
-        Os comentários somem 90 dias depois; a resposta continua a contar. Nome e telefone do cliente não aparecem
+        Os comentários somem 90 dias depois; a resposta continua contando. Nome e telefone do cliente não aparecem
         aqui.
       </p>
     </div>

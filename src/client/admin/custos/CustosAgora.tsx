@@ -177,7 +177,7 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
         <div className="admin-note admin-note--warn" role="note">
           <CircleAlert aria-hidden="true" size={20} strokeWidth={2} />
           <span className="admin-note-text">
-            Sem preço na tabela: {ai.unpricedModels.join(', ')}. O gasto em dólar fica por baixo; o limite por chamadas continua a valer.
+            Sem preço na tabela: {ai.unpricedModels.join(', ')}. O gasto em dólar fica por baixo; o limite por chamadas continua valendo.
           </span>
         </div>
       ) : null}
@@ -533,7 +533,7 @@ function SwitchDialog({
       title={`${off ? 'Desligar' : 'Religar'} o modelo em ${target.name}`}
       sub={
         off
-          ? `${platform ? 'Nenhuma clínica' : 'Esta clínica não'} chama o modelo. O cliente continua a receber o que o código responde sozinho e a frase de reserva, e a equipe recebe o alerta. Marcar na página web não muda.`
+          ? `${platform ? 'Nenhuma clínica' : 'Esta clínica não'} chama o modelo. O cliente continua recebendo o que o código responde sozinho e a frase de reserva, e a equipe recebe o alerta. Marcar na página web não muda.`
           : platform
             ? 'As clínicas voltam a chamar o modelo, menos as que estão desligadas uma a uma.'
             : 'Esta clínica volta a chamar o modelo. Se o teto automático a desligou, ele não a volta a desligar até ao fim do dia: só avisa.'

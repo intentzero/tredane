@@ -220,10 +220,10 @@ describe('InboxThread — agenda do contato (DEC-274)', () => {
     const bar = await screen.findByRole('button', {
       name: 'Continuar a marcar: Massagem, Quinta 17, 14:30, com Gi',
     })
-    expect(bar.textContent).toContain('A marcar: Quinta 17, 14:30')
+    expect(bar.textContent).toContain('Marcando: Quinta 17, 14:30')
     fireEvent.click(bar)
     expect(onResume).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Descartar o agendamento em andamento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar a marcação em andamento' }))
     expect(onDiscard).toHaveBeenCalledTimes(1)
   })
 

@@ -94,7 +94,7 @@ export function AskTimeSheet({
           </div>
         </fieldset>
         <div className="cw-ask-answer" role="status">
-          {answer === 'loading' && <p>A procurar…</p>}
+          {answer === 'loading' && <p>Procurando…</p>}
           {answer === 'error' && <p>Não foi possível verificar. Tente outra vez.</p>}
           {answer === 'none' && <p>Sem horários neste dia.</p>}
           {typeof answer === 'object' && (

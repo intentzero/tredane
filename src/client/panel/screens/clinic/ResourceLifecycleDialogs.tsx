@@ -80,8 +80,8 @@ export function FutureAppointmentsDialog({
           </Heading>
           <p className="panel-subtitle" style={{ margin: '0 0 12px' }}>
             {appointments.length === 1
-              ? 'Há 1 compromisso futuro.'
-              : `Há ${appointments.length} compromissos futuros.`}{' '}
+              ? 'Há 1 marcação futura.'
+              : `Há ${appointments.length} marcações futuras.`}{' '}
             Escolha o que fazer com cada um. Nada é cancelado e o paciente não é avisado
             automaticamente.
           </p>
@@ -109,7 +109,7 @@ export function FutureAppointmentsDialog({
               Manter todos
             </Button>
           </div>
-          <ul className="clinic-nav-list" aria-label="Compromissos futuros">
+          <ul className="clinic-nav-list" aria-label="Marcações futuras">
             {appointments.map((a) => (
               <li key={a.appointmentId} className="clinic-nav-row clinic-nav-row-static" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
                 <span className="clinic-nav-copy">
@@ -121,7 +121,7 @@ export function FutureAppointmentsDialog({
                 </span>
                 <PanelSelect
                   className="clinic-field"
-                  label={`Destino do compromisso de ${formatAppointmentWhen(a.startsAt, timeZone)}`}
+                  label={`Destino da marcação de ${formatAppointmentWhen(a.startsAt, timeZone)}`}
                   hideLabel
                   value={choices[a.appointmentId] ?? KEEP}
                   isDisabled={busy}
@@ -138,7 +138,7 @@ export function FutureAppointmentsDialog({
                       hint:
                         a.candidates.length === 0
                           ? `nenhuma outra ${target} livre e compatível`
-                          : 'só deixa de receber novos agendamentos',
+                          : 'só deixa de receber novas marcações',
                     },
                   ]}
                 />
@@ -163,7 +163,7 @@ export function FutureAppointmentsDialog({
               ? 'Desativando…'
               : reassignCount > 0
                 ? `Remanejar ${reassignCount} e desativar`
-                : 'Desativar só para novos agendamentos'}
+                : 'Desativar só para novas marcações'}
           </Button>
         </Dialog>
       </Modal>
@@ -203,7 +203,7 @@ export function DeleteResourceDialog({ open, resourceName, busy, error, onClose,
             Excluir {resourceName}?
           </Heading>
           <p id="delete-resource-desc" className="panel-subtitle" style={{ margin: '0 0 12px' }}>
-            Nunca teve compromissos, por isso pode ser excluído. Expediente e bloqueios
+            Nunca teve marcações, por isso pode ser excluído. Expediente e bloqueios
             também são removidos. Esta ação não pode ser desfeita.
           </p>
           {error ? (

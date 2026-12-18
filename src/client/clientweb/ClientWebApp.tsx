@@ -172,7 +172,7 @@ export function ClientWebApp() {
       {/* O carregamento fica dentro da vista anterior: voltar a ler a agenda não repete a entrada. */}
       <div key={lastKind.current} className="cw-view" data-step-entry={entry ?? undefined}>
         {view.kind === 'loading' && (
-          <Waiting>A abrir a sua agenda…</Waiting>
+          <Waiting>Abrindo a sua agenda…</Waiting>
         )}
         {view.kind === 'ready' && (
           <Home
@@ -582,7 +582,7 @@ function RequestCard({
             void onWithdraw(r).finally(() => setBusy(false))
           }}
         >
-          {busy ? 'A desistir…' : 'Desistir'}
+          {busy ? 'Desistindo…' : 'Desistir'}
         </button>
       </div>
     </li>

@@ -14,7 +14,7 @@ export function describeClearAppointmentsResult(status: number, body: unknown): 
   if (status === 200 && b.ok === true) {
     const counts = (b.deletedCounts ?? {}) as Record<string, number>
     const appointments = Number(counts.appointments ?? 0)
-    return `Pronto: ${appointments} compromisso(s) apagado(s) (${String(b.totalDeleted)} registros no total). Contatos, conversas e configuração foram mantidos.`
+    return `Pronto: ${appointments} marcação(ões) apagada(s) (${String(b.totalDeleted)} registros no total). Contatos, conversas e configuração foram mantidos.`
   }
   if (status === 404) return 'Indisponível neste ambiente (só staging).'
   if (status === 403) return 'Só o dono da clínica pode fazer isto.'
@@ -62,12 +62,12 @@ export function StagingClearAppointmentsCard({ tenantId, api, generation, onDone
         Staging: limpar agenda
       </h3>
       <p className="clinic-footnote">
-        Remove todos os compromissos e reservas temporárias desta clínica para voltar a testar a
+        Remove todas as marcações e reservas temporárias desta clínica para voltar a testar a
         agenda do zero. Contatos, conversas, serviços, salas, equipe e WhatsApp ficam intactos.
         Não dá para desfazer.
       </p>
       <Button className="panel-btn-secondary" onPress={() => setDialogOpen(true)}>
-        Apagar todos os compromissos
+        Apagar todas as marcações
       </Button>
       {message ? (
         <p className="clinic-footnote" role="status">
@@ -87,9 +87,9 @@ export function StagingClearAppointmentsCard({ tenantId, api, generation, onDone
         <>
           <p style={{ margin: '0 0 8px' }}>Será apagado desta clínica (só staging):</p>
           <ul style={{ margin: '0 0 8px', paddingLeft: '1.25rem' }}>
-            <li>Compromissos passados e futuros</li>
+            <li>Marcações passadas e futuras</li>
             <li>Alocações de sala e profissional nos horários</li>
-            <li>Comandos e eventos internos dos compromissos</li>
+            <li>Comandos e eventos internos das marcações</li>
             <li>Reservas temporárias (holds)</li>
             <li>Snapshots de zonas/combo ligados a visitas já marcadas</li>
           </ul>

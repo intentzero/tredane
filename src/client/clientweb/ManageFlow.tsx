@@ -222,7 +222,7 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
       <footer className="cw-bar cw-bar-col">
         {slot && newWhen && (
           <button type="button" className="cw-btn cw-btn-primary" disabled={sending} onClick={() => void confirm()}>
-            {sending ? 'A remarcar…' : `Remarcar para ${newWhen}`}
+            {sending ? 'Remarcando…' : `Remarcar para ${newWhen}`}
           </button>
         )}
         <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onExit}>
@@ -377,11 +377,11 @@ export function CancelFlow({
       <footer className="cw-bar cw-bar-col">
         {paid ? (
           <button type="button" className="cw-btn cw-btn-secondary" disabled={sending} onClick={() => void ask()}>
-            {sending ? 'A enviar…' : 'Pedir cancelamento à equipe'}
+            {sending ? 'Enviando…' : 'Pedir cancelamento à equipe'}
           </button>
         ) : (
           <button type="button" className="cw-btn cw-btn-secondary cw-btn-warn" disabled={sending} onClick={() => void cancel()}>
-            {sending ? 'A cancelar…' : 'Cancelar horário'}
+            {sending ? 'Cancelando…' : 'Cancelar horário'}
           </button>
         )}
         <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onExit}>

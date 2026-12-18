@@ -205,7 +205,7 @@ describe('Platform Admin — qualidade da IA (#834, AC-86)', () => {
     expect(within(table).getByText(/Ana Exemplo · ••••0001/)).toBeTruthy()
     expect(within(table).getByText(/Cliente · ••••0001/)).toBeTruthy()
     expect(within(table).getByText('Automática')).toBeTruthy()
-    expect(section.textContent).toContain('fica registado na auditoria')
+    expect(section.textContent).toContain('fica registrado na auditoria')
     expect(document.body.textContent).not.toMatch(/5511\d{4}0001/)
   })
 

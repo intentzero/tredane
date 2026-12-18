@@ -772,7 +772,7 @@ function EquipeScreenInner({
                   </Button>
                   {menuMember.role === 'professional' ? (
                     <p className="clinic-footnote">
-                      O acesso desta conta gere-se na ficha; desactivar a profissional corta o login
+                      O acesso desta conta é gerenciado na ficha; desativar a profissional corta o login
                       se não for também atendente ou responsável.
                     </p>
                   ) : null}
@@ -858,11 +858,11 @@ function EquipeScreenInner({
               {(() => {
                 if (!pendingAction) return ''
                 if (pendingAction.action === 'promote') {
-                  return 'A pessoa passa a configurar a clínica, convidar equipe e gerir responsáveis.'
+                  return 'A pessoa passa a configurar a clínica, convidar equipe e gerenciar responsáveis.'
                 }
                 if (pendingAction.action === 'demote') {
                   return hasLinkedFicha(pendingAction.member)
-                    ? 'A pessoa deixa de ser responsável e fica só como atendente. Continua a aparecer na agenda pela ficha. A clínica precisa manter pelo menos um responsável.'
+                    ? 'A pessoa deixa de ser responsável e fica só como atendente. Continua aparecendo na agenda pela ficha. A clínica precisa manter pelo menos um responsável.'
                     : 'A pessoa deixa de ser responsável e fica só como atendente. A clínica precisa manter pelo menos um responsável.'
                 }
                 return hasLinkedFicha(pendingAction.member)

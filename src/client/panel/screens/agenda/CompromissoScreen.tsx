@@ -169,7 +169,7 @@ export function CompromissoScreen({
         onChanged?.()
         const aviso =
           result.cancelNotice === 'sent'
-            ? ` O cliente foi avisada no ${channel}.`
+            ? ` O aviso foi enviado no ${channel}.`
             : result.cancelNotice === 'window_closed'
               ? ' A janela de 24 h está fechada: o aviso não foi enviado.'
               : result.cancelNotice === 'failed'
@@ -204,7 +204,7 @@ export function CompromissoScreen({
         onChanged?.()
         setMessage(
           updated.cancelNotice === 'sent'
-            ? `Compromisso cancelado. O cliente foi avisada no ${channel}.`
+            ? `Compromisso cancelado. O aviso foi enviado no ${channel}.`
             : updated.cancelNotice === 'window_closed'
               ? 'Compromisso cancelado. A janela de 24 h está fechada: o aviso não foi enviado.'
               : updated.cancelNotice === 'failed'

@@ -713,7 +713,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
 
             <div className="clinic-deadline" role="group" aria-labelledby="pix-lead-label">
               <span id="pix-lead-label" className="clinic-deadline-label">
-                Antecedência mínima do agendamento
+                Antecedência mínima da marcação
               </span>
               <div className="clinic-deadline-presets clinic-deadline-presets--wrap" role="group" aria-label="Antecedência mínima">
                 {BOOKING_LEAD_PRESETS_MINUTES.map((m) => {
@@ -853,11 +853,11 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
                   <span className="clinic-signal-preview-tag">Texto gerado · o cliente vê isto</span>
                   <strong>Prévia automática (prazo · valor · política)</strong>
                   <div className="clinic-signal-preview-block">
-                    <em>Agendamento</em>
+                    <em>Marcação</em>
                     <p>{livePreview.booking}</p>
                   </div>
                   <div className="clinic-signal-preview-block">
-                    <em>Reagendamento</em>
+                    <em>Remarcação</em>
                     <p>{livePreview.reschedule}</p>
                   </div>
                   <div className="clinic-signal-preview-block">

@@ -142,7 +142,7 @@ export function WhatsappTemplatesCard({ tenantId, reloadKey }: { tenantId: strin
       <span className="admin-muted">
         {readAt === null ? 'Ainda sem leitura da conta Meta.' : `Leitura da conta Meta às ${formatReading(readAt)}.`}{' '}
         {problems > 0
-          ? 'Um texto recusado corrige-se no catálogo com uma versão nova (nome_v2), criada no cron diário; a versão anterior aprovada continua a sair.'
+          ? 'Um texto recusado corrige-se no catálogo com uma versão nova (nome_v2), criada no cron diário; a versão anterior aprovada continua saindo.'
           : 'Ligação, cron diário, «Sincronizar agora» e webhook da Meta atualizam estes estados.'}
       </span>
     </section>

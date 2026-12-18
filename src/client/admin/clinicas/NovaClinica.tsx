@@ -96,7 +96,7 @@ export function NovaClinica() {
           {touched && emailError ? <span className="admin-field-error" role="alert">{emailError}</span> : null}
         </label>
         <p className="admin-muted">
-          A owner recebe um convite válido por 7 dias. Fica registado na auditoria com o seu nome como autor.
+          A owner recebe um convite válido por 7 dias. Fica registrado na auditoria com o seu nome como autor.
           Até aceitar, a clínica aparece como «Em configuração».
         </p>
         {error ? <p className="admin-dialog-error" role="alert">{error}</p> : null}

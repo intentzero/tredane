@@ -61,7 +61,7 @@ export function SynonymsField({
     }
     const owner = takenBy?.(text)
     if (owner) {
-      setError(`«${text}» já está em ${owner}. Deixe a palavra num sítio só.`)
+      setError(`«${text}» já está em ${owner}. Deixe a palavra em um lugar só.`)
       return
     }
     if (value.length >= maxCount) {

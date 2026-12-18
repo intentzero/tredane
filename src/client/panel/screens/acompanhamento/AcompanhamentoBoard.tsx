@@ -227,7 +227,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
     const svc = serviceLine(card)
     if (svc) parts.push(svc)
     // O motivo da urgência (Pix, precisa de alguém) já está na linha do tempo, em âmbar.
-    if (card.missingAppointment) parts.push('sem compromisso vinculado')
+    if (card.missingAppointment) parts.push('sem marcação')
     else if (
       card.stage === 'agendado' &&
       card.linkedAppointment?.startsAt != null &&

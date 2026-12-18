@@ -487,7 +487,7 @@ export function ResourceForm({
       if (err.message === 'stale_tenant_response') return null
       const code = err.code as string
       if (code === 'resource_has_history') {
-        return 'Não é possível excluir: este item já teve compromissos. Desative-o para manter o histórico.'
+        return 'Não é possível excluir: este item já teve marcações. Desative-o para manter o histórico.'
       }
       if (code === 'resource_required_by_service') {
         return 'Não é possível excluir: um serviço exige esta sala ou equipamento. Altere o serviço antes.'
@@ -514,7 +514,7 @@ export function ResourceForm({
         expectGeneration: () => generation,
       })
       await onSaved()
-      setNotice(`${existing.name} voltou a aceitar novos agendamentos.`)
+      setNotice(`${existing.name} voltou a aceitar novas marcações.`)
     } catch (err) {
       const msg = errorText(err, 'Não foi possível reativar. Tente de novo.')
       if (msg) setFormError(msg)
@@ -549,11 +549,11 @@ export function ResourceForm({
       }
       setFutureApts(null)
       await onSaved()
-      const parts = [`${existing.name} foi desativado para novos agendamentos. O histórico foi mantido.`]
-      if (row.reassigned.length > 0) parts.push(`${row.reassigned.length} compromisso(s) remanejado(s).`)
+      const parts = [`${existing.name} foi desativado para novas marcações. O histórico foi mantido.`]
+      if (row.reassigned.length > 0) parts.push(`${row.reassigned.length} marcação(ões) remanejada(s).`)
       if (row.keptAppointmentIds.length > 0) {
         parts.push(
-          `${row.keptAppointmentIds.length} compromisso(s) mantido(s) — trate-os na agenda se precisar.`,
+          `${row.keptAppointmentIds.length} marcação(ões) mantida(s) — trate-as na agenda se precisar.`,
         )
       }
       if (row.servicesWithoutResource && row.servicesWithoutResource.length > 0) {
@@ -596,7 +596,7 @@ export function ResourceForm({
       setDialogError(null)
       setFutureApts(out.appointments)
     } catch (err) {
-      const msg = errorText(err, 'Não foi possível carregar os compromissos futuros.')
+      const msg = errorText(err, 'Não foi possível carregar as marcações futuras.')
       if (msg) setFormError(msg)
     } finally {
       setLifecycleBusy(false)
@@ -729,7 +729,7 @@ export function ResourceForm({
       const notes: string[] = []
       if (row.servicesWithoutResource && row.servicesWithoutResource.length > 0) {
         notes.push(
-          'Alguns serviços ficaram sem recurso ativo nesta categoria e deixam de oferecer novos horários. Compromissos futuros permanecem.',
+          'Alguns serviços ficaram sem recurso ativo nesta categoria e deixam de oferecer novos horários. As marcações futuras permanecem.',
         )
       }
       if (row.overCapacity && row.overCapacity.length > 0) {
@@ -860,7 +860,7 @@ export function ResourceForm({
             Também atende no {channel}
           </Switch>
           <p className="clinic-footnote">
-            A pessoa já tem de ser membro da Equipe. Ao salvar, ligamos esta ficha à conta dela. A
+            A pessoa já precisa ser membro da Equipe. Ao salvar, ligamos esta ficha à conta dela. A
             profissional vê o dia inteiro da agenda. Com o interruptor ligado, a mesma conta também
             atende no {channel}.
           </p>
@@ -1008,9 +1008,9 @@ export function ResourceForm({
             <span>
               {active
                 ? existing.futureAppointmentCount > 0
-                  ? `Recebe novos agendamentos · ${existing.futureAppointmentCount} futuro(s)`
-                  : 'Recebe novos agendamentos'
-                : 'Não recebe novos agendamentos. O histórico continua disponível.'}
+                  ? `Recebe novas marcações · ${existing.futureAppointmentCount} futura(s)`
+                  : 'Recebe novas marcações'
+                : 'Não recebe novas marcações. O histórico continua disponível.'}
             </span>
           </p>
           {active ? (
@@ -1031,8 +1031,8 @@ export function ResourceForm({
             </Button>
           )}
           <p className="clinic-footnote">
-            Desativar retira de novos agendamentos e mantém o histórico. Compromissos futuros
-            nunca são cancelados automaticamente: você escolhe remanejar ou manter cada um.
+            Desativar retira de novas marcações e mantém o histórico. Marcações futuras
+            nunca são canceladas automaticamente: você escolhe remanejar ou manter cada uma.
           </p>
           {existing.hasAppointmentHistory === false ? (
             <Button
@@ -1047,7 +1047,7 @@ export function ResourceForm({
             </Button>
           ) : (
             <p className="clinic-footnote">
-              Já teve compromissos, por isso não pode ser excluído — só desativado.
+              Já teve marcações, por isso não pode ser excluído — só desativado.
             </p>
           )}
         </section>

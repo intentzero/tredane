@@ -251,7 +251,9 @@ export function AcompanhamentoDetail({
               </li>
             ))}
           </ol>
-          <p className="acomp-d-hint">Ciclo n.º {data.cycleNumber}</p>
+          <p className="acomp-d-hint">
+            {data.cycleNumber > 1 ? `${data.cycleNumber}.ª vez em acompanhamento` : 'Primeira vez em acompanhamento'}
+          </p>
         </section>
 
         <dl className="acomp-d-facts">
@@ -268,7 +270,7 @@ export function AcompanhamentoDetail({
             <dd>{relativeTime(data.lastInteractionAt)}</dd>
           </div>
           <div className="acomp-d-facts-wide">
-            <dt>Próximo compromisso</dt>
+            <dt>Próxima marcação</dt>
             <dd>
               {data.linkedAppointment && !linkedMissed(data.linkedAppointment)
                 ? new Date(data.linkedAppointment.startsAt).toLocaleString('pt-BR', {

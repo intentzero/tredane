@@ -235,7 +235,7 @@ export function VariantCatalog({
         const other = takenBy(edit.groupKey, syn)
         if (other) {
           patchEdit({
-            error: `«${syn}» já está em ${other}. Deixe a palavra num sítio só.`,
+            error: `«${syn}» já está em ${other}. Deixe a palavra em um lugar só.`,
           })
           return
         }
@@ -530,7 +530,7 @@ export function VariantCatalog({
               />
               <p className="clinic-footnote">
                 {split
-                  ? 'Texto comum a feminino e masculino. Se um género precisar de detalhe diferente, preencha o campo opcional abaixo.'
+                  ? 'Texto comum a feminino e masculino. Se um gênero precisar de detalhe diferente, preencha o campo opcional abaixo.'
                   : 'A IA usa só este texto para explicar esta opção. Não escreva promessas de resultado.'}
               </p>
             </TextField>

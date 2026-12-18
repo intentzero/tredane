@@ -65,7 +65,7 @@ export function ClinicSelector() {
     return <AppLoading label="Carregando clínicas…" />
   }
   if (listState.phase === 'unauthenticated') {
-    return <AppLoading label="A redirecionar…" />
+    return <AppLoading label="Redirecionando…" />
   }
   if (listState.phase === 'error') {
     return (

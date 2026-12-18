@@ -358,7 +358,7 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
       page(
         <ErrorState
           title="Só a responsável configura o assistente"
-          description="Respostas e proteções são configuração da owner."
+          description="Respostas e proteções são configuradas pela responsável."
         />,
       ),
     )

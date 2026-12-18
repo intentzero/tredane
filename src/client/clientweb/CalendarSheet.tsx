@@ -241,7 +241,7 @@ export function CalendarSheet({ catalog, selected, loadDays, onPick, onClose, on
         </table>
         {days === 'loading' && (
           <p role="status" className="cw-muted">
-            A procurar datas…
+            Procurando datas…
           </p>
         )}
         {days === 'error' && (

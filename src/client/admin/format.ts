@@ -245,7 +245,7 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'whatsapp.templates_sync': 'Modelos do WhatsApp sincronizados com a Meta',
   'support.access': 'Leu dados na sessão de suporte',
   'support.access.denied': 'Leitura bloqueada na sessão de suporte',
-  'support.retention.purge': 'Apagou registos de suporte antigos',
+  'support.retention.purge': 'Apagou registros de suporte antigos',
   'clinic.operational_reset': 'Limpou os dados operacionais (staging)',
   'clinic.appointments_cleared': 'Limpou a agenda (staging)',
   'cost_rate.set': 'Mudou um preço ou valor de custo',

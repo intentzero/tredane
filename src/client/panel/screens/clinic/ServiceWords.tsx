@@ -137,7 +137,7 @@ export function ServiceWords({ tenantId, snap, suggestions }: Props) {
               {row.warnings.map((w) => (
                 <span key={w.word} className="words-warn">
                   <TriangleAlert aria-hidden size={14} />
-                  «{w.word}» também está em {w.other}. Deixe a palavra num sítio só.
+                  «{w.word}» também está em {w.other}. Deixe a palavra em um lugar só.
                 </span>
               ))}
             </span>

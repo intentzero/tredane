@@ -839,7 +839,7 @@ export function createAdminApi(getToken: TokenGetter) {
       const qs = params.toString()
       return request(`/api/platform/quality/samples${qs ? `?${qs}` : ''}`, {}, opts)
     },
-    /** Ler o texto fica registado na auditoria (DEC-193). */
+    /** Ler o texto fica registrado na auditoria (DEC-193). */
     async getSample(sampleId: string): Promise<SampleDetail> {
       return (await request<{ sample: SampleDetail }>(`/api/platform/quality/samples/${encodeURIComponent(sampleId)}`)).sample
     },

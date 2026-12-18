@@ -1697,7 +1697,7 @@ export function InboxThread({
                       })
                 }
               >
-                Gerir no Contato
+                Gerenciar na ficha
               </button>
             </span>
           </div>
@@ -2114,7 +2114,7 @@ export function InboxThread({
                   <span className="inbox-agendar-min-text">
                     <strong>
                       {agendarPanel.minimized.draft?.when
-                        ? `A marcar: ${agendarPanel.minimized.draft.when}`
+                        ? `Marcando: ${agendarPanel.minimized.draft.when}`
                         : "Agendar em andamento"}
                     </strong>
                     {agendarPanel.minimized.draft ? (
@@ -2129,7 +2129,7 @@ export function InboxThread({
                 </Button>
                 <Button
                   className="panel-icon-btn"
-                  aria-label="Descartar o agendamento em andamento"
+                  aria-label="Descartar a marcação em andamento"
                   onPress={agendarPanel.minimized.onDiscard}
                 >
                   <X aria-hidden size={20} strokeWidth={2} />

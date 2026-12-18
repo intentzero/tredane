@@ -20,7 +20,7 @@ describe('StagingClearAppointmentsCard — mensagens', () => {
         totalDeleted: 5,
         deletedCounts: { appointments: 2 },
       }),
-    ).toContain('2 compromisso')
+    ).toContain('2 marcaç')
     expect(describeClearAppointmentsResult(404, { error: 'not_found' })).toContain('só staging')
     expect(describeClearAppointmentsResult(403, {})).toContain('dono')
     expect(describeClearAppointmentsResult(400, {})).toContain('Confirme')
@@ -50,7 +50,7 @@ describe('StagingClearAppointmentsCard — UI', () => {
         generation={1}
       />,
     )
-    const openBtn = screen.getByRole('button', { name: /Apagar todos os compromissos/i })
+    const openBtn = screen.getByRole('button', { name: /Apagar todas as marcações/i })
     await user.click(openBtn)
     expect(screen.getByRole('alertdialog', { name: 'Limpar agenda?' })).toBeTruthy()
     expect(screen.getByText(/Agendado que tinha marcação volta a Em atendimento/i)).toBeTruthy()
@@ -61,6 +61,6 @@ describe('StagingClearAppointmentsCard — UI', () => {
       'clinic-demo-a',
       expect.objectContaining({ generation: 1 }),
     )
-    expect((await screen.findByRole('status')).textContent ?? '').toMatch(/3 compromisso/)
+    expect((await screen.findByRole('status')).textContent ?? '').toMatch(/3 marcaç/)
   })
 })

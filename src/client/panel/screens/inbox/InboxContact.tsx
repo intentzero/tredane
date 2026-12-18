@@ -227,7 +227,7 @@ export function InboxContactScreen({
         <p className="inbox-notice inbox-notice-ok" role="status">
           {deleteSuccess}
         </p>
-        <LoadingState label="A voltar à lista…" />
+        <LoadingState label="Voltando à lista…" />
       </div>
     )
   }
@@ -368,7 +368,7 @@ export function InboxContactScreen({
       setDeleteSuccess(
         `Contato excluído. ${result.deletedMessageCount} mensagem(ns) e ${result.deletedAttachmentCount} anexo(s) removidos` +
           (result.anonymizedAppointmentCount > 0
-            ? `; ${result.anonymizedAppointmentCount} compromisso(s) anonimizado(s)`
+            ? `; ${result.anonymizedAppointmentCount} marcação(ões) anonimizada(s)`
             : '') +
           '.',
       )

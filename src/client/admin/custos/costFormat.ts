@@ -224,7 +224,7 @@ export function platformValueError(metric: PlatformCostMetric, value: number | n
       return value > 0 && value <= 100 ? null : 'O câmbio fica entre 0 e 100 reais por dólar.'
     case 'remittance_tax':
     case 'invoice_tax':
-      return value >= 0 && value <= 1 ? null : 'A percentagem fica entre 0 e 100 %.'
+      return value >= 0 && value <= 1 ? null : 'A porcentagem fica entre 0 e 100 %.'
     case 'internal_hour_brl':
       return value > 0 && value <= 10_000 ? null : 'A hora fica entre 0 e 10 000 reais.'
     case 'onboarding_dilution_months':
