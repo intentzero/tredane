@@ -364,6 +364,13 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   const [serviceId, setServiceId] = useState('')
   const [zoneIds, setZoneIds] = useState<string[]>([])
   const [line, setLine] = useState<Line | null>(null)
+  /**
+   * DEC-281 (iii): o sexo da ficha do contato (escolha da equipe ou sugerido pelas marcações).
+   * Só pré-escolhe «Para quem»; a equipe troca com um toque.
+   */
+  const [contactSex, setContactSex] = useState<Line | null>(null)
+  /** A linha à vista veio da ficha e ninguém a tocou: pode seguir o contato se ele mudar. */
+  const lineFromProfile = useRef(false)
   const [lineUndo, setLineUndo] = useState<{ line: Line; zoneIds: string[]; dropped: string[] } | null>(null)
   /** DEC-320 (1): a profissional é filtro dentro de «Quando» (padrão Qualquer). */
   const [professionalId, setProfessionalId] = useState<string>(ctx.professionalId ?? ANY)
@@ -476,9 +483,11 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       try {
         const det = await api.getInboxContact(tenantId, contactId, fo)
         setProcedures(det?.profile?.procedures ?? null)
+        setContactSex(det?.profile?.sex?.value ?? null)
         return det
       } catch {
         setProcedures(null)
+        setContactSex(null)
         return null
       }
     },
@@ -622,6 +631,21 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   const visit = visitQuote(service, zoneIds)
   const zonesReady = visit.zones.length > 0 && (!needsLine(service) || line != null)
   const slotsReady = Boolean(service) && (!visit.zoned || zonesReady)
+
+  /**
+   * DEC-281 (iii): «Para quem» abre no sexo da ficha do contato, como na página da cliente.
+   * Um só lugar decide a linha inicial, venha o contato antes ou depois do serviço, da conversa,
+   * do link com contactId ou da escolha do cliente. Nunca sobrepõe a escolha da equipe nem as
+   * variantes já escolhidas (remarcar traz as do horário).
+   */
+  const lineServiceNeeds = needsLine(service)
+  useEffect(() => {
+    if (!lineServiceNeeds || zoneIds.length > 0) return
+    if (line != null && !lineFromProfile.current) return
+    if (line === contactSex) return
+    setLine(contactSex)
+    lineFromProfile.current = contactSex != null
+  }, [contactSex, serviceId, lineServiceNeeds])
 
   // DEC-320 (3): «Mais cedo livre» — a mesma escolha, de hoje até 14 dias, no cliente.
   useEffect(() => {
@@ -833,6 +857,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     setContactSignalWaived(c.signalWaived === true)
     setWindow24(null)
     setProcedures(null)
+    setContactSex(null)
     void loadProcedures(c.id)
     advance({ hasClient: true })
   }
@@ -856,6 +881,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   }
 
   function chooseLine(l: Line) {
+    lineFromProfile.current = false
     if (line === l) return
     const active = activeZonesOf(service)
     const dropped = active.filter((z) => zoneIds.includes(z.id) && z.audience !== 'ambos' && z.audience !== l)
@@ -1257,6 +1283,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
                 type="button"
                 className="agd-link"
                 onClick={() => {
+                  lineFromProfile.current = false
                   setLine(lineUndo.line)
                   setZoneIds(lineUndo.zoneIds)
                   setLineUndo(null)

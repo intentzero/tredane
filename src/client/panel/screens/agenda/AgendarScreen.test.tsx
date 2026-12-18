@@ -559,6 +559,68 @@ describe('AgendarScreen — «Para quem» e variantes sem «Ambos» (DEC-079)', 
     expect(screen.getByRole('button', { name: /Buço/ }).getAttribute('aria-pressed')).toBe('true')
   })
 
+  describe('DEC-281 (iii): «Para quem» abre no sexo da ficha do contato', () => {
+    const contactWith = (sex: 'feminino' | 'masculino' | null, source: 'team' | 'bookings' | null) => ({
+      contact: { id: 'c1', waId: '5511987654321', displayName: 'Marina Souza', createdAt: 0 },
+      conversations: [],
+      profile: { procedures: [], sex: { value: sex, source, setByDisplayName: null, setAt: null } },
+    })
+
+    for (const [sex, source] of [
+      ['feminino', 'team'],
+      ['masculino', 'team'],
+      ['feminino', 'bookings'],
+      ['masculino', 'bookings'],
+    ] as const) {
+      it(`${sex} (${source}) vem escolhido e as zonas já aparecem`, async () => {
+        const api = makeApi({ service: depil })
+        api.getInboxContact.mockResolvedValue(contactWith(sex, source))
+        renderScreen(api)
+        await chooseService()
+        const own = sex === 'feminino' ? 'Feminino' : 'Masculino'
+        const other = sex === 'feminino' ? 'Masculino' : 'Feminino'
+        await waitFor(() => expect(screen.getByRole('radio', { name: own }).getAttribute('aria-checked')).toBe('true'))
+        expect(screen.getByRole('radio', { name: other }).getAttribute('aria-checked')).toBe('false')
+        expect(screen.queryByText('Escolha para quem para ver as opções.')).toBeNull()
+        expect(screen.getByRole('button', { name: /Sobrancelha/ })).toBeTruthy()
+        if (sex === 'feminino') expect(screen.getByRole('button', { name: /Buço/ })).toBeTruthy()
+        else expect(screen.queryByRole('button', { name: /Buço/ })).toBeNull()
+      })
+    }
+
+    it('a ficha que chega depois do serviço também pré-escolhe', async () => {
+      const api = makeApi({ service: depil })
+      let resolve: (v: unknown) => void = () => {}
+      api.getInboxContact.mockReturnValue(new Promise((r) => (resolve = r)))
+      renderScreen(api)
+      await chooseService()
+      expect(screen.getByRole('radio', { name: 'Feminino' }).getAttribute('aria-checked')).toBe('false')
+      resolve(contactWith('feminino', 'bookings'))
+      await waitFor(() => expect(screen.getByRole('radio', { name: 'Feminino' }).getAttribute('aria-checked')).toBe('true'))
+    })
+
+    it('a troca da equipe vale e não volta ao da ficha', async () => {
+      const api = makeApi({ service: depil })
+      api.getInboxContact.mockResolvedValue(contactWith('feminino', 'team'))
+      renderScreen(api)
+      await chooseService()
+      await waitFor(() => expect(screen.getByRole('radio', { name: 'Feminino' }).getAttribute('aria-checked')).toBe('true'))
+      fireEvent.click(screen.getByRole('radio', { name: 'Masculino' }))
+      expect(screen.getByRole('radio', { name: 'Masculino' }).getAttribute('aria-checked')).toBe('true')
+      expect(screen.queryByRole('button', { name: /Buço/ })).toBeNull()
+    })
+
+    it('sem sexo na ficha, nada vem escolhido', async () => {
+      const api = makeApi({ service: depil })
+      api.getInboxContact.mockResolvedValue(contactWith(null, null))
+      renderScreen(api)
+      await chooseService()
+      expect(await screen.findByText('Escolha para quem para ver as opções.')).toBeTruthy()
+      expect(screen.getByRole('radio', { name: 'Feminino' }).getAttribute('aria-checked')).toBe('false')
+      expect(screen.getByRole('radio', { name: 'Masculino' }).getAttribute('aria-checked')).toBe('false')
+    })
+  })
+
   it('serviço só unissex não mostra «Para quem»', async () => {
     renderScreen(makeApi({ service: { ...depil, zones: [z('a', 'Ventosaterapia', 'ambos', 0)] } }))
     await chooseService()
