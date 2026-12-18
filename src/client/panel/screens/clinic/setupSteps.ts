@@ -25,6 +25,8 @@ export function professionalsOk(readiness: ClinicConfigSnapshot['readiness']): b
 export type SetupStepKey = 'horario' | 'salas' | 'profissionais' | 'servicos' | 'whatsapp'
 
 export type SetupStep = {
+  /** DEC-367: o que o passo pede, numa linha, para o caminho no Início. */
+  hint: string
   key: SetupStepKey
   label: string
   ok: boolean
@@ -34,18 +36,31 @@ export type SetupStep = {
   entityId?: string
 }
 
+/** Ordem dos passos, também para os que não estão na lista (salas sem falta). */
+const STEP_ORDER: SetupStepKey[] = ['horario', 'salas', 'profissionais', 'servicos', 'whatsapp']
+
 /**
  * Passos da configuração da clínica, na ordem em que dependem uns dos outros:
  * o horário vale para as profissionais; as profissionais e as salas valem para
- * os serviços. Partilhado pela Clínica (M-88) e pelo Início (M-100, DEC-240).
+ * os serviços. Partilhado pela Clínica (M-88), pelo Início (M-100, DEC-240) e pelo fecho.
+ *
+ * DEC-367: «Salas» só entra quando algum serviço pede sala e falta uma ativa. Contada como
+ * pronta sem nada feito, dava «1 de 5» a uma clínica vazia; a contagem começa em 0 de 4.
  */
 export function clinicSetupSteps(
+  snap: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>,
+): SetupStep[] {
+  return allClinicSetupSteps(snap).filter((s) => s.key !== 'salas' || !s.ok)
+}
+
+function allClinicSetupSteps(
   snap: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>,
 ): SetupStep[] {
   const { readiness } = snap
   return [
     {
       key: 'horario',
+      hint: 'Dias e horas da semana',
       label: 'Horário da clínica',
       ok: clinicHoursOk(snap),
       why: 'Dias e horas de atendimento, feriados e fechamentos',
@@ -54,6 +69,7 @@ export function clinicSetupSteps(
     },
     {
       key: 'salas',
+      hint: 'Algum serviço precisa de sala',
       label: 'Salas',
       ok: !readiness.missing.includes('room_or_equipment'),
       why: 'Só se algum serviço precisar; pode pular',
@@ -63,6 +79,7 @@ export function clinicSetupSteps(
     },
     {
       key: 'profissionais',
+      hint: 'Você e quem mais faz os serviços',
       label: 'Profissionais',
       ok: professionalsOk(readiness),
       why: 'Cadastre cada profissional e os dias em que trabalha',
@@ -72,6 +89,7 @@ export function clinicSetupSteps(
     },
     {
       key: 'servicos',
+      hint: 'Nome, duração e preço',
       label: 'Serviços',
       ok: readiness.counts.servicesActive > 0,
       why: 'Depois das profissionais: escolhe quem faz e onde',
@@ -81,6 +99,7 @@ export function clinicSetupSteps(
     },
     {
       key: 'whatsapp',
+      hint: 'Pode conectar a qualquer momento',
       label: 'WhatsApp',
       ok: !readiness.missing.includes('whatsapp'),
       why: 'Não depende dos outros; pode conectar já',
@@ -98,9 +117,8 @@ export function nextSetupStep(
   snap: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>,
   after: SetupStepKey,
 ): SetupStep | undefined {
-  const steps = clinicSetupSteps(snap)
-  const from = steps.findIndex((s) => s.key === after)
-  return steps.slice(from + 1).find((s) => !s.ok)
+  const from = STEP_ORDER.indexOf(after)
+  return clinicSetupSteps(snap).find((s) => STEP_ORDER.indexOf(s.key) > from && !s.ok)
 }
 
 /**

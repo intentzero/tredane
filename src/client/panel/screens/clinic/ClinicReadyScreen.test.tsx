@@ -37,7 +37,7 @@ describe('Clínica pronta (DEC-366)', () => {
     const a = api()
     render(view(snap(), a))
     expect(screen.getByRole('heading', { name: 'Clínica pronta para atender' })).toBeTruthy()
-    expect(screen.getByText('5 de 5 passos prontos')).toBeTruthy()
+    expect(screen.getByText('4 de 4 passos prontos')).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: 'Copiar número' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('+5511900000000'))
     expect(await screen.findByRole('button', { name: 'Número copiado' })).toBeTruthy()

@@ -28734,3 +28734,120 @@ button.quem-e-photo {
   justify-content: center;
 }
 /* ====== CLÍNICA PRONTA: FIM ====== */
+
+/* ====== INÍCIO: O CAMINHO DA CONFIGURAÇÃO (DEC-367) ====== */
+.inicio-setup-eyebrow {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-primary-ink);
+}
+
+.inicio-setup-head .inicio-setup-count {
+  margin-inline-start: auto;
+}
+
+.inicio-setup-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inicio-setup-steps > li + li {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.inicio-setup-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding: var(--space-2) 0;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.inicio-setup-step[data-pressed],
+.inicio-setup-step:active {
+  background: var(--color-primary-tint);
+}
+
+.inicio-setup-step:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(-1 * var(--size-focus-ring-width));
+}
+
+.inicio-setup-num {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-setup-step[data-state="next"] .inicio-setup-num {
+  background: var(--color-primary-base);
+  color: var(--color-text-on-primary);
+}
+
+.inicio-setup-step[data-state="done"] .inicio-setup-num {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.inicio-setup-text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.inicio-setup-text strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-setup-step[data-state="next"] .inicio-setup-text strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-setup-step[data-state="done"] .inicio-setup-text strong {
+  color: var(--color-text-secondary);
+}
+
+.inicio-setup-text > span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.inicio-setup-now {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-setup-note {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+/* ====== INÍCIO: O CAMINHO DA CONFIGURAÇÃO: FIM ====== */

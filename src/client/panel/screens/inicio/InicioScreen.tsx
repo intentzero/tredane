@@ -9,7 +9,7 @@
 import { HomeIndicators, Sparkline } from './HomeIndicators'
 import { deltaLine, seriesOf, sparkGeometry } from './indicatorsModel'
 import { useUser } from '@clerk/react'
-import { ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
+import { Check, ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type {
@@ -296,6 +296,9 @@ export function InicioContent({
   const setupSteps =
     isOwner && config.state.phase === 'ready' ? clinicSetupSteps(config.state.data) : null
   const setupIncomplete = setupSteps !== null && setupSteps.some((s) => !s.ok)
+  // DEC-367: sem agenda que marque, o dia vazio só distrai; volta quando a agenda está pronta.
+  const agendaPending =
+    setupIncomplete && config.state.phase === 'ready' && !config.state.data.readiness.agendaConfigured
   const whatsappConnected =
     summary.state.phase === 'ready' ? summary.state.data.clinic.whatsapp === 'connected' : true
   const aiOn =
@@ -338,7 +341,7 @@ export function InicioContent({
       <div className="inicio-grid">
         <div className="inicio-col inicio-col--main">
           {/* DEC-353: o desktop segue o celular; «Seu dia» no topo, com os próximos horários. */}
-          {phone || wide ? (
+          {(phone || wide) && !agendaPending ? (
             <DayCard
               tenantId={tenantId}
               today={today}
@@ -364,7 +367,7 @@ export function InicioContent({
             />
           ) : null}
           {setupIncomplete && setupSteps ? (
-            <SetupCard tenantId={tenantId} steps={setupSteps} />
+            <SetupCard tenantId={tenantId} steps={setupSteps} agendaPending={agendaPending} />
           ) : (
             <NeedsYouBlock
               api={api}
@@ -384,7 +387,7 @@ export function InicioContent({
           {!wide && whatsappConnected && !setupIncomplete && summary.state.phase === 'ready' ? (
             <GoodToday summary={summary.state.data} />
           ) : null}
-          {phone || wide ? null : (
+          {phone || wide || agendaPending ? null : (
           <AgendaCard
             tenantId={tenantId}
             today={today}
@@ -625,57 +628,95 @@ function NeedsYouBlock({
 function SetupCard({
   tenantId,
   steps,
+  agendaPending,
 }: {
   tenantId: string
   steps: ReturnType<typeof clinicSetupSteps>
+  /** A agenda ainda não marca: o dia fica escondido e a nota diz quando aparece. */
+  agendaPending: boolean
 }) {
   const done = steps.filter((s) => s.ok).length
   const next = steps.find((s) => !s.ok)!
-  const nextRoute: PanelRoute = {
+  const routeOf = (step: (typeof steps)[number]): PanelRoute => ({
     kind: 'area',
     area: 'clinica',
     tenantId,
-    section: next.section,
-    entityId: next.entityId,
-  }
-  const hub: PanelRoute = { kind: 'area', area: 'clinica', tenantId, section: 'hub' }
+    section: step.section,
+    entityId: step.entityId,
+  })
+  const nextRoute = routeOf(next)
   const left = steps.length - done
-  const text =
-    next.key === 'whatsapp' && left === 1
-      ? 'Falta conectar o WhatsApp. Sem ele, nenhuma conversa chega e «Precisa de você» fica vazio.'
-      : left === 1
-        ? `Falta: ${next.label}. ${next.why}.`
-        : `Próximo passo: ${next.label}. ${next.why}.`
+  // DEC-367: o caminho inteiro à vista, a contar de 0; «Salas» só entra quando um serviço a pede.
   return (
-    <section className="inicio-card inicio-card--setup" aria-labelledby="inicio-pronta">
-      <div className="inicio-setup-head">
+    <>
+      <section className="inicio-card inicio-card--setup" aria-labelledby="inicio-pronta">
+        <div className="inicio-setup-head">
+          {done === 0 ? <span className="inicio-setup-eyebrow">Comece por aqui</span> : null}
+          <span className="inicio-setup-count">
+            {done} de {steps.length}
+          </span>
+        </div>
         <h2 id="inicio-pronta" className="inicio-card-title">
           {left === 1 ? 'Quase pronta para atender' : 'Prepare a clínica para atender'}
         </h2>
-        <span className="inicio-setup-count">
-          {done} de {steps.length}
-        </span>
-      </div>
-      <div
-        className="inicio-setup-bar"
-        role="progressbar"
-        aria-valuenow={done}
-        aria-valuemin={0}
-        aria-valuemax={steps.length}
-        aria-label="Configuração da clínica"
-      >
-        {steps.map((s) => (
-          <span key={s.key} className={s.ok ? 'is-done' : undefined} />
-        ))}
-      </div>
-      <p className="inicio-card-sub">{text}</p>
-      <a className="panel-btn-primary inicio-setup-cta" href={panelHref(nextRoute)} onClick={go(nextRoute)}>
-        {next.cta}
-      </a>
-      <a className="inicio-link" href={panelHref(hub)} onClick={go(hub)}>
-        Ver o que já está pronto
-      </a>
-    </section>
+        <div
+          className="inicio-setup-bar"
+          role="progressbar"
+          aria-valuenow={done}
+          aria-valuemin={0}
+          aria-valuemax={steps.length}
+          aria-label="Configuração da clínica"
+          style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+        >
+          {steps.map((s) => (
+            <span key={s.key} className={s.ok ? 'is-done' : undefined} />
+          ))}
+        </div>
+        {left === 1 ? (
+          <p className="inicio-card-sub">
+            {next.key === 'whatsapp'
+              ? 'Falta conectar o WhatsApp. Sem ele, nenhuma conversa chega e «Precisa de você» fica vazio.'
+              : `Falta: ${next.label}. ${next.why}.`}
+          </p>
+        ) : null}
+        <ol className="inicio-setup-steps" aria-label="Passos da configuração">
+          {steps.map((step, i) => {
+            const route = routeOf(step)
+            const isNext = step === next
+            return (
+              <li key={step.key}>
+                <a
+                  className="inicio-setup-step"
+                  data-state={step.ok ? 'done' : isNext ? 'next' : 'todo'}
+                  aria-current={isNext ? 'step' : undefined}
+                  href={panelHref(route)}
+                  onClick={go(route)}
+                >
+                  <span className="inicio-setup-num" aria-hidden="true">
+                    {step.ok ? <Check size={16} strokeWidth={2.5} /> : i + 1}
+                  </span>
+                  <span className="inicio-setup-text">
+                    <strong>{step.label}</strong>
+                    <span>{step.hint}</span>
+                  </span>
+                  {step.ok ? (
+                    <span className="panel-sr-only">Pronto</span>
+                  ) : isNext ? (
+                    <span className="inicio-setup-now">Agora</span>
+                  ) : null}
+                </a>
+              </li>
+            )
+          })}
+        </ol>
+        <a className="panel-btn-primary inicio-setup-cta" href={panelHref(nextRoute)} onClick={go(nextRoute)}>
+          {done === 0 && next.key === 'horario' ? 'Começar pelo horário' : next.cta}
+        </a>
+      </section>
+      {agendaPending ? (
+        <p className="inicio-setup-note">A agenda do dia aparece aqui quando a clínica puder marcar.</p>
+      ) : null}
+    </>
   )
 }
 

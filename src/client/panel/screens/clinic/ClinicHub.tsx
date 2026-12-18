@@ -101,6 +101,17 @@ export function ClinicHub({
 
   const optionalRows = (
     <>
+      {roomsMissing ? null : (
+        <li>
+          <NavRow
+            icon={DoorOpen}
+            title="Salas e equipamentos"
+            detail={roomsDetail}
+            state="neutral"
+            onPress={goEntity('recursos', 'salas')}
+          />
+        </li>
+      )}
       {showAssistant ? (
         <li>
           <NavRow
@@ -199,51 +210,26 @@ export function ClinicHub({
 
           <h2 className="panel-legend">O caminho</h2>
           <ul className="clinic-nav-list">
-            <li>
-              <NavRow
-                icon={Clock}
-                title="1 · Horário da clínica"
-                detail="Dias e horas de atendimento, feriados e fechamentos"
-                state={hoursOk ? 'ok' : 'todo'}
-                onPress={go('horarios')}
-              />
-            </li>
-            <li>
-              <NavRow
-                icon={DoorOpen}
-                title="2 · Salas e equipamentos"
-                detail={roomsDetail}
-                state={roomsMissing ? 'todo' : 'ok'}
-                onPress={goEntity('recursos', 'salas')}
-              />
-            </li>
-            <li>
-              <NavRow
-                icon={Users}
-                title="3 · Profissionais"
-                detail={prosDetail}
-                state={prosOk ? 'ok' : 'todo'}
-                onPress={goEntity('recursos', 'profissionais')}
-              />
-            </li>
-            <li>
-              <NavRow
-                icon={ListChecks}
-                title="4 · Serviços"
-                detail={servicesDetail}
-                state={servicesOk ? 'ok' : 'todo'}
-                onPress={go('servicos')}
-              />
-            </li>
-            <li>
-              <NavRow
-                icon={MessageCircle}
-                title="5 · WhatsApp"
-                detail="Número de WhatsApp da clínica"
-                state={whatsappOk ? 'ok' : 'todo'}
-                onPress={go('whatsapp')}
-              />
-            </li>
+            {/* DEC-367: «Salas» só entra no caminho quando algum serviço pede sala; os números seguem. */}
+            {[
+              { key: 'horario', icon: Clock, title: 'Horário da clínica', detail: 'Dias e horas de atendimento, feriados e fechamentos', ok: hoursOk, onPress: go('horarios') },
+              ...(roomsMissing
+                ? [{ key: 'salas', icon: DoorOpen, title: 'Salas e equipamentos', detail: roomsDetail, ok: false, onPress: goEntity('recursos', 'salas') }]
+                : []),
+              { key: 'profissionais', icon: Users, title: 'Profissionais', detail: prosDetail, ok: prosOk, onPress: goEntity('recursos', 'profissionais') },
+              { key: 'servicos', icon: ListChecks, title: 'Serviços', detail: servicesDetail, ok: servicesOk, onPress: go('servicos') },
+              { key: 'whatsapp', icon: MessageCircle, title: 'WhatsApp', detail: 'Número de WhatsApp da clínica', ok: whatsappOk, onPress: go('whatsapp') },
+            ].map((row, i) => (
+              <li key={row.key}>
+                <NavRow
+                  icon={row.icon}
+                  title={`${i + 1} · ${row.title}`}
+                  detail={row.detail}
+                  state={row.ok ? 'ok' : 'todo'}
+                  onPress={row.onPress}
+                />
+              </li>
+            ))}
           </ul>
 
           <h2 className="panel-legend">Depois, se quiser</h2>
