@@ -199,11 +199,14 @@ describe('resumo do Início', () => {
       expect(moneyLeaks(s).length).toBeGreaterThan(0)
 
       // DEC-271(a): uma linha por pessoa; o Pix que vence em 1 h vem primeiro.
-      expect(s.needsYou.total).toBe(5)
-      // DEC-306: o selo do Início conta só o que não é conversa (2 Pix + 1 presença).
-      expect(s.needsYou.nonConversationTotal).toBe(3)
+      // DEC-372 (1): a marcação de hoje que já começou (09:00, «asked») tem a presença por marcar
+      // e entra na fila, como na Agenda.
+      expect(s.needsYou.total).toBe(6)
+      // DEC-306: o selo do Início conta só o que não é conversa (2 Pix + 1 presença + 1 por marcar).
+      expect(s.needsYou.nonConversationTotal).toBe(4)
       expect(s.needsYou.queue[0]).toMatchObject({ kind: 'pix', amountCents: 4000, expiresAt: now + H })
       expect(s.needsYou.queue.map((q) => q.kind).sort()).toEqual([
+        'attendance',
         'mine',
         'pix',
         'pix',
@@ -221,8 +224,8 @@ describe('resumo do Início', () => {
       // Quem não é a dona das conversas não vê a linha «com você».
       const other = homeSummaryOp(db, workerCaller(tenantId, 'user_synth_attendant_a'), clock)
       expect(other.needsYou.queue.some((q) => q.kind === 'mine')).toBe(false)
-      expect(other.needsYou.total).toBe(4)
-      expect(other.needsYou.nonConversationTotal).toBe(3)
+      expect(other.needsYou.total).toBe(5)
+      expect(other.needsYou.nonConversationTotal).toBe(4)
 
       // «Precisa de alguém» entra na fila mesmo com a última mensagem nossa (frase fixa da IA, DEC-083)
       // e com a conversa na assistente — o mesmo critério da faixa e do chip de Conversas.

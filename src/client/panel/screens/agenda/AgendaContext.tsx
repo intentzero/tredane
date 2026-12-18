@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import type { AgendaAppointmentItem, AgendaPendingPix, PanelApi, ScheduleHold } from '../../api'
+import type { AgendaAppointmentItem, AgendaWait, PanelApi, ScheduleHold } from '../../api'
 import { NeedsYouList } from './NeedsYouList'
 import { AgendaDayList, durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
@@ -27,11 +27,9 @@ type Props = {
   monthMarks: ReadonlyMap<string, number>
   onViewMonth: (month: string) => void
   holds: ScheduleHold[]
-  /** DEC-235 (3): horários de hoje já começados com presença por marcar. */
-  needsYou?: AgendaAppointmentItem[]
+  /** DEC-372 (1): «Precisa de você», a mesma lista que o Início conta. */
+  waits?: readonly AgendaWait[]
   onSetAttendance?: (id: string, attendance: 'arrived' | 'no_show') => void
-  /** DEC-236: Pix de sinal por pagar com horário no dia; não reserva. */
-  pendingPix?: AgendaPendingPix[]
   onOpenConversation?: (conversationId: string) => void
   onPickDate: (iso: string) => void
   /** DEC-260: na Semana, os sete dias à vista (o mês pequeno marca-os). */
@@ -70,9 +68,8 @@ export function AgendaContext({
   monthMarks,
   onViewMonth,
   holds,
-  needsYou = [],
+  waits = [],
   onSetAttendance,
-  pendingPix = [],
   onOpenConversation,
   onPickDate,
   visibleDays,
@@ -87,9 +84,7 @@ export function AgendaContext({
   tenantId,
   roomTone,
 }: Props) {
-  const filtering = selectedPros.length > 0 || selectedRooms.length > 0
-  const attendance = onSetAttendance ? needsYou : []
-  const needsCount = attendance.length + pendingPix.length
+  const needsCount = waits.length
   return (
     <aside className="agenda-context" aria-label="Contexto da agenda">
       <AgendaMiniMonth
@@ -103,115 +98,29 @@ export function AgendaContext({
       />
 
       {next ? (
-        <section className="agenda-next" aria-labelledby="agenda-ctx-next">
-          <h2 id="agenda-ctx-next" className="agenda-next-kicker">
-            Próxima · em {durationLabel(Math.max(60_000, next.startsAt - now))}
-          </h2>
-          <button type="button" className="agenda-next-main" onClick={() => onOpen(next.id)}>
-            <span className="agenda-next-avatar" aria-hidden>
-              {next.contactId && tenantId ? (
-                <ContactAvatarMark
-                  api={api}
-                  tenantId={tenantId}
-                  contactId={next.contactId}
-                  photoId={next.contactPhotoId}
-                  label={next.contactLabel ?? '?'}
-                />
-              ) : (
-                <AvatarMark label={next.contactLabel ?? '?'} />
-              )}
-            </span>
-            <span className="agenda-next-text">
-              <span className="agenda-next-name">{next.contactLabel ?? 'Sem nome'}</span>
-              <span className="agenda-next-when">
-                {formatSlotTime(next.startsAt, timezone)} – {formatSlotTime(next.endsAt, timezone)}
-                {next.roomResourceName ? ` · ${next.roomResourceName}` : ''}
-              </span>
-              <span className="agenda-next-svc">{next.serviceName}</span>
-            </span>
-          </button>
-          {next.conversationId && onOpenConversation ? (
-            <button
-              type="button"
-              className="panel-btn-secondary panel-btn-compact agenda-next-chat"
-              onClick={() => onOpenConversation(next.conversationId!)}
-            >
-              Abrir conversa
-            </button>
-          ) : null}
-        </section>
+        <AgendaNextCard
+          next={next}
+          now={now}
+          timezone={timezone}
+          api={api}
+          tenantId={tenantId}
+          onOpen={onOpen}
+          onOpenConversation={onOpenConversation}
+        />
       ) : null}
 
-      {professionals.length > 1 ? (
-        <section className="agenda-context-block" aria-labelledby="agenda-ctx-pros">
-          <h2 id="agenda-ctx-pros" className="agenda-context-label">
-            Profissionais
-          </h2>
-          <div className="agenda-filter-list" role="group" aria-label="Filtrar por profissional">
-            {professionals.map((p, i) => {
-              const on = selectedPros.includes(p.id)
-              const n = countOf(p.id)
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`agenda-filter-row ${toneClass(i % PROFESSIONAL_TONES)}`}
-                  aria-pressed={on}
-                  aria-label={`${p.name}, ${horarios(n)}`}
-                  onClick={() => onTogglePro(p.id)}
-                >
-                  <span className="agenda-filter-avatar" aria-hidden>
-                    <AvatarMark label={p.name} />
-                  </span>
-                  <span className="agenda-filter-name">{shortName(p.name)}</span>
-                  <span className="agenda-filter-count" aria-hidden>
-                    {n}
-                  </span>
-                  <Check className="agenda-filter-check" aria-hidden size={16} strokeWidth={2.5} />
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {rooms.length > 1 ? (
-        <section className="agenda-context-block" aria-labelledby="agenda-ctx-rooms">
-          <h2 id="agenda-ctx-rooms" className="agenda-context-label">
-            Salas
-          </h2>
-          <div className="agenda-filter-list" role="group" aria-label="Filtrar por sala">
-            {rooms.map((r) => {
-              const n = roomCountOf?.(r.id)
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  className="agenda-filter-row"
-                  aria-pressed={selectedRooms.includes(r.id)}
-                  aria-label={n == null ? r.name : `${r.name}, ${horarios(n)}`}
-                  onClick={() => onToggleRoom(r.id)}
-                >
-                  {roomTone ? <span className={`agenda-room-dot ${toneClass(roomTone(r.id))}`} aria-hidden /> : null}
-                  <span className="agenda-filter-name">{r.name}</span>
-                  {n == null ? null : (
-                    <span className="agenda-filter-count" aria-hidden>
-                      {n}
-                    </span>
-                  )}
-                  <Check className="agenda-filter-check" aria-hidden size={16} strokeWidth={2.5} />
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {filtering ? (
-        <button type="button" className="agenda-context-clear" onClick={onClearFilters}>
-          Limpar filtros
-        </button>
-      ) : null}
+      <AgendaFilters
+        professionals={professionals}
+        rooms={rooms}
+        selectedPros={selectedPros}
+        selectedRooms={selectedRooms}
+        countOf={countOf}
+        roomCountOf={roomCountOf}
+        roomTone={roomTone}
+        onTogglePro={onTogglePro}
+        onToggleRoom={onToggleRoom}
+        onClearFilters={onClearFilters}
+      />
 
       {needsCount > 0 ? (
         <section className="agenda-context-block agenda-needs" aria-labelledby="agenda-ctx-needs">
@@ -222,8 +131,7 @@ export function AgendaContext({
             timezone={timezone}
             now={now}
             professionals={professionals}
-            attendance={attendance}
-            pendingPix={pendingPix}
+            waits={waits}
             onSetAttendance={onSetAttendance}
             onOpenConversation={onOpenConversation}
             onOpen={onOpen}
@@ -265,6 +173,170 @@ export function AgendaContext({
       ) : null}
 
     </aside>
+  )
+}
+
+/**
+ * Filtros por profissional e por sala: na coluna da Semana e, no Dia do desktop (DEC-372 (1)),
+ * no «Filtrar» do cabeçalho.
+ */
+export function AgendaFilters({
+  professionals,
+  rooms,
+  selectedPros,
+  selectedRooms,
+  countOf,
+  roomCountOf,
+  roomTone,
+  onTogglePro,
+  onToggleRoom,
+  onClearFilters,
+}: Pick<
+  Props,
+  | 'professionals'
+  | 'rooms'
+  | 'selectedPros'
+  | 'selectedRooms'
+  | 'countOf'
+  | 'roomCountOf'
+  | 'roomTone'
+  | 'onTogglePro'
+  | 'onToggleRoom'
+  | 'onClearFilters'
+>) {
+  const filtering = selectedPros.length > 0 || selectedRooms.length > 0
+  return (
+    <>
+    {professionals.length > 1 ? (
+      <section className="agenda-context-block" aria-labelledby="agenda-ctx-pros">
+        <h2 id="agenda-ctx-pros" className="agenda-context-label">
+          Profissionais
+        </h2>
+        <div className="agenda-filter-list" role="group" aria-label="Filtrar por profissional">
+          {professionals.map((p, i) => {
+            const on = selectedPros.includes(p.id)
+            const n = countOf(p.id)
+            return (
+              <button
+                key={p.id}
+                type="button"
+                className={`agenda-filter-row ${toneClass(i % PROFESSIONAL_TONES)}`}
+                aria-pressed={on}
+                aria-label={`${p.name}, ${horarios(n)}`}
+                onClick={() => onTogglePro(p.id)}
+              >
+                <span className="agenda-filter-avatar" aria-hidden>
+                  <AvatarMark label={p.name} />
+                </span>
+                <span className="agenda-filter-name">{shortName(p.name)}</span>
+                <span className="agenda-filter-count" aria-hidden>
+                  {n}
+                </span>
+                <Check className="agenda-filter-check" aria-hidden size={16} strokeWidth={2.5} />
+              </button>
+            )
+          })}
+        </div>
+      </section>
+    ) : null}
+
+    {rooms.length > 1 ? (
+      <section className="agenda-context-block" aria-labelledby="agenda-ctx-rooms">
+        <h2 id="agenda-ctx-rooms" className="agenda-context-label">
+          Salas
+        </h2>
+        <div className="agenda-filter-list" role="group" aria-label="Filtrar por sala">
+          {rooms.map((r) => {
+            const n = roomCountOf?.(r.id)
+            return (
+              <button
+                key={r.id}
+                type="button"
+                className="agenda-filter-row"
+                aria-pressed={selectedRooms.includes(r.id)}
+                aria-label={n == null ? r.name : `${r.name}, ${horarios(n)}`}
+                onClick={() => onToggleRoom(r.id)}
+              >
+                {roomTone ? <span className={`agenda-room-dot ${toneClass(roomTone(r.id))}`} aria-hidden /> : null}
+                <span className="agenda-filter-name">{r.name}</span>
+                {n == null ? null : (
+                  <span className="agenda-filter-count" aria-hidden>
+                    {n}
+                  </span>
+                )}
+                <Check className="agenda-filter-check" aria-hidden size={16} strokeWidth={2.5} />
+              </button>
+            )
+          })}
+        </div>
+      </section>
+    ) : null}
+
+    {filtering ? (
+      <button type="button" className="agenda-context-clear" onClick={onClearFilters}>
+        Limpar filtros
+      </button>
+    ) : null}
+    </>
+  )
+}
+
+/** DEC-249: a próxima marcação de hoje — no topo da coluna da Semana e, no Dia do desktop, no lugar do horário aberto. */
+export function AgendaNextCard({
+  next,
+  now,
+  timezone,
+  api = null,
+  tenantId,
+  onOpen,
+  onOpenConversation,
+}: {
+  next: AgendaAppointmentItem
+  now: number
+  timezone: string
+  api?: PanelApi | null
+  tenantId?: string
+  onOpen: (id: string) => void
+  onOpenConversation?: (conversationId: string) => void
+}) {
+  return (
+    <section className="agenda-next" aria-labelledby="agenda-ctx-next">
+      <h2 id="agenda-ctx-next" className="agenda-next-kicker">
+        Próxima · em {durationLabel(Math.max(60_000, next.startsAt - now))}
+      </h2>
+      <button type="button" className="agenda-next-main" onClick={() => onOpen(next.id)}>
+        <span className="agenda-next-avatar" aria-hidden>
+          {next.contactId && tenantId ? (
+            <ContactAvatarMark
+              api={api}
+              tenantId={tenantId}
+              contactId={next.contactId}
+              photoId={next.contactPhotoId}
+              label={next.contactLabel ?? '?'}
+            />
+          ) : (
+            <AvatarMark label={next.contactLabel ?? '?'} />
+          )}
+        </span>
+        <span className="agenda-next-text">
+          <span className="agenda-next-name">{next.contactLabel ?? 'Sem nome'}</span>
+          <span className="agenda-next-when">
+            {formatSlotTime(next.startsAt, timezone)} – {formatSlotTime(next.endsAt, timezone)}
+            {next.roomResourceName ? ` · ${next.roomResourceName}` : ''}
+          </span>
+          <span className="agenda-next-svc">{next.serviceName}</span>
+        </span>
+      </button>
+      {next.conversationId && onOpenConversation ? (
+        <button
+          type="button"
+          className="panel-btn-secondary panel-btn-compact agenda-next-chat"
+          onClick={() => onOpenConversation(next.conversationId!)}
+        >
+          Abrir conversa
+        </button>
+      ) : null}
+    </section>
   )
 }
 

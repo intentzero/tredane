@@ -8,7 +8,12 @@ export type AttendanceValue = 'arrived' | 'no_show'
  * Presença por marcar: confirmado, já começou e ainda sem «Chegou / Não veio».
  * Só estes cartões ganham botões — os outros ficam limpos (Proposto, 19/11/2026).
  */
-export function attendancePending(item: AgendaAppointmentItem, now: number): boolean {
+/** O que a presença precisa de saber de uma marcação (lista da Agenda ou detalhe do horário). */
+export type AttendanceItem = Pick<AgendaAppointmentItem, 'id' | 'status' | 'attendance' | 'startsAt'> & {
+  chargedCents?: number | null
+}
+
+export function attendancePending(item: Pick<AttendanceItem, 'status' | 'attendance' | 'startsAt'>, now: number): boolean {
   return item.status === 'confirmed' && item.attendance == null && item.startsAt <= now
 }
 
@@ -16,7 +21,7 @@ export function attendancePending(item: AgendaAppointmentItem, now: number): boo
  * DEC-327 (5)(b): o valor cobrado como selo curto ao lado de «Chegou» («R$ 180» ou «R$ 180,50»).
  * Só vem na API para a responsável, por isso para os outros papéis é sempre `null`.
  */
-export function chargedShort(item: Pick<AgendaAppointmentItem, 'attendance' | 'chargedCents'>): string | null {
+export function chargedShort(item: Pick<AttendanceItem, 'attendance' | 'chargedCents'>): string | null {
   if (item.attendance !== 'arrived' || item.chargedCents == null) return null
   const cents = item.chargedCents
   return (cents / 100).toLocaleString('pt-BR', {
@@ -28,18 +33,18 @@ export function chargedShort(item: Pick<AgendaAppointmentItem, 'attendance' | 'c
 }
 
 /** «Chegou», ou «Chegou · R$ 180» quando a responsável registrou o valor. */
-export function arrivedLabel(item: Pick<AgendaAppointmentItem, 'attendance' | 'chargedCents'>): string {
+export function arrivedLabel(item: Pick<AttendanceItem, 'attendance' | 'chargedCents'>): string {
   const money = chargedShort(item)
   return money ? `Chegou · ${money}` : 'Chegou'
 }
 
 /** Presença já marcada: mostra o estado e deixa desfazer. */
-export function attendanceMarked(item: AgendaAppointmentItem): boolean {
+export function attendanceMarked(item: Pick<AttendanceItem, 'status' | 'attendance'>): boolean {
   return item.status === 'confirmed' && item.attendance != null
 }
 
 type Props = {
-  item: AgendaAppointmentItem
+  item: AttendanceItem
   now: number
   onSet: (id: string, attendance: AttendanceValue | null) => void
   /** `card` é o toque do celular (44 px); `grid` cabe no bloco do desktop. */

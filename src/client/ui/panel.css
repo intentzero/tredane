@@ -10491,6 +10491,256 @@ button.panel-auth-inline-link {
   }
 }
 
+/*
+ * DEC-372 (1) — Agenda do dia no desktop (quadro 4): o dia ocupa a largura toda (o mês e os
+ * filtros abrem no cabeçalho), a linha do tempo mostra o expediente sem rolar (AgendaDayTeam
+ * `fit`) e, por baixo, «Precisa de você» à esquerda e o horário aberto à direita, sem tapar
+ * o dia. Com uma só linha (horas na vertical), a fila e o horário ficam numa coluna ao lado.
+ */
+@media (min-width: 1280px) {
+  .agenda-wide--day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agenda-daywide {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .agenda-daywide > .agenda-dteam {
+    margin: 0;
+  }
+
+  .agenda-daywide--column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    align-items: start;
+  }
+
+  .agenda-daywide--column > .agenda-dayfoot {
+    position: sticky;
+    top: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agenda-dayfoot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .agenda-dayfoot-needs,
+  .agenda-dayfoot-detail {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    padding: var(--space-4);
+    background: var(--color-surface-card);
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--elevation-e1);
+  }
+
+  /* Sem horário aberto, a próxima marcação é o próprio cartão (já tem superfície e sombra). */
+  .agenda-dayfoot-detail:has(> .agenda-next) {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* Na largura do desktop a linha lê-se de uma vez: quem e quando à esquerda, a ação à direita. */
+  .agenda-dayfoot .agenda-needs-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-items: center;
+  }
+
+  .agenda-dayfoot .agenda-needs-item > :not(.agenda-needs-actions) {
+    grid-column: 1;
+  }
+
+  .agenda-dayfoot .agenda-needs-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+
+  /* O horário aberto é o escolhido: um degrau acima (DEC-313). */
+  .agenda-dayfoot-detail.is-open {
+    box-shadow: var(--elevation-e2);
+  }
+
+  .agenda-dayfoot-detail:focus {
+    outline: none;
+  }
+
+  .agenda-dayfoot-detail:focus-visible {
+    outline: var(--size-focus-ring-width) solid var(--color-primary-ink);
+    outline-offset: var(--size-focus-ring-offset);
+  }
+
+  .agenda-dayfoot-empty,
+  .agenda-dayfoot-hint {
+    margin: 0;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    color: var(--color-text-secondary);
+  }
+
+  .panel-root .agenda-dayfoot-more {
+    align-self: flex-start;
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-card);
+    color: var(--color-primary-ink);
+    font: inherit;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .panel-root .agenda-dayfoot-more:hover {
+    background: var(--color-primary-tint);
+  }
+
+  .agenda-dayfoot-holds .agenda-list {
+    padding-bottom: 0;
+  }
+
+  /* O detalhe dentro do cartão: sem a altura e a rolagem próprias do painel por cima. */
+  .agenda-detail--inline {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .agenda-detail--inline > .panel-header {
+    padding: 0;
+  }
+
+  .agenda-detail--inline > .panel-scroll {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .agenda-detail--inline .appt-when {
+    padding: var(--space-2) 0;
+  }
+
+  .agenda-detail--inline .appt-actions {
+    padding-inline: 0;
+  }
+
+  .appt-attendance {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+  }
+
+  .appt-attendance-ask {
+    margin: 0;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-warning-ink);
+  }
+
+  /* A data no cabeçalho abre o mês; os filtros abrem num popover ao lado de Dia · Semana. O
+   * título deixa de cortar (o botão é que encurta o texto), para o anel de foco não ser cortado. */
+  .agenda-bar-title.agenda-bar-title--pick {
+    overflow: visible;
+  }
+
+  .panel-root .agenda-bar-datebtn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: 36px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .panel-root .agenda-bar-datebtn[data-hovered],
+  .panel-root .agenda-bar-datebtn[data-pressed] {
+    background: var(--color-primary-tint);
+  }
+
+  .panel-root .agenda-bar-datebtn[data-focus-visible] {
+    outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+    outline-offset: var(--size-focus-ring-offset);
+  }
+
+  .agenda-bar-filter {
+    gap: var(--space-1);
+  }
+
+  .agenda-bar-filter.is-on {
+    border-color: var(--color-primary-base);
+    color: var(--color-primary-ink);
+  }
+
+  .agenda-bar-filter-count {
+    min-width: 20px;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-base);
+    color: var(--color-surface-card);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  .agenda-pop {
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-e2);
+  }
+
+  .agenda-pop-dialog {
+    outline: none;
+  }
+
+  .agenda-pop-filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 280px;
+  }
+
+  .agenda-pop-filters .agenda-context-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
+/* Linha do tempo que cabe na largura: sem barra de rolagem por um píxel de arredondamento. */
+.agenda-dteam--fit {
+  overflow-x: hidden;
+}
+
+/* Linha do tempo que cabe: blocos curtos com 4 px de recheio, para a hora caber inteira (DEC-270). */
+.panel-root .agenda-dteam-block--tight {
+  padding: 0 var(--space-1);
+}
+
 /* ——— Clínica no desktop (≥ 1280 px, #211/#226): coluna de contexto + área de trabalho ———
  * A coluna (360 px) agrupa as áreas; o conteúdo fica em até 720 px. Abaixo de 1280 px a
  * Clínica continua com a navegação do hub e as abas do celular. */
@@ -27022,6 +27272,7 @@ button.hub-tile:focus-visible {
     .inbox-contact > .inbox-thread-header .panel-icon-btn,
     .acomp-card,
     .inicio-queue-main,
+    .inicio-queue-all,
     .inicio-glance-row,
     .inicio-line,
     .inicio-link,
