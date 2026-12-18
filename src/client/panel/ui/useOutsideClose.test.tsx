@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useOutsideClose } from './useOutsideClose'
+import { CONTACT_INLINE_QUERY } from '../screens/inbox/ConversasArea'
 
 afterEach(cleanup)
 
@@ -85,7 +86,6 @@ describe('painéis laterais (CSS)', () => {
   })
 
   it('a ficha do contato só abre aberta onde é coluna (por cima tapava o Enviar)', async () => {
-    const { CONTACT_INLINE_QUERY } = await import('../screens/inbox/ConversasArea')
     const opensAt = Number(CONTACT_INLINE_QUERY.match(/min-width:\s*(\d+)px/)?.[1])
     const columnAt = [...css.matchAll(/@media \(min-width: (\d+)px\) \{([\s\S]*?)\n\}/g)].find(([, , body]) =>
       /\.conversas-3col-contact\s*\{[^}]*grid-column:\s*3/.test(body ?? ''),

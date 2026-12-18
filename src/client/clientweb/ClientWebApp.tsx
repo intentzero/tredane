@@ -1,5 +1,5 @@
 import { BirthdayHomeCard, SeusDados, shouldAskBirthday } from './SeusDados'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Clock, Link2, Lock, MapPin, RotateCcw, Send, UserRound } from 'lucide-react'
 import './clientweb.css'
 import {
@@ -159,11 +159,14 @@ export function ClientWebApp() {
   const brandState = 'state' in view ? view.state : null
   const accent = brandState?.clinicAccent
   const clinicName = brandState?.clinicName
-  useEffect(() => {
+  // No mesmo commit que a página (efeito de layout): o <html> e o título nunca ficam um passo atrás
+  // do que já se vê. Com `useEffect` o React adia a escrita para depois da pintura quando o estado
+  // chega fora de um evento, e uma folha aberta nesse intervalo pintava-se com o acento errado.
+  useLayoutEffect(() => {
     if (clinicName) document.title = clinicName
   }, [clinicName])
   // As folhas (React Aria) abrem fora de `.cw-root`, no <body>: o acento vai também para o <html>.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (accent) document.documentElement.setAttribute('data-accent', accent)
   }, [accent])
 

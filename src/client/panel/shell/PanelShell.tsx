@@ -19,6 +19,7 @@ import { ShellIdentity } from './ShellIdentity'
 import { ShellSlotProvider } from './ShellSlot'
 import { useCompactHeader } from './useCompactHeader'
 import { OfflineStrip } from '../states/OfflineStrip'
+import { ConnectionStatusProvider, useConnectionStatus } from '../realtime/connectionStatus'
 import { BrandMark } from '../ui/Brand'
 import { AppLoading } from '../ui/AuthAtmosphere'
 import { useKeyboardViewport } from '../ui/useKeyboardViewport'
@@ -50,7 +51,6 @@ export function PanelShell({
   const { active, selectTenant, listState, generation } = useTenant()
   const { api } = useAuthSession()
   const { conn: waConn } = useWhatsapp(api, tenantId, generation)
-  const [offline, setOffline] = useState(!navigator.onLine)
   const [slotEl, setSlotEl] = useState<HTMLDivElement | null>(null)
   useKeyboardViewport()
   // DEC-284: a partir de 1280 px a clínica vai para o topo do menu e o cabeçalho ganha busca e «Agendar».
@@ -61,17 +61,6 @@ export function PanelShell({
   // DEC-309: o <main> (tabindex -1) só mostra o anel quando o foco veio do «Saltar para o conteúdo».
   const [skipTarget, setSkipTarget] = useState(false)
   const compact = useCompactHeader(mainEl, phone, area)
-
-  useEffect(() => {
-    const on = () => setOffline(false)
-    const off = () => setOffline(true)
-    window.addEventListener('online', on)
-    window.addEventListener('offline', off)
-    return () => {
-      window.removeEventListener('online', on)
-      window.removeEventListener('offline', off)
-    }
-  }, [])
 
   const readyContext = active.phase === 'ready' ? active.context : null
   const tenantMismatch = Boolean(readyContext && readyContext.tenantId !== tenantId)
@@ -177,7 +166,6 @@ export function PanelShell({
       name={ctx.name}
       area={area}
       tenants={listState.phase === 'ready' ? listState.tenants : []}
-      offline={offline}
     />
   )
   const roleLabel = isOwner ? 'Responsável' : isProfessional ? 'Profissional' : 'Atendente'
@@ -188,14 +176,15 @@ export function PanelShell({
       name={ctx.name}
       area={area}
       tenants={listState.phase === 'ready' ? listState.tenants : []}
-      offline={offline}
       variant="nav"
       roleLabel={roleLabel}
     />
   )
 
   return (
-    // Quem atende aparece pelo nome do cadastro ou e-mail em todo o painel (TeamDirectory).
+    // Um só estado da ligação (rede + tempo real) para o menu, o cabeçalho e os avisos.
+    <ConnectionStatusProvider>
+    {/* Quem atende aparece pelo nome do cadastro ou e-mail em todo o painel (TeamDirectory). */}
     <TeamDirectoryProvider tenantId={ctx.tenantId} api={isProfessional ? null : api} generation={generation}>
     <div
       className={`panel-app${immersiveOnPhone ? ' panel-app--immersive' : ''}`}
@@ -235,9 +224,7 @@ export function PanelShell({
         </header>
       ) : null}
 
-      {offline ? (
-        <OfflineStrip />
-      ) : null}
+      <OfflineStripWhenDown />
 
       {!avisosOnly ? (
         <WhatsappInterruptBanner
@@ -282,7 +269,12 @@ export function PanelShell({
       ) : null}
     </div>
     </TeamDirectoryProvider>
+    </ConnectionStatusProvider>
   )
+}
+
+function OfflineStripWhenDown() {
+  return useConnectionStatus() === 'offline' ? <OfflineStrip /> : null
 }
 
 function AreaPrefetch(props: {

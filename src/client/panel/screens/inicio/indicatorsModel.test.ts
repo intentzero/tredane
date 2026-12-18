@@ -8,6 +8,7 @@ import {
   shortCivil,
   sparkGeometry,
 } from './indicatorsModel'
+import { occupancyTrend } from './InicioScreen'
 
 function win(over: Partial<HomeTrendWindow> = {}): HomeTrendWindow {
   return {
@@ -116,7 +117,6 @@ describe('indicadores do Início: comparação e desenho (DEC-286)', () => {
 
 describe('linha da Ocupação (DEC-326 (6)(iv))', () => {
   it('começa na primeira janela com valor e repete a anterior num buraco', async () => {
-    const { occupancyTrend } = await import('./InicioScreen')
     expect(occupancyTrend(null)).toEqual([])
     expect(occupancyTrend([{ occupancyPct: null }, { occupancyPct: undefined }])).toEqual([])
     expect(
