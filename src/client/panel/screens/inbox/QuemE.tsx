@@ -29,6 +29,7 @@ export function QuemE({
   isOpen,
   onOpenChange,
   onOpenRecord,
+  onPrepareRecord,
   onDetails,
   desktop,
   triggerRef,
@@ -46,6 +47,8 @@ export function QuemE({
   onOpenChange: (open: boolean) => void
   /** O mesmo que tocar no nome (4): abre a ficha. */
   onOpenRecord: () => void
+  /** DEC-359 (ii): pede a ficha ao carregar em «Ver ficha», antes de largar. */
+  onPrepareRecord?: () => void
   onDetails: (details: ContactDetails) => void
   desktop: boolean
   triggerRef: RefObject<HTMLElement | null>
@@ -131,6 +134,7 @@ export function QuemE({
         )}
         <Button
           className="panel-btn-primary"
+          onPressStart={onPrepareRecord}
           onPress={() => {
             onOpenChange(false)
             onOpenRecord()

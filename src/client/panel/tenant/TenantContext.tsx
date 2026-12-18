@@ -246,6 +246,11 @@ export function useChannelName(): string {
   return channelNameOf(ctx?.active.phase === 'ready' ? ctx.active.context : null)
 }
 
+/** A geração da clínica ativa, ou `null` fora do provider (busca e outras peças do shell). */
+export function useTenantGeneration(): number | null {
+  return useContext(TenantCtx)?.generation ?? null
+}
+
 export function useTenant(): TenantContextValue {
   const ctx = useContext(TenantCtx)
   if (!ctx) throw new Error('useTenant fora de TenantProvider')

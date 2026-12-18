@@ -12,6 +12,7 @@ import { useTenant } from '../../tenant/TenantContext'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import type { ConversasSection } from '../../routes'
 import { InboxContactScreen } from './InboxContact'
+import { fichaContactOf } from './fichaPrefetch'
 import { InboxList } from './InboxList'
 import { InboxThread } from './InboxThread'
 import { AgendarScreen, type AgendarDraft } from '../agenda/AgendarScreen'
@@ -97,9 +98,11 @@ export function ConversasArea({
   if (!api || status.phase !== 'ready') {
     return <LoadingState label="Preparando sessão…" />
   }
-  if (!viewerId) {
+  // DEC-359 (ii): a ficha não depende de quem vê; só a lista e a conversa esperam por isso.
+  if (!viewerId && section !== 'contato') {
     return <LoadingState label="Identificando você…" />
   }
+  const viewer = viewerId ?? ''
 
   const sectionView = (staffDisplayName: string | null) => (
     <ConversasSectionView
@@ -111,7 +114,7 @@ export function ConversasArea({
       fromOpportunityId={fromOpportunityId}
       api={api}
       generation={generation}
-      viewerId={viewerId}
+      viewerId={viewer}
       isOwner={isOwner}
       staffDisplayName={staffDisplayName}
     />
@@ -123,11 +126,11 @@ export function ConversasArea({
       {authMode === 'clerk' ? (
         <ClerkStaffDisplayName>
           {(clerkName) =>
-            sectionView(clerkName ?? synthStaffFirstName(viewerId))
+            sectionView(clerkName ?? synthStaffFirstName(viewer))
           }
         </ClerkStaffDisplayName>
       ) : (
-        sectionView(synthStaffFirstName(viewerId))
+        sectionView(synthStaffFirstName(viewer))
       )}
     </InboxRealtimeProvider>
   )
@@ -775,10 +778,18 @@ function ContactViaConversation({
   /** DEC-162 / DEC-074: Agendar no painel da conversa (desktop). */
   onAgendar?: () => void
 }) {
-  const [contactId, setContactId] = useState<string | null>(null)
+  // DEC-359 (ii): quem abriu a ficha já disse o contato; sem isso, pergunta-se à conversa.
+  const [contactId, setContactId] = useState<string | null>(() =>
+    fichaContactOf(api, tenantId, generation, conversationId),
+  )
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const told = fichaContactOf(api, tenantId, generation, conversationId)
+    if (told) {
+      setContactId(told)
+      return
+    }
     let cancelled = false
     void api
       .getInboxConversation(tenantId, conversationId, {}, {
