@@ -2,7 +2,8 @@ import { CalendarDays, ChevronLeft, ChevronRight, DoorOpen, ListFilter, Plus, Us
 import { lastAgendaView, rememberAgendaView } from './agendaView'
 import { useTabReset } from '../../shell/tabReselect'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Button, Dialog, DialogTrigger, Popover, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
+import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components'
+import { Segmented, type SegmentedOption } from '../../ui/Segmented'
 import {
   PanelApiError,
   type AgendaAppointmentItem,
@@ -105,6 +106,16 @@ type Props = {
 /** A última vista (Dia ou Semana) antes de abrir o Agendar ao lado; a rota do Agendar não a diz. */
 
 const DEFAULT_TZ = AGENDA_DEFAULT_TZ
+
+const VIEW_OPTIONS: ReadonlyArray<SegmentedOption<'day' | 'week'>> = [
+  { id: 'day', label: 'Dia' },
+  { id: 'week', label: 'Semana' },
+]
+
+const GROUP_BY_OPTIONS: ReadonlyArray<SegmentedOption<GroupBy>> = [
+  { id: 'professional', label: 'Profissionais', icon: <UsersRound size={16} strokeWidth={2} /> },
+  { id: 'room', label: 'Salas', icon: <DoorOpen size={16} strokeWidth={2} /> },
+]
 
 function shiftCivil(date: string, delta: number): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -811,14 +822,11 @@ export function AgendaDayWeek({
     />
   )
   const viewToggle = (
-    <ToggleButtonGroup
-      className="panel-segmented agenda-view-toggle"
+    <Segmented
       aria-label="Visão da agenda"
-      selectionMode="single"
-      disallowEmptySelection
-      selectedKeys={[view]}
-      onSelectionChange={(keys) => {
-        const next = [...keys][0]
+      options={VIEW_OPTIONS}
+      value={view}
+      onChange={(next) => {
         if (next !== 'day' && next !== 'week') return
         if (agendar) {
           setAgendarView(next)
@@ -831,38 +839,19 @@ export function AgendaDayWeek({
           section: next === 'day' ? 'dia' : 'semana',
         })
       }}
-    >
-      <ToggleButton id="day" className="panel-segmented-item">
-        Dia
-      </ToggleButton>
-      <ToggleButton id="week" className="panel-segmented-item">
-        Semana
-      </ToggleButton>
-    </ToggleButtonGroup>
+    />
   )
 
   // DEC-270: «Ver por», ao lado de Dia/Semana (só tablet e desktop, e só com salas).
   const groupBySwitch = (
-    <ToggleButtonGroup
-      className="panel-segmented agenda-layout-toggle"
+    <Segmented
       aria-label="Ver por"
-      selectionMode="single"
-      disallowEmptySelection
-      selectedKeys={[groupBy]}
-      onSelectionChange={(keys) => {
-        const next = asGroupBy([...keys][0])
+      options={GROUP_BY_OPTIONS}
+      value={groupBy}
+      onChange={(next) => {
         if (next) chooseGroupBy(next)
       }}
-    >
-      <ToggleButton id="professional" className="panel-segmented-item agenda-layout-item">
-        <UsersRound aria-hidden size={16} strokeWidth={2} />
-        Profissionais
-      </ToggleButton>
-      <ToggleButton id="room" className="panel-segmented-item agenda-layout-item">
-        <DoorOpen aria-hidden size={16} strokeWidth={2} />
-        Salas
-      </ToggleButton>
-    </ToggleButtonGroup>
+    />
   )
 
   // DEC-372 (1): por baixo da linha do tempo (ou ao lado da coluna larga de uma profissional),

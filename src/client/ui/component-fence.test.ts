@@ -18,8 +18,10 @@
  * - vazio: `EmptyState` (`panel/states/StatusScreens.tsx`);
  * - interruptor: `Switch` (`ui/Switch.tsx`, DEC-377 (1)); é o único arquivo onde as classes da
  *   pele (`panel-switch`) podem estar, e o único que usa o `Switch` do React Aria ou `role="switch"`;
- * - segmentos e «Salvar» da Clínica: decididos pela DEC-377 (2) e (3), por migrar; a cerca só
- *   impede uma pele nova até à migração.
+ * - segmentos: `Segmented` (`panel/ui/Segmented.tsx`, DEC-377 (2)); só ele usa o
+ *   `ToggleButtonGroup` do React Aria e as classes `panel-segmented*`;
+ * - «Salvar» da Clínica: decidido pela DEC-377 (3), por migrar; a cerca só impede uma pele nova
+ *   até à migração.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -277,6 +279,22 @@ describe('cerca dos componentes repetidos à mão', () => {
     expect(
       stale.join('\n'),
       'Desça a base com COMPONENT_FENCE_SHRINK=1 npx vitest run src/client/ui/component-fence.test.ts',
+    ).toBe('')
+  })
+
+  it('DEC-377 (2): só o Segmented desenha um seletor de segmentos', () => {
+    const owner = 'panel/ui/Segmented.tsx'
+    const outside: string[] = []
+    for (const file of sourceFiles(clientDir)) {
+      const rel = relative(clientDir, file).split(sep).join('/')
+      if (!SCANNED.some((d) => rel.startsWith(d)) || rel === owner) continue
+      const src = readFileSync(file, 'utf8')
+      if (/\bToggleButtonGroup\b/.test(src)) outside.push(`${rel}: ToggleButtonGroup`)
+      if (/\bpanel-segmented(-item)?\b/.test(src)) outside.push(`${rel}: panel-segmented`)
+    }
+    expect(
+      outside.join('\n'),
+      'Use o componente Segmented (panel/ui/Segmented.tsx); não monte outro seletor de segmentos.',
     ).toBe('')
   })
 

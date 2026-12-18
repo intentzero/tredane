@@ -14,11 +14,15 @@ import {
   Label,
   Modal,
   ModalOverlay,
-  Radio,
-  RadioGroup,
   TextField,
 } from 'react-aria-components'
 import type { PanelApi, TeamInvitation, TeamMemberLite, TeamSnapshot } from '../../api'
+import { Segmented, type SegmentedOption } from '../../ui/Segmented'
+
+const INVITE_ROLES: ReadonlyArray<SegmentedOption<'attendant' | 'owner'>> = [
+  { id: 'attendant', label: 'Atendente' },
+  { id: 'owner', label: 'Responsável' },
+]
 import { canResendNow, resendButtonLabel } from './inviteResend'
 import { PanelApiError } from '../../api'
 import { friendlyError } from '../../copy/errors'
@@ -676,22 +680,17 @@ function EquipeScreenInner({
           responsável. Se também executar serviços, depois de aceitar use «Também executa
           serviços…» no ⋮ do membro.
         </p>
-        <RadioGroup
-          className="clinic-field"
-          value={inviteRole}
-          onChange={(v) => setInviteRole(v === 'owner' ? 'owner' : 'attendant')}
-          aria-label="Papel do convite"
-        >
-          <Label>Papel</Label>
-          <div className="vc-seg">
-            <Radio value="attendant" className="vc-seg-item">
-              Atendente
-            </Radio>
-            <Radio value="owner" className="vc-seg-item">
-              Responsável
-            </Radio>
-          </div>
-        </RadioGroup>
+        <div className="clinic-field">
+          <span>Papel</span>
+          <Segmented
+            aria-label="Papel do convite"
+            options={INVITE_ROLES}
+            value={inviteRole}
+            onChange={(v) => {
+              if (v) setInviteRole(v)
+            }}
+          />
+        </div>
         <TextField className="clinic-field" value={inviteEmail} onChange={setInviteEmail} type="email">
           <Label>E-mail</Label>
           <Input placeholder="nome@clinica.example" autoComplete="email" inputMode="email" />

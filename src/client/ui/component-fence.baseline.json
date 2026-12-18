@@ -8,9 +8,6 @@
   "panel/screens/agenda/AgendaDayFoot.tsx": {
     "vazio": 1
   },
-  "panel/screens/agenda/AgendaDayWeek.tsx": {
-    "segmentos": 2
-  },
   "panel/screens/agenda/AgendarScreen.tsx": {
     "aviso": 1,
     "vazio": 1
@@ -20,9 +17,6 @@
   },
   "panel/screens/agenda/SelfBlockSheet.tsx": {
     "salvar": 1
-  },
-  "panel/screens/clientes/ClientesViewSwitch.tsx": {
-    "segmentos": 1
   },
   "panel/screens/clinic/AiAssistCard.tsx": {
     "aviso": 4
@@ -43,9 +37,6 @@
   "panel/screens/clinic/ClinicHub.tsx": {
     "aviso": 1
   },
-  "panel/screens/clinic/ComboCatalog.tsx": {
-    "segmentos": 1
-  },
   "panel/screens/clinic/ConferirScreen.tsx": {
     "vazio": 1
   },
@@ -56,8 +47,7 @@
     "salvar": 2
   },
   "panel/screens/clinic/EquipeScreen.tsx": {
-    "salvar": 6,
-    "segmentos": 1
+    "salvar": 6
   },
   "panel/screens/clinic/HoursQuickSetup.tsx": {
     "salvar": 1
@@ -94,7 +84,6 @@
   },
   "panel/screens/clinic/ServicesScreen.tsx": {
     "salvar": 1,
-    "segmentos": 2,
     "vazio": 1
   },
   "panel/screens/clinic/UnmatchedTermsCard.tsx": {
@@ -116,8 +105,7 @@
     "aviso": 5
   },
   "panel/screens/inbox/ContactAgendaSheet.tsx": {
-    "aviso": 1,
-    "segmentos": 1
+    "aviso": 1
   },
   "panel/screens/inbox/InboxContact.tsx": {
     "aviso": 7

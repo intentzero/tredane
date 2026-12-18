@@ -2746,10 +2746,6 @@ button.panel-auth-inline-link {
   gap: var(--space-1);
 }
 
-.clinic-deadline-unit .panel-segmented {
-  height: var(--size-control-md);
-}
-
 .clinic-deadline-unit-select {
   display: flex;
   flex-direction: column;
@@ -5781,28 +5777,54 @@ button.panel-auth-inline-link {
   padding-inline: var(--space-2);
 }
 
-/* Alternador segmentado (Dia | Semana). */
+/* Seletor de segmentos (DEC-377 (2), Paulo, 18/12/2026): a única pele, a do componente
+ * `Segmented` (`panel/ui/Segmented.tsx`). Trilho afundado, um segmento por opção com a mesma
+ * largura; trilho de 48 px no celular (DEC-357), segmento de `--size-control-default` a partir
+ * de 768 px. O lugar
+ * (margens) é de quem o põe; não criar outra classe de segmentos (`ui/component-fence.test.ts`). */
 .panel-segmented {
+  flex: none;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: var(--space-1);
-  margin: 0 var(--space-4);
+  margin: 0;
   padding: 3px;
   border-radius: var(--radius-md);
   background: var(--color-surface-sunken);
 }
 
 .panel-segmented-item {
-  min-height: var(--size-control-default);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  /* 48 px no trilho: o segmento mais os 3 px do trilho em cima e em baixo. */
+  min-height: calc(48px - 6px);
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
   font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 768px) {
+  .panel-segmented-item {
+    min-height: var(--size-control-default);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+}
+
+.panel-segmented-icon {
+  display: inline-flex;
 }
 
 .panel-segmented-item[data-selected] {
@@ -5811,8 +5833,9 @@ button.panel-auth-inline-link {
   box-shadow: 0 0 0 var(--size-border-width) var(--color-line-border);
 }
 
-.panel-card .panel-segmented {
-  margin: 0;
+.panel-segmented-item[data-disabled] {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .panel-segmented-item[data-focus-visible] {
@@ -10819,42 +10842,6 @@ button.panel-auth-inline-link {
   margin: 0;
 }
 
-.vc-seg {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
-}
-
-.vc-seg-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--size-control-sm);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.vc-seg-item[data-selected] {
-  background: var(--color-surface-card);
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-medium);
-  box-shadow: var(--elevation-e1);
-}
-
-.vc-seg-item[data-focus-visible] {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
-}
-
 .vc {
   display: flex;
   flex-direction: column;
@@ -11274,7 +11261,6 @@ button.panel-auth-inline-link {
 .panel-select-trigger,
 .panel-sheet-option,
 .panel-slot,
-.vc-seg-item,
 .week-editor-add,
 .week-editor-copy {
   position: relative;
@@ -11311,7 +11297,6 @@ button.panel-auth-inline-link {
 .panel-select-trigger::after,
 .panel-sheet-option::after,
 .panel-slot::after,
-.vc-seg-item::after,
 .week-editor-add::after,
 .week-editor-copy::after {
   content: '';
@@ -14525,32 +14510,6 @@ button.panel-auth-inline-link {
   flex: 1;
 }
 
-.agenda-view-toggle.panel-segmented {
-  margin: 0;
-  flex: none;
-  width: auto;
-}
-
-.agenda-view-toggle .panel-segmented-item {
-  min-height: 30px;
-  padding: 0 var(--space-4);
-}
-
-/* DEC-264: «Linhas · Grade» ao lado de Dia/Semana, com o mesmo tamanho. */
-.agenda-layout-toggle.panel-segmented {
-  margin: 0;
-  flex: none;
-  width: auto;
-}
-
-.agenda-layout-toggle .panel-segmented-item {
-  min-height: 30px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-3);
-}
-
 @media (min-width: 768px) {
   .agenda-day > .agenda-weekstrip {
     padding-top: var(--space-1);
@@ -14580,11 +14539,6 @@ button.panel-auth-inline-link {
 
 .agenda-mhead .agenda-today {
   flex: none;
-}
-
-.agenda-mhead .agenda-view-toggle .panel-segmented-item {
-  min-height: 36px;
-  padding: 0 var(--space-3);
 }
 
 .agenda-weekstrip-arrow {
@@ -15279,17 +15233,6 @@ button.panel-auth-inline-link {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
   color: var(--color-danger-ink);
-}
-
-.svc-mode {
-  min-height: var(--size-touch);
-}
-
-.svc-mode .vc-seg-item,
-.svc-aud .vc-seg-item {
-  min-height: calc(var(--size-touch) - 6px);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
 }
 
 .svc-mode-note {
@@ -19381,53 +19324,6 @@ button.panel-auth-inline-link {
   }
 }
 
-/* ——— DEC-251 / DEC-259: Acompanhar no celular, total grande e barra neutra ——— */
-.acomp-strip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-1) 0 var(--space-2);
-  color: var(--color-text-primary);
-}
-
-.acomp-strip-head {
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.acomp-strip-total {
-  font-size: var(--font-size-hero);
-  line-height: var(--line-height-hero);
-  font-weight: var(--font-weight-regular);
-  letter-spacing: var(--letter-spacing-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.acomp-strip-label {
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--color-text-secondary);
-}
-
-.acomp-strip-bar {
-  display: flex;
-  gap: 3px;
-  height: 6px;
-}
-
-.acomp-strip-seg {
-  flex-basis: 0;
-  min-width: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-stage-concluido-tint);
-}
-
-.acomp-strip-seg[data-current='true'] {
-  background: var(--color-text-primary);
-}
-
 /* A aba escolhida enche com a tinta do texto. */
 .acomp-tabs .panel-chip[aria-selected='true'],
 .acomp-tabs .panel-chip[data-selected],
@@ -21125,12 +21021,6 @@ button.panel-auth-inline-link {
   gap: var(--space-2);
 }
 
-.contact-agenda-segment {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.contact-agenda-segment > .react-aria-Radio,
 .contact-agenda-option {
   display: flex;
   flex: 1;
@@ -21145,18 +21035,12 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-.contact-agenda-segment > .react-aria-Radio {
-  align-items: center;
-}
-
-.contact-agenda-segment > .react-aria-Radio[data-selected],
 .contact-agenda-option[data-selected] {
   border-color: var(--color-primary-base);
   background: var(--color-primary-tint);
   color: var(--color-primary-ink);
 }
 
-.contact-agenda-segment > .react-aria-Radio[data-focus-visible],
 .contact-agenda-option[data-focus-visible],
 .contact-agenda-check[data-focus-visible] {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
@@ -21910,7 +21794,6 @@ button.hub-tile:focus-visible {
 .clinic-h2,
 .hub-next-title,
 .hub-tile-big,
-.acomp-strip-total,
 .ic-name,
 .kn-quota-n,
 .panel-auth-title,
@@ -23421,8 +23304,7 @@ button.hub-tile:focus-visible {
   }
 
 
-  .agenda-dhead .agenda-view-toggle {
-    flex: none;
+  .agenda-dhead-row > .panel-segmented {
     margin-left: var(--space-1);
   }
 
@@ -23524,7 +23406,7 @@ button.hub-tile:focus-visible {
   .panel-shell-header[data-compact] .agenda-dhead-dots,
   .panel-shell-header[data-compact] .agenda-dhead-week,
   .panel-shell-header[data-compact] .agenda-dhead-hoje,
-  .panel-shell-header[data-compact] .agenda-dhead .agenda-view-toggle {
+  .panel-shell-header[data-compact] .agenda-dhead-row > .panel-segmented {
     display: none;
   }
 
@@ -25818,7 +25700,7 @@ button.hub-tile:focus-visible {
  * barra é do «Agendar», em lima, no centro. Nas etapas em andamento o bloco «N precisam de
  * você» deu lugar a uma linha que leva à fila do Início (abaixo de 1280 px). */
 /* DEC-357 (Paulo, 17/12/2026): o título e um seletor de dois segmentos com 48 px, no trilho
-   afundado dos outros seletores (`.panel-segmented`). É o único nível de escolha no topo:
+   afundado dos outros seletores (`Segmented`, DEC-377 (2)). É o único nível de escolha no topo:
    a faixa das etapas saiu de «Em andamento» e o chip «Todas» saiu dos filtros. */
 .clientes-view-head {
   flex: none;
@@ -25835,30 +25717,6 @@ button.hub-tile:focus-visible {
   font-size: var(--font-size-display);
   line-height: var(--line-height-display);
   color: var(--color-text-primary);
-}
-
-.clientes-view-switch.panel-segmented {
-  margin: 0;
-  padding: var(--space-1);
-  border-radius: var(--radius-pill);
-}
-
-.clientes-view-switch .panel-segmented-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-message);
-  line-height: var(--line-height-message);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.clientes-view-switch .panel-segmented-item:focus-visible {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
 }
 
 /* Clientes vai de borda a borda no celular: o cabeçalho da vista traz o gutter. */
@@ -27768,7 +27626,7 @@ button.quem-e-photo {
 
 /* Horários e procedimentos */
 .ic-history-tabs {
-  flex: none;
+  margin: 0 var(--space-4);
 }
 
 .ic-history-panel {
