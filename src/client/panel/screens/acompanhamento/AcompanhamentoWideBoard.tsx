@@ -1,5 +1,6 @@
 import { ArrowRightLeft, CalendarDays, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { isUpcoming } from '../../upcoming'
 import { Button, Input, Menu, MenuItem, MenuTrigger, Popover, SearchField } from 'react-aria-components'
 import type { OpportunityStage, PanelApi, PipelineOpportunity, PipelineStageCount } from '../../api'
 import { getClinicTimezone, useClinicTimezone } from '../../clinicTimezone'
@@ -640,7 +641,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                           <span className="acomp-chip-pix">Aguardando Pix</span>
                         ) : null}
                         {(card.stage === 'concluido' || card.stage === 'perdido') &&
-                        card.nextAppointmentStartsAt != null ? (
+                        isUpcoming(card.nextAppointmentStartsAt, Date.now()) ? (
                           <span className="acomp-m-back">Volta {shortDate(card.nextAppointmentStartsAt)}</span>
                         ) : null}
                         {terminal ? null : !needsPerson && !pendingPix && isAiActorId(card.assigneeClerkUserId) ? (

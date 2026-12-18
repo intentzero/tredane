@@ -180,6 +180,11 @@ export function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
   }
 }
 
+/** Título de cada opção da Clínica, o mesmo do cabeçalho; também dá o título do separador. */
+export function clinicSectionTitle(section: ClinicaSection, entityId?: string): string {
+  return pageMeta(section, entityId).title
+}
+
 export function ClinicArea({ tenantId, section, entityId, part }: Props) {
   const { api } = useAuthSession()
   const { generation, active } = useTenant()

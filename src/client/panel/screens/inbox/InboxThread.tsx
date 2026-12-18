@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
+import { upcomingOnly } from "../../upcoming";
 import {
   eventContactId,
   eventConversationId,
@@ -572,7 +573,9 @@ export function InboxThread({
   }, [tenantId, conversationId, generation]);
 
   // DEC-274(2): próximos horários confirmados do contato — faixa «Próximo» e agenda do contato.
-  const [upcoming, setUpcoming] = useState<ContactAppointmentItem[]>([]);
+  const [upcomingFetched, setUpcoming] = useState<ContactAppointmentItem[]>([]);
+  // A conversa fica aberta: «Próximo» relê o relógio a cada render, não só no pedido.
+  const upcoming = upcomingOnly(upcomingFetched, Date.now());
   // Falha ao carregar não é «sem horários»: a agenda mostra o erro e deixa tentar de novo.
   const [upcomingLoad, setUpcomingLoad] = useState<"loading" | "ready" | "error">("loading");
   // DEC-354: a mesma resposta do contato alimenta «Quem é» (sem segundo pedido).
@@ -623,9 +626,7 @@ export function InboxThread({
         setNoticeTemplates(res.noticeTemplates ?? {});
         setClientWebRequests(res.clientWebRequests ?? []);
         setUpcoming(
-          (res.appointments?.upcoming ?? [])
-            .filter((a) => a.status === "confirmed" && a.startsAt > now)
-            .sort((a, b) => a.startsAt - b.startsAt),
+          upcomingOnly(res.appointments?.upcoming ?? [], now),
         );
       })
       .catch(() => {
@@ -1359,6 +1360,13 @@ export function InboxThread({
   // DEC-310: fora das 24 h só se avisa com uma mensagem pronta aprovada pela Meta.
   const noticeOutsideReady =
     noticeTemplates.reschedule_request === true || noticeTemplates.talk === true;
+  // A janela de 24 h fechada tem um só aviso no compositor: no lugar do campo de escrever.
+  // Quem quiser dizer isto noutro sítio da barra lê esta frase, não escreve outra
+  // (`InboxThread.window.test.tsx` conta as frases «Passaram 24 horas» à vista).
+  const windowClosedNotice =
+    upcoming.length > 0 && noticeOutsideReady
+      ? "Passaram 24 horas. Para falar de um horário, a clínica avisa por uma mensagem pronta."
+      : `Passaram 24 horas. Espere ${contactFirstName} escrever de novo para reabrir a conversa.`;
   const openNotice = () =>
     setAgendaSheet(
       upcoming.length === 1 && upcoming[0]
@@ -2201,15 +2209,8 @@ export function InboxThread({
                   <span>Enviar agenda</span>
                 </Button>
               ) : null}
-              {!windowOpen && upcoming.length === 0 ? (
-                <p
-                  className="inbox-window-banner inbox-window-banner--soon"
-                  role="status"
-                >
-                  <Clock aria-hidden size={14} strokeWidth={2} />
-                  Passaram 24 horas: espere {contactFirstName} escrever de novo
-                </p>
-              ) : null}
+              {/* A janela fechada diz-se uma só vez, no lugar do campo (`windowClosedNotice`, mais abaixo):
+                  até 18/12/2026 esta faixa repetia a mesma frase por cima dele. */}
               {closedConv && windowOpen ? (
                 <p className="inbox-window-banner" role="status">
                   Conversa encerrada. Ao enviar, ela reabre e fica com você.
@@ -2286,9 +2287,7 @@ export function InboxThread({
             ) : (
               <div className="inbox-composer inbox-composer-template" role="status">
                 <p className="panel-subtitle" style={{ margin: 0 }}>
-                  {upcoming.length > 0 && noticeOutsideReady
-                    ? "Passaram 24 horas. Para falar de um horário, a clínica avisa por uma mensagem pronta."
-                    : `Passaram 24 horas. Espere ${contactFirstName} escrever de novo para reabrir a conversa.`}
+                  {windowClosedNotice}
                 </p>
                 {upcoming.length > 0 && !noticeOutsideReady ? (
                   <p className="inbox-meta-wait">{NOTICE_WAITING_META}</p>

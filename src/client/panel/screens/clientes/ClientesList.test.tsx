@@ -124,6 +124,8 @@ describe('ClientesList (fase 1)', () => {
 
 describe('visitLine (DEC-165)', () => {
   const base = { id: 'k', waId: '5511999990000', displayName: 'Fictícia', createdAt: 0 }
+  // Relógio fixo antes dos horários do teste: «Próximo» só vale para o que ainda não começou.
+  const NOW = Date.UTC(2026, 10, 1, 12)
 
   it('prefere o próximo horário, depois a última visita, senão «Sem horários»', () => {
     const next = visitLine(
@@ -133,6 +135,7 @@ describe('visitLine (DEC-165)', () => {
         lastVisit: { startsAt: Date.UTC(2026, 9, 27, 12), serviceName: 'Peeling' },
       },
       TZ_SP,
+      NOW,
     )
     expect(next.next).toBe(true)
     expect(next.text).toMatch(/^Próximo: .+ · Limpeza$/)
@@ -158,8 +161,8 @@ describe('visitLine (DEC-165)', () => {
       nextVisit: { startsAt, serviceName: 'Limpeza' },
       lastVisit: null,
     }
-    expect(visitLine(contact, TZ_SP).text).toContain('09:30')
-    expect(visitLine(contact, TZ_MANAUS).text).toContain('08:30')
+    expect(visitLine(contact, TZ_SP, NOW).text).toContain('09:30')
+    expect(visitLine(contact, TZ_MANAUS, NOW).text).toContain('08:30')
   })
 
   it('DEC-349: «Aniversariantes do mês» pede o filtro e a linha diz o dia e as ofertas, sem o ano', async () => {

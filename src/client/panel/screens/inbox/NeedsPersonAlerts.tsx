@@ -4,10 +4,10 @@
  * Limpa com `conversation.assigned.clearedAwaitingTeam` / resume (DEC-155).
  *
  * Confirmado (Paulo, 16/11/2026): título do separador `(N) Precisa de alguém · Tredane`
- * (opção E). A faixa amarela do shell (opção A) saiu pela DEC-306 (Paulo, 13/12/2026):
+ * (opção E), escrito por `shell/documentTitle.ts` a partir da contagem publicada aqui. A faixa amarela do shell (opção A) saiu pela DEC-306 (Paulo, 13/12/2026):
  * a contagem vai para o selo da aba Conversas (`needsPersonCount`).
  */
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import type { PanelApi } from '../../api'
 import { isPushSupported, subscribePush } from '../../pwa'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
@@ -16,7 +16,6 @@ import { publishNeedsPersonCount } from './needsPersonCount'
 const PERMISSION_PROMPTED_KEY = 'tredane.push.needs_person_prompted'
 /** Áreas com WS pedem refresh da faixa do shell sem segundo socket. */
 export const NEEDS_PERSON_REFRESH_EVENT = 'tredane:needs-person-refresh'
-const DEFAULT_DOC_TITLE = 'Tredane | Atendimento inteligente'
 const POLL_MS = 20_000
 
 type Props = {
@@ -26,7 +25,6 @@ type Props = {
 }
 
 export function NeedsPersonAlerts({ tenantId, api, generation }: Props) {
-  const [count, setCount] = useState(0)
 
   async function refresh() {
     if (typeof api.listInboxConversations !== 'function') return
@@ -37,7 +35,6 @@ export function NeedsPersonAlerts({ tenantId, api, generation }: Props) {
         { generation, expectGeneration: () => generation },
       )
       const n = res.counts?.needsPerson ?? 0
-      setCount(n)
       publishNeedsPersonCount(tenantId, n)
       if (n > 0) void maybeAskNotificationPermission(api)
     } catch {
@@ -76,24 +73,8 @@ export function NeedsPersonAlerts({ tenantId, api, generation }: Props) {
     }
   }, [tenantId, generation])
 
-  // Opção E: título do separador enquanto há handoff aberto.
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    const previous = document.title || DEFAULT_DOC_TITLE
-    if (count > 0) {
-      document.title =
-        count === 1
-          ? 'Precisa de alguém · Tredane'
-          : `(${count}) Precisa de alguém · Tredane`
-    } else {
-      document.title = DEFAULT_DOC_TITLE
-    }
-    return () => {
-      document.title = previous.includes('Precisa de alguém')
-        ? DEFAULT_DOC_TITLE
-        : previous
-    }
-  }, [count])
+  // Opção E: o título do separador lê a contagem publicada (`usePanelDocumentTitle` no shell);
+  // daqui não se escreve `document.title`, para haver um só sítio que o escreve.
 
   return null
 }

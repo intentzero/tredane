@@ -16,7 +16,7 @@ import { InboxList } from './InboxList'
 import { InboxThread } from './InboxThread'
 import { AgendarScreen, type AgendarDraft } from '../agenda/AgendarScreen'
 import { AgendarMinimizeContext } from '../agenda/AgendarSteps'
-import { ShellIdentity, useOnline } from '../../shell/ShellIdentity'
+import { ShellIdentity } from '../../shell/ShellIdentity'
 import { InboxRealtimeProvider } from '../../realtime/InboxRealtime'
 import { friendlyError } from '../../copy/errors'
 import { useOutsideClose } from '../../ui/useOutsideClose'
@@ -822,7 +822,6 @@ function ContactViaConversation({
  */
 function ConversasListHead({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   const { active, listState } = useTenant()
-  const online = useOnline()
   if (active.phase !== 'ready') return null
   const ctx = active.context
   return (
@@ -834,7 +833,6 @@ function ConversasListHead({ onShowShortcuts }: { onShowShortcuts: () => void })
           name={ctx.name}
           area="conversas"
           tenants={listState.phase === 'ready' ? listState.tenants : []}
-          offline={!online}
         />
       </div>
       {/* DEC-343: a porta visível dos atalhos (também abre com ?). */}
