@@ -215,6 +215,7 @@ describe('visitLine (DEC-165)', () => {
             nextVisit: null,
             lastVisit: { startsAt: Date.now() - 75 * DAY, serviceName: 'Massagem' },
             attended: 6,
+            spentCents: 123450,
           },
         ],
         nextBefore: null,
@@ -239,9 +240,13 @@ describe('visitLine (DEC-165)', () => {
         `${f.summary(1)} Ordem: atendimento mais antigo primeiro.`,
       )
       expect(screen.getByText('Compareceu 6 · última vez há 75 dias')).toBeTruthy()
+      // O gasto chega só à responsável (a rota tira-o à equipe); aqui chega e aparece.
+      expect(screen.getByText('R$ 1.234,50')).toBeTruthy()
       await user.click(within(toolbar).getByRole('button', { name: f.label }))
     }
     expect(LABEL_FILTERS[0]!.summary(12)).toBe('12 clientes compareceram 5 vezes ou mais.')
+    // Sem filtro por etiqueta, a lista nunca mostra o gasto.
+    expect(screen.queryByText('R$ 1.234,50')).toBeNull()
   })
 
   it('labelRowLine: o próximo horário à frente da última vez', () => {

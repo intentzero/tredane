@@ -13838,6 +13838,16 @@ button.panel-auth-inline-link {
   margin: 0;
 }
 
+/* DEC-281 (M-121) — gasto à direita da linha, só para a responsável. */
+.clientes-row-spent {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-variant-numeric: tabular-nums;
+}
+
 /* DEC-281 (M-121) — a regra e a ordem do filtro por etiqueta, por baixo dos filtros. */
 .clientes-filter-summary {
   margin: 0 var(--space-4) var(--space-2);

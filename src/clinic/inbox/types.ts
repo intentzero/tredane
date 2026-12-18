@@ -94,6 +94,8 @@ export type ContactDirectoryItem = ContactSummary & {
   offersAccepted?: boolean
   /** DEC-281 (M-121): só nos filtros por etiqueta, quantas vezes compareceu. */
   attended?: number
+  /** DEC-281 (M-121): só nos filtros por etiqueta; a rota só o deixa sair para a responsável. */
+  spentCents?: number
 }
 
 /** Etapa do ciclo mais recente da cliente (DEC-228: horário proposto lê-se Em atendimento). */

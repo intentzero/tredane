@@ -32,7 +32,7 @@ import { processClinicOutboxMessage } from '../whatsapp/outbound-send'
 import { createChannelLogger } from '../ops/log'
 import {
   serializeContact,
-  serializeDirectoryContact,
+  directoryContactForRole,
   serializePersonSearchItem,
   serializeConversation,
   serializeConversationDetail,
@@ -281,7 +281,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
         limit: Number.isFinite(limit) ? limit : undefined,
       })
       return c.json({
-        contacts: result.contacts.map(serializeDirectoryContact),
+        contacts: result.contacts.map((item) => directoryContactForRole(item, ctx.role)),
         nextBefore: result.nextBefore,
       })
     } catch (err) {

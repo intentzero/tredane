@@ -432,7 +432,12 @@ export function listContactsDirectoryOp(
       ? new Map(
           [...readProfilesByContact(db, meta.tenantId, nowMs)].map(([id, p]) => [
             id,
-            { labelIds: p.labels.map((l) => l.id), attended: p.attended, lastAttendedAt: p.lastAttendedAt },
+            {
+              labelIds: p.labels.map((l) => l.id),
+              attended: p.attended,
+              lastAttendedAt: p.lastAttendedAt,
+              spentCents: p.spentCents,
+            },
           ]),
         )
       : undefined

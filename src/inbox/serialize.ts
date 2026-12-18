@@ -49,7 +49,20 @@ export function serializeDirectoryContact(c: ContactDirectoryItem) {
     offersAccepted: c.offersAccepted === true,
     // DEC-281 (M-121): só nos filtros por etiqueta.
     ...(c.attended != null ? { attended: c.attended } : {}),
+    ...(c.spentCents != null ? { spentCents: c.spentCents } : {}),
   }
+}
+
+/**
+ * DEC-281 (M-121, Paulo 18/12/2026): o gasto na linha do filtro só sai para a responsável, como
+ * o gasto da ficha (`contactProfileForRole`).
+ */
+export function directoryContactForRole(c: ContactDirectoryItem, role: string) {
+  const out = serializeDirectoryContact(c)
+  if (role === 'owner') return out
+  const { spentCents: _hidden, ...rest } = out
+  void _hidden
+  return rest
 }
 
 export function serializeConversation(c: ConversationRow | ConversationListItem) {

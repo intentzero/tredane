@@ -10,6 +10,7 @@ import { navigatePanel } from '../../routes'
 import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { Badge } from '../../states/Badge'
+import { formatMoney } from '../../format/money'
 import { friendlyError } from '../../copy/errors'
 import { clientesListQuery, type ClientesLabelFilter } from '../../areaQueries'
 import { PROFILE_LABEL_RULES, PROFILE_LABEL_TEXT } from '../../../../clinic/profile/label-rules'
@@ -327,6 +328,9 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
                       <span className="inbox-row-name">{label}</span>
                       {c.blockedAt != null ? (
                         <Badge tone="wait">Bloqueada</Badge>
+                      ) : null}
+                      {isLabelFilter(filter) && c.spentCents != null ? (
+                        <span className="clientes-row-spent">{formatMoney(c.spentCents)}</span>
                       ) : null}
                     </span>
                     {visit ? (

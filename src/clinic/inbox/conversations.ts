@@ -762,7 +762,13 @@ export function isContactLabelFilter(value: string): value is ContactLabelFilter
 }
 
 /** O que o filtro por etiqueta precisa de cada perfil (lido por `readProfilesByContact`). */
-export type DirectoryProfile = { labelIds: readonly string[]; attended: number; lastAttendedAt: number | null }
+export type DirectoryProfile = {
+  labelIds: readonly string[]
+  attended: number
+  lastAttendedAt: number | null
+  /** Gasto em procedimentos realizados; a rota só o deixa sair para a responsável. */
+  spentCents: number
+}
 
 export function isContactDirectoryFilter(value: string): value is ContactDirectoryFilter {
   return (CONTACT_DIRECTORY_FILTERS as readonly string[]).includes(value)
@@ -889,7 +895,12 @@ export function listContactsDirectory(
           ? { day: row.birthday_day, month: row.birthday_month }
           : null,
       offersAccepted: row.offers_consent === 1,
-      ...(labelId ? { attended: input.profiles!.get(row.id)?.attended ?? 0 } : {}),
+      ...(labelId
+        ? {
+            attended: input.profiles!.get(row.id)?.attended ?? 0,
+            spentCents: input.profiles!.get(row.id)?.spentCents ?? 0,
+          }
+        : {}),
     })),
     nextBefore: null,
   }

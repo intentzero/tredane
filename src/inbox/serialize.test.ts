@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ContactDirectoryItem, ContactSummary } from '../clinic/inbox/types'
-import { serializeDirectoryContact } from './serialize'
+import { directoryContactForRole, serializeDirectoryContact } from './serialize'
 
 /**
  * O directório Clientes passa por `serializeDirectoryContact` antes de chegar ao painel: um campo
@@ -28,6 +28,7 @@ describe('serializeDirectoryContact', () => {
       birthday: { day: 3, month: 7 },
       offersAccepted: true,
       attended: 6,
+      spentCents: 45000,
     }
     const out = serializeDirectoryContact({ ...base, ...own }) as Record<string, unknown>
     for (const [key, value] of Object.entries(own)) expect(out[key], key).toEqual(value)
@@ -36,5 +37,15 @@ describe('serializeDirectoryContact', () => {
   it('sem filtro por etiqueta, não inventa «attended»', () => {
     const out = serializeDirectoryContact({ ...base, nextVisit: null, lastVisit: null }) as Record<string, unknown>
     expect('attended' in out).toBe(false)
+  })
+
+  it('DEC-281 (M-121): o gasto da linha só sai para a responsável', () => {
+    const item = { ...base, nextVisit: null, lastVisit: null, attended: 6, spentCents: 45000 }
+    expect((directoryContactForRole(item, 'owner') as Record<string, unknown>).spentCents).toBe(45000)
+    for (const role of ['staff', 'professional', 'reception', '']) {
+      const out = directoryContactForRole(item, role) as Record<string, unknown>
+      expect('spentCents' in out, role).toBe(false)
+      expect(out.attended).toBe(6)
+    }
   })
 })

@@ -3159,6 +3159,8 @@ export type InboxDirectoryContact = InboxContact & {
   offersAccepted?: boolean
   /** DEC-281 (M-121): só nos filtros por etiqueta, quantas vezes compareceu. */
   attended?: number
+  /** DEC-281 (M-121): só nos filtros por etiqueta e só para a responsável. */
+  spentCents?: number
 }
 
 export type PersonSearchConversation = {
