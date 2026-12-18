@@ -96,6 +96,7 @@ import { prefetchFicha } from "./fichaPrefetch";
 import { contactCallName, phoneTail } from "./contactIdentity"
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useChannelName } from "../../tenant/TenantContext";
+import { displaySignalWaiveReason } from "../../../../clinic/pix/signal-waive-reasons";
 
 type Props = {
   tenantId: string;
@@ -1678,7 +1679,7 @@ export function InboxThread({
           <div>
             <strong>Sinal dispensado para este contato</strong>
             <span>
-              Motivo: {detail.contact.signalWaiveReason ?? "—"}
+              Motivo: {displaySignalWaiveReason(detail.contact.signalWaiveReason) ?? "—"}
               {detail.contact.signalWaivedByDisplayName
                 ? ` · ${detail.contact.signalWaivedByDisplayName}`
                 : ""}
