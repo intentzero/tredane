@@ -25,8 +25,10 @@
  *   `ToggleButtonGroup` do React Aria e as classes `panel-segmented*`;
  * - «Salvar» da Clínica (DEC-377 (3)): `DraftSaveBar` (`panel/screens/clinic/DraftSaveBar.tsx`).
  *   A família conta só o «Salvar» posto ao nível da tela: rodapé de cartão (`clinic-card-footer`),
- *   rodapé docado da ficha (`clinic-footer-dock`) e uma barra fixa feita à mão (`hours-savebar`
- *   fora do próprio `DraftSaveBar`). Não conta `clinic-footer-actions`, que é a fila de botões
+ *   rodapé docado da ficha (`clinic-footer-dock`), uma barra fixa feita à mão (`hours-savebar`
+ *   fora do próprio `DraftSaveBar`), o «Salvar» no cabeçalho do desktop (`clinic-bar-action`,
+ *   `clinic-bar-pill` «Alterações por salvar»; DEC-183, revista pela DEC-377 a 18/12/2026 no
+ *   Assistente, Proteções e Respostas) e o rodapé do editor de Respostas (`kn-actions`). Não conta `clinic-footer-actions`, que é a fila de botões
  *   genérica de folhas, diálogos e do próprio `DraftSaveBar` (folhas e formulários curtos mantêm
  *   o botão no rodapé da folha), nem o passo da configuração inicial (`setup-quick-actions`,
  *   `hours-setup-save`): «Salvar e continuar» com «A seguir: …» é o passo de um fluxo, que se
@@ -79,7 +81,14 @@ export const HANDMADE: Record<Family, readonly string[]> = {
     'clientes-view-switch',
     'acomp-strip-seg',
   ],
-  salvar: ['clinic-card-footer', 'clinic-footer-dock', 'hours-savebar'],
+  salvar: [
+    'clinic-card-footer',
+    'clinic-footer-dock',
+    'hours-savebar',
+    'clinic-bar-action',
+    'clinic-bar-pill',
+    'kn-actions',
+  ],
 }
 
 /** O próprio componente partilhado usa a classe da família: aí ela não é feita à mão. */
@@ -396,5 +405,15 @@ describe('cerca dos componentes repetidos à mão', () => {
     expect(handmadeIn('clinic-footer-actions')).toEqual([])
     expect(handmadeIn('clinic-card-footer')).toEqual([{ family: 'salvar', cls: 'clinic-card-footer' }])
     expect(counts['panel/screens/clinic/DraftSaveBar.tsx']?.salvar).toBeUndefined()
+  })
+
+  it('o «Salvar» já não vive no cabeçalho do desktop (DEC-377, revê a DEC-183)', () => {
+    expect(handmadeIn('clinic-bar-action clinic-bar-action--row')).toEqual([
+      { family: 'salvar', cls: 'clinic-bar-action' },
+    ])
+    expect(handmadeIn('clinic-bar-pill clinic-bar-pill--warn')).toEqual([
+      { family: 'salvar', cls: 'clinic-bar-pill' },
+    ])
+    expect(handmadeIn('clinic-bar-ctx')).toEqual([])
   })
 })

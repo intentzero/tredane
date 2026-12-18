@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 import { ShellSlotProvider } from '../../shell/ShellSlot'
@@ -35,44 +35,45 @@ function setup(wide: boolean) {
       />
     </ShellSlotProvider>,
   )
-  // Resumo → Editar para expor os campos e a barra DEC-183
   fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
   return { slot, setProfile }
 }
 
-describe('Assistente: Salvar e Descartar no cabeçalho (DEC-183)', () => {
+// DEC-377 (Paulo, 18/12/2026) revê a DEC-183 só no lugar do «Salvar»: a barra fixa, nunca o cabeçalho.
+describe('Assistente › Sobre a clínica: «Salvar» na barra fixa (DEC-377)', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
   })
 
-  it('desktop: sem alterações os botões estão desativados e não há aviso', () => {
-    const { slot } = setup(true)
-    expect(
-      within(slot).getByRole('button', { name: 'Salvar localização e regras' }).hasAttribute('disabled'),
-    ).toBe(true)
-    expect(within(slot).queryByText('Alterações por salvar')).toBeNull()
-  })
+  for (const wide of [true, false]) {
+    const width = wide ? 'desktop' : 'celular'
 
-  it('desktop: editar mostra o aviso, ativa Salvar, e Descartar repõe o valor', () => {
-    const { slot } = setup(true)
-    const policy = screen.getByLabelText(/Regras gerais/) as HTMLTextAreaElement
-    fireEvent.change(policy, { target: { value: 'Avise com 48 h.' } })
-    expect(within(slot).getByText('Alterações por salvar')).toBeTruthy()
-    expect(
-      within(slot).getByRole('button', { name: 'Salvar localização e regras' }).hasAttribute('disabled'),
-    ).toBe(false)
-    fireEvent.click(within(slot).getByRole('button', { name: 'Descartar' }))
-    expect((screen.getByLabelText(/Regras gerais/) as HTMLTextAreaElement).value).toBe(
-      'Avise com 24 h.',
+    it(`${width}: sem alterações não há barra nem nada no cabeçalho`, () => {
+      const { slot } = setup(wide)
+      expect(slot.textContent).toBe('')
+      expect(screen.queryByRole('region', { name: 'Alterações por salvar' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Salvar localização e regras' })).toBeNull()
+    })
+
+    it(`${width}: editar mostra a barra; «Descartar» repõe o salvo e a barra some`, () => {
+      const { slot } = setup(wide)
+      fireEvent.change(screen.getByLabelText(/Regras gerais/), { target: { value: 'Avise com 48 h.' } })
+      const bar = screen.getByRole('region', { name: 'Alterações por salvar' })
+      expect(within(bar).getByText('1 alteração')).toBeTruthy()
+      expect(slot.textContent).toBe('')
+      fireEvent.click(within(bar).getByRole('button', { name: 'Descartar' }))
+      expect((screen.getByLabelText(/Regras gerais/) as HTMLTextAreaElement).value).toBe('Avise com 24 h.')
+      expect(screen.queryByRole('region', { name: 'Alterações por salvar' })).toBeNull()
+    })
+  }
+
+  it('«Salvar» grava e a barra some', async () => {
+    const { setProfile } = setup(true)
+    fireEvent.change(screen.getByLabelText(/Regras gerais/), { target: { value: 'Avise com 48 h.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar localização e regras' }))
+    await waitFor(() => expect(setProfile).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Alterações por salvar' })).toBeNull(),
     )
-    expect(within(slot).queryByText('Alterações por salvar')).toBeNull()
-  })
-
-  it('celular: o botão continua dentro do cartão', () => {
-    const { slot } = setup(false)
-    expect(
-      within(slot).queryByRole('button', { name: 'Salvar localização e regras' }),
-    ).toBeNull()
-    expect(screen.getByRole('button', { name: 'Salvar localização e regras' })).toBeTruthy()
   })
 })

@@ -15699,7 +15699,9 @@ button.panel-auth-inline-link {
 
 /* ——— DEC-183 (Paulo, 14/11/2026): Clínica no desktop, título e contexto no cabeçalho ———
  * Revisto pela DEC-372 (3): o título é o nome da sub-tela (bloco «CABEÇALHO DA SUB-TELA DA
- * CLÍNICA» no fim do ficheiro) e a ação e a busca da lista descem para junto da lista. */
+ * CLÍNICA» no fim do ficheiro) e a ação e a busca da lista descem para junto da lista.
+ * Revisto pela DEC-377 (18/12/2026): o «Salvar» já não vive no cabeçalho; vai na barra fixa
+ * (`DraftSaveBar`). */
 @media (min-width: 1280px) {
   .panel-shell-slot:has(.clinic-bar-title) {
     justify-content: flex-start;
@@ -15720,16 +15722,6 @@ button.panel-auth-inline-link {
   .panel-app:has(:where(.panel-area[data-active]) .clinic-wide) .panel-shell-slot {
     padding-left: var(--space-8);
   }
-
-  .clinic-bar-action {
-    margin-left: auto;
-    flex: none;
-  }
-
-  .clinic-bar-action :is(.panel-btn-primary, .panel-btn-secondary) {
-    width: auto;
-  }
-
 }
 
 @media (min-width: 1280px) {
@@ -15749,34 +15741,6 @@ button.panel-auth-inline-link {
     font-size: var(--font-size-small);
     line-height: var(--line-height-small);
     color: var(--color-text-secondary);
-  }
-
-  .clinic-bar-action--row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .clinic-bar-pill {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--size-control-sm);
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-pill);
-    font-size: var(--font-size-small);
-    line-height: var(--line-height-small);
-    font-weight: var(--font-weight-medium);
-    white-space: nowrap;
-  }
-
-  .clinic-bar-pill--warn {
-    background: var(--color-warning-tint);
-    color: var(--color-warning-ink);
-  }
-
-  .panel-shell-slot .clinic-bar-ctx .panel-btn {
-    width: auto;
   }
 }
 
@@ -16344,12 +16308,6 @@ button.panel-auth-inline-link {
 /* «Publicar agora»: a linha toda é o interruptor, com a pista à direita (DEC-377 (1)). */
 .kn-publish { display: flex; width: 100%; }
 
-.kn-actions { justify-content: flex-end; width: 100%; }
-.kn-actions .panel-btn-primary { min-height: var(--size-touch); }
-.kn-footer .clinic-row-actions {
-  padding-top: 0;
-  padding-bottom: 0;
-}
 .kn-danger { align-self: flex-start; color: var(--color-danger-ink); min-height: var(--size-touch); }
 .kn-confirm { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: var(--size-border-width) solid var(--color-danger-border); background: var(--color-danger-tint); border-radius: var(--radius-lg); }
 
