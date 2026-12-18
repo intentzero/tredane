@@ -1,16 +1,4 @@
 {
-  "panel/screens/agenda/AgendaArea.tsx": {
-    "pt-PT": 1
-  },
-  "panel/screens/agenda/CompromissoScreen.tsx": {
-    "pt-PT": 2
-  },
-  "panel/screens/agenda/PresenceSection.tsx": {
-    "pt-PT": 1
-  },
-  "panel/screens/agenda/SelfBlockSheet.tsx": {
-    "pt-PT": 1
-  },
   "panel/screens/inbox/InboxContact.tsx": {
     "jargao": 1
   }

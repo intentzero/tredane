@@ -580,7 +580,7 @@ export function CompromissoScreen({
                 isDisabled={busy}
                 onPress={() => void allowBoth()}
               >
-                {busy ? 'A confirmar…' : 'Confirmar permitir os dois'}
+                {busy ? 'Confirmando…' : 'Confirmar permitir os dois'}
               </Button>
             </div>
           </div>
@@ -638,7 +638,7 @@ export function CompromissoScreen({
                 }
                 onPress={() => void handleCancel()}
               >
-                {busy ? 'A cancelar…' : 'Confirmar cancelamento'}
+                {busy ? 'Cancelando…' : 'Confirmar cancelamento'}
               </Button>
             </div>
           </div>

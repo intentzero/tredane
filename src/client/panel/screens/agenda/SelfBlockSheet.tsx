@@ -153,7 +153,7 @@ export function SelfBlockSheet({
           Cancelar
         </Button>
         <Button className="panel-btn panel-btn-primary" isDisabled={busy} onPress={() => void save()}>
-          {busy ? 'A guardar…' : 'Bloquear'}
+          {busy ? 'Salvando…' : 'Bloquear'}
         </Button>
       </div>
     </ClinicSheet>

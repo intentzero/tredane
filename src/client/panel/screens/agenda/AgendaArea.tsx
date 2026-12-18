@@ -34,7 +34,7 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate, fromWe
     active.phase === 'ready' ? (active.context.professionalResourceId ?? null) : null
 
   if (active.phase === 'switching') {
-    return <LoadingState label="A mudar de clínica…" />
+    return <LoadingState label="Mudando de clínica…" />
   }
   if (active.phase === 'forbidden') {
     return (
