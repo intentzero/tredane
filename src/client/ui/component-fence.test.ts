@@ -16,8 +16,16 @@
  * Referência de cada família (docs/design/components.md, «Um componente por padrão»):
  * - aviso: `Banner` (`panel/states/Banner.tsx`; `inline` para o aviso dentro de folha ou cartão);
  * - vazio: `EmptyState` (`panel/states/StatusScreens.tsx`);
- * - interruptor, segmentos e «Salvar» da Clínica: ainda sem componente partilhado; a cerca só
- *   impede uma pele nova enquanto a referência não é decidida.
+ * - interruptor e segmentos: ainda sem componente partilhado; a cerca só impede uma pele nova
+ *   enquanto a migração da DEC-377 (1) e (2) não chega;
+ * - «Salvar» da Clínica (DEC-377 (3)): `DraftSaveBar` (`panel/screens/clinic/DraftSaveBar.tsx`).
+ *   A família conta só o «Salvar» posto ao nível da tela: rodapé de cartão (`clinic-card-footer`),
+ *   rodapé docado da ficha (`clinic-footer-dock`) e uma barra fixa feita à mão (`hours-savebar`
+ *   fora do próprio `DraftSaveBar`). Não conta `clinic-footer-actions`, que é a fila de botões
+ *   genérica de folhas, diálogos e do próprio `DraftSaveBar` (folhas e formulários curtos mantêm
+ *   o botão no rodapé da folha), nem o passo da configuração inicial (`setup-quick-actions`,
+ *   `hours-setup-save`): «Salvar e continuar» com «A seguir: …» é o passo de um fluxo, que se
+ *   salva também sem mudança (o horário sugerido), e não um rascunho de configuração.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -61,13 +69,12 @@ export const HANDMADE: Record<Family, readonly string[]> = {
     'clientes-view-switch',
     'acomp-strip-seg',
   ],
-  salvar: [
-    'clinic-footer-actions',
-    'clinic-card-footer',
-    'hours-savebar',
-    'setup-quick-actions',
-    'hours-setup-save',
-  ],
+  salvar: ['clinic-card-footer', 'clinic-footer-dock', 'hours-savebar'],
+}
+
+/** O próprio componente partilhado usa a classe da família: aí ela não é feita à mão. */
+const HOME: Record<string, string> = {
+  'hours-savebar': 'panel/screens/clinic/DraftSaveBar.tsx',
 }
 
 const FAMILY_OF = new Map<string, Family>(
@@ -99,7 +106,7 @@ export function handmadeIn(text: string): Array<{ family: Family; cls: string }>
   return out
 }
 
-function scan(file: string): Hit[] {
+function scan(file: string, rel: string): Hit[] {
   const src = readFileSync(file, 'utf8')
   const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, kind)
@@ -114,7 +121,9 @@ function scan(file: string): Hit[] {
       ts.isTemplateTail(node)
     ) {
       const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
-      for (const h of handmadeIn((node as ts.LiteralLikeNode).text)) hits.push({ ...h, line })
+      for (const h of handmadeIn((node as ts.LiteralLikeNode).text)) {
+        if (HOME[h.cls] !== rel) hits.push({ ...h, line })
+      }
     }
     ts.forEachChild(node, visit)
   }
@@ -128,7 +137,7 @@ function scanAll(): { counts: Counts; hits: Record<string, Hit[]> } {
   for (const file of sourceFiles(clientDir)) {
     const rel = relative(clientDir, file).split(sep).join('/')
     if (!SCANNED.some((d) => rel.startsWith(d))) continue
-    const found = scan(file)
+    const found = scan(file, rel)
     if (found.length === 0) continue
     hits[rel] = found
     const byFamily: Partial<Record<Family, number>> = {}
@@ -189,7 +198,7 @@ describe('cerca dos componentes repetidos à mão', () => {
     expect(
       over.join('\n\n'),
       'Classe feita à mão de um componente que o painel já tem. Use o componente partilhado '
-        + '(Banner, EmptyState; ver docs/design/components.md); não suba a linha de base.',
+        + '(Banner, EmptyState, DraftSaveBar; ver docs/design/components.md); não suba a linha de base.',
     ).toBe('')
   })
 
@@ -218,5 +227,11 @@ describe('cerca dos componentes repetidos à mão', () => {
     ])
     expect(handmadeIn('panel-banner panel-banner-warn')).toEqual([])
     expect(handmadeIn('panel-segmented-item')).toEqual([])
+  })
+
+  it('o «Salvar» da Clínica conta só o lugar ao nível da tela (DEC-377 (3))', () => {
+    expect(handmadeIn('clinic-footer-actions')).toEqual([])
+    expect(handmadeIn('clinic-card-footer')).toEqual([{ family: 'salvar', cls: 'clinic-card-footer' }])
+    expect(counts['panel/screens/clinic/DraftSaveBar.tsx']?.salvar).toBeUndefined()
   })
 })

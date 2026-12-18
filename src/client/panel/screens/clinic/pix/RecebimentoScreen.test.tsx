@@ -97,6 +97,15 @@ describe('RecebimentoScreen — cartão unificado (DEC-180 / DEC-182)', () => {
     expect(screen.getByText(/Prévia automática/)).toBeTruthy()
     expect(screen.getByText(/em até 30/)).toBeTruthy()
 
+    // DEC-377 (3): sem mudança, não há «Salvar»; a barra fixa aparece com a primeira.
+    expect(screen.queryByRole('button', { name: 'Salvar regras do sinal' })).toBeNull()
+    await userEvent.click(within(group).getByRole('button', { name: '15 min' }))
+    expect(screen.getByRole('region', { name: 'Alterações por salvar' }).textContent).toMatch(/1 alteração/)
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    expect(within(group).getByRole('button', { name: '30 min' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('button', { name: 'Salvar regras do sinal' })).toBeNull()
+
+    await userEvent.click(within(group).getByRole('button', { name: '15 min' }))
     await userEvent.click(screen.getByRole('button', { name: 'Salvar regras do sinal' }))
     await waitFor(() =>
       expect(client.updatePixSignalSettings).toHaveBeenCalledWith(
@@ -105,7 +114,7 @@ describe('RecebimentoScreen — cartão unificado (DEC-180 / DEC-182)', () => {
           enabled: true,
           amountKind: 'fixed',
           fixedCents: 5000,
-          deadlineSeconds: 1800,
+          deadlineSeconds: 900,
           policyKind: 'credit_next',
           creditWindowMinutes: 1440,
           bookingLeadMinutes: 0,
@@ -113,6 +122,8 @@ describe('RecebimentoScreen — cartão unificado (DEC-180 / DEC-182)', () => {
         expect.anything(),
       ),
     )
+    expect(await screen.findByText('Regras do sinal salvas.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Salvar regras do sinal' })).toBeNull()
   })
 
   it('antecedência Outro… com dropdown e máx. 2 dígitos', async () => {

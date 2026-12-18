@@ -18,9 +18,6 @@
   "panel/screens/agenda/CompromissoScreen.tsx": {
     "aviso": 2
   },
-  "panel/screens/agenda/SelfBlockSheet.tsx": {
-    "salvar": 1
-  },
   "panel/screens/clientes/ClientesViewSwitch.tsx": {
     "segmentos": 1
   },
@@ -32,14 +29,10 @@
     "aviso": 1,
     "interruptor": 1
   },
-  "panel/screens/clinic/BlockForm.tsx": {
-    "salvar": 1
-  },
   "panel/screens/clinic/ClientFeedbackScreen.tsx": {
     "aviso": 2
   },
   "panel/screens/clinic/ClinicHoursScreen.tsx": {
-    "salvar": 3,
     "vazio": 1
   },
   "panel/screens/clinic/ClinicHub.tsx": {
@@ -54,21 +47,11 @@
   "panel/screens/clinic/ConferirScreen.tsx": {
     "vazio": 1
   },
-  "panel/screens/clinic/DateHoursForm.tsx": {
-    "salvar": 1
-  },
   "panel/screens/clinic/DayEditor.tsx": {
     "interruptor": 1
   },
-  "panel/screens/clinic/DraftSaveBar.tsx": {
-    "salvar": 2
-  },
   "panel/screens/clinic/EquipeScreen.tsx": {
-    "salvar": 6,
     "segmentos": 1
-  },
-  "panel/screens/clinic/HoursQuickSetup.tsx": {
-    "salvar": 1
   },
   "panel/screens/clinic/HoursWeekTable.tsx": {
     "interruptor": 1
@@ -83,48 +66,29 @@
   "panel/screens/clinic/PresenceAskCard.tsx": {
     "aviso": 2
   },
-  "panel/screens/clinic/ProfessionalQuickStart.tsx": {
-    "salvar": 1
-  },
   "panel/screens/clinic/ResourceExtras.tsx": {
-    "salvar": 1,
     "vazio": 1
-  },
-  "panel/screens/clinic/ResourceLifecycleDialogs.tsx": {
-    "salvar": 1
   },
   "panel/screens/clinic/ResourcesScreen.tsx": {
     "interruptor": 1,
-    "salvar": 1,
     "vazio": 1
-  },
-  "panel/screens/clinic/ServiceQuickStart.tsx": {
-    "salvar": 1
   },
   "panel/screens/clinic/ServiceWords.tsx": {
     "aviso": 1,
     "vazio": 1
   },
   "panel/screens/clinic/ServicesScreen.tsx": {
-    "salvar": 1,
     "segmentos": 2,
     "vazio": 1
   },
   "panel/screens/clinic/UnmatchedTermsCard.tsx": {
     "aviso": 1
   },
-  "panel/screens/clinic/UnsavedChangesDialog.tsx": {
-    "salvar": 1
-  },
   "panel/screens/clinic/WeekEditor.tsx": {
     "interruptor": 1
   },
-  "panel/screens/clinic/identity/IdentidadeScreen.tsx": {
-    "salvar": 1
-  },
   "panel/screens/clinic/pix/RecebimentoScreen.tsx": {
-    "interruptor": 1,
-    "salvar": 3
+    "interruptor": 1
   },
   "panel/screens/clinic/whatsapp/WhatsappDevSyncAction.tsx": {
     "aviso": 1
@@ -142,9 +106,6 @@
   },
   "panel/screens/inbox/InboxThread.tsx": {
     "aviso": 3
-  },
-  "panel/support/SupportRequestsPanel.tsx": {
-    "salvar": 1
   },
   "ui/BirthdayPicker.tsx": {
     "interruptor": 1

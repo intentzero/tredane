@@ -38,6 +38,7 @@ import { afterServiceSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { friendlyError } from '../../copy/errors'
 import { useClinicPanelCloseGuard } from './ClinicPanel'
 import { DeleteServiceDialog } from './ResourceLifecycleDialogs'
+import { DraftSaveBar } from './DraftSaveBar'
 import { UnsavedChangesDialog } from './UnsavedChangesDialog'
 import { fromWeekDraft, toWeekDraft, type WeekDraft } from './clinicHours'
 import { WeekEditor } from './WeekEditor'
@@ -281,7 +282,16 @@ type FormProps = {
   focusPart?: ClinicaFichaPart
 }
 
-export function ServiceForm({
+/**
+ * DEC-377 (3): «Descartar» na barra fixa volta a ficha ao que estava salvo. A ficha tem o rascunho
+ * em muitos estados; montá-la de novo é a forma de os repor todos juntos.
+ */
+export function ServiceForm(props: FormProps) {
+  const [resetKey, setResetKey] = useState(0)
+  return <ServiceFormBody key={resetKey} {...props} onDiscard={() => setResetKey((k) => k + 1)} />
+}
+
+function ServiceFormBody({
   tenantId,
   entityId,
   snap,
@@ -289,7 +299,8 @@ export function ServiceForm({
   generation,
   onSaved,
   focusPart,
-}: FormProps) {
+  onDiscard,
+}: FormProps & { onDiscard: () => void }) {
   const existing = entityId === 'novo' ? null : snap.services.find((s) => s.id === entityId)
   // Paulo (TRE-89): inativas não entram no picker «Quem faz» nem na seleção editável.
   // Ao abrir a ficha, ids inativos saem do rascunho; gravar limpa a ligação no serviço.
@@ -447,6 +458,9 @@ export function ServiceForm({
   const markClean = () => {
     baselineKey.current = draftKeyRef.current
   }
+  // Ligação a profissional inativa: o rascunho já a tirou ao abrir; só salvar a limpa no serviço.
+  const unlinksInactive =
+    existing != null && existing.professionalIds.some((id) => !professionals.some((p) => p.id === id))
   const pendingLeave = useRef<(() => void) | null>(null)
   const [unsavedOpen, setUnsavedOpen] = useState(false)
 
@@ -1311,29 +1325,19 @@ export function ServiceForm({
           )}
         </section>
       ) : null}
-      </div>
-      <div className="clinic-footer-actions clinic-footer-dock">
-        {dirty ? (
-          <span className="svc-dirty" role="status">
-            Alterações por salvar
-          </span>
-        ) : null}
-        <Button
-          className="panel-btn panel-btn-ghost clinic-desktop-hide"
-          isDisabled={saving}
-          onPress={() =>
-            navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
-          }
-        >
-          Cancelar
-        </Button>
-        <Button
-          className="panel-btn panel-btn-primary"
-          isDisabled={saving || !name.trim()}
-          onPress={() => void save()}
-        >
-          {saving ? 'Salvando…' : 'Salvar serviço'}
-        </Button>
+      {/* DEC-377 (3): o «Salvar» da ficha vive na barra fixa, só com mudanças por salvar. */}
+      <DraftSaveBar
+        count={dirty || unlinksInactive ? 1 : 0}
+        message={<strong>Alterações por salvar</strong>}
+        saving={saving}
+        canSave={Boolean(name.trim())}
+        saveLabel="Salvar serviço"
+        onDiscard={() => {
+          markClean()
+          onDiscard()
+        }}
+        onSave={() => void save()}
+      />
       </div>
       {existing ? (
         <DeleteServiceDialog

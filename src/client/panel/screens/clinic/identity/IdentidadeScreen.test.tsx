@@ -36,13 +36,15 @@ describe('Configurações › Identidade da clínica (DEC-340)', () => {
     const { container } = renderScreen(api)
     const radios = await screen.findAllByRole('radio')
     expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Violeta', 'Índigo', 'Petróleo', 'Ameixa'])
-    const save = screen.getByRole('button', { name: 'Salvar' })
-    expect(save.hasAttribute('disabled') || save.getAttribute('data-disabled') !== null).toBe(true)
+    // DEC-377 (3): sem mudança, não há «Salvar»; a barra fixa aparece ao trocar a cor.
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
     await user.click(screen.getByText('Ameixa'))
+    expect(screen.getByRole('region', { name: 'Alterações por salvar' }).textContent).toMatch(/1 alteração/)
     expect(container.querySelector('.identity-preview')?.getAttribute('data-accent')).toBe('ameixa')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(api.setClinicAccent).toHaveBeenCalledWith('clinic-a', 'ameixa'))
     expect(await screen.findByText('Cor de destaque salva.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
     // O painel continua violeta: só a pré-visualização e as amostras levam data-accent.
     const accented = [...container.querySelectorAll('[data-accent]')]
     expect(accented.every((el) => el.matches('.identity-preview, .identity-accent'))).toBe(true)
