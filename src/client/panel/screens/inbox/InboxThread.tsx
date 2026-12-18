@@ -77,7 +77,7 @@ import {
   sameDay,
   conversationBadge,
 } from "./format";
-import { waitingLabel } from "./urgency";
+import { elapsedLabel, waitingLabel } from "./urgency";
 import { friendlyError } from "../../copy/errors";
 import { HANDOVER_NOTICE_ACTOR } from "../../../../clinic/inbox/handover-notice";
 import { useAgendaChangedTick } from "../../agendaNovelties";
@@ -89,7 +89,7 @@ import {
 } from "../../auth/staffDisplayName";
 import { ContactAvatarMark } from "../../ui/ContactPhoto"
 import { QuemE } from "./QuemE"
-import { phoneTail } from "./contactIdentity"
+import { contactCallName, phoneTail } from "./contactIdentity"
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useChannelName } from "../../tenant/TenantContext";
 
@@ -1329,14 +1329,11 @@ export function InboxThread({
     : [];
   const needsSince =
     needsSinceCandidates.length > 0 ? Math.min(...needsSinceCandidates) : null;
-  const needsMinutes =
-    needsSince != null
-      ? Math.max(1, Math.round((Date.now() - needsSince) / 60000))
-      : null;
+  const needsElapsed = needsSince != null ? elapsedLabel(needsSince) : null;
   const assignLine = detail.assigneeClerkUserId
     ? `${staffName(detail.assigneeClerkUserId, detail.assigneeDisplayName, "Outra pessoa")} está atendendo esta conversa.`
     : "Ninguém está atendendo esta conversa.";
-  const contactFirstName = label.split(" ")[0] || "O cliente";
+  const contactFirstName = contactCallName(label, detail.contact.waId);
   const contactTail = detail.contact.displayName ? phoneTail(detail.contact.waId) : null;
   // DEC-162: o cliente falou por último — a espera aparece sob o nome.
   const lastHuman = [...detail.messages]
@@ -1391,7 +1388,7 @@ export function InboxThread({
                 <>
                   <strong>
                     Precisa de alguém
-                    {needsMinutes != null ? ` · há ${needsMinutes} min` : ""}
+                    {needsElapsed != null ? ` · ${needsElapsed}` : ""}
                   </strong>
                   {teamPending.map((c) => (
                     <p key={c.id}>{c.detailText || c.kind}</p>
