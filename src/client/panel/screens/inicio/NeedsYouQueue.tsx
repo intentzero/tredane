@@ -114,6 +114,27 @@ export function queueRow(
           .join(' · '),
         tone: 'presence',
       }
+    case 'attendance':
+      // DEC-372 (1): a mesma presença por marcar que a Agenda mostra; abre o horário, que traz
+      // «Chegou» e «Não veio».
+      return {
+        key: item.key,
+        who: item.contactLabel,
+        what: `Presença por marcar · ${formatClock(item.startsAt, timezone)}`,
+        due: null,
+        late: false,
+        route: {
+          kind: 'area',
+          area: 'agenda',
+          tenantId,
+          section: 'compromisso',
+          appointmentId: item.appointmentId,
+        },
+        action: { kind: 'open', label: 'Abrir' },
+        title: `${item.contactLabel}: chegou?`,
+        sub: `Começou às ${formatClock(item.startsAt, timezone)} · presença por marcar`,
+        tone: 'presence',
+      }
     case 'mine':
       return {
         key: item.key,

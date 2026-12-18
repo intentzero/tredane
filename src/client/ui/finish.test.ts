@@ -133,6 +133,52 @@ function animationOk(d: Decl): boolean {
   return transitionOk(d.value)
 }
 
+/*
+ * Cor solta (revisão do desktop, 17/12/2026): a pré-visualização do sinal Pix tinha o contorno
+ * verde da paleta antiga (#A2D9CB) e 18 `var(--token, #hex)` guardavam cores antigas como
+ * reserva. A cor do painel vem só dos tokens (docs/design/tokens.css): fora da definição de
+ * uma propriedade (`--nome: #…`) e da máscara (só alfa), um hex no CSS do painel é recusado.
+ * A base guarda o que ainda não tem token; só pode descer.
+ */
+const HEX = /#[0-9a-fA-F]{3,8}\b/
+const HEX_BASELINE: ReadonlyArray<string> = [
+  // Cores do público do serviço (DEC-098): feminino e masculino, claro e escuro, sem token próprio.
+  'ui/panel.css  background: #fbeff3',
+  'ui/panel.css  color: #8e2450',
+  'ui/panel.css  background: #eaf1fa',
+  'ui/panel.css  color: #1e4c86',
+  'ui/panel.css  background: #3a1a2a',
+  'ui/panel.css  color: #f2a7c3',
+  'ui/panel.css  background: #1b2b4a',
+  'ui/panel.css  color: #9db9f0',
+  // styles.css carrega antes de tokens.css: a reserva é o valor claro do próprio token.
+  'styles.css  color: var(--color-text-primary, #211339)',
+  'styles.css  background: var(--color-surface-card, #FFFFFF)',
+]
+function hexOk(d: Decl): boolean {
+  if (d.prop.startsWith('--')) return true
+  if (/^(-webkit-)?mask(-image)?$/.test(d.prop)) return true
+  return !HEX.test(d.value)
+}
+
+describe('cor só dos tokens', () => {
+  it('nenhum hex solto no CSS do painel fora da base', () => {
+    const loose = [...new Set(all.filter((d) => !hexOk(d)).map((d) => `${d.file}  ${d.prop}: ${d.value}`))]
+    expect(loose.filter((l) => !HEX_BASELINE.includes(l))).toEqual([])
+    // A base só desce: uma linha que já não existe sai da lista.
+    expect(HEX_BASELINE.filter((b) => !loose.includes(b))).toEqual([])
+  })
+
+  it('recusa o contorno e a reserva da paleta antiga', () => {
+    const decl = (prop: string, value: string): Decl => ({ file: 'x.css', line: 1, prop, value, block: '' })
+    expect(hexOk(decl('border', 'var(--size-border-width) solid #A2D9CB'))).toBe(false)
+    expect(hexOk(decl('color', 'var(--color-warning-ink, #6e4200)'))).toBe(false)
+    expect(hexOk(decl('border', 'var(--size-border-width) solid var(--color-primary-border)'))).toBe(true)
+    expect(hexOk(decl('--chip-bg', '#fff'))).toBe(true)
+    expect(hexOk(decl('mask-image', 'linear-gradient(90deg, #000 50%, transparent)'))).toBe(true)
+  })
+})
+
 describe('acabamento do painel (DEC-272)', () => {
   it('lê o CSS do painel', () => {
     expect(all.filter((d) => d.prop === 'box-shadow').length).toBeGreaterThan(50)

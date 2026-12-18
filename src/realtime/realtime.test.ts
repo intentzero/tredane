@@ -25,6 +25,10 @@ import {
   type DeliverySocket,
   type SocketAttachment,
 } from './index'
+import { bindOrAssertTenant } from '../clinic/tenant'
+import { upsertContact } from '../clinic/contacts'
+import { createConversation } from '../clinic/inbox/conversations'
+import { saveBookingFrame, clearBookingFrame } from '../clinic/ai/schedule-session'
 
 function fakeSocket(attachment: SocketAttachment): DeliverySocket & {
   sent: string[]
@@ -231,11 +235,6 @@ describe('Realtime — fence e fan-out fail-closed (#23)', () => {
     const clock = clinic.clock
     try {
       ensureRealtimeFence(clinic.db, clock)
-      const { saveBookingFrame, clearBookingFrame } = await import('../clinic/ai/schedule-session')
-      const { createConversation } = await import('../clinic/inbox/conversations')
-      const { upsertContact } = await import('../clinic/contacts')
-      const { bindOrAssertTenant } = await import('../clinic/tenant')
-      const { workerCaller } = await import('../clinic')
       const tenantId = 'clinic-demo-a'
       bindOrAssertTenant(clinic.db, workerCaller(tenantId), clock)
       const contact = upsertContact(

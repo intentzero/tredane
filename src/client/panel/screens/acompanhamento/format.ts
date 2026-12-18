@@ -2,6 +2,7 @@ import { contactDisplayLabel } from '../../../../clinic/inbox/contact-label'
 import type { OpportunityStage } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
 import { formatDateTime, formatShortDate } from '../../format/dates'
+import { isUpcoming } from '../../upcoming'
 
 export const STAGE_ORDER: OpportunityStage[] = [
   'novo_contato',
@@ -66,4 +67,32 @@ export function appointmentLine(
   }
   if (missing || startsAt == null) return 'Sem horário marcado'
   return formatDateTime(startsAt, getClinicTimezone())
+}
+
+/**
+ * O compromisso do detalhe do Acompanhar: «Próximo» só com um horário que ainda não começou
+ * (o ligado ao ciclo ou o próximo confirmado do contato); o ligado que já passou é «Último».
+ * Até 18/12/2026 o horário ligado aparecia como «Próximo compromisso» mesmo passado.
+ */
+export function appointmentFact(
+  linked: { startsAt: number; missed?: boolean; changeReason?: string | null } | null | undefined,
+  nextStartsAt: number | null | undefined,
+  missing: boolean,
+  nowMs: number,
+  format: (ms: number) => string,
+): { label: 'Próximo compromisso' | 'Último compromisso'; value: string } {
+  const missed = linkedMissed(linked)
+  if (linked && !missed && isUpcoming(linked.startsAt, nowMs)) {
+    return { label: 'Próximo compromisso', value: format(linked.startsAt) }
+  }
+  if (isUpcoming(nextStartsAt, nowMs)) {
+    return { label: 'Próximo compromisso', value: format(nextStartsAt) }
+  }
+  if (linked && !missing) {
+    return {
+      label: 'Último compromisso',
+      value: missed ? `Não compareceu · ${format(linked.startsAt)}` : format(linked.startsAt),
+    }
+  }
+  return { label: 'Próximo compromisso', value: 'Sem horário marcado' }
 }

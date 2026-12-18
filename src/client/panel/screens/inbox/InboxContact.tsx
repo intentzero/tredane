@@ -1,5 +1,6 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Ellipsis, Eye, EyeOff, MessageCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { nextUpcoming, splitByNow } from '../../upcoming'
 import { useAgendaChangedTick } from '../../agendaNovelties'
 import { eventConcernsContact, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { requestAgendarOpen } from './agendarFocus'
@@ -250,11 +251,15 @@ export function InboxContactScreen({
     conversationId ??
     data.conversations.find((c) => c.status !== 'closed')?.id ??
     data.conversations[0]?.id
-  const upcoming = data.appointments?.upcoming ?? []
-  const past = data.appointments?.past ?? []
+  // «Próximo horário» só o que ainda não começou, no relógio da tela (a ficha fica aberta).
+  const { upcoming, past } = splitByNow(
+    data.appointments?.upcoming ?? [],
+    data.appointments?.past ?? [],
+    Date.now(),
+  )
   const focusConversation = data.conversations.find((c) => c.id === summaryConversationId) ?? null
   const otherConversations = data.conversations.filter((c) => c.id !== focusConversation?.id)
-  const nextAppointment = upcoming[0] ?? null
+  const nextAppointment = nextUpcoming(upcoming, Date.now())
   const canEdit = data.contact.blockedAt == null
   const canBlock = data.contact.blockedAt == null
   const first = firstNameOf(label) ?? 'a cliente'

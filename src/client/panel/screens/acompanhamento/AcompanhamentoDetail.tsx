@@ -9,8 +9,7 @@ import {
   STAGE_LABELS,
   STAGE_ORDER,
   STAGE_TAB_LABELS,
-  appointmentLine,
-  linkedMissed,
+  appointmentFact,
   contactLabel,
   relativeTime,
 } from './format'
@@ -163,6 +162,14 @@ export function AcompanhamentoDetail({
     : data.stage === 'em_atendimento' && data.hasPendingPix
       ? 'Aguardando Pix'
       : null
+  // «Próximo» só com horário que ainda não começou; o ligado que passou é «Último».
+  const appointment = appointmentFact(
+    data.linkedAppointment,
+    data.nextAppointmentStartsAt,
+    data.missingAppointment,
+    Date.now(),
+    (ms) => formatDateTime(ms, timezone),
+  )
   const openConversation = () =>
     navigatePanel({
       kind: 'area',
@@ -269,16 +276,8 @@ export function AcompanhamentoDetail({
             <dd>{relativeTime(data.lastInteractionAt)}</dd>
           </div>
           <div className="acomp-d-facts-wide">
-            <dt>Próximo compromisso</dt>
-            <dd>
-              {data.linkedAppointment && !linkedMissed(data.linkedAppointment)
-                ? formatDateTime(data.linkedAppointment.startsAt, timezone)
-                : appointmentLine(
-                    data.linkedAppointment?.startsAt,
-                    data.missingAppointment,
-                    linkedMissed(data.linkedAppointment),
-                  )}
-            </dd>
+            <dt>{appointment.label}</dt>
+            <dd>{appointment.value}</dd>
             {data.missingAppointment ? (
               <Button
                 className="panel-btn-primary panel-btn-accent acomp-d-fact-action"

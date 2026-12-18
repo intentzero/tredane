@@ -142,7 +142,7 @@ export function upcomingCivilDates(
 export function reasonLabel(code: string): string {
   switch (code) {
     case 'appointment_conflict':
-      return 'Horário ocupado por compromisso confirmado'
+      return 'Horário ocupado por uma marcação confirmada'
     case 'room_at_capacity':
       return 'Esse horário nesta sala já está cheio.'
     case 'professional_other_room':
@@ -175,5 +175,5 @@ export function compromissoStatusLabel(a: {
   attendance?: string | null
 }): string {
   if (isMissedAppointment(a)) return 'Não veio'
-  return a.status === 'confirmed' ? 'Confirmado' : 'Cancelado'
+  return a.status === 'confirmed' ? 'Confirmada' : 'Cancelada'
 }

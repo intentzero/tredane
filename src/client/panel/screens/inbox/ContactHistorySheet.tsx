@@ -8,6 +8,7 @@
  */
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
+import { splitByNow } from '../../upcoming'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import type { ContactAppointmentItem, ContactProfile } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
@@ -75,8 +76,8 @@ export function ContactHistorySheet({
   onClose,
   tenantId,
   label,
-  upcoming,
-  past,
+  upcoming: sentUpcoming,
+  past: sentPast,
   profile,
   nowMs = Date.now(),
 }: {
@@ -92,6 +93,8 @@ export function ContactHistorySheet({
   const timeZone = getClinicTimezone()
   const [tab, setTab] = useState<Tab>('horarios')
   const [pastShown, setPastShown] = useState(PAST_PAGE)
+  // «Próximo» só o que ainda não começou no relógio da tela; o resto vai para o passado.
+  const { upcoming, past } = splitByNow(sentUpcoming, sentPast, nowMs)
   const next = upcoming[0] ?? null
   const laterUpcoming = upcoming.slice(1)
   const shownPast = past.slice(0, pastShown)

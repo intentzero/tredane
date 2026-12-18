@@ -342,7 +342,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
   it('DEC-326 (2): no celular «Seu dia» vem no topo, com o anel, a faixa e a próxima, no lugar de «Hoje na agenda»', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
-      matches: q.startsWith('not all'),
+      matches: q.includes('max-width: 767.98px'),
       media: q,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
@@ -447,6 +447,32 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(done.querySelector('svg.bn-descansar')).toBeTruthy()
     expect(done.querySelector('.inicio-confetti')).toBeNull()
     expect(done.getAttribute('data-celebrate')).toBeNull()
+  })
+
+  it('DEC-372 (1): presença por marcar entra na fila (a mesma da Agenda) e nunca há «Tudo em dia» com ela', async () => {
+    const startsAt = Date.UTC(2026, 11, 18, 12, 0) // 09:00 em São Paulo
+    renderInicio(
+      makeApi({
+        getHomeSummary: vi.fn(async () =>
+          summary({
+            needsYou: {
+              pendingPix: 0,
+              nextPix: null,
+              presenceAwaiting: 0,
+              nextPresence: null,
+              queue: [
+                { kind: 'attendance', key: 'attendance:a1', appointmentId: 'a1', contactLabel: 'Larissa Fictícia', startsAt },
+              ],
+              total: 1,
+              nonConversationTotal: 1,
+            },
+          }),
+        ),
+      }),
+    )
+    expect(await screen.findByText('Larissa Fictícia: chegou?')).toBeTruthy()
+    expect(screen.queryByText('Tudo em dia')).toBeNull()
+    expect(screen.getByRole('heading', { name: /Precisam de você/ }).textContent).toMatch(/1/)
   })
 
   it('DEC-318: o boneco acena ao lado da saudação e só ilustra', async () => {

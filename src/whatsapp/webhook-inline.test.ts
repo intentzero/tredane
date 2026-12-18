@@ -15,7 +15,7 @@ import {
   INBOUND_INLINE_FALLBACK_DELAY_S,
 } from './webhook-routes'
 import { handleInboundQueueBatch } from './queue-consumer'
-import { markWebhookReceiptProcessed } from './webhook-receipts'
+import { markWebhookReceiptProcessed, insertWebhookReceipt } from './webhook-receipts'
 import type { WorkerBindings } from '../worker/bindings'
 
 async function setup() {
@@ -136,7 +136,6 @@ describe('webhook WhatsApp inline + fallback atrasado', () => {
   it('fallback list_reply retoma quando inline marcou processado sem outbound', async () => {
     const h = await setup()
     try {
-      const { insertWebhookReceipt } = await import('./webhook-receipts')
       const row = insertWebhookReceipt(h.admin.db, h.clinic.clock, {
         providerEventKey: 'wa:msg:wamid.RESUME',
         tenantId: 'clinic-demo-a',
@@ -205,7 +204,6 @@ describe('webhook WhatsApp inline + fallback atrasado', () => {
   it('consumer ignora fallback cujo recibo já foi processado inline; processa se não', async () => {
     const h = await setup()
     try {
-      const { insertWebhookReceipt } = await import('./webhook-receipts')
       const mk = (key: string) =>
         insertWebhookReceipt(h.admin.db, h.clinic.clock, {
           providerEventKey: key,

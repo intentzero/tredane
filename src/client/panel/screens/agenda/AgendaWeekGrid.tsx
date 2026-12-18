@@ -880,6 +880,7 @@ export function AgendaWeekGrid({
                     <div
                       key={item.id}
                       role="listitem"
+                      data-appointment-id={item.id}
                       className="agenda-wblock-wrap"
                       style={{
                         top: top + 2,

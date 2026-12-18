@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createApp } from '../worker/app'
 import { bootAdminDb } from '../db/test-db'
 import { asyncFromSync } from '../db/admin/async-store'
-import {
-  createSyntheticAuthorityReader,
-  createSyntheticSessionAuthenticator,
-  type AuthServices,
-} from '../auth'
+import { createSyntheticAuthorityReader, createSyntheticSessionAuthenticator, type AuthServices, synthAuthHeader } from '../auth'
 import { bootClinicDb } from '../clinic/test-db'
 import { createWhatsappService } from './service'
 import { createMemoryWhatsappChannelSync } from './routes'
@@ -89,7 +85,6 @@ describe('HTTP — webhooks WhatsApp (#32)', () => {
       expect(denied.status).toBe(403)
 
       // Conectar número via API owner
-      const { synthAuthHeader } = await import('../auth')
       const sessionRes = await app.request(
         'http://localhost/api/tenants/clinic-demo-a/whatsapp/session',
         {

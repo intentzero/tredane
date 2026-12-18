@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { firstNameOf, namesakeNotice, phoneTail, repeatedFirstNames, visitHint } from './contactIdentity'
+import { deletionRequestText } from './ContactPhotoBirthday'
 
 describe('quem é quem na lista (DEC-349, REQ-133)', () => {
   it('o final do número tem quatro dígitos e ignora formatação', () => {
@@ -61,7 +62,6 @@ describe('quem é quem na lista (DEC-349, REQ-133)', () => {
 
 describe('prazo do pedido de apagar (DEC-349 (v))', () => {
   it('conta 15 dias a partir do pedido e diz quanto falta ou há quanto passou', async () => {
-    const { deletionRequestText } = await import('./ContactPhotoBirthday')
     const fmt = (ms: number) => new Date(ms).toISOString().slice(0, 10)
     const at = Date.UTC(2026, 11, 2, 12)
     const day = 86_400_000

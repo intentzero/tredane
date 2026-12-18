@@ -57,6 +57,34 @@ const PENDING_PIX = [
   },
 ]
 
+/**
+ * DEC-372 (1): «Precisa de você» vem do servidor (`waits`), a mesma lista do Início: aqui, a
+ * presença por marcar de a1 (09:00, agora 09:30) e um wait por Pix pendente.
+ */
+function waitsOf(pendingPix: unknown[]) {
+  return [
+    {
+      kind: 'attendance',
+      key: 'attendance:a1',
+      appointmentId: 'a1',
+      contactLabel: 'Cliente a1',
+      conversationId: null,
+      professionalId: 'p_gi',
+      startsAt: at(9),
+    },
+    ...(pendingPix as Array<Record<string, unknown>>).map((p) => ({
+      kind: 'pix',
+      key: `pix:${p.id as string}`,
+      chargeId: p.id,
+      contactLabel: p.contactLabel,
+      conversationId: p.conversationId,
+      professionalId: p.professionalId,
+      startsAt: p.startsAt,
+      expiresAt: p.expiresAt,
+    })),
+  ]
+}
+
 function mockApi(pendingPix: unknown[] = []) {
   const setAppointmentAttendance = vi.fn(async () => ({ attendance: 'arrived', version: 2 }))
   const api = {
@@ -73,6 +101,7 @@ function mockApi(pendingPix: unknown[] = []) {
       appointments: [apt('a1', 'p_gi', 'Gi', 9), apt('a2', 'p_paulo', 'Paulo', 14)],
       holds: [],
       pendingPix,
+      waits: waitsOf(pendingPix),
       availability: [
         { professionalId: 'p_gi', professionalName: 'Gi', days: [day([[11, 13]])] },
         { professionalId: 'p_paulo', professionalName: 'Paulo', days: [day([[9, 14]])] },
@@ -96,6 +125,11 @@ function stubWidth(kind: 'phone' | 'desktop') {
     addEventListener: () => {},
     removeEventListener: () => {},
   }))
+}
+
+/** DEC-372 (1): no Dia do desktop «Precisa de você» fica por baixo da linha do tempo. */
+async function needsArea(): Promise<HTMLElement> {
+  return screen.findByRole('region', { name: /^Precisa de você/ })
 }
 
 beforeEach(() => {
@@ -140,7 +174,7 @@ describe('DEC-235 (2) e (3) — desktop', () => {
   it('«Precisa de você» lista a presença por marcar de hoje e marca dali', async () => {
     const { api, setAppointmentAttendance } = mockApi()
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" canMarkAttendance />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    const context = await needsArea()
     const needs = within(context).getByRole('heading', { name: 'Precisa de você · 1' })
     expect(needs).toBeTruthy()
     expect(within(context).getByText(/09:00 com Gi · começou há 30 min/)).toBeTruthy()
@@ -152,10 +186,11 @@ describe('DEC-235 (2) e (3) — desktop', () => {
     const { api, setAppointmentAttendance } = mockApi()
     setAppointmentAttendance.mockImplementation(() => new Promise(() => {}))
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" canMarkAttendance />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    const context = await needsArea()
     fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 09:00' }))
     // Sem esperar a promessa: o horário deixa de estar por marcar e sai de «Precisa de você».
-    expect(within(context).queryByRole('heading', { name: /Precisa de você/ })).toBeNull()
+    expect(within(context).queryByRole('heading', { name: /Precisa de você · / })).toBeNull()
+    expect(within(context).getByText('Ninguém espera por você.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Chegou: Cliente a1/ })).toBeNull()
   })
 
@@ -165,15 +200,16 @@ describe('DEC-235 (2) e (3) — desktop', () => {
       throw new Error('falhou')
     })
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" canMarkAttendance />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    const context = await needsArea()
     fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 09:00' }))
     expect(await within(context).findByRole('heading', { name: 'Precisa de você · 1' })).toBeTruthy()
   })
 
-  it('sem permissão de marcar presença, «Precisa de você» não aparece', async () => {
+  it('sem permissão de marcar presença, a presença por marcar não entra em «Precisa de você»', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi().api} generation={1} view="day" />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
-    expect(within(context).queryByRole('heading', { name: /Precisa de você/ })).toBeNull()
+    const context = await needsArea()
+    expect(within(context).queryByRole('heading', { name: /Precisa de você · / })).toBeNull()
+    expect(within(context).queryByRole('button', { name: /^Chegou:/ })).toBeNull()
   })
 })
 
@@ -181,7 +217,8 @@ describe('DEC-236 — Pix pendente na Agenda', () => {
   it('desktop: «Precisa de você» lista o Pix pendente e abre a conversa; o livre mostra a nota', async () => {
     stubWidth('desktop')
     render(<AgendaDayWeek tenantId="t" api={mockApi(PENDING_PIX).api} generation={1} view="day" />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    const context = await needsArea()
+    // Sem permissão de marcar presença, só o Pix.
     expect(within(context).getByRole('heading', { name: 'Precisa de você · 1' })).toBeTruthy()
     expect(within(context).getByText('aguarda Pix', { exact: false })).toBeTruthy()
     expect(within(context).getByText('11:30 com Gi · vence às 10:00')).toBeTruthy()
@@ -214,7 +251,7 @@ describe('DEC-236 — Pix pendente na Agenda', () => {
     stubWidth('desktop')
     const deleted = [{ ...(PENDING_PIX[0] as object), contactLabel: 'Cliente excluída', conversationId: null }]
     render(<AgendaDayWeek tenantId="t" api={mockApi(deleted).api} generation={1} view="day" />)
-    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    const context = await needsArea()
     expect(within(context).getByText('Cliente excluída')).toBeTruthy()
     expect(within(context).getByText('11:30 com Gi · vence às 10:00')).toBeTruthy()
     expect(within(context).queryByRole('button', { name: /Abrir conversa/ })).toBeNull()

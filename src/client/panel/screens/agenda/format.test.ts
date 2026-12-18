@@ -22,11 +22,11 @@ describe('formatDateRange', () => {
 
 describe('compromissoStatusLabel', () => {
   it.each([
-    [{ status: 'confirmed', attendance: null }, 'Confirmado'],
-    [{ status: 'confirmed', attendance: 'arrived' }, 'Confirmado'],
+    [{ status: 'confirmed', attendance: null }, 'Confirmada'],
+    [{ status: 'confirmed', attendance: 'arrived' }, 'Confirmada'],
     [{ status: 'confirmed', attendance: 'no_show' }, 'Não veio'],
     [{ status: 'cancelled', changeReason: 'nao_compareceu' }, 'Não veio'],
-    [{ status: 'cancelled', changeReason: 'contato_desistiu' }, 'Cancelado'],
+    [{ status: 'cancelled', changeReason: 'contato_desistiu' }, 'Cancelada'],
   ] as const)('%j → %s', (input, label) => {
     expect(compromissoStatusLabel(input)).toBe(label)
   })
