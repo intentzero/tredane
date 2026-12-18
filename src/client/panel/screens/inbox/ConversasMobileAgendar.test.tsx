@@ -155,7 +155,7 @@ describe('Agendar recolhido no celular (DEC-345 C)', () => {
     fireEvent.click(services[services.length - 1]!)
     await within(sheet).findByRole('button', { name: /^14:15/ })
     fireEvent.click(within(sheet).getByRole('button', { name: 'Recolher Agendar e voltar à conversa' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Descartar o agendamento em andamento' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Descartar a marcação em andamento' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Continuar a marcar/ })).toBeNull())
 
     fireEvent.click(screen.getByRole('button', { name: 'Agendar horário' }))

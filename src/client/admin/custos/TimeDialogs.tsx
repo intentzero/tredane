@@ -82,7 +82,7 @@ export function LancarTempoDialog({
       onClose={onClose}
       onSubmit={() => void submit()}
       submitLabel={entry ? 'Guardar' : 'Lançar'}
-      footnote="Fica na auditoria. Pode corrigir ou apagar depois; o mês, mesmo fechado, é recalculado e a correção também fica registada."
+      footnote="Fica na auditoria. Pode corrigir ou apagar depois; o mês, mesmo fechado, é recalculado e a correção também fica registrada."
     >
       <div className="admin-cost-fields">
         <div className="admin-field">

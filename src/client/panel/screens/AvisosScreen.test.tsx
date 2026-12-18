@@ -141,7 +141,7 @@ describe('AvisosScreen — estado ativo', () => {
     api.sendTestPush.mockResolvedValue({ found: false, delivered: false })
     render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
     fireEvent.click(await screen.findByText('Enviar aviso de teste'))
-    expect(await screen.findByText(/não estava registado/)).toBeTruthy()
+    expect(await screen.findByText(/não estava registrado/)).toBeTruthy()
     expect(getDevicePushState).toHaveBeenCalledTimes(2)
   })
 })

@@ -87,7 +87,7 @@ describe('ResourceForm — ciclo de vida', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Desativar' }))
     await waitFor(() => expect(deactivateResource).toHaveBeenCalled())
     expect((deactivateResource.mock.calls[0] as unknown[])[2]).toEqual([])
-    await screen.findByText(/já não recebe novos agendamentos/)
+    await screen.findByText(/já não recebe novas marcações/)
   })
 
   it('com futuros abre a lista com sugestão e envia remanejamento escolhido', async () => {
@@ -133,7 +133,7 @@ describe('ResourceForm — ciclo de vida', () => {
     } as Partial<PanelApi>)
     fireEvent.click(screen.getByRole('button', { name: 'Desativar' }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText(/Há 2 compromissos futuros/)).toBeTruthy()
+    expect(within(dialog).getByText(/Há 2 marcações futuras/)).toBeTruthy()
     expect(within(dialog).getByText('Remanejar para Bia Souza')).toBeTruthy()
     expect(within(dialog).getByText('Manter neste horário')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remanejar 1 e desativar' }))
@@ -141,7 +141,7 @@ describe('ResourceForm — ciclo de vida', () => {
     expect((deactivateResource.mock.calls[0] as unknown[])[2]).toEqual([
       { appointmentId: 'apt_1', targetResourceId: 'pro_2', expectedVersion: 3 },
     ])
-    await screen.findByText(/1 compromisso\(s\) remanejado\(s\)/)
+    await screen.findByText(/1 marcação\(ões\) remanejada\(s\)/)
   })
 
   it('«Manter todos» desativa só para novos agendamentos', async () => {
@@ -176,7 +176,7 @@ describe('ResourceForm — ciclo de vida', () => {
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Manter todos' }))
     fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Desativar só para novos agendamentos' }),
+      within(dialog).getByRole('button', { name: 'Desativar só para novas marcações' }),
     )
     await waitFor(() => expect(deactivateResource).toHaveBeenCalled())
     expect((deactivateResource.mock.calls[0] as unknown[])[2]).toEqual([])
@@ -199,7 +199,7 @@ describe('ResourceForm — ciclo de vida', () => {
     expect(within(dialog).getByText(/não pode ser desfeita/)).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Excluir permanentemente' }))
     await waitFor(() => expect(deleteResource).toHaveBeenCalled())
-    await screen.findByText(/já teve compromissos/)
+    await screen.findByText(/já teve marcações/)
   })
 })
 

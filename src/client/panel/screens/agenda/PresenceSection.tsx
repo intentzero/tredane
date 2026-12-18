@@ -89,7 +89,7 @@ export function PresenceSection({
           err,
           action === 'reask'
             ? 'Não foi possível enviar a pergunta agora.'
-            : 'Não foi possível registar. Tente de novo.',
+            : 'Não foi possível registrar. Tente de novo.',
         ),
       )
     } finally {

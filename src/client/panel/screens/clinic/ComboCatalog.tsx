@@ -55,7 +55,7 @@ const GENDER_HELP: Record<ComboGenderFilter, string> = {
   ambos: 'Só zonas «Todos» — o combo serve os dois públicos.',
 }
 
-const GENDER_DROP_TOAST = 'Saíram as zonas que não servem neste género.'
+const GENDER_DROP_TOAST = 'Saíram as zonas que não servem neste gênero.'
 
 function comboZoneNames(combo: ComboDraft, zones: ZoneDraft[]): string[] {
   return combo.zoneKeys

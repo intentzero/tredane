@@ -17,11 +17,11 @@ const COPY: Record<Kind, { title: string; body: string[]; confirm: string; busy:
     title: 'Entrar na clínica',
     body: [
       'A sessão começa agora e dura 30 minutos, sem prorrogação (DEC-033).',
-      'É só de leitura: vê as conversas, com os telefones cortados nos 4 últimos dígitos. Cada leitura fica registada.',
+      'É só de leitura: vê as conversas, com os telefones cortados nos 4 últimos dígitos. Cada leitura fica registrada.',
       'A owner e a pessoa representada são avisadas e podem encerrar a sessão.',
     ],
     confirm: 'Entrar agora',
-    busy: 'A abrir…',
+    busy: 'Abrindo…',
     danger: false,
   },
   end: {

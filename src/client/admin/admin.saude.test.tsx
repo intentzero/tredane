@@ -358,7 +358,7 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
       expect(count('Ativa')).toBe('4')
       expect(count('Em configuração')).toBe('1')
       expect(count('Suspensa')).toBe('1')
-      expect(screen.getByText('Ainda não há atividade registada.')).toBeTruthy()
+      expect(screen.getByText('Ainda não há atividade registrada.')).toBeTruthy()
       await checkA11y(container)
 
       await user.click(within(states).getByRole('link', { name: /Suspensa/ }))

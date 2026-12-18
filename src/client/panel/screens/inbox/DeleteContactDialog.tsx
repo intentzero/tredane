@@ -60,7 +60,7 @@ export function DeleteContactDialog({
                 style={{ margin: '0 0 12px' }}
               >
                 Remove mensagens e anexos de <strong>{contactLabel}</strong>.
-                Compromissos ficam anonimizados. Esta ação não pode ser
+                As marcações ficam anonimizadas. Esta ação não pode ser
                 desfeita.
               </p>
               <Button
@@ -82,7 +82,7 @@ export function DeleteContactDialog({
                   onConfirm()
                 }}
               >
-                {busy ? 'A excluir…' : 'Excluir permanentemente'}
+                {busy ? 'Excluindo…' : 'Excluir permanentemente'}
               </Button>
             </>
           )}

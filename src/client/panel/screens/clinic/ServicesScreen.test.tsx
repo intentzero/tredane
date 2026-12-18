@@ -707,7 +707,7 @@ describe('ServiceForm — combos de variantes (DEC-080)', () => {
     expect(within(chips).getByRole('button', { name: /Axila/ })).toBeTruthy()
 
     fireEvent.click(within(comboGender).getByRole('radio', { name: 'Masculino' }))
-    expect(screen.getByText(/Saíram as zonas que não servem neste género/)).toBeTruthy()
+    expect(screen.getByText(/Saíram as zonas que não servem neste gênero/)).toBeTruthy()
     const chipsAfter = screen.getByRole('group', { name: /O que entra no combo/ })
     expect(within(chipsAfter).queryByRole('button', { name: /^Buço/ })).toBeNull()
     expect(within(chipsAfter).getByRole('button', { name: /^Peitoral/ })).toBeTruthy()

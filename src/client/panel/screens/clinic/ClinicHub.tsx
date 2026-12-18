@@ -517,7 +517,7 @@ export function ClinicHub({
       </p>
       {!readiness.schedulingAllowed ? (
         <p className="clinic-footnote clinic-footnote-warn" role="status">
-          Agendamento ainda não liberado: configuração incompleta.
+          Marcações ainda não liberadas: configuração incompleta.
         </p>
       ) : null}
     </div>

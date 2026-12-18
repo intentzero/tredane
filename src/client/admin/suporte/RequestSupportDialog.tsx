@@ -102,7 +102,7 @@ export function RequestSupportDialog({ open, tenant, clinics, onClose, onCreated
             <ul className="admin-dialog-list">
               <li>As owners da clínica recebem o pedido e decidem em até 24 horas.</li>
               <li>Depois de aprovado, a sessão dura no máximo 30 minutos e é só de leitura e diagnóstico.</li>
-              <li>Ficam registados quem pediu, para quem e o motivo.</li>
+              <li>Ficam registrados quem pediu, para quem e o motivo.</li>
             </ul>
             {!tenant ? (
               <label className="admin-field">

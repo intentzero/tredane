@@ -223,7 +223,7 @@ export function BookFlow({
   ]);
 
   if (catalog === "loading") {
-    return <Waiting>A carregar os serviços…</Waiting>;
+    return <Waiting>Carregando os serviços…</Waiting>;
   }
   if (catalog === "error") {
     return (
@@ -1170,10 +1170,10 @@ function Review({
         >
           {service.signal === "team"
             ? sending
-              ? "A pedir…"
+              ? "Pedindo…"
               : "Pedir este horário"
             : sending
-              ? "A confirmar…"
+              ? "Confirmando…"
               : service.signal === "pix"
                 ? "Confirmar e receber o Pix"
                 : "Confirmar"}

@@ -46,7 +46,7 @@ describe('«Próximo» só o que ainda não começou', () => {
   })
 
   // Matriz: cada combinação de horário ligado (passado, agora, futuro, falta, nenhum) e próximo
-  // do contato (passado, futuro, nenhum). «Próximo compromisso» nunca mostra um horário que já começou.
+  // do contato (passado, futuro, nenhum). «Próxima marcação» nunca mostra um horário que já começou.
   const linkedCases = [
     { name: 'ligado passado', linked: { startsAt: NOW - D } },
     { name: 'ligado agora', linked: { startsAt: NOW } },
@@ -65,10 +65,10 @@ describe('«Próximo» só o que ainda não começou', () => {
         it(`Acompanhar: ${l.name}, ${n.name}, missing=${missing}`, () => {
           const f = appointmentFact(l.linked, n.next, missing, NOW, fmt)
           const shown = f.value.match(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/)?.[0]
-          if (f.label === 'Próximo compromisso' && shown) {
+          if (f.label === 'Próxima marcação' && shown) {
             expect(Date.parse(shown)).toBeGreaterThan(NOW)
           }
-          if (f.label === 'Último compromisso') {
+          if (f.label === 'Última marcação') {
             expect(Date.parse(shown!)).toBeLessThanOrEqual(NOW)
           }
         })
@@ -76,9 +76,9 @@ describe('«Próximo» só o que ainda não começou', () => {
     }
   }
 
-  it('Acompanhar: o caso da revisão (qua., 16/12 ligado) passa a «Último compromisso»', () => {
+  it('Acompanhar: o caso da revisão (qua., 16/12 ligado) passa a «Última marcação»', () => {
     const f = appointmentFact({ startsAt: Date.UTC(2026, 11, 16, 17) }, null, false, NOW, fmt)
-    expect(f.label).toBe('Último compromisso')
+    expect(f.label).toBe('Última marcação')
   })
 
   it('Clientes: «Próximo:» só com horário que ainda não começou', () => {

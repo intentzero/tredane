@@ -305,7 +305,7 @@ export function VisaoGeral() {
         ) : activity === 'error' ? (
           <p className="admin-muted">Não foi possível carregar a atividade.</p>
         ) : activity.length === 0 ? (
-          <p className="admin-muted">Ainda não há atividade registada.</p>
+          <p className="admin-muted">Ainda não há atividade registrada.</p>
         ) : (
           <div className="admin-table-scroll">
             <table className="admin-table">

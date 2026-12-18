@@ -175,7 +175,7 @@ export function SupportView({ context, api, goToAdmin, now = Date.now, createSoc
       <div className="panel-app support-view" lang="pt-BR">
         <AccessEndedState
           title="Sessão de suporte encerrada"
-          description="O acesso a esta clínica terminou. Nenhum dado continua a ser apresentado."
+          description="O acesso a esta clínica terminou. Nenhum dado continua sendo mostrado."
           actionLabel="Voltar ao Platform Admin"
           onAction={back}
         />

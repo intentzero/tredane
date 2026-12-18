@@ -155,7 +155,7 @@ export function AvaliacoesClientes() {
             />
           </label>
           <button type="button" className="admin-btn" disabled={exporting} onClick={() => void exportCsv()}>
-            {exporting ? 'A exportar…' : 'Exportar CSV'}
+            {exporting ? 'Exportando…' : 'Exportar CSV'}
           </button>
         </div>
         {exportError ? (
@@ -168,7 +168,7 @@ export function AvaliacoesClientes() {
         ) : null}
         <p className="admin-muted">
           Sem nome nem telefone do cliente. O texto é o que foi escrito e pode trazer dados pessoais; abrir esta
-          página fica registado na auditoria.
+          página fica registrado na auditoria.
         </p>
       </section>
     </>

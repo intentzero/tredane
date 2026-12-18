@@ -83,8 +83,8 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
       downloadJson(`tredane-configuracao-${tenantId}-${day}.json`, doc)
       setMessage(
         professionals
-          ? 'Ficheiro JSON descarregado. Inclui nomes de profissionais.'
-          : 'Ficheiro JSON descarregado.',
+          ? 'Arquivo JSON baixado. Inclui nomes de profissionais.'
+          : 'Arquivo JSON baixado.',
       )
     } catch (err) {
       setMessage(friendlyError(err, 'Não deu para exportar agora.'))
@@ -119,7 +119,7 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
       setPreview(result)
       setMessage(`Pré-visualização: ${summarizePlan(result)}. Confirme para gravar.`)
     } catch (err) {
-      setMessage(friendlyError(err, 'Ficheiro inválido ou importação recusada.'))
+      setMessage(friendlyError(err, 'Arquivo inválido ou importação recusada.'))
     } finally {
       setBusy(false)
       if (fileRef.current) fileRef.current.value = ''
@@ -157,11 +157,11 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
         Exportar e importar configuração
       </h3>
       <p className="clinic-footnote">
-        Copia a configuração para um ficheiro JSON, por exemplo de staging para produção, e traz
-        de volta com pré-visualização antes de gravar. O horário e as regras do ficheiro
+        Copia a configuração para um arquivo JSON, por exemplo de staging para produção, e traz
+        de volta com pré-visualização antes de gravar. O horário e as regras do arquivo
         substituem os desta clínica; serviços e base de conhecimento juntam-se ao que já existe,
         sem apagar nada. Não inclui salas, agenda, contatos, conta Pix, WhatsApp nem a IA ligada.
-        Nomes de profissionais são dados pessoais — guarde o ficheiro com cuidado.
+        Nomes de profissionais são dados pessoais — guarde o arquivo com cuidado.
       </p>
       <div className="clinic-stack" role="group" aria-label="O que incluir">
         <p className="clinic-footnote">O que incluir</p>
@@ -188,7 +188,7 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
           isDisabled={busy || !canRun}
           onPress={() => fileRef.current?.click()}
         >
-          Escolher ficheiro…
+          Escolher arquivo…
         </Button>
         <input
           ref={fileRef}

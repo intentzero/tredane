@@ -224,7 +224,7 @@ export function QualidadeIA() {
           ) : null}
           <div className="admin-note admin-note--warn" role="note">
             <span>
-              Abrir uma amostra mostra texto de conversa real (DEC-193) e fica registado na auditoria. O telefone da
+              Abrir uma amostra mostra texto de conversa real (DEC-193) e fica registrado na auditoria. O telefone da
               cliente aparece mascarado.
             </span>
           </div>

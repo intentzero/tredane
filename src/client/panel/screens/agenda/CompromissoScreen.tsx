@@ -193,7 +193,7 @@ export function CompromissoScreen({
         onChanged?.()
         const aviso =
           result.cancelNotice === 'sent'
-            ? ` A cliente foi avisada no ${channel}.`
+            ? ` O aviso foi enviado no ${channel}.`
             : result.cancelNotice === 'window_closed'
               ? ' A janela de 24 h está fechada: o aviso não foi enviado.'
               : result.cancelNotice === 'failed'
@@ -228,7 +228,7 @@ export function CompromissoScreen({
         onChanged?.()
         setMessage(
           updated.cancelNotice === 'sent'
-            ? `Marcação cancelada. A cliente foi avisada no ${channel}.`
+            ? `Marcação cancelada. O aviso foi enviado no ${channel}.`
             : updated.cancelNotice === 'window_closed'
               ? 'Marcação cancelada. A janela de 24 h está fechada: o aviso não foi enviado.'
               : updated.cancelNotice === 'failed'
@@ -580,7 +580,7 @@ export function CompromissoScreen({
                 isDisabled={busy}
                 onPress={() => void allowBoth()}
               >
-                {busy ? 'A confirmar…' : 'Confirmar permitir os dois'}
+                {busy ? 'Confirmando…' : 'Confirmar permitir os dois'}
               </Button>
             </div>
           </div>
@@ -638,7 +638,7 @@ export function CompromissoScreen({
                 }
                 onPress={() => void handleCancel()}
               >
-                {busy ? 'A cancelar…' : 'Confirmar cancelamento'}
+                {busy ? 'Cancelando…' : 'Confirmar cancelamento'}
               </Button>
             </div>
           </div>

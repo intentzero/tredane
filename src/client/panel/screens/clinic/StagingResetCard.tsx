@@ -60,7 +60,7 @@ export function StagingResetCard({ tenantId, api, generation, onDone }: Props) {
           Staging: repor clínica ao estado inicial
         </h3>
         <p className="clinic-footnote">
-          Apaga conversas, contatos, pipeline, agendamentos, cobranças Pix de teste e filas da IA
+          Apaga conversas, contatos, pipeline, marcações, cobranças Pix de teste e filas da IA
           desta clínica. Mantém a conta, a equipe, serviços, salas, horários e o WhatsApp. Não dá
           para desfazer.
         </p>
@@ -87,7 +87,7 @@ export function StagingResetCard({ tenantId, api, generation, onDone }: Props) {
             <ul style={{ margin: '0 0 8px', paddingLeft: '1.25rem' }}>
               <li>Contatos e conversas (mensagens, anexos, eventos)</li>
               <li>Pipeline (oportunidades e histórico de etapas)</li>
-              <li>Compromissos, holds, propostas e sessões de agendamento</li>
+              <li>Marcações, holds, propostas e sessões de marcação</li>
               <li>Cobranças Pix de teste e alertas associados</li>
               <li>Sugestões, comandos e filas da assistência por IA</li>
               <li>Mensagens pendentes e outbox operacional</li>

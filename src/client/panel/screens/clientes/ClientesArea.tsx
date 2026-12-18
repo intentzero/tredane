@@ -72,8 +72,8 @@ export function ClientesArea({ tenantId, section, contactId, filter }: Props) {
               <Users aria-hidden size={40} strokeWidth={1.6} />
               <h2>Escolha um cliente</h2>
               <p>
-                A ficha mostra os mesmos dados do Contato da conversa — sem precisar de abrir a
-                thread.
+                A ficha mostra os mesmos dados que aparecem ao lado da conversa, sem precisar
+                abri-la.
               </p>
             </div>
           )}

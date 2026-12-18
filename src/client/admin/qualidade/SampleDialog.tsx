@@ -50,7 +50,7 @@ export function SampleDialog({ sample, onClose }: Props) {
           <div className="admin-note admin-note--warn" role="note">
             <span>
               Texto de conversa real. Só o superadmin vê, a amostra expira ao fim de 30 dias e esta leitura fica
-              registada na auditoria.
+              registrada na auditoria.
             </span>
           </div>
           {(detail ?? sample).clientComments.length > 0 ? (

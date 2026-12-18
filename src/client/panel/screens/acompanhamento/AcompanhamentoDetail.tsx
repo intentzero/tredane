@@ -271,7 +271,9 @@ export function AcompanhamentoDetail({
               </li>
             ))}
           </ol>
-          <p className="acomp-d-hint">Ciclo n.º {data.cycleNumber}</p>
+          <p className="acomp-d-hint">
+            {data.cycleNumber > 1 ? `${data.cycleNumber}.ª vez em acompanhamento` : 'Primeira vez em acompanhamento'}
+          </p>
         </section>
 
         <dl className="acomp-d-facts">

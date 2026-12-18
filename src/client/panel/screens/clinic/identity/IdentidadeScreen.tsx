@@ -41,12 +41,12 @@ const LOGO_ACCEPT = ["image/png", "image/jpeg", "image/webp"];
 
 const LOGO_ERRORS: Record<string, string> = {
   logo_format:
-    "Use um ficheiro PNG, JPEG ou WebP. SVG e outros formatos não são aceitos.",
-  logo_too_large: "O ficheiro passa de 2 MB. Envie uma versão mais leve.",
+    "Use um arquivo PNG, JPEG ou WebP. SVG e outros formatos não são aceitos.",
+  logo_too_large: "O arquivo passa de 2 MB. Envie uma versão mais leve.",
   logo_too_small:
     "A imagem é pequena demais: precisa de pelo menos 256 px no lado maior.",
-  logo_unreadable: "Não foi possível ler esta imagem. Tente outro ficheiro.",
-  logo_empty: "O ficheiro está vazio.",
+  logo_unreadable: "Não foi possível ler esta imagem. Tente outro arquivo.",
+  logo_empty: "O arquivo está vazio.",
   logo_unavailable:
     "O envio de logotipos está indisponível agora. Tente mais tarde.",
 };

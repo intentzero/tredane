@@ -286,7 +286,7 @@ export function TimeStep({
         )}
         {page === 'loading' && (
           <p role="status" className="cw-muted">
-            A procurar horários…
+            Procurando horários…
           </p>
         )}
         {page === 'error' && (

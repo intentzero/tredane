@@ -586,7 +586,7 @@ function CancelAppointment(
               Sinal pago.{" "}
               {paidSignal?.cancellationPolicySnapshot
                 ? `Política da clínica: ${paidSignal.cancellationPolicySnapshot}`
-                : "Devolver ou reter o sinal decide-se no compromisso."}
+                : "Devolver ou reter o sinal decide-se na marcação."}
             </p>
             <Button
               className="panel-btn-secondary"
@@ -601,7 +601,7 @@ function CancelAppointment(
                 });
               }}
             >
-              Abrir compromisso
+              Abrir marcação
             </Button>
           </div>
         ) : (

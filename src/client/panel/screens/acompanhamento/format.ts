@@ -80,19 +80,19 @@ export function appointmentFact(
   missing: boolean,
   nowMs: number,
   format: (ms: number) => string,
-): { label: 'Próximo compromisso' | 'Último compromisso'; value: string } {
+): { label: 'Próxima marcação' | 'Última marcação'; value: string } {
   const missed = linkedMissed(linked)
   if (linked && !missed && isUpcoming(linked.startsAt, nowMs)) {
-    return { label: 'Próximo compromisso', value: format(linked.startsAt) }
+    return { label: 'Próxima marcação', value: format(linked.startsAt) }
   }
   if (isUpcoming(nextStartsAt, nowMs)) {
-    return { label: 'Próximo compromisso', value: format(nextStartsAt) }
+    return { label: 'Próxima marcação', value: format(nextStartsAt) }
   }
   if (linked && !missing) {
     return {
-      label: 'Último compromisso',
+      label: 'Última marcação',
       value: missed ? `Não compareceu · ${format(linked.startsAt)}` : format(linked.startsAt),
     }
   }
-  return { label: 'Próximo compromisso', value: 'Sem horário marcado' }
+  return { label: 'Próxima marcação', value: 'Sem horário marcado' }
 }
