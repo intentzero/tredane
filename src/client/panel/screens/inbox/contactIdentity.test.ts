@@ -62,7 +62,7 @@ describe('quem é quem na lista (DEC-349, REQ-133)', () => {
 describe('prazo do pedido de apagar (DEC-349 (v))', () => {
   it('conta 15 dias a partir do pedido e diz quanto falta ou há quanto passou', async () => {
     const { deletionRequestText } = await import('./ContactPhotoBirthday')
-    const fmt = (d: Date) => d.toISOString().slice(0, 10)
+    const fmt = (ms: number) => new Date(ms).toISOString().slice(0, 10)
     const at = Date.UTC(2026, 11, 2, 12)
     const day = 86_400_000
     expect(deletionRequestText(at, at, fmt)).toBe('Pediu para apagar os dados em 2026-12-02. Prazo: 2026-12-17 (faltam 15 dias).')

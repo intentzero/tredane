@@ -5,7 +5,8 @@
  * Sem dinheiro (DEC-354 (5)): o gasto fica na ficha, só para a responsável (DEC-338).
  */
 import type { InboxContactDetail } from '../../api'
-import { dayMonth, hourLabel, phoneTail } from './contactIdentity'
+import { formatDateTime, formatDayMonth } from '../../format/dates'
+import { phoneTail } from './contactIdentity'
 
 export type QuemEFact = { label: string; value: string }
 
@@ -15,11 +16,6 @@ export function quemESubtitle(preferredName: string | null | undefined, address:
   const prefers = preferredName?.trim() ? `Prefere «${preferredName.trim()}»` : null
   const parts = [prefers, tail].filter((p): p is string => Boolean(p))
   return parts.length > 0 ? parts.join(' · ') : null
-}
-
-function weekday(ms: number, timeZone: string): string {
-  const w = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'short' }).format(new Date(ms)).replace('.', '')
-  return w.charAt(0).toUpperCase() + w.slice(1)
 }
 
 /**
@@ -35,7 +31,7 @@ export function quemEFacts(info: InboxContactDetail, timeZone: string, nowMs: nu
   facts.push({
     label: 'Próximo horário',
     value: next
-      ? `${weekday(next.startsAt, timeZone)} ${dayMonth(next.startsAt, timeZone)}, ${hourLabel(next.startsAt, timeZone)} · ${next.serviceName}`
+      ? `${formatDateTime(next.startsAt, timeZone, nowMs)} · ${next.serviceName}`
       : 'Nenhum marcado',
   })
 
@@ -44,7 +40,9 @@ export function quemEFacts(info: InboxContactDetail, timeZone: string, nowMs: nu
     const service = (info.appointments?.past ?? []).find((a) => a.startsAt === lastAt)?.serviceName
     facts.push({
       label: 'Última visita',
-      value: service ? `${service} · ${dayMonth(lastAt, timeZone)}` : dayMonth(lastAt, timeZone),
+      value: service
+        ? `${service} · ${formatDayMonth(lastAt, timeZone, nowMs)}`
+        : formatDayMonth(lastAt, timeZone, nowMs),
     })
   }
 

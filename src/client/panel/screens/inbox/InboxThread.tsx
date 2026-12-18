@@ -45,8 +45,9 @@ import type {
   PixPaymentAlert,
 } from "../../api";
 import { PanelApiError } from "../../api";
-import { useClinicTimezone } from "../../clinicTimezone";
-import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
+import { getClinicTimezone, useClinicTimezone } from "../../clinicTimezone";
+import { formatDateTime, formatShortDate, formatTime, formatWhen } from "../../format/dates";
+import { formatMoney } from "../../format/money";
 import { BlockContactDialog } from "./BlockContactDialog";
 import { DeleteContactDialog } from "./DeleteContactDialog";
 import {
@@ -197,10 +198,7 @@ function splitFields(body: string): {
 }
 
 function timeOf(ms: number): string {
-  return new Date(ms).toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatTime(ms, getClinicTimezone());
 }
 
 function DeliveryIcon({ state }: { state: string }) {
@@ -318,10 +316,7 @@ function MessageBubble({
             }
           />
           <span className="inbox-msg-meta">
-            {new Date(m.createdAt).toLocaleTimeString("pt-BR", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
+            {timeOf(m.createdAt)}
             {delivery ? (
               <span className={`inbox-delivery${stateClass}`}>
                 <DeliveryIcon state={m.deliveryState} />
@@ -343,10 +338,7 @@ function MessageBubble({
       {showReadBy && m.readAt ? (
         <span className="inbox-msg-readby">
           Vista por {m.readByDisplayName ?? "equipe"} ·{" "}
-          {new Date(m.readAt).toLocaleTimeString("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+          {timeOf(m.readAt)}
         </span>
       ) : null}
       {unknown ? (
@@ -1675,10 +1667,7 @@ export function InboxThread({
                 ? ` · ${detail.contact.signalWaivedByDisplayName}`
                 : ""}
               {detail.contact.signalWaivedAt
-                ? `, ${new Date(detail.contact.signalWaivedAt).toLocaleString("pt-BR", {
-                    day: "2-digit",
-                    month: "2-digit",
-                  })}`
+                ? `, ${formatShortDate(detail.contact.signalWaivedAt, timezone)}`
                 : ""}
               .{" "}
               <button
@@ -1867,10 +1856,7 @@ export function InboxThread({
                 <strong>Sinal pago, mas o horário foi ocupado</strong>
                 <p>
                   {charge
-                    ? (charge.amountCents / 100).toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      })
+                    ? formatMoney(charge.amountCents)
                     : "Pagamento registrado"}
                   {" · "}
                   {a.reason === "payment_after_expiry"
@@ -1958,7 +1944,7 @@ export function InboxThread({
               ? ` · resultado: ${detail.activeProposal.resultKind}`
               : ""}
             {detail.activeProposal.expiresAt
-              ? ` · vale até ${new Date(detail.activeProposal.expiresAt).toLocaleString("pt-BR")}`
+              ? ` · vale até ${formatDateTime(detail.activeProposal.expiresAt, timezone)}`
               : ""}
           </p>
         </div>
@@ -2142,14 +2128,13 @@ export function InboxThread({
                 <Button
                   className="inbox-next-appt"
                   isDisabled={busy}
-                  aria-label={`Agenda de ${contactFirstName}. Próximo: ${nextAppointment.serviceName}, ${formatShortDate(civilDateInZone(nextAppointment.startsAt, timezone), timezone)}, ${formatSlotTime(nextAppointment.startsAt, timezone)}${upcoming.length > 1 ? `, e mais ${upcoming.length - 1}` : ""}`}
+                  aria-label={`Agenda de ${contactFirstName}. Próximo: ${nextAppointment.serviceName}, ${formatWhen(nextAppointment.startsAt, timezone)}${upcoming.length > 1 ? `, e mais ${upcoming.length - 1}` : ""}`}
                   onPress={() => setAgendaSheet({ kind: "list" })}
                 >
                   <CalendarClock aria-hidden size={18} strokeWidth={2} />
                   <span className="inbox-next-appt-text">
                     <strong>
-                      Próximo: {formatShortDate(civilDateInZone(nextAppointment.startsAt, timezone), timezone)},{" "}
-                      {formatSlotTime(nextAppointment.startsAt, timezone)}
+                      Próximo: {formatWhen(nextAppointment.startsAt, timezone)}
                     </strong>
                     <span>
                       {nextAppointment.serviceName} · com {nextAppointment.professionalName}

@@ -10,6 +10,15 @@ import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import type { ContactAppointmentItem, ContactProfile } from '../../api'
+import { getClinicTimezone } from '../../clinicTimezone'
+import {
+  civilDateKey,
+  formatDateTime,
+  formatDayMonth,
+  formatMonthHeading,
+  formatWeekdayShort,
+  zonedParts,
+} from '../../format/dates'
 import { navigatePanel } from '../../routes'
 import { changeReasonLabel } from '../agenda/format'
 import { ContactProfileSection } from './ContactProfileSection'
@@ -30,34 +39,25 @@ export function appointmentStatus(a: ContactAppointmentItem, nowMs: number): Sta
   return { text: 'Sem registro', tone: 'quiet' }
 }
 
-/** Agrupa por mês civil, mais recente primeiro: «Dezembro», «Novembro de 2025». */
+/**
+ * Agrupa por mês civil no fuso da clínica, mais recente primeiro: «Dezembro», «Novembro de 2025».
+ */
 export function groupByMonth(
   items: ContactAppointmentItem[],
   nowMs: number,
+  timeZone: string = getClinicTimezone(),
 ): Array<{ key: string; label: string; items: ContactAppointmentItem[] }> {
-  const thisYear = new Date(nowMs).getFullYear()
   const groups: Array<{ key: string; label: string; items: ContactAppointmentItem[] }> = []
   for (const a of items) {
-    const d = new Date(a.startsAt)
-    const key = `${d.getFullYear()}-${d.getMonth()}`
+    const key = civilDateKey(a.startsAt, timeZone).slice(0, 7)
     let g = groups[groups.length - 1]
     if (!g || g.key !== key) {
-      const month = d.toLocaleString('pt-BR', { month: 'long' })
-      const label = month.charAt(0).toUpperCase() + month.slice(1)
-      g = { key, label: d.getFullYear() === thisYear ? label : `${label} de ${d.getFullYear()}`, items: [] }
+      g = { key, label: formatMonthHeading(a.startsAt, timeZone, nowMs), items: [] }
       groups.push(g)
     }
     g.items.push(a)
   }
   return groups
-}
-
-function dayMonth(ms: number): string {
-  return new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit' })
-}
-
-function timeOf(ms: number): string {
-  return new Date(ms).toLocaleString('pt-BR', { timeStyle: 'short' })
 }
 
 function openAppointment(tenantId: string, appointmentId: string) {
@@ -89,6 +89,7 @@ export function ContactHistorySheet({
   profile: ContactProfile | null | undefined
   nowMs?: number
 }) {
+  const timeZone = getClinicTimezone()
   const [tab, setTab] = useState<Tab>('horarios')
   const [pastShown, setPastShown] = useState(PAST_PAGE)
   const next = upcoming[0] ?? null
@@ -126,12 +127,12 @@ export function ContactHistorySheet({
               </h3>
               <Button className="ic-history-next" onPress={() => openAppointment(tenantId, next.id)}>
                 <span className="ic-history-next-day" aria-hidden="true">
-                  <span>{new Date(next.startsAt).toLocaleString('pt-BR', { weekday: 'short' }).replace('.', '')}</span>
-                  <strong>{new Date(next.startsAt).getDate()}</strong>
+                  <span>{formatWeekdayShort(next.startsAt, timeZone)}</span>
+                  <strong>{zonedParts(next.startsAt, timeZone).day}</strong>
                 </span>
                 <span className="ic-history-next-body">
                   <strong>
-                    {dayMonth(next.startsAt)}, {timeOf(next.startsAt)} · {next.serviceName}
+                    {formatDateTime(next.startsAt, timeZone, nowMs)} · {next.serviceName}
                   </strong>
                   <span>{detailLine(next) || 'Confirmado'}</span>
                 </span>
@@ -144,7 +145,7 @@ export function ContactHistorySheet({
             <AppointmentGroup title="Depois" items={laterUpcoming} tenantId={tenantId} nowMs={nowMs} />
           ) : null}
 
-          {groupByMonth(shownPast, nowMs).map((g) => (
+          {groupByMonth(shownPast, nowMs, timeZone).map((g) => (
             <AppointmentGroup key={g.key} title={g.label} items={g.items} tenantId={tenantId} nowMs={nowMs} />
           ))}
 
@@ -197,7 +198,7 @@ function AppointmentGroup({
           return (
             <li key={a.id}>
               <Button className="ic-history-row" onPress={() => openAppointment(tenantId, a.id)}>
-                <span className="ic-history-row-day">{dayMonth(a.startsAt)}</span>
+                <span className="ic-history-row-day">{formatDayMonth(a.startsAt, getClinicTimezone(), nowMs)}</span>
                 <span className="ic-history-row-body">
                   <span>{a.serviceName}</span>
                   {detailLine(a) ? <span className="ic-history-row-sub">{detailLine(a)}</span> : null}

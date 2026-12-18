@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Input, Menu, MenuItem, MenuTrigger, Popover, SearchField } from 'react-aria-components'
 import type { OpportunityStage, PanelApi, PipelineOpportunity, PipelineStageCount } from '../../api'
 import { getClinicTimezone, useClinicTimezone } from '../../clinicTimezone'
+import { civilDateKey } from '../../format/dates'
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel } from '../../routes'
 import { useOutsideClose } from '../../ui/useOutsideClose'
@@ -402,11 +403,11 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
       return { text: cards.length > 0 ? 'Ninguém à espera da equipe' : '' }
     }
     if (stage === 'agendado') {
-      const today = new Date().toLocaleDateString('en-CA', { timeZone: getClinicTimezone() })
+      const today = civilDateKey(Date.now(), getClinicTimezone())
       const n = cards.filter(
         (c) =>
           c.linkedAppointment?.startsAt != null &&
-          new Date(c.linkedAppointment.startsAt).toLocaleDateString('en-CA', { timeZone: getClinicTimezone() }) === today,
+          civilDateKey(c.linkedAppointment.startsAt, getClinicTimezone()) === today,
       ).length
       return { text: n > 0 ? `${n} hoje` : '' }
     }

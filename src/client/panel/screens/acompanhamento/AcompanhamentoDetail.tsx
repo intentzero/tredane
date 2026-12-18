@@ -21,6 +21,7 @@ import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { UndoToast, useToast } from '../../states/UndoToast'
 import type { OpportunityStage } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
+import { formatDateTime } from '../../format/dates'
 import { friendlyError } from '../../copy/errors'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { useStaffLabel } from '../../team/TeamDirectory'
@@ -271,14 +272,7 @@ export function AcompanhamentoDetail({
             <dt>Próximo compromisso</dt>
             <dd>
               {data.linkedAppointment && !linkedMissed(data.linkedAppointment)
-                ? new Date(data.linkedAppointment.startsAt).toLocaleString('pt-BR', {
-                    weekday: 'short',
-                    day: '2-digit',
-                    month: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZone: timezone,
-                  })
+                ? formatDateTime(data.linkedAppointment.startsAt, timezone)
                 : appointmentLine(
                     data.linkedAppointment?.startsAt,
                     data.missingAppointment,

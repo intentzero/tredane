@@ -19,6 +19,8 @@ import { BirthdayPicker, formatBirthday, type BirthdayValue } from '../../../ui/
 import { avatarTone } from '../../../ui/avatarInitials'
 import { firstNameOf, phoneTail } from './contactIdentity'
 import { FichaSheet } from './FichaSheet'
+import { getClinicTimezone } from '../../clinicTimezone'
+import { formatShortDate, zonedParts } from '../../format/dates'
 
 type PhotoApi = Pick<
   PanelApi,
@@ -33,7 +35,6 @@ type PhotoApi = Pick<
 const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp']
 const MAX_BYTES = 8 * 1024 * 1024
 
-const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 function photoErrorText(err: unknown): string {
   const code = (err as { code?: string; error?: string } | null)?.code ?? (err as { error?: string } | null)?.error
@@ -48,7 +49,7 @@ export function photoOriginLine(photo: NonNullable<ContactDetails['photo']>): st
   const what =
     photo.source === 'client' ? 'Enviada pela página' : photo.source === 'chat' ? 'Do chat' : 'Tirada pela equipe'
   const who = photo.source !== 'client' && photo.setByDisplayName ? ` · ${photo.setByDisplayName}` : ''
-  return `${what}${who} · ${dateFmt.format(new Date(photo.setAt))}`
+  return `${what}${who} · ${formatShortDate(photo.setAt, getClinicTimezone())}`
 }
 
 type Pending = { blob: Blob; url: string; source: 'team' | 'chat' }
@@ -62,12 +63,12 @@ export const DATA_DELETION_DEADLINE_DAYS = 15
 const DAY_MS = 86_400_000
 
 /** «Pediu para apagar os dados em 02/12/2026. Prazo: 17/12/2026 (faltam 3 dias).» */
-export function deletionRequestText(requestedAt: number, nowMs: number, fmt: (d: Date) => string): string {
+export function deletionRequestText(requestedAt: number, nowMs: number, fmt: (ms: number) => string): string {
   const deadline = requestedAt + DATA_DELETION_DEADLINE_DAYS * DAY_MS
   const left = Math.ceil((deadline - nowMs) / DAY_MS)
   const when =
     left > 1 ? `faltam ${left} dias` : left === 1 ? 'falta 1 dia' : left === 0 ? 'vence hoje' : `passou há ${-left} ${left === -1 ? 'dia' : 'dias'}`
-  return `Pediu para apagar os dados em ${fmt(new Date(requestedAt))}. Prazo: ${fmt(new Date(deadline))} (${when}).`
+  return `Pediu para apagar os dados em ${fmt(requestedAt)}. Prazo: ${fmt(deadline)} (${when}).`
 }
 
 export function useContactPhotoBirthday({
@@ -583,7 +584,7 @@ export function BirthdaySheet({
         <div className="ic-ficha-box-row">
           <strong>Promoções</strong>
           {offers?.accepted ? (
-            <span className="ic-birthday-chip ic-birthday-chip--yes">Aceita · {dateFmt.format(new Date(offers.at))}</span>
+            <span className="ic-birthday-chip ic-birthday-chip--yes">Aceita · {formatShortDate(offers.at, getClinicTimezone())}</span>
           ) : offers ? (
             <span className="ic-birthday-chip">Não quer</span>
           ) : (
@@ -595,7 +596,7 @@ export function BirthdaySheet({
       {canEdit ? (
         <BirthdayPicker
           value={value}
-          currentYear={new Date().getFullYear()}
+          currentYear={zonedParts(Date.now(), getClinicTimezone()).year}
           busy={busy}
           error={error}
           onSave={(v) => void save(v)}

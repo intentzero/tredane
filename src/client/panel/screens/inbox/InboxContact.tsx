@@ -24,6 +24,9 @@ import { BirthdaySheet, birthdayRowValue, deletionRequestText, useContactPhotoBi
 import { firstNameOf } from './contactIdentity'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useContentEntry } from '../../../ui/stepMotion'
+import { useClinicTimezone } from '../../clinicTimezone'
+import { formatDateTime, formatDateTimeRange, formatDayMonth, formatMonthYear, formatShortDate } from '../../format/dates'
+import { formatMoney } from '../../format/money'
 
 type Props = {
   tenantId: string
@@ -54,24 +57,18 @@ function formatPhone(waId: string): string {
   return `+${d}`
 }
 
-function formatAppointmentWhen(startsAt: number, endsAt: number): string {
-  const start = new Date(startsAt)
-  const end = new Date(endsAt)
-  const day = start.toLocaleString('pt-BR', { dateStyle: 'short' })
-  const from = start.toLocaleString('pt-BR', { timeStyle: 'short' })
-  const to = end.toLocaleString('pt-BR', { timeStyle: 'short' })
-  return `${day}, ${from}–${to}`
-}
-
-/** «Contato novo · chegou em 13/12» ou «Cliente desde março de 2026» (DEC-358). */
-export function contactSinceLine(createdAt: number, hasAppointments: boolean, nowMs = Date.now()): string {
-  const d = new Date(createdAt)
-  if (!hasAppointments) {
-    const sameYear = d.getFullYear() === new Date(nowMs).getFullYear()
-    const day = d.toLocaleString('pt-BR', sameYear ? { day: '2-digit', month: '2-digit' } : { dateStyle: 'short' })
-    return `Contato novo · chegou em ${day}`
-  }
-  return `Cliente desde ${d.toLocaleString('pt-BR', { month: 'long', year: 'numeric' })}`
+/**
+ * «Contato novo · chegou em 13/12» ou «Cliente desde março de 2026» (DEC-358), no fuso da
+ * clínica; com o ano («13/12/2025») quando não é o ano corrente.
+ */
+export function contactSinceLine(
+  createdAt: number,
+  hasAppointments: boolean,
+  timeZone: string,
+  nowMs = Date.now(),
+): string {
+  if (!hasAppointments) return `Contato novo · chegou em ${formatDayMonth(createdAt, timeZone, nowMs)}`
+  return `Cliente desde ${formatMonthYear(createdAt, timeZone)}`
 }
 
 function plural(n: number, one: string, many: string): string {
@@ -106,6 +103,7 @@ export function InboxContactScreen({
 }: Props) {
   const backRoute = fichaBackRoute({ tenantId, origin, conversationId, fromOpportunityId })
   const staffName = useStaffLabel()
+  const timeZone = useClinicTimezone(api, tenantId, generation)
   const [data, setData] = useState<InboxContactDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -445,7 +443,7 @@ export function InboxContactScreen({
             </span>
           )}
           <span className="ic-since">
-            {contactSinceLine(data.contact.createdAt, upcoming.length + past.length > 0)}
+            {contactSinceLine(data.contact.createdAt, upcoming.length + past.length > 0, timeZone)}
           </span>
         </div>
       </div>
@@ -467,8 +465,8 @@ export function InboxContactScreen({
 
       {data.details?.dataDeletionRequestedAt ? (
         <p className="inbox-notice ic-id-notice" role="status">
-          {deletionRequestText(data.details.dataDeletionRequestedAt, Date.now(), (d) =>
-            d.toLocaleDateString('pt-BR'),
+          {deletionRequestText(data.details.dataDeletionRequestedAt, Date.now(), (ms) =>
+            formatShortDate(ms, timeZone),
           )}{' '}
           Confirme com {first} antes de excluir o contato.
         </p>
@@ -577,7 +575,7 @@ export function InboxContactScreen({
                   })
                 }
               >
-                <span>{formatAppointmentWhen(nextAppointment.startsAt, nextAppointment.endsAt)}</span>
+                <span>{formatDateTimeRange(nextAppointment.startsAt, nextAppointment.endsAt, timeZone)}</span>
                 <span className="ic-next-service">{nextAppointment.serviceName}</span>
               </button>
             ) : (
@@ -607,11 +605,7 @@ export function InboxContactScreen({
                   <div>
                     <dt>gasto</dt>
                     <dd>
-                      {(data.profile.spentCents / 100).toLocaleString('pt-BR', {
-                        style: 'currency',
-                        currency: 'BRL',
-                        maximumFractionDigits: 0,
-                      })}
+                      {formatMoney(data.profile.spentCents)}
                     </dd>
                   </div>
                 ) : null}
@@ -800,7 +794,7 @@ export function InboxContactScreen({
         ) : null}
         <p className="ic-profile-note">
           {data.contact.signalWaived && data.contact.signalWaivedAt
-            ? `${data.contact.signalWaivedByDisplayName ?? 'Equipe'} · ${new Date(data.contact.signalWaivedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. `
+            ? `${data.contact.signalWaivedByDisplayName ?? 'Equipe'} · ${formatDateTime(data.contact.signalWaivedAt, timeZone)}. `
             : ''}
           Não cancela cobranças já enviadas nem muda as regras do Recebimento
           {isOwner ? ', que a responsável altera em Recebimento.' : ', que só a responsável altera.'}

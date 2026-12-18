@@ -144,7 +144,7 @@ describe('visitLine (DEC-165)', () => {
       },
       TZ_SP,
     )
-    expect(last).toEqual({ text: 'Última visita 27/10 · Peeling', next: false })
+    expect(last).toEqual({ text: 'Última visita ter. 27/10 · Peeling', next: false })
     expect(visitLine({ ...base, nextVisit: null, lastVisit: null }, TZ_SP).text).toBe(
       'Sem horários',
     )
