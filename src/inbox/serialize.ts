@@ -47,6 +47,8 @@ export function serializeDirectoryContact(c: ContactDirectoryItem) {
     lastVisit: c.lastVisit,
     birthday: c.birthday ?? null,
     offersAccepted: c.offersAccepted === true,
+    // DEC-281 (M-121): só nos filtros por etiqueta.
+    ...(c.attended != null ? { attended: c.attended } : {}),
   }
 }
 

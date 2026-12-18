@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
-import { birthdayLine, ClientesList, visitLine } from './ClientesList'
+import { birthdayLine, ClientesList, LABEL_FILTERS, labelRowLine, visitLine } from './ClientesList'
 
 const TZ_SP = 'America/Sao_Paulo'
 const TZ_MANAUS = 'America/Manaus'
@@ -196,6 +196,73 @@ describe('visitLine (DEC-165)', () => {
       expect.any(Object),
     )
     expect(await screen.findByText(/Aniversário (hoje|03\/01) · aceita ofertas/)).toBeTruthy()
+  })
+
+  it('DEC-281 (M-121): cada etiqueta é um filtro que pede o seu valor, com a regra e a ordem por baixo', async () => {
+    const user = userEvent.setup()
+    const DAY = 86_400_000
+    const api = {
+      listInboxContacts: vi.fn(async () => ({
+        contacts: [
+          {
+            id: 'ctc_bia',
+            waId: '5511999990001',
+            displayName: 'Bia Fictícia',
+            createdAt: 1,
+            blockedAt: null,
+            blockedByDisplayName: null,
+            blockedReason: null,
+            nextVisit: null,
+            lastVisit: { startsAt: Date.now() - 75 * DAY, serviceName: 'Massagem' },
+            attended: 6,
+          },
+        ],
+        nextBefore: null,
+      })),
+    } as unknown as PanelApi
+    render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} />)
+    await screen.findByText('Bia Fictícia')
+    const toolbar = screen.getByRole('toolbar', { name: 'Filtros de clientes' })
+    const names = within(toolbar)
+      .getAllByRole('button')
+      .map((b) => b.textContent)
+    // As etiquetas vêm antes dos filtros de estado.
+    expect(names.slice(0, LABEL_FILTERS.length)).toEqual(LABEL_FILTERS.map((l) => l.label))
+    for (const f of LABEL_FILTERS) {
+      await user.click(within(toolbar).getByRole('button', { name: f.label }))
+      expect(api.listInboxContacts).toHaveBeenLastCalledWith(
+        'clinic-demo-a',
+        expect.objectContaining({ filter: f.id }),
+        expect.any(Object),
+      )
+      expect((await screen.findByRole('status')).textContent).toBe(
+        `${f.summary(1)} Ordem: atendimento mais antigo primeiro.`,
+      )
+      expect(screen.getByText('Compareceu 6 · última vez há 75 dias')).toBeTruthy()
+      await user.click(within(toolbar).getByRole('button', { name: f.label }))
+    }
+    expect(LABEL_FILTERS[0]!.summary(12)).toBe('12 clientes compareceram 5 vezes ou mais.')
+  })
+
+  it('labelRowLine: o próximo horário à frente da última vez', () => {
+    const NOW = Date.UTC(2026, 11, 18, 15)
+    const base = {
+      id: 'c',
+      waId: '5511',
+      displayName: 'X',
+      createdAt: 1,
+      blockedAt: null,
+      blockedByDisplayName: null,
+      blockedReason: null,
+      attended: 5,
+    }
+    expect(
+      labelRowLine({ ...base, nextVisit: { startsAt: NOW + 3_600_000, serviceName: 'S' }, lastVisit: null }, TZ_SP, NOW),
+    ).toMatch(/^Compareceu 5 · próximo: /)
+    expect(
+      labelRowLine({ ...base, nextVisit: null, lastVisit: { startsAt: NOW - 86_400_000, serviceName: 'S' } }, TZ_SP, NOW),
+    ).toBe('Compareceu 5 · última vez há 1 dia')
+    expect(labelRowLine({ ...base, nextVisit: null, lastVisit: null }, TZ_SP, NOW)).toBe('Compareceu 5')
   })
 
   it('birthdayLine: hoje, data e ofertas', () => {

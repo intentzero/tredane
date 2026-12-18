@@ -744,8 +744,25 @@ export function loadContactSummary(
 }
 
 // DEC-349: «Aniversariantes do mês» (`birthday_month`), o mês corrente no fuso da clínica.
-export const CONTACT_DIRECTORY_FILTERS = ['all', 'blocked', 'with_appointment', 'concluded', 'birthday_month'] as const
+// DEC-281 (M-121): filtros por etiqueta do perfil (`frequente`, `falta`, `sem_voltar`).
+export const CONTACT_LABEL_FILTERS = ['frequente', 'falta', 'sem_voltar'] as const
+export type ContactLabelFilter = (typeof CONTACT_LABEL_FILTERS)[number]
+export const CONTACT_DIRECTORY_FILTERS = [
+  'all',
+  'blocked',
+  'with_appointment',
+  'concluded',
+  'birthday_month',
+  ...CONTACT_LABEL_FILTERS,
+] as const
 export type ContactDirectoryFilter = (typeof CONTACT_DIRECTORY_FILTERS)[number]
+
+export function isContactLabelFilter(value: string): value is ContactLabelFilter {
+  return (CONTACT_LABEL_FILTERS as readonly string[]).includes(value)
+}
+
+/** O que o filtro por etiqueta precisa de cada perfil (lido por `readProfilesByContact`). */
+export type DirectoryProfile = { labelIds: readonly string[]; attended: number; lastAttendedAt: number | null }
 
 export function isContactDirectoryFilter(value: string): value is ContactDirectoryFilter {
   return (CONTACT_DIRECTORY_FILTERS as readonly string[]).includes(value)
@@ -766,6 +783,8 @@ export function listContactsDirectory(
     nowMs: number
     /** DEC-349: mês corrente (1–12) no fuso da clínica; obrigatório no filtro `birthday_month`. */
     currentMonth?: number
+    /** DEC-281 (M-121): perfis por contato; obrigatório nos filtros por etiqueta. */
+    profiles?: ReadonlyMap<string, DirectoryProfile>
   },
 ): { items: ContactDirectoryItem[]; nextBefore: null } {
   assertClinicSchemaReady(db)
@@ -783,6 +802,8 @@ export function listContactsDirectory(
   let filterSql = ''
   const filterParams: number[] = []
   const birthdayMonth = filter === 'birthday_month'
+  const labelFilter = isContactLabelFilter(filter) ? filter : null
+  if (labelFilter && !input.profiles) throw new Error('profiles é obrigatório nos filtros por etiqueta')
   if (birthdayMonth) {
     if (input.currentMonth == null) throw new Error('currentMonth é obrigatório no filtro birthday_month')
     filterSql = `AND ct.birthday_month = ?`
@@ -808,7 +829,7 @@ export function listContactsDirectory(
     )`
   }
 
-  const rows = db.all<{
+  const allRows = db.all<{
     id: string
     channel: string | null
     address: string | null
@@ -831,12 +852,24 @@ export function listContactsDirectory(
        ${searchSql}
        ${filterSql}
      ORDER BY ${birthdayMonth ? 'ct.birthday_day, ' : ''}LOWER(IFNULL(ct.display_name, ca.address)), ct.id
-     LIMIT ?`,
+     ${labelFilter ? '' : 'LIMIT ?'}`,
     tenantId,
     ...searchParams,
     ...filterParams,
-    limit,
+    ...(labelFilter ? [] : [limit]),
   )
+  // DEC-281 (M-121): a etiqueta vem da mesma regra da ficha; ordem: atendimento mais antigo primeiro.
+  const labelId = labelFilter === 'sem_voltar' ? 'semVoltar' : labelFilter
+  const rows = labelId
+    ? allRows
+        .filter((r) => input.profiles!.get(r.id)?.labelIds.includes(labelId))
+        .sort(
+          (a, b) =>
+            (input.profiles!.get(a.id)?.lastAttendedAt ?? Infinity) -
+            (input.profiles!.get(b.id)?.lastAttendedAt ?? Infinity),
+        )
+        .slice(0, limit)
+    : allRows
 
   const { next, last } = contactVisitsByContact(
     db,
@@ -856,6 +889,7 @@ export function listContactsDirectory(
           ? { day: row.birthday_day, month: row.birthday_month }
           : null,
       offersAccepted: row.offers_consent === 1,
+      ...(labelId ? { attended: input.profiles!.get(row.id)?.attended ?? 0 } : {}),
     })),
     nextBefore: null,
   }

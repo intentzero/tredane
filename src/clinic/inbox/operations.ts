@@ -9,7 +9,7 @@ import {
   type AppointmentNoticeKind,
   type AppointmentNoticeView,
 } from '../scheduling/appointment-notice-view'
-import { readContactProfile, type ContactProfile } from '../profile/contact-profile'
+import { readContactProfile, readProfilesByContact, type ContactProfile } from '../profile/contact-profile'
 import { attachSuggestionToOutboundOp } from '../ai/operations'
 import { clearBookingFrame, getBookingFrame, getScheduleSession } from '../ai/schedule-session'
 import { writeOperationalAudit } from '../audit'
@@ -32,6 +32,7 @@ import {
   findConversationForContact,
   getConversation,
   getConversationWithContact,
+  isContactLabelFilter,
   listContactsDirectory,
   listConversations,
   contactVisitsByContact,
@@ -425,12 +426,23 @@ export function listContactsDirectoryOp(
   const nowMs = clock.nowMs()
   // DEC-349: «o mês» é o da clínica, não o do servidor.
   const tz = ensureClinicSettings(db, meta.tenantId, clock).timezone || 'America/Sao_Paulo'
+  // DEC-281 (M-121): só os filtros por etiqueta leem os perfis (a mesma regra da ficha).
+  const profiles =
+    input.filter && isContactLabelFilter(input.filter)
+      ? new Map(
+          [...readProfilesByContact(db, meta.tenantId, nowMs)].map(([id, p]) => [
+            id,
+            { labelIds: p.labels.map((l) => l.id), attended: p.attended, lastAttendedAt: p.lastAttendedAt },
+          ]),
+        )
+      : undefined
   const result = listContactsDirectory(db, meta.tenantId, {
     q: input.q,
     filter: input.filter,
     limit: input.limit,
     nowMs,
     currentMonth: Number(clinicCivilDateFromUtc(tz, nowMs).slice(5, 7)),
+    profiles,
   })
   return { contacts: result.items, nextBefore: result.nextBefore }
 }

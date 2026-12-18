@@ -20,6 +20,7 @@ import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
 import { AttendanceBar, attendanceMarked, attendancePending, type AttendanceValue } from './AttendanceBar'
 import { ChargedSection } from './ChargedSection'
+import { AppointmentHistory } from './AppointmentHistory'
 import { useChannelName } from '../../tenant/TenantContext'
 import { prefetchFicha } from '../inbox/fichaPrefetch'
 
@@ -452,6 +453,10 @@ export function CompromissoScreen({
               onChanged?.()
             }}
           />
+        ) : null}
+
+        {mode === 'view' && detail.contactId ? (
+          <AppointmentHistory api={api} tenantId={tenantId} contactId={detail.contactId} generation={generation} />
         ) : null}
 
         {isOwner && mode === 'view' && detail.status === 'confirmed' && detail.attendance === 'arrived' ? (

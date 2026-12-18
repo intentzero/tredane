@@ -9,6 +9,7 @@
 import type { Clock } from '../../db/clock'
 import type { AppointmentChangeReason } from '../constants'
 import { assertClinicSchemaReady } from '../migrations'
+import { PROFILE_LABEL_RULES, PROFILE_LABEL_TEXT, type ProfileLabelId } from './label-rules'
 import { isMissedAppointment } from '../scheduling/outcome'
 import { WEB_BOOKING_ACTOR_ID } from '../proposals/execute-confirm'
 import type { ClinicDb } from '../store'
@@ -37,15 +38,9 @@ export function isContactsOwnChange(change: { actorId: string | null; reason: st
     : false
 }
 
-/** Limites das etiquetas (DEC-281, **Proposto**: os números esperam o Paulo). */
-export const PROFILE_LABEL_RULES = {
-  frequente: { minAttended: 5 },
-  falta: { minCount: 2, minSharePct: 30 },
-  desmarca: { minCount: 3, minSharePct: 40 },
-  remarca: { minCount: 3, minSharePct: 50 },
-} as const
+export { PROFILE_LABEL_RULES, PROFILE_LABEL_TEXT, type ProfileLabelId }
 
-export type ProfileLabelId = keyof typeof PROFILE_LABEL_RULES
+const DAY_MS = 86_400_000
 
 export type ProfileLabel = {
   id: ProfileLabelId
@@ -93,6 +88,8 @@ export type ContactProfile = {
   /** Horários com «chegou» sem preço cadastrado: ficam fora da soma. */
   attendedWithoutPrice: number
   lastAttendedAt: number | null
+  /** Próximo horário confirmado ainda por vir; null se não há. */
+  nextAppointmentAt: number | null
   procedures: Array<{ serviceId: string; name: string; count: number; lastAt: number }>
   labels: ProfileLabel[]
   sex: {
@@ -123,18 +120,21 @@ export function inferSexFromVisits(visits: readonly ProfileVisit[]): ContactSex 
 }
 
 export function profileLabels(
-  p: Pick<ContactProfile, 'booked' | 'attended' | 'noShows' | 'cancelledByContact' | 'rescheduledByContact'>,
+  p: Pick<ContactProfile, 'booked' | 'attended' | 'noShows' | 'cancelledByContact' | 'rescheduledByContact'> &
+    Partial<Pick<ContactProfile, 'lastAttendedAt' | 'nextAppointmentAt'>>,
+  /** Sem o instante, «Sem voltar» não se calcula. */
+  nowMs?: number,
 ): ProfileLabel[] {
   const out: ProfileLabel[] = []
   const r = PROFILE_LABEL_RULES
   if (p.attended >= r.frequente.minAttended) {
-    out.push({ id: 'frequente', text: 'Cliente frequente', reason: `Compareceu ${p.attended} vezes` })
+    out.push({ id: 'frequente', text: PROFILE_LABEL_TEXT.frequente, reason: `Compareceu ${p.attended} vezes` })
   }
   const decided = p.attended + p.noShows
   if (p.noShows >= r.falta.minCount && pct(p.noShows, decided) >= r.falta.minSharePct) {
     out.push({
       id: 'falta',
-      text: 'Falta com frequência',
+      text: PROFILE_LABEL_TEXT.falta,
       reason: `Faltou a ${p.noShows} de ${decided} horários`,
     })
   }
@@ -142,7 +142,7 @@ export function profileLabels(
   if (cancelled >= r.desmarca.minCount && pct(cancelled, p.booked) >= r.desmarca.minSharePct) {
     out.push({
       id: 'desmarca',
-      text: 'Desmarca com frequência',
+      text: PROFILE_LABEL_TEXT.desmarca,
       reason: `Cancelou ${cancelled} de ${p.booked} horários`,
     })
   }
@@ -150,9 +150,15 @@ export function profileLabels(
   if (rescheduled >= r.remarca.minCount && pct(rescheduled, p.booked) >= r.remarca.minSharePct) {
     out.push({
       id: 'remarca',
-      text: 'Remarca com frequência',
+      text: PROFILE_LABEL_TEXT.remarca,
       reason: `Remarcou ${rescheduled} vezes em ${p.booked} horários`,
     })
+  }
+  if (nowMs != null && p.lastAttendedAt != null && p.nextAppointmentAt == null) {
+    const days = Math.floor((nowMs - p.lastAttendedAt) / DAY_MS)
+    if (days >= r.semVoltar.minDays) {
+      out.push({ id: 'semVoltar', text: PROFILE_LABEL_TEXT.semVoltar, reason: `Última visita há ${days} dias` })
+    }
   }
   return out
 }
@@ -174,6 +180,7 @@ export function summarizeContactProfile(input: {
   let spentCents = 0
   let attendedWithoutPrice = 0
   let lastAttendedAt: number | null = null
+  let nextAppointmentAt: number | null = null
   const byService = new Map<string, { serviceId: string; name: string; count: number; lastAt: number }>()
 
   for (const v of visits) {
@@ -190,6 +197,7 @@ export function summarizeContactProfile(input: {
     }
     if (v.attendance !== 'arrived') {
       if (v.startsAt < nowMs) unrecorded += 1
+      else if (nextAppointmentAt == null || v.startsAt < nextAppointmentAt) nextAppointmentAt = v.startsAt
       continue
     }
     attended += 1
@@ -226,10 +234,11 @@ export function summarizeContactProfile(input: {
     spentCents,
     attendedWithoutPrice,
     lastAttendedAt,
+    nextAppointmentAt,
     procedures: [...byService.values()].sort(
       (a, b) => b.count - a.count || b.lastAt - a.lastAt || a.name.localeCompare(b.name),
     ),
-    labels: profileLabels(counts),
+    labels: profileLabels({ ...counts, lastAttendedAt, nextAppointmentAt }, nowMs),
     sex: input.teamSex
       ? { value: input.teamSex.value, source: 'team', setByDisplayName: input.teamSex.setByDisplayName, setAt: input.teamSex.setAt }
       : { value: inferred, source: inferred ? 'bookings' : null, setByDisplayName: null, setAt: null },
@@ -259,8 +268,16 @@ export function visitPriceCents(
 }
 
 function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): ProfileVisit[] {
+  return readProfileVisitsBy(db, tenantId, contactId).get(contactId) ?? []
+}
+
+/** Visitas por contato: de um só (`contactId`) ou de todos os da clínica (`null`). */
+function readProfileVisitsBy(db: ClinicDb, tenantId: string, contactId: string | null): Map<string, ProfileVisit[]> {
+  const only = contactId == null ? '' : ' AND a.contact_id = ?'
+  const onlyParams = contactId == null ? [] : [contactId]
   const rows = db.all<{
     id: string
+    contact_id: string
     service_id: string
     starts_at: number
     status: string
@@ -273,7 +290,7 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
     service_price_cents: number | null
     third_party: number
   }>(
-    `SELECT a.id, a.service_id, a.starts_at, a.status, a.attendance, a.charged_cents, a.cancelled_by,
+    `SELECT a.id, a.contact_id, a.service_id, a.starts_at, a.status, a.attendance, a.charged_cents, a.cancelled_by,
             a.change_reason, s.name AS service_name, s.audiencia AS service_audience, s.price_cents AS service_price_cents,
             EXISTS (
               SELECT 1 FROM appointment_proposals p
@@ -282,21 +299,22 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
             ) AS third_party
      FROM appointments a
      LEFT JOIN services s ON s.tenant_id = a.tenant_id AND s.id = a.service_id
-     WHERE a.tenant_id = ? AND a.contact_id = ?
+     WHERE a.tenant_id = ? AND a.contact_id IS NOT NULL${only}
      ORDER BY a.starts_at, a.id`,
     tenantId,
-    contactId,
+    ...onlyParams,
   )
-  if (rows.length === 0) return []
+  const out = new Map<string, ProfileVisit[]>()
+  if (rows.length === 0) return out
 
   const zones = new Map<string, Array<{ priceCents: number | null; audience: string | null }>>()
   for (const z of db.all<{ owner_id: string; price_cents: number | null; audience: string | null }>(
     `SELECT z.owner_id, z.price_cents, z.audience
      FROM visit_zone_snapshots z
      JOIN appointments a ON a.tenant_id = z.tenant_id AND a.id = z.owner_id
-     WHERE z.tenant_id = ? AND z.owner_kind = 'appointment' AND a.contact_id = ?`,
+     WHERE z.tenant_id = ? AND z.owner_kind = 'appointment'${only}`,
     tenantId,
-    contactId,
+    ...onlyParams,
   )) {
     const list = zones.get(z.owner_id) ?? []
     list.push({ priceCents: z.price_cents, audience: z.audience })
@@ -307,14 +325,14 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
     `SELECT c.owner_id, c.price_cents
      FROM visit_combo_snapshots c
      JOIN appointments a ON a.tenant_id = c.tenant_id AND a.id = c.owner_id
-     WHERE c.tenant_id = ? AND c.owner_kind = 'appointment' AND a.contact_id = ?`,
+     WHERE c.tenant_id = ? AND c.owner_kind = 'appointment'${only}`,
     tenantId,
-    contactId,
+    ...onlyParams,
   )) {
     combos.set(c.owner_id, c.price_cents)
   }
 
-  return rows.map((row) => {
+  for (const row of rows) {
     const visitZones = zones.get(row.id) ?? []
     const combo = combos.get(row.id)
     // DEC-327 (5)(a): o valor cobrado registrado vale mais do que o preço do cadastro (a mesma
@@ -329,7 +347,7 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
       const fromZones = new Set(visitZones.map((z) => asSex(z.audience)).filter((s) => s != null))
       line = fromZones.size === 1 ? [...fromZones][0]! : null
     }
-    return {
+    const visit: ProfileVisit = {
       serviceId: row.service_id,
       serviceName: row.service_name?.trim() || 'Atendimento',
       startsAt: row.starts_at,
@@ -341,7 +359,51 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
       forThirdParty: row.third_party === 1,
       line,
     }
-  })
+    const list = out.get(row.contact_id)
+    if (list) list.push(visit)
+    else out.set(row.contact_id, [visit])
+  }
+  return out
+}
+
+function readReschedulesBy(
+  db: ClinicDb,
+  tenantId: string,
+  contactId: string | null,
+): Map<string, { actorId: string | null; reason: string | null }[]> {
+  const out = new Map<string, { actorId: string | null; reason: string | null }[]>()
+  for (const r of db.all<{ contact_id: string; actor_id: string | null; reason: string | null }>(
+    `SELECT a.contact_id, e.actor_id, e.reason
+     FROM appointment_events e
+     JOIN appointments a ON a.tenant_id = e.tenant_id AND a.id = e.appointment_id
+     WHERE e.tenant_id = ? AND e.operation = 'rescheduled' AND a.contact_id IS NOT NULL${contactId == null ? '' : ' AND a.contact_id = ?'}`,
+    tenantId,
+    ...(contactId == null ? [] : [contactId]),
+  )) {
+    const list = out.get(r.contact_id) ?? []
+    list.push({ actorId: r.actor_id, reason: r.reason })
+    out.set(r.contact_id, list)
+  }
+  return out
+}
+
+/**
+ * DEC-281 (M-121): o perfil de cada contato com horários, para o filtro por etiqueta de Clientes.
+ * Usa a mesma leitura e a mesma regra da ficha (`summarizeContactProfile`): o filtro nunca diz
+ * outra coisa que a ficha. Sem o sexo (não entra no filtro). Só leitura, nada gravado.
+ */
+export function readProfilesByContact(db: ClinicDb, tenantId: string, nowMs: number): Map<string, ContactProfile> {
+  assertClinicSchemaReady(db)
+  const visits = readProfileVisitsBy(db, tenantId, null)
+  const reschedules = readReschedulesBy(db, tenantId, null)
+  const out = new Map<string, ContactProfile>()
+  for (const [contactId, list] of visits) {
+    out.set(
+      contactId,
+      summarizeContactProfile({ visits: list, reschedules: reschedules.get(contactId) ?? [], teamSex: null, nowMs }),
+    )
+  }
+  return out
 }
 
 /** Perfil do contato; `null` se o contato não existe nesta clínica. */
@@ -362,16 +424,7 @@ export function readContactProfile(
     contactId,
   )
   if (!contact) return null
-  const reschedules = db
-    .all<{ actor_id: string | null; reason: string | null }>(
-      `SELECT e.actor_id, e.reason
-       FROM appointment_events e
-       JOIN appointments a ON a.tenant_id = e.tenant_id AND a.id = e.appointment_id
-       WHERE e.tenant_id = ? AND e.operation = 'rescheduled' AND a.contact_id = ?`,
-      tenantId,
-      contactId,
-    )
-    .map((r) => ({ actorId: r.actor_id, reason: r.reason }))
+  const reschedules = readReschedulesBy(db, tenantId, contactId).get(contactId) ?? []
   const teamSex = asSex(contact.sex)
   return summarizeContactProfile({
     visits: readProfileVisits(db, tenantId, contactId),

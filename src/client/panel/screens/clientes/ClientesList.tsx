@@ -11,7 +11,8 @@ import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { Badge } from '../../states/Badge'
 import { friendlyError } from '../../copy/errors'
-import { clientesListQuery } from '../../areaQueries'
+import { clientesListQuery, type ClientesLabelFilter } from '../../areaQueries'
+import { PROFILE_LABEL_RULES, PROFILE_LABEL_TEXT } from '../../../../clinic/profile/label-rules'
 import {
   avatarTone,
   contactLabel,
@@ -21,11 +22,56 @@ import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { useChannelName } from '../../tenant/TenantContext'
 import { prefetchFicha } from '../inbox/fichaPrefetch'
 
-type Filter = 'all' | 'with_appointment' | 'blocked' | 'birthday_month' | ClientesListFilter
+type Filter = 'all' | 'with_appointment' | 'blocked' | 'birthday_month' | ClientesListFilter | ClientesLabelFilter
+
+const DAY_MS = 86_400_000
+
+/**
+ * DEC-281 (M-121): filtros por etiqueta, antes dos de estado. A etiqueta é a da ficha, calculada
+ * no servidor; os nomes e os números vêm do mesmo módulo das regras.
+ */
+export const LABEL_FILTERS: { id: ClientesLabelFilter; label: string; summary: (n: number) => string }[] = [
+  {
+    id: 'frequente',
+    label: PROFILE_LABEL_TEXT.frequente,
+    summary: (n) =>
+      `${n === 1 ? '1 cliente compareceu' : `${n} clientes compareceram`} ${PROFILE_LABEL_RULES.frequente.minAttended} vezes ou mais.`,
+  },
+  {
+    id: 'falta',
+    label: 'Falta',
+    summary: (n) =>
+      `${n === 1 ? '1 cliente faltou' : `${n} clientes faltaram`} a ${PROFILE_LABEL_RULES.falta.minCount} horários ou mais, ${PROFILE_LABEL_RULES.falta.minSharePct} % ou mais das vezes.`,
+  },
+  {
+    id: 'sem_voltar',
+    label: PROFILE_LABEL_TEXT.semVoltar,
+    summary: (n) =>
+      `${n === 1 ? '1 cliente não volta' : `${n} clientes não voltam`} há ${PROFILE_LABEL_RULES.semVoltar.minDays} dias ou mais e não ${n === 1 ? 'tem' : 'têm'} horário marcado.`,
+  },
+]
+
+function isLabelFilter(f: Filter): f is ClientesLabelFilter {
+  return LABEL_FILTERS.some((l) => l.id === f)
+}
+
+/** DEC-281 (M-121): «Compareceu N · última vez há N dias», ou o próximo horário. */
+export function labelRowLine(c: InboxDirectoryContact, timeZone: string, nowMs: number = Date.now()): string {
+  const attended = `Compareceu ${c.attended ?? 0}`
+  if (c.nextVisit && isUpcoming(c.nextVisit.startsAt, nowMs)) {
+    return `${attended} · próximo: ${formatWhenInSentence(c.nextVisit.startsAt, timeZone)}`
+  }
+  if (c.lastVisit) {
+    const days = Math.max(0, Math.floor((nowMs - c.lastVisit.startsAt) / DAY_MS))
+    return `${attended} · última vez ${days === 0 ? 'hoje' : days === 1 ? 'há 1 dia' : `há ${days} dias`}`
+  }
+  return attended
+}
 
 // DEC-357: sem o chip «Todas»: nenhum filtro escolhido é a lista inteira, e tocar de novo no
 // filtro escolhido volta a ela. O «Todas» é só a vista, no seletor de cima.
 const FILTERS: { id: Exclude<Filter, 'all'>; label: string }[] = [
+  ...LABEL_FILTERS.map(({ id, label }) => ({ id, label })),
   { id: 'with_appointment', label: 'Com horário' },
   { id: 'blocked', label: 'Bloqueadas' },
   // DEC-251: quem tem algum ciclo concluído, também os que já saíram do quadro.
@@ -210,6 +256,13 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
         })}
       </div>
 
+      {isLabelFilter(filter) && list.length > 0 ? (
+        <p className="clientes-filter-summary" role="status">
+          {LABEL_FILTERS.find((l) => l.id === filter)!.summary(list.length)} Ordem: atendimento mais antigo
+          primeiro.
+        </p>
+      ) : null}
+
       {list.length === 0 ? (
         <EmptyState
           title={
@@ -217,14 +270,18 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
               ? 'Nenhum cliente ainda'
               : filter === 'birthday_month' && !q.trim()
                 ? 'Ninguém faz aniversário este mês'
-                : 'Nenhum cliente neste filtro'
+                : isLabelFilter(filter) && !q.trim()
+                  ? 'Ninguém com esta etiqueta'
+                  : 'Nenhum cliente neste filtro'
           }
           description={
             emptyAll
               ? `Os contatos aparecem aqui quando chegam pelo ${channel} ou são marcados na agenda.`
               : filter === 'birthday_month' && !q.trim()
                 ? 'O aniversário entra pela ficha do contato ou em «Seus dados», na página da cliente.'
-                : 'Tente outro filtro ou limpe a busca.'
+                : isLabelFilter(filter) && !q.trim()
+                  ? 'As etiquetas saem das marcações com presença registrada na Agenda.'
+                  : 'Tente outro filtro ou limpe a busca.'
           }
         />
       ) : (
@@ -233,7 +290,9 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
             const label = contactLabel(c)
             const active = c.id === activeContactId
             const visit =
-              filter === 'birthday_month' && c.birthday
+              isLabelFilter(filter)
+                ? { text: labelRowLine(c, timeZone), next: false }
+                : filter === 'birthday_month' && c.birthday
                 ? { text: birthdayLine(c.birthday, c.offersAccepted === true, todayDay), next: false }
                 : c.nextVisit !== undefined || c.lastVisit !== undefined
                   ? visitLine(c, timeZone)

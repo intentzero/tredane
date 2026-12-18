@@ -180,6 +180,75 @@ describe('summarizeContactProfile', () => {
   })
 })
 
+describe('DEC-281 (vi): «Sem voltar há 60 dias»', () => {
+  const r = PROFILE_LABEL_RULES.semVoltar
+  const has = (visits: ProfileVisit[]) =>
+    summarizeContactProfile({ nowMs: NOW, teamSex: null, reschedules: [], visits }).labels.some(
+      (l) => l.id === 'semVoltar',
+    )
+
+  it('no limite sim, um dia antes não', () => {
+    expect(has([visit({ startsAt: NOW - r.minDays * DAY })])).toBe(true)
+    expect(has([visit({ startsAt: NOW - (r.minDays - 1) * DAY })])).toBe(false)
+  })
+
+  it('diz há quantos dias foi a última visita, e conta a mais recente', () => {
+    const p = summarizeContactProfile({
+      nowMs: NOW,
+      teamSex: null,
+      reschedules: [],
+      visits: [visit({ startsAt: NOW - 200 * DAY }), visit({ startsAt: NOW - 61 * DAY })],
+    })
+    expect(p.labels).toContainEqual({ id: 'semVoltar', text: 'Sem voltar há 60 dias', reason: 'Última visita há 61 dias' })
+  })
+
+  it('não aparece com um horário marcado à frente', () => {
+    const old = visit({ startsAt: NOW - 90 * DAY })
+    expect(has([old, visit({ attendance: null, startsAt: NOW + DAY })])).toBe(false)
+    const p = summarizeContactProfile({
+      nowMs: NOW,
+      teamSex: null,
+      reschedules: [],
+      visits: [old, visit({ attendance: null, startsAt: NOW + 3 * DAY }), visit({ attendance: null, startsAt: NOW + DAY })],
+    })
+    expect(p.nextAppointmentAt).toBe(NOW + DAY)
+  })
+
+  it('quem nunca compareceu não tem a etiqueta; falta, cancelado e horário passado sem registo não contam como visita', () => {
+    expect(has([])).toBe(false)
+    expect(
+      has([
+        visit({ attendance: 'no_show', startsAt: NOW - 90 * DAY }),
+        visit({ status: 'cancelled', attendance: null, startsAt: NOW - 90 * DAY }),
+        visit({ attendance: null, startsAt: NOW - 90 * DAY }),
+      ]),
+    ).toBe(false)
+  })
+
+  it('horário futuro cancelado não segura a etiqueta', () => {
+    expect(
+      has([
+        visit({ startsAt: NOW - 90 * DAY }),
+        visit({ status: 'cancelled', attendance: null, startsAt: NOW + DAY, changeReason: 'contato_desistiu' }),
+      ]),
+    ).toBe(true)
+  })
+
+  it('profileLabels sem o instante não a calcula', () => {
+    expect(
+      profileLabels({
+        booked: 1,
+        attended: 1,
+        noShows: 0,
+        cancelledByContact: 0,
+        rescheduledByContact: 0,
+        lastAttendedAt: 0,
+        nextAppointmentAt: null,
+      }).map((l) => l.id),
+    ).toEqual([])
+  })
+})
+
 describe('DEC-281 (ii): cancelar e remarcar contam pelo motivo', () => {
   const team = 'user_equipe'
   const cancelledVisit = (actor: string, reason: string) =>
