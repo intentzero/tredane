@@ -1,5 +1,12 @@
 # Histórico do design
 
+## 17/12/2026 — Mocks do celular redesenhados a partir do staging (DEC-361)
+
+- `mobile/InicioFilaUnica.dc.html` (M-109): saudação em Fraunces com o boneco, cartão «Seu dia» com anel e linha do tempo («agora»), «Só você resolve» com fila de três linhas e «Ver todas (N)», cartão dos sete dias e a barra Início · Conversas · Agendar (lima) · Agenda · Clientes.
+- `mobile/ConversasListaCalma.dc.html` (M-110): cabeçalho com seletor de clínica, busca e avatar; título «Conversas» (DEC-361), campo «Buscar nome ou telefone», filtros de 44 px com contagem e as faixas «Sem responsável» e «Esperam sua resposta».
+- `mobile/Agenda.dc.html` (M-06): Dia com o título «Hoje», «ao vivo», seletor Dia | Semana, pontos de navegação e a linha de «agora»; `mobile/Semana.dc.html` (M-13): três dias à vista com a régua dos sete dias e a linha de «agora».
+- Folha de trabalho `#FBF9FE` sobre o chão lilás, cartões com e1 e a barra flutuante do celular. Só tokens; `check_mocks.py` e `check_contrast.py` passam; previews M-109, M-110, M-06 e M-13 refeitos. Não redesenhados: M-96 e M-130 (divergências no README).
+
 ## 17/12/2026 — Horário da clínica redesenhado (DEC-360)
 
 - `mobile/Horarios.dc.html` (M-17): «Toda semana» em sete linhas sem datas, resumo numa linha, «Feriados e folgas» e «Quem segue este horário» em cartões, aviso «Horário de sábado salvo · Desfazer» (prop `toast`) e a barra Início · Conversas · Agendar · Agenda · Clientes (DEC-334).

@@ -7,7 +7,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 
 type Props = {
@@ -52,12 +52,50 @@ function Frame({
 
 /** Só para o que está a caminho: o texto termina em «…». Um fim (erro, rota inválida) usa um dos estados abaixo. */
 export function LoadingState({ label = 'Carregando…' }: { label?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  // DEC-359 (iii): a roda segue um relógio comum; um carregando que substitui outro não a recomeça.
+  const [spinDelay] = useState(spinPhaseDelay)
+  const [shown, setShown] = useState(label)
+  useLayoutEffect(() => {
+    const parent = ref.current?.parentElement ?? null
+    // Mesmo lugar, mesmo commit (ou quase): é o mesmo carregamento, guarda o texto do primeiro.
+    const prev = lastLoader
+    const inherited =
+      prev && parent && prev.parent === parent && now() - prev.at <= CHAIN_MS ? prev.label : null
+    if (inherited && inherited !== label) setShown(inherited)
+    else setShown(label)
+    const chainLabel = inherited ?? label
+    return () => {
+      lastLoader = { parent, label: chainLabel, at: now() }
+    }
+  }, [label])
   return (
-    <div className="panel-status" role="status" aria-live="polite" aria-busy="true">
-      <LoaderCircle className="panel-spin" aria-hidden="true" size={28} strokeWidth={2} />
-      <p className="panel-status-desc">{label}</p>
+    <div ref={ref} className="panel-status" role="status" aria-live="polite" aria-busy="true">
+      <LoaderCircle
+        className="panel-spin"
+        aria-hidden="true"
+        size={28}
+        strokeWidth={2}
+        style={{ animationDelay: spinDelay }}
+      />
+      <p className="panel-status-desc">{shown}</p>
     </div>
   )
+}
+
+/** Duração de uma volta de `.panel-spin` (panel.css). */
+const SPIN_MS = 900
+/** Um carregando que monta até este tempo depois de outro sair no mesmo lugar continua-o. */
+const CHAIN_MS = 120
+let lastLoader: { parent: Element | null; label: string; at: number } | null = null
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+function spinPhaseDelay(): string {
+  return `-${Math.round(now() % SPIN_MS)}ms`
+}
+
+/** Só para testes: esquece o último carregando. */
+export function resetLoadingChainForTests(): void {
+  lastLoader = null
 }
 
 export function EmptyState(props: Props) {

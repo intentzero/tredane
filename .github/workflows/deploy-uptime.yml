@@ -1,0 +1,77 @@
+# Deploy da página de estado e vigia externo (`tredane-uptime`, DEC-355, Proposto).
+# Worker à parte do painel/API: configuração em uptime/wrangler.jsonc, código em src/uptime/.
+# Só produção (vigia a produção). Manual: npx wrangler deploy --config uptime/wrangler.jsonc
+name: Deploy uptime
+run-name: Deploy uptime · ${{ inputs.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref ou SHA a publicar (só aceita commits contidos em main)
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-uptime
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy tredane-uptime
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Guard (só main)
+        env:
+          WORKFLOW_REF: ${{ github.ref }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          if [ "$WORKFLOW_REF" != "refs/heads/main" ]; then
+            echo "::error::Dispare o workflow de main (Use workflow from: main). Atual: $WORKFLOW_REF"
+            exit 1
+          fi
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$sha" refs/remotes/origin/main; then
+            echo "::error::Recusado: $sha ($INPUT_REF) não está em main."
+            exit 1
+          fi
+          echo "Guard OK: $sha está contido em origin/main."
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Testes do vigia
+        run: npx vitest run src/uptime
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID ausentes no environment 'production'."
+            exit 1
+          fi
+          npx wrangler deploy --config uptime/wrangler.jsonc 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+      - name: Verificar a página
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS -m 10 https://status.tredane.com/status.json; then echo; exit 0; fi
+            echo "tentativa $i: a página ainda não responde (o domínio pode demorar a propagar)"; sleep 20
+          done
+          echo "::warning::status.tredane.com ainda não responde; confira o domínio no painel da Cloudflare."
