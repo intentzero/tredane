@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClinicConfigSnapshot, ClinicService, PanelApi } from '../../api'
 import { navigatePanel } from '../../routes'
@@ -53,6 +54,23 @@ const form = (snap: ClinicConfigSnapshot, a: ReturnType<typeof api>) => (
   <ServiceForm tenantId="t" entityId="novo" snap={snap} api={a as unknown as PanelApi} generation={1} onSaved={async () => {}} />
 )
 
+/**
+ * Guardado o primeiro serviço pelo passo rápido, segue-se para o passo que falta, seja qual for a
+ * resposta a «Onde acontece?» (a escolha das salas não pode decidir para onde se vai).
+ */
+async function continuesToNextStep(
+  rerender: (ui: ReactElement) => void,
+  resources: Res[],
+  a: ReturnType<typeof api>,
+) {
+  expect(navigatePanel).not.toHaveBeenCalled()
+  rerender(form(newClinic(resources, [saved('Peeling')]), a))
+  await waitFor(() =>
+    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'whatsapp' })),
+  )
+  expect(navigatePanel).not.toHaveBeenCalledWith(expect.objectContaining({ section: 'servicos' }))
+}
+
 describe('Primeiro serviço: nome, duração e preço, o resto à vista', () => {
   it('guarda com o padrão à vista e só depois de o servidor devolver o serviço segue para o passo que falta', async () => {
     const a = api()
@@ -106,7 +124,8 @@ describe('Primeiro serviço: nome, duração e preço, o resto à vista', () => 
 
   it('com salas ativas, pergunta onde acontece sem nada escolhido e só guarda depois da escolha (DEC-364 (ii))', async () => {
     const a = api()
-    render(form(newClinic([pro('p1', 'Ana'), room('r2', 'Sala 2'), room('r1', 'Sala 1'), room('r3', 'Antiga', false)]), a))
+    const rooms = [pro('p1', 'Ana'), room('r2', 'Sala 2'), room('r1', 'Sala 1'), room('r3', 'Antiga', false)]
+    const { rerender } = render(form(newClinic(rooms), a))
     const where = screen.getByRole('group', { name: 'Onde acontece' })
     const chips = [...where.querySelectorAll('button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')])
     expect(chips).toEqual([
@@ -125,17 +144,20 @@ describe('Primeiro serviço: nome, duração e preço, o resto à vista', () => 
     await waitFor(() => expect(a.upsertService).toHaveBeenCalled())
     const body = (a.upsertService.mock.calls as unknown[][])[0]![1] as Record<string, unknown>
     expect(body.roomRequirement).toEqual({ mode: 'rooms', resourceIds: ['r2'] })
+    await continuesToNextStep(rerender, rooms, a)
   })
 
   it('com salas, «Sem espaço definido» também vale', async () => {
     const a = api()
-    render(form(newClinic([pro('p1', 'Ana'), room('r1', 'Sala 1')]), a))
+    const rooms = [pro('p1', 'Ana'), room('r1', 'Sala 1')]
+    const { rerender } = render(form(newClinic(rooms), a))
     fireEvent.change(screen.getByLabelText(/Nome, como o cliente pede/), { target: { value: 'Avaliação' } })
     fireEvent.click(screen.getByRole('button', { name: 'Sem espaço definido' }))
     fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
     await waitFor(() => expect(a.upsertService).toHaveBeenCalled())
     const body = (a.upsertService.mock.calls as unknown[][])[0]![1] as Record<string, unknown>
     expect(body.roomRequirement).toEqual({ mode: 'none' })
+    await continuesToNextStep(rerender, rooms, a)
   })
 
   it('com salas, «Mais opções» leva a escolha para a ficha completa', () => {
