@@ -121,7 +121,7 @@ describe('Agenda — o horário aberto no Dia do desktop (DEC-372 (1))', () => {
     expect(panel.getAttribute('tabindex')).toBe('-1')
     expect(panel.closest('.agenda-dayfoot')).toBeTruthy()
     // Nada por cima: nem o painel fixo nem a coluna do mês.
-    expect(document.querySelector('.agenda-panel')).toBeNull()
+    expect(document.querySelector('.detail-drawer')).toBeNull()
     expect(screen.queryByRole('complementary', { name: 'Contexto da agenda' })).toBeNull()
     expect(screen.getByRole('heading', { name: /Precisa de você/ })).toBeTruthy()
   })
@@ -164,18 +164,41 @@ describe('Agenda — o horário aberto no Dia do desktop (DEC-372 (1))', () => {
     )
   })
 
-  it('na Semana o horário continua no painel ao lado (a Semana não muda)', async () => {
+  it('na Semana o horário abre na gaveta comum do detalhe (DEC-372 (3))', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" openId="a1" />)
-    const panel = await screen.findByRole('complementary', { name: 'Marcação' })
+    const panel = await screen.findByRole('dialog', { name: 'Marcação' })
+    expect(panel.classList.contains('detail-drawer')).toBe(true)
+    expect(panel.getAttribute('aria-modal')).toBeNull()
     expect(await within(panel).findByRole('button', { name: 'Fechar marcação' })).toBeTruthy()
     expect(screen.getByRole('complementary', { name: 'Contexto da agenda' })).toBeTruthy()
+  })
+
+  it('na Semana, Esc fecha a gaveta e devolve o foco ao bloco que a abriu', async () => {
+    // Uma profissional só: a Semana é a grade de horas, com um bloco por marcação (DEC-270).
+    const api = mockApi() as unknown as Record<string, unknown>
+    api.getClinicConfig = vi.fn(async () => ({
+      resources: [{ id: 'p_paula', kind: 'professional', name: 'Dra. Paula', active: true }],
+    }))
+    const view = render(<AgendaDayWeek tenantId="t" api={api as unknown as PanelApi} generation={1} view="week" />)
+    const block = await screen.findByLabelText(/^09:00, Laura Pires/)
+    block.focus()
+    fireEvent.click(block)
+    expect(navigatePanel).toHaveBeenLastCalledWith(expect.objectContaining({ section: 'compromisso', appointmentId: 'a1' }))
+    view.rerender(<AgendaDayWeek tenantId="t" api={api as unknown as PanelApi} generation={1} view="week" openId="a1" />)
+    const panel = await screen.findByRole('dialog', { name: 'Marcação' })
+    await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(navigatePanel).toHaveBeenLastCalledWith(expect.objectContaining({ area: 'agenda', section: 'semana' }))
+    view.rerender(<AgendaDayWeek tenantId="t" api={api as unknown as PanelApi} generation={1} view="week" />)
+    expect(screen.queryByRole('dialog', { name: 'Marcação' })).toBeNull()
+    expect(document.activeElement).toBe(block)
   })
 
   it('abaixo de 1280 px não há painel por cima', async () => {
     wideScreen = false
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a1" />)
     await waitFor(() => expect(dayView()).toBeTruthy())
-    expect(screen.queryByRole('complementary', { name: 'Marcação' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Marcação' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Horário' })).toBeNull()
   })
 })
