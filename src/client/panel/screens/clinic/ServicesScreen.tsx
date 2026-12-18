@@ -31,6 +31,8 @@ import {
   parsePriceToCents,
 } from './format'
 import { MoneyField } from './MoneyField'
+import { ServiceQuickStart } from './ServiceQuickStart'
+import { afterServiceSaved, nextSetupStep } from './setupSteps'
 import { friendlyError } from '../../copy/errors'
 import { useClinicPanelCloseGuard } from './ClinicPanel'
 import { DeleteServiceDialog } from './ResourceLifecycleDialogs'
@@ -376,6 +378,18 @@ export function ServiceForm({
   )
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  // Primeiro serviço da clínica: só nome, duração e preço; o resto com um padrão à vista.
+  const firstService = !existing && snap.services.length === 0
+  const [fullForm, setFullForm] = useState(false)
+  const quick = firstService && !fullForm
+  const [continueAfterSave, setContinueAfterSave] = useState(false)
+  const quickRooms = rooms
+    .filter((r) => r.active)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  const quickSpace: { space: 'none' | 'rooms'; roomIds: string[] } =
+    quickRooms.length > 0
+      ? { space: 'rooms', roomIds: quickRooms.map((r) => r.id) }
+      : { space: 'none', roomIds: [] }
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -604,10 +618,23 @@ export function ServiceForm({
     id: 'intervalo' | 'horas' | 'explicacao' | 'equipamento',
   ) => setOpenRule((cur) => (cur === id ? null : id))
 
-  async function save() {
+  useEffect(() => {
+    if (!continueAfterSave || !snap.services.some((s) => s.active)) return
+    // Para onde ir decide-o o snapshot que o servidor devolveu, não a previsão do rótulo.
+    const step = nextSetupStep(snap, 'servicos')
+    navigatePanel(
+      step
+        ? { kind: 'area', area: 'clinica', tenantId, section: step.section, entityId: step.entityId }
+        : { kind: 'area', area: 'clinica', tenantId, section: 'servicos' },
+    )
+  }, [continueAfterSave, snap, tenantId])
+
+  async function save(where?: { space: 'none' | 'rooms'; roomIds: string[] }) {
     setFormError(null)
     setSpaceError(null)
-    if (space === 'unset' || (space === 'rooms' && roomIds.length === 0)) {
+    const space_ = where?.space ?? space
+    const roomIds_ = where?.roomIds ?? roomIds
+    if (space_ === 'unset' || (space_ === 'rooms' && roomIds_.length === 0)) {
       setSpaceError('Escolha uma ou mais salas, ou Sem espaço definido. O que você digitou continua aqui.')
       return
     }
@@ -624,7 +651,7 @@ export function ServiceForm({
       active,
       professionalIds: proIds,
       roomRequirement:
-        space === 'none' ? { mode: 'none' } : { mode: 'rooms', resourceIds: roomIds },
+        space_ === 'none' ? { mode: 'none' } : { mode: 'rooms', resourceIds: roomIds_ },
       equipmentResourceId: equipmentId,
       // DEC-180: sinal é global em Recebimento — preserva o espelho do serviço.
       requiresSignal: existing?.requiresSignal ?? false,
@@ -779,7 +806,9 @@ export function ServiceForm({
       }
       await onSaved()
       dirtyRef.current = false
-      navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
+      // Do primeiro serviço segue-se para o passo que falta, quando o snapshot já o tiver.
+      if (where) setContinueAfterSave(true)
+      else navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
     } catch (err) {
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
       // Falha não apaga o formulário (critério #28).
@@ -792,6 +821,54 @@ export function ServiceForm({
   }
 
   const serviceCount = snap.services.length
+
+  if (quick || continueAfterSave) {
+    const next = nextSetupStep(afterServiceSaved(snap), 'servicos')
+    return (
+      <div className="clinic-stack clinic-form">
+        <header className="clinic-page-head clinic-desktop-hide">
+          <Button
+            className="panel-icon-btn"
+            aria-label="Voltar"
+            onPress={() => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })}
+          >
+            ‹
+          </Button>
+          <div className="clinic-page-head-copy">
+            <h1 className="panel-title">Serviços</h1>
+            <span className="panel-subtitle">Clínica</span>
+          </div>
+        </header>
+        <ServiceQuickStart
+          name={name}
+          onName={setName}
+          duration={duration}
+          onDuration={setDuration}
+          price={price}
+          onPrice={setPrice}
+          who={professionals.length > 0 ? professionals.map((p) => p.name).join(', ') : 'Ninguém ainda'}
+          where={
+            quickRooms.length === 0
+              ? 'Sem sala definida'
+              : quickRooms.length === 1
+                ? quickRooms[0]!.name
+                : `Qualquer sala livre (${quickRooms.length})`
+          }
+          buffer={buffer}
+          saving={saving || continueAfterSave}
+          error={formError}
+          nextLabel={next?.label}
+          onSave={() => void save(quickSpace)}
+          onMore={() => {
+            // A ficha completa abre com o padrão que estava à vista, já escolhido.
+            setSpace(quickSpace.space)
+            setRoomIds(quickSpace.roomIds)
+            setFullForm(true)
+          }}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="clinic-form clinic-form--dock">

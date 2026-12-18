@@ -37,11 +37,11 @@ export function ProfessionalQuickStart({
   const nameOk = name.trim() !== ''
 
   return (
-    <section className="pro-quick" aria-labelledby="pro-quick-t">
-      <h2 id="pro-quick-t" className="pro-quick-title">
+    <section className="setup-quick" aria-labelledby="pro-quick-t">
+      <h2 id="pro-quick-t" className="setup-quick-title">
         Quem atende os clientes?
       </h2>
-      <p className="pro-quick-lede">
+      <p className="setup-quick-lede">
         Cada pessoa ganha uma linha na agenda e segue o horário da clínica. Dá para mudar por
         pessoa depois.
       </p>
@@ -77,7 +77,7 @@ export function ProfessionalQuickStart({
         <h3 className="pro-quick-invite-title">
           {who === 'me' ? 'Mais alguém atende?' : 'Quem atende?'}
         </h3>
-        <p className="pro-quick-lede">
+        <p className="setup-quick-lede">
           Convide a pessoa em Equipe. Depois de ela aceitar, abra a ficha dela em «Também executa
           serviços…», no ⋮ do membro.
         </p>
@@ -94,7 +94,7 @@ export function ProfessionalQuickStart({
         </p>
       ) : null}
 
-      <div className="pro-quick-actions">
+      <div className="setup-quick-actions">
         {who === 'me' ? (
           <Button
             className="panel-btn panel-btn-primary"
@@ -111,7 +111,7 @@ export function ProfessionalQuickStart({
         {who === 'me' && nextLabel ? (
           <span className="setup-next">A seguir: {nextLabel.toLowerCase()}</span>
         ) : null}
-        <Button className="panel-link-btn pro-quick-full" onPress={onFullForm}>
+        <Button className="panel-link-btn setup-quick-full" onPress={onFullForm}>
           Preencher a ficha completa
         </Button>
       </div>

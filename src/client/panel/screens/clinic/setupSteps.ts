@@ -150,3 +150,22 @@ export function afterProfessionalSaved(
     },
   }
 }
+
+/**
+ * Como fica a prontidão logo depois de guardar o primeiro serviço com o padrão do passo rápido
+ * (todas as profissionais ativas; sem sala, ou qualquer sala ativa), para dizer «A seguir: …»
+ * antes de guardar. Esse padrão nunca deixa sala em falta. Como em `afterClinicHoursSaved`, só
+ * serve o rótulo.
+ */
+export function afterServiceSaved(
+  snap: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>,
+): Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'> {
+  return {
+    weeklyWindows: snap.weeklyWindows,
+    readiness: {
+      ...snap.readiness,
+      counts: { ...snap.readiness.counts, servicesActive: snap.readiness.counts.servicesActive + 1 },
+      missing: snap.readiness.missing.filter((m) => m !== 'service'),
+    },
+  }
+}

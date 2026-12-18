@@ -28241,13 +28241,13 @@ button.quem-e-photo {
 /* ====== PRIMEIRA PROFISSIONAL (proposta do passo «Quem atende», Paulo 17/12/2026) ======
  * «Eu atendo» ou «Só outras pessoas» em cartões de escolha; outra pessoa é convidada em
  * Equipe primeiro (DEC-204), num cartão à parte. */
-.pro-quick {
+.setup-quick {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.pro-quick-title {
+.setup-quick-title {
   margin: 0;
   font-family: var(--font-family-display);
   font-size: var(--font-size-headline);
@@ -28256,7 +28256,7 @@ button.quem-e-photo {
   color: var(--color-text-primary);
 }
 
-.pro-quick-lede {
+.setup-quick-lede {
   margin: calc(-1 * var(--space-2)) 0 0;
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
@@ -28314,7 +28314,7 @@ button.quem-e-photo {
   outline-offset: var(--size-focus-ring-offset);
 }
 
-.pro-quick-actions {
+.setup-quick-actions {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -28339,7 +28339,7 @@ button.quem-e-photo {
   box-shadow: var(--elevation-e1);
 }
 
-.pro-quick-invite .pro-quick-lede {
+.pro-quick-invite .setup-quick-lede {
   margin: 0;
 }
 
@@ -28355,7 +28355,78 @@ button.quem-e-photo {
   align-self: flex-start;
 }
 
-.pro-quick-full {
+.setup-quick-full {
   align-self: center;
 }
 /* ====== PRIMEIRA PROFISSIONAL: FIM ====== */
+
+/* ====== PRIMEIRO SERVIÇO (proposta do passo «Primeiro serviço», Paulo 17/12/2026) ======
+ * Nome, duração e preço; o resto com o padrão à vista num cartão, e «Mais opções» abre a ficha. */
+.svc-quick-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.svc-quick-defaults {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.svc-quick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.svc-quick-row + .svc-quick-row,
+.svc-quick-more {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.svc-quick-row span {
+  color: var(--color-text-secondary);
+}
+
+.svc-quick-row strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  text-align: end;
+}
+
+.svc-quick-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0;
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  color: var(--color-primary-base);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+
+.svc-quick-more[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(-1 * var(--size-focus-ring-width));
+}
+/* ====== PRIMEIRO SERVIÇO: FIM ====== */
