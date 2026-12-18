@@ -2,7 +2,7 @@
  * TEL-09 WhatsApp — M-19 / M-23 / M-24 / M-25 / M-26 (#31 / DEC-009 / REQ-051).
  * Embedded Signup: synthetic (fixtures) em META_MODE≠live; live = FB SDK v4.
  */
-import { Check, ChevronLeft, History, Repeat, Unplug } from 'lucide-react'
+import { Check, ChevronLeft, History, Repeat, Smartphone, Unplug, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import type { PanelApi, WhatsappConnection, WhatsappSignupPurpose } from '../../../api'
@@ -28,7 +28,7 @@ import {
 function embeddedSignupUserMessage(kind: EmbeddedSignupErrorKind): string {
   switch (kind) {
     case 'cancelled':
-      return 'A conexão não terminou. Se parou por falta de Facebook ou porque o número já usa WhatsApp, veja «O número já usa WhatsApp?» acima. Pode tentar de novo quando quiser.'
+      return 'A conexão não terminou. Se parou por falta de Facebook ou porque o número já usa WhatsApp, veja «O número já usa WhatsApp no celular?» acima. Pode tentar de novo quando quiser.'
     case 'missing_phone':
       return 'Essa conta do Facebook não tem número de WhatsApp. Escolha ou crie um número e tente de novo.'
     case 'missing_code':
@@ -56,6 +56,8 @@ type Props = {
   clinicName: string
   /** Papel na clínica ativa; o botão de staging dev-sync só aparece ao dono. */
   isOwner?: boolean
+  /** A agenda já está configurada (serviço, profissional, horário e sala): a equipe já marca. */
+  agendaReady?: boolean
 }
 
 async function runEmbeddedSignup(
@@ -139,6 +141,7 @@ export function WhatsappScreen({
   mode,
   clinicName,
   isOwner = false,
+  agendaReady = false,
 }: Props) {
   const { conn, error, detail, loading, reload, setConn } = useWhatsapp(
     api,
@@ -402,26 +405,50 @@ export function WhatsappScreen({
 
   // main: disconnected / connected / interrupted
   if (conn.status === 'disconnected') {
+    // DEC-365: o que ter à mão antes de começar, os passos e o botão sempre à vista, que diz
+    // «Conectando…» enquanto a janela da Meta está aberta.
     return (
-      <div className="clinic-stack whatsapp-stack">
-        <Banner tone="info" title="Conectar WhatsApp">
-          <p>
-            Você vai entrar com uma conta pessoal do Facebook. Ela só serve para
-            administrar o WhatsApp da clínica: os clientes não veem nada do
-            Facebook. Se a clínica ainda não tem conta empresarial na Meta, ela é
-            criada neste passo. O Tredane não vê a sua senha.
+      <div className="clinic-stack whatsapp-stack wa-connect">
+        {agendaReady ? (
+          <p className="wa-connect-ready">
+            <Check size={16} aria-hidden />A agenda já aceita marcações feitas pela equipe.
           </p>
-          <ol className="whatsapp-steps">
-            <li>Entre com o seu Facebook.</li>
-            <li>Escolha o número de WhatsApp da clínica ou cadastre um.</li>
-            <li>
-              Digite o código que chega por SMS ou ligação. As mensagens começam a
-              chegar aqui.
-            </li>
-          </ol>
-        </Banner>
+        ) : null}
+        <div className="wa-connect-head">
+          <h2 className="setup-quick-title">Conecte o WhatsApp da clínica</h2>
+          <p className="setup-quick-lede">
+            É por este número que os clientes falam com a clínica. Sem ele, nenhuma conversa chega.
+          </p>
+        </div>
+        <section className="wa-connect-have" aria-labelledby="wa-have-t">
+          <h3 id="wa-have-t" className="wa-connect-eyebrow">
+            Tenha à mão
+          </h3>
+          <div className="wa-connect-item">
+            <UserRound size={22} aria-hidden />
+            <div>
+              <strong>Sua conta do Facebook</strong>
+              <span>
+                Só administra o número: os clientes não veem nada dela e o Tredane não vê a sua
+                senha. Se a clínica ainda não tem conta empresarial na Meta, ela é criada neste passo.
+              </span>
+            </div>
+          </div>
+          <div className="wa-connect-item">
+            <Smartphone size={22} aria-hidden />
+            <div>
+              <strong>O aparelho com o número da clínica</strong>
+              <span>Chega um código por SMS ou ligação.</span>
+            </div>
+          </div>
+        </section>
+        <ol className="wa-connect-steps">
+          <li>Entre com o seu Facebook</li>
+          <li>Escolha o número da clínica ou cadastre um</li>
+          <li>Digite o código e volte para cá</li>
+        </ol>
         <details className="clinic-details">
-          <summary>O número já usa WhatsApp?</summary>
+          <summary>O número já usa WhatsApp no celular?</summary>
           <ul className="whatsapp-bullets">
             <li>
               No app WhatsApp Business: antes de conectar, apague a conta de
@@ -441,19 +468,27 @@ export function WhatsappScreen({
         {conn.metaMode === 'synthetic' ? (
           <TestOnly note="Esta conexão é simulada e não usa um número real." />
         ) : null}
-        {actionError ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="alert">
-            {actionError}
-          </p>
-        ) : null}
-        <Button
-          className="panel-btn-primary"
-          isDisabled={busy}
-          onPress={() => void onConnect('connect')}
-        >
-          Conectar WhatsApp
-        </Button>
         {devSync}
+        <div className="wa-connect-bar">
+          {actionError ? (
+            <p className="clinic-footnote clinic-footnote-warn" role="alert">
+              {actionError}
+            </p>
+          ) : null}
+          <Button
+            className="panel-btn panel-btn-primary"
+            isDisabled={busy}
+            onPress={() => void onConnect('connect')}
+          >
+            {busy ? 'Conectando…' : 'Conectar WhatsApp'}
+          </Button>
+          <p className="wa-connect-hint" aria-live="polite">
+            {busy
+              ? 'Termine na janela da Meta. Se a fechar antes do fim, o botão volta.'
+              : 'Abre uma janela da Meta. Você volta para cá no fim.'}
+          </p>
+        </div>
+        <div className="panel-sticky-clearance" aria-hidden="true" />
       </div>
     )
   }

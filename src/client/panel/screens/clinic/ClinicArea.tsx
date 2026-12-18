@@ -328,6 +328,7 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
           mode={mode}
           clinicName={clinicName}
           isOwner={isOwner}
+          agendaReady={snap?.readiness.agendaConfigured ?? false}
         />,
       ),
     )
