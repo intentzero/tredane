@@ -104,17 +104,47 @@ describe('Primeiro serviço: nome, duração e preço, o resto à vista', () => 
     )
   })
 
-  it('com salas ativas, a marcação ocupa qualquer uma livre', async () => {
+  it('com salas ativas, pergunta onde acontece sem nada escolhido e só guarda depois da escolha (DEC-364 (ii))', async () => {
     const a = api()
     render(form(newClinic([pro('p1', 'Ana'), room('r2', 'Sala 2'), room('r1', 'Sala 1'), room('r3', 'Antiga', false)]), a))
-    expect(screen.getByRole('region', { name: 'O que já fica definido' }).textContent).toContain(
-      'Qualquer sala livre (2)',
-    )
+    const where = screen.getByRole('group', { name: 'Onde acontece' })
+    const chips = [...where.querySelectorAll('button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')])
+    expect(chips).toEqual([
+      ['Sem espaço definido', 'false'],
+      ['Sala 1', 'false'],
+      ['Sala 2', 'false'],
+    ])
+    expect(screen.getByRole('region', { name: 'O que já fica definido' }).textContent).not.toContain('Onde acontece')
     fireEvent.change(screen.getByLabelText(/Nome, como o cliente pede/), { target: { value: 'Peeling' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    expect(await screen.findByText(/Escolha uma ou mais salas, ou Sem espaço definido/)).toBeTruthy()
+    expect(a.upsertService).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sala 2' }))
+    expect(screen.queryByText(/Escolha uma ou mais salas/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
     await waitFor(() => expect(a.upsertService).toHaveBeenCalled())
     const body = (a.upsertService.mock.calls as unknown[][])[0]![1] as Record<string, unknown>
-    expect(body.roomRequirement).toEqual({ mode: 'rooms', resourceIds: ['r1', 'r2'] })
+    expect(body.roomRequirement).toEqual({ mode: 'rooms', resourceIds: ['r2'] })
+  })
+
+  it('com salas, «Sem espaço definido» também vale', async () => {
+    const a = api()
+    render(form(newClinic([pro('p1', 'Ana'), room('r1', 'Sala 1')]), a))
+    fireEvent.change(screen.getByLabelText(/Nome, como o cliente pede/), { target: { value: 'Avaliação' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sem espaço definido' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    await waitFor(() => expect(a.upsertService).toHaveBeenCalled())
+    const body = (a.upsertService.mock.calls as unknown[][])[0]![1] as Record<string, unknown>
+    expect(body.roomRequirement).toEqual({ mode: 'none' })
+  })
+
+  it('com salas, «Mais opções» leva a escolha para a ficha completa', () => {
+    render(form(newClinic([pro('p1', 'Ana'), room('r1', 'Sala 1'), room('r2', 'Sala 2')]), api()))
+    fireEvent.click(screen.getByRole('button', { name: 'Sala 1' }))
+    fireEvent.click(screen.getByRole('button', { name: /Mais opções/ }))
+    expect(screen.queryByRole('heading', { name: 'Qual é o primeiro serviço?' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Sala 1' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Sala 2' }).getAttribute('aria-pressed')).toBe('false')
   })
 
   it('sem nome não guarda', () => {

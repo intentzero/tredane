@@ -29153,3 +29153,25 @@ button.quem-e-photo {
     flex: none;
   }
 }
+
+/* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE (DEC-364 (ii), Paulo 18/12/2026) ======
+ * Com salas, o primeiro serviço pergunta onde acontece, com as mesmas etiquetas da ficha
+ * completa (`ServiceRoomChoice`); sem salas, fica «Sem sala definida» na lista do que já vale. */
+.svc-quick-where {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.svc-quick-where > p {
+  margin: 0;
+}
+
+.svc-quick-where-title {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+/* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE: FIM ====== */

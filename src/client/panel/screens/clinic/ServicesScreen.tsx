@@ -33,6 +33,7 @@ import {
 } from './format'
 import { MoneyField } from './MoneyField'
 import { ServiceQuickStart } from './ServiceQuickStart'
+import { ServiceRoomChoice } from './ServiceRoomChoice'
 import { afterServiceSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { friendlyError } from '../../copy/errors'
 import { useClinicPanelCloseGuard } from './ClinicPanel'
@@ -394,10 +395,8 @@ export function ServiceForm({
   const quickRooms = rooms
     .filter((r) => r.active)
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-  const quickSpace: { space: 'none' | 'rooms'; roomIds: string[] } =
-    quickRooms.length > 0
-      ? { space: 'rooms', roomIds: quickRooms.map((r) => r.id) }
-      : { space: 'none', roomIds: [] }
+  // DEC-364 (ii): sem salas, o primeiro serviço fica «Sem sala definida»; com salas, pergunta-se.
+  const quickAsksRooms = quickRooms.length > 0
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -856,22 +855,33 @@ export function ServiceForm({
           price={price}
           onPrice={setPrice}
           who={professionals.length > 0 ? professionals.map((p) => p.name).join(', ') : 'Ninguém ainda'}
-          where={
-            quickRooms.length === 0
-              ? 'Sem sala definida'
-              : quickRooms.length === 1
-                ? quickRooms[0]!.name
-                : `Qualquer sala livre (${quickRooms.length})`
+          where="Sem sala definida"
+          whereChoice={
+            quickAsksRooms ? (
+              <ServiceRoomChoice
+                rooms={quickRooms}
+                space={space}
+                roomIds={roomIds}
+                onChange={(nextSpace, nextIds) => {
+                  setSpaceError(null)
+                  setSpace(nextSpace)
+                  setRoomIds(nextIds)
+                }}
+              />
+            ) : undefined
           }
+          whereError={spaceError}
           buffer={buffer}
           saving={saving || continueAfterSave}
           error={formError}
           nextLabel={nextLabel}
-          onSave={() => void save(quickSpace)}
+          onSave={() => void save(quickAsksRooms ? undefined : { space: 'none', roomIds: [] })}
           onMore={() => {
-            // A ficha completa abre com o padrão que estava à vista, já escolhido.
-            setSpace(quickSpace.space)
-            setRoomIds(quickSpace.roomIds)
+            // A ficha completa abre com o que já se escolheu aqui; sem salas, «Sem espaço definido».
+            if (!quickAsksRooms) {
+              setSpace('none')
+              setRoomIds([])
+            }
             setFullForm(true)
           }}
         />
@@ -1096,46 +1106,16 @@ export function ServiceForm({
         <h2 id="svc-where" className="clinic-section-title">
           Onde acontece <span className="clinic-required">obrigatório</span>
         </h2>
-        <div className="block-form-chips" role="group" aria-label="Onde acontece">
-          <button
-            type="button"
-            className="block-form-chip"
-            aria-pressed={space === 'none'}
-            onClick={() => {
-              setSpaceError(null)
-              if (space === 'none') {
-                setSpace('unset')
-              } else {
-                setSpace('none')
-                setRoomIds([])
-              }
-            }}
-          >
-            Sem espaço definido
-          </button>
-          {rooms
-            .filter((r) => r.active || roomIds.includes(r.id))
-            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-            .map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className="block-form-chip"
-                aria-pressed={space === 'rooms' && roomIds.includes(r.id)}
-                onClick={() => {
-                  setSpaceError(null)
-                  const selected = space === 'rooms' && roomIds.includes(r.id)
-                  const next = selected
-                    ? roomIds.filter((id) => id !== r.id)
-                    : [...roomIds, r.id]
-                  setRoomIds(next)
-                  setSpace(next.length > 0 ? 'rooms' : 'unset')
-                }}
-              >
-                {r.active ? r.name : `${r.name} (inativa)`}
-              </button>
-            ))}
-        </div>
+        <ServiceRoomChoice
+          rooms={rooms}
+          space={space}
+          roomIds={roomIds}
+          onChange={(nextSpace, nextIds) => {
+            setSpaceError(null)
+            setSpace(nextSpace)
+            setRoomIds(nextIds)
+          }}
+        />
         <p className="clinic-footnote">
           A marcação nova ocupa a primeira sala livre desta lista, por ordem de nome. Sem espaço
           definido não ocupa sala.

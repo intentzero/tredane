@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Button, Input, Label, NumberField, TextField } from 'react-aria-components'
 import { MoneyField } from './MoneyField'
@@ -11,8 +12,14 @@ type Props = {
   onPrice: (price: string) => void
   /** Quem faz, já escolhido: todas as profissionais ativas. */
   who: string
-  /** Onde acontece, já escolhido: sem sala, ou qualquer sala ativa livre. */
+  /** Onde acontece, já escolhido quando a clínica não tem salas («Sem sala definida»). */
   where: string
+  /**
+   * Com salas, a escolha de onde acontece (DEC-364 (ii), Paulo 18/12/2026): pergunta-se em vez de
+   * ficar com um padrão.
+   */
+  whereChoice?: ReactNode
+  whereError?: string | null
   /** Intervalo depois de cada marcação, em minutos. */
   buffer: number
   saving: boolean
@@ -26,7 +33,7 @@ type Props = {
 
 /**
  * Primeiro serviço da clínica (DEC-364): só nome,
- * duração e preço. O resto fica com um padrão que se vê antes de guardar, e «Mais opções» abre a
+ * duração e preço, e onde acontece quando a clínica tem salas. O resto fica com um padrão que se vê antes de guardar, e «Mais opções» abre a
  * ficha completa com o que já foi escrito.
  */
 export function ServiceQuickStart({
@@ -38,6 +45,8 @@ export function ServiceQuickStart({
   onPrice,
   who,
   where,
+  whereChoice,
+  whereError,
   buffer,
   saving,
   error,
@@ -78,21 +87,40 @@ export function ServiceQuickStart({
         <p className="svc-quick-note">Sem preço, a IA não informa valor e diz que a equipe confirma.</p>
       ) : null}
 
+      {whereChoice ? (
+        <section className="svc-quick-where" aria-labelledby="svc-quick-where-t">
+          <h3 id="svc-quick-where-t" className="svc-quick-where-title">
+            Onde acontece?
+          </h3>
+          {whereChoice}
+          <p className="clinic-footnote">
+            A marcação ocupa a primeira sala livre das escolhidas. Sem espaço definido não ocupa sala.
+          </p>
+          {whereError ? (
+            <p className="clinic-form-error" role="alert">
+              {whereError}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="svc-quick-defaults" aria-label="O que já fica definido">
         <div className="svc-quick-row">
           <span>Quem faz</span>
           <strong>{who}</strong>
         </div>
-        <div className="svc-quick-row">
-          <span>Onde acontece</span>
-          <strong>{where}</strong>
-        </div>
+        {whereChoice ? null : (
+          <div className="svc-quick-row">
+            <span>Onde acontece</span>
+            <strong>{where}</strong>
+          </div>
+        )}
         <div className="svc-quick-row">
           <span>Intervalo depois</span>
           <strong>{buffer === 0 ? 'Sem intervalo' : `${buffer} min`}</strong>
         </div>
         <Button className="svc-quick-more" onPress={onMore}>
-          Mais opções: variantes, para quem, sala
+          {whereChoice ? 'Mais opções: variantes, para quem' : 'Mais opções: variantes, para quem, sala'}
           <ChevronRight size={18} aria-hidden />
         </Button>
       </section>

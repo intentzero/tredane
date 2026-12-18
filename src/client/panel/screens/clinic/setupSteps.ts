@@ -171,8 +171,9 @@ export function afterProfessionalSaved(
 
 /**
  * Como fica a prontidão logo depois de guardar o primeiro serviço com o padrão do passo rápido
- * (todas as profissionais ativas; sem sala, ou qualquer sala ativa), para dizer «A seguir: …»
- * antes de guardar. Esse padrão nunca deixa sala em falta. Como em `afterClinicHoursSaved`, só
+ * (todas as profissionais ativas; sem sala, ou as salas que a responsável escolheu, DEC-364 (ii)),
+ * para dizer «A seguir: …» antes de guardar. O passo não guarda sem saber onde acontece, por isso
+ * nunca deixa sala em falta. Como em `afterClinicHoursSaved`, só
  * serve o rótulo.
  */
 export function afterServiceSaved(
