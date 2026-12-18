@@ -87,6 +87,23 @@ describe('Primeiro serviço: nome, duração e preço, o resto à vista', () => 
     )
   })
 
+  it('quando o serviço é o último passo, segue para «Clínica pronta» (DEC-366)', async () => {
+    const a = api()
+    const before = newClinic([pro('p1', 'Ana')])
+    before.readiness.missing = ['service']
+    const { rerender } = render(form(before, a))
+    expect(screen.getByText('A seguir: clínica pronta')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText(/Nome, como o cliente pede/), { target: { value: 'Peeling' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
+    await waitFor(() => expect(a.upsertService).toHaveBeenCalled())
+    const after = newClinic([pro('p1', 'Ana')], [saved('Peeling')])
+    after.readiness.missing = []
+    rerender(form(after, a))
+    await waitFor(() =>
+      expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'pronta' })),
+    )
+  })
+
   it('com salas ativas, a marcação ocupa qualquer uma livre', async () => {
     const a = api()
     render(form(newClinic([pro('p1', 'Ana'), room('r2', 'Sala 2'), room('r1', 'Sala 1'), room('r3', 'Antiga', false)]), a))

@@ -169,3 +169,36 @@ export function afterServiceSaved(
     },
   }
 }
+
+/** Todos os passos da configuração prontos. */
+export function allSetupDone(snap: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>): boolean {
+  return clinicSetupSteps(snap).every((s) => s.ok)
+}
+
+/**
+ * O que diz «A seguir: …» depois de guardar o passo `after`, a partir da prontidão prevista: o
+ * passo que falta a seguir ou, sem nenhum por fazer, o fecho «Clínica pronta» (DEC-366). Uma
+ * clínica que já estava toda pronta antes (`current`) não volta ao fecho: sem rótulo, só guarda.
+ */
+export function setupNextLabel(
+  predicted: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>,
+  after: SetupStepKey,
+  current: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>,
+): string | undefined {
+  if (allSetupDone(current)) return undefined
+  return nextSetupStep(predicted, after)?.label ?? (allSetupDone(predicted) ? 'Clínica pronta' : undefined)
+}
+
+/**
+ * Para onde leva «Salvar e continuar» com o snapshot que o servidor devolveu: o passo que falta a
+ * seguir, o fecho quando já está tudo pronto (DEC-366), ou nada quando ainda falta um passo
+ * anterior (quem chama decide).
+ */
+export function setupTarget(
+  snap: Pick<ClinicConfigSnapshot, 'readiness' | 'weeklyWindows'>,
+  after: SetupStepKey,
+): { section: ClinicaSection; entityId?: string } | undefined {
+  const step = nextSetupStep(snap, after)
+  if (step) return { section: step.section, entityId: step.entityId }
+  return allSetupDone(snap) ? { section: 'pronta' } : undefined
+}

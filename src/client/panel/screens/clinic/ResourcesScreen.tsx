@@ -41,7 +41,7 @@ import {
 import { takeProfessionalInviteDraft } from './professionalDraft'
 import { ProfessionalQuickStart } from './ProfessionalQuickStart'
 import { InlineLoading } from '../../states/InlineLoading'
-import { afterProfessionalSaved, nextSetupStep } from './setupSteps'
+import { afterProfessionalSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { AvatarMark } from '../../ui/AvatarMark'
 import { memberLabel } from '../../team/memberLabel'
 import { useChannelName } from '../../tenant/TenantContext'
@@ -843,10 +843,10 @@ export function ResourceForm({
   useEffect(() => {
     if (!savedSelf) return
     setContinueAfterSave(false)
-    const step = nextSetupStep(snap, 'profissionais')
+    const step = setupTarget(snap, 'profissionais')
     navigatePanel(
       step
-        ? { kind: 'area', area: 'clinica', tenantId, section: step.section, entityId: step.entityId }
+        ? { kind: 'area', area: 'clinica', tenantId, ...step }
         : { kind: 'area', area: 'clinica', tenantId, section: 'profissional', entityId: savedSelf.id },
     )
   }, [savedSelf, snap, tenantId])
@@ -860,7 +860,7 @@ export function ResourceForm({
   if (waitingForMe) return <InlineLoading label="Carregando…" />
 
   if (me && !fullForm) {
-    const next = nextSetupStep(afterProfessionalSaved(snap), 'profissionais')
+    const nextLabel = setupNextLabel(afterProfessionalSaved(snap), 'profissionais', snap)
     return (
       <div className="clinic-stack clinic-form">
         <header className="clinic-page-head clinic-desktop-hide">
@@ -876,7 +876,7 @@ export function ResourceForm({
           myName={me.displayName?.trim() ?? ''}
           saving={saving}
           error={formError}
-          nextLabel={next?.label}
+          nextLabel={nextLabel}
           onSaveSelf={(n) =>
             void save({ name: n, clerkUserId: me.clerkUserId, email: me.email?.trim() ?? '' })
           }

@@ -88,7 +88,7 @@ export function ClinicContext({ tenantId, section, entityId, snap }: Props) {
     {
       title: 'Visão geral',
       items: [
-        { id: 'hub', label: 'Início', go: 'hub', sections: ['hub'] },
+        { id: 'hub', label: 'Início', go: 'hub', sections: ['hub', 'pronta'] },
         {
           id: 'conferir',
           label: 'Conferir',

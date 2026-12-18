@@ -211,11 +211,12 @@ export function WhatsappScreen({
     try {
       const next = await runEmbeddedSignup(api, tenantId, purpose, generation)
       setConn(next)
+      // DEC-366: o primeiro número, com a agenda já pronta, fecha a configuração.
       navigatePanel({
         kind: 'area',
         area: 'clinica',
         tenantId,
-        section: 'whatsapp',
+        section: purpose === 'connect' && agendaReady ? 'pronta' : 'whatsapp',
       })
     } catch (err) {
       setActionError(

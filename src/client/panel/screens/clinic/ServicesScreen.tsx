@@ -32,7 +32,7 @@ import {
 } from './format'
 import { MoneyField } from './MoneyField'
 import { ServiceQuickStart } from './ServiceQuickStart'
-import { afterServiceSaved, nextSetupStep } from './setupSteps'
+import { afterServiceSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { friendlyError } from '../../copy/errors'
 import { useClinicPanelCloseGuard } from './ClinicPanel'
 import { DeleteServiceDialog } from './ResourceLifecycleDialogs'
@@ -621,10 +621,10 @@ export function ServiceForm({
   useEffect(() => {
     if (!continueAfterSave || !snap.services.some((s) => s.active)) return
     // Para onde ir decide-o o snapshot que o servidor devolveu, não a previsão do rótulo.
-    const step = nextSetupStep(snap, 'servicos')
+    const step = setupTarget(snap, 'servicos')
     navigatePanel(
       step
-        ? { kind: 'area', area: 'clinica', tenantId, section: step.section, entityId: step.entityId }
+        ? { kind: 'area', area: 'clinica', tenantId, ...step }
         : { kind: 'area', area: 'clinica', tenantId, section: 'servicos' },
     )
   }, [continueAfterSave, snap, tenantId])
@@ -823,7 +823,7 @@ export function ServiceForm({
   const serviceCount = snap.services.length
 
   if (quick || continueAfterSave) {
-    const next = nextSetupStep(afterServiceSaved(snap), 'servicos')
+    const nextLabel = setupNextLabel(afterServiceSaved(snap), 'servicos', snap)
     return (
       <div className="clinic-stack clinic-form">
         <header className="clinic-page-head clinic-desktop-hide">
@@ -857,7 +857,7 @@ export function ServiceForm({
           buffer={buffer}
           saving={saving || continueAfterSave}
           error={formError}
-          nextLabel={next?.label}
+          nextLabel={nextLabel}
           onSave={() => void save(quickSpace)}
           onMore={() => {
             // A ficha completa abre com o padrão que estava à vista, já escolhido.

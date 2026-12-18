@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClinicConfigSnapshot } from '../../api'
 import { CLINIC_SCOPE_ID } from './clinicHours'
-import { clinicSetupSteps, nextSetupStep } from './setupSteps'
+import { clinicSetupSteps, nextSetupStep, setupNextLabel, setupTarget, type SetupStepKey } from './setupSteps'
 
 type Readiness = ClinicConfigSnapshot['readiness']
 type Window = NonNullable<ClinicConfigSnapshot['weeklyWindows']>[number]
@@ -83,5 +83,48 @@ describe('próximo passo depois do horário', () => {
     s.readiness.missing = []
     s.readiness.counts.servicesActive = 1
     expect(nextSetupStep(s, 'horario')).toBeUndefined()
+  })
+})
+
+describe('fecho da configuração (DEC-366)', () => {
+  const KEYS: SetupStepKey[] = ['horario', 'salas', 'profissionais', 'servicos', 'whatsapp']
+  const done = () => {
+    const s = snapFor({ clinicHours: true, pro: 'clinic' })
+    s.readiness.missing = []
+    s.readiness.counts.servicesActive = 1
+    return s
+  }
+
+  const notDone = () => snapFor({ clinicHours: false, pro: 'none' })
+
+  it('uma clínica que já estava toda pronta não volta ao fecho', () => {
+    for (const k of KEYS) expect(setupNextLabel(done(), k, done())).toBeUndefined()
+  })
+
+  it('com tudo pronto, qualquer passo leva ao fecho «Clínica pronta»', () => {
+    for (const k of KEYS) {
+      expect(setupNextLabel(done(), k, notDone())).toBe('Clínica pronta')
+      expect(setupTarget(done(), k)).toEqual({ section: 'pronta' })
+    }
+  })
+
+  it('com um passo depois por fazer, leva a esse passo e não ao fecho', () => {
+    const s = done()
+    s.readiness.missing = ['whatsapp']
+    for (const k of KEYS.filter((k) => k !== 'whatsapp')) {
+      expect(setupNextLabel(s, k, notDone())).toBe('WhatsApp')
+      expect(setupTarget(s, k)).toEqual({ section: 'whatsapp', entityId: undefined })
+    }
+  })
+
+  it('com só um passo anterior por fazer, não há destino: quem chama decide', () => {
+    const s = done()
+    s.weeklyWindows = []
+    s.readiness.missing = ['weekly_availability']
+    // Sem horário, as profissionais também ficam sem expediente: só depois delas não há destino.
+    for (const k of ['servicos', 'whatsapp'] as SetupStepKey[]) {
+      expect(setupTarget(s, k)).toBeUndefined()
+      expect(setupNextLabel(s, k, notDone())).toBeUndefined()
+    }
   })
 })

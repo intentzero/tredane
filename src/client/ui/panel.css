@@ -22945,7 +22945,12 @@ button.hub-tile:focus-visible {
       .words-list,
       .equipe-list,
       .clinic-nav-list,
-      .vc-list
+      .vc-list,
+      .svc-quick-defaults,
+      .wa-connect-have,
+      .pro-quick-invite,
+      .ready-test,
+      .ready-later
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
       .inicio-kpis-grid > :not(:first-child),
@@ -22981,7 +22986,12 @@ button.hub-tile:focus-visible {
       .svc-ready,
       .hold-summary,
       .agd-empty,
-      .equipe-roles-grid > div
+      .equipe-roles-grid > div,
+      .svc-quick-defaults,
+      .wa-connect-have,
+      .pro-quick-invite,
+      .ready-test,
+      .ready-later
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
       .inicio-kpis-grid > :not(:first-child),
@@ -28590,3 +28600,137 @@ button.quem-e-photo {
   color: var(--color-text-secondary);
 }
 /* ====== WHATSAPP POR CONECTAR: FIM ====== */
+
+/* ====== CLÍNICA PRONTA (DEC-366) ======
+ * Fecho da configuração: o teste de verdade, a assistente e o que fazer depois. */
+.ready {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ready-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ready-boneco {
+  flex: none;
+}
+
+.ready-count {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-success-ink);
+}
+
+.ready-test,
+.ready-later {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+}
+
+.ready-test {
+  gap: var(--space-3);
+  padding: var(--space-4);
+  box-shadow: var(--elevation-e2);
+}
+
+.ready-later {
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  box-shadow: var(--elevation-e1);
+}
+
+.ready-eyebrow {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-primary-ink);
+}
+
+.ready-later .ready-eyebrow {
+  color: var(--color-text-secondary);
+}
+
+.ready-test-text {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-primary);
+}
+
+.ready-phone {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.ready-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ready-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding: var(--space-2) 0;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.ready-row + .ready-row {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.ready-row > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.ready-row strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ready-row > span > span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.ready-row > svg {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.ready-row[data-pressed],
+.ready-row:active {
+  background: var(--color-primary-tint);
+}
+
+.ready-row:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(-1 * var(--size-focus-ring-width));
+}
+
+.ready-home {
+  align-self: stretch;
+  justify-content: center;
+}
+/* ====== CLÍNICA PRONTA: FIM ====== */

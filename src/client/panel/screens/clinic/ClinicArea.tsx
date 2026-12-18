@@ -12,6 +12,7 @@ import { StagingClearAppointmentsCard } from './StagingClearAppointmentsCard'
 import { StagingResetCard } from './StagingResetCard'
 import { isStagingHostname } from './whatsapp/WhatsappDevSyncAction'
 import { ClinicHub } from './ClinicHub'
+import { ClinicReadyScreen } from './ClinicReadyScreen'
 import { ClinicContext } from './ClinicContext'
 import { ClinicPanel } from './ClinicPanel'
 import { ConferirScreen } from './ConferirScreen'
@@ -57,6 +58,8 @@ function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
   switch (section) {
     case 'hub':
       return { title: 'Clínica', shape: 'index', header: false, mobileSub: false, wideColumn: true }
+    case 'pronta':
+      return { title: 'Clínica pronta', shape: 'cards', header: false, mobileSub: false }
     case 'conferir':
       return {
         title: 'Conferir',
@@ -422,6 +425,16 @@ export function ClinicArea({ tenantId, section, entityId, part }: Props) {
   let bare = false
   const body = (() => {
     switch (section) {
+      case 'pronta':
+        return (
+          <ClinicReadyScreen
+            tenantId={tenantId}
+            api={api}
+            generation={generation}
+            snap={snap}
+            isOwner={isOwner}
+          />
+        )
       case 'hub':
         return (
           <ClinicHub

@@ -39,6 +39,8 @@ export type ClinicaFichaPart = 'quem'
 export type ClinicaSection =
   | 'hub'
   | 'conferir'
+  /** Fecho da configuração: a clínica pronta para atender (DEC-366). */
+  | 'pronta'
   | 'servicos'
   | 'servico'
   | 'palavras'
@@ -193,6 +195,7 @@ function parseClinicaRest(rest: string | undefined): {
   }
   if (head === 'horarios') return { section: 'horarios' }
   if (head === 'conferir') return { section: 'conferir' }
+  if (head === 'pronta') return { section: 'pronta' }
   if (head === 'whatsapp') {
     if (parts[1] === 'trocar') return { section: 'whatsapp-trocar' }
     if (parts[1] === 'historico') return { section: 'whatsapp-historico' }
@@ -453,6 +456,8 @@ export function panelHref(route: PanelRoute): string {
           return base
         case 'conferir':
           return `${base}/conferir`
+        case 'pronta':
+          return `${base}/pronta`
         case 'servicos':
           return `${base}/servicos`
         case 'servico':

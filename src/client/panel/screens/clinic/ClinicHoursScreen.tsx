@@ -23,7 +23,7 @@ import {
 } from './clinicHours'
 import { DayEditor } from './DayEditor'
 import { HoursQuickSetup } from './HoursQuickSetup'
-import { afterClinicHoursSaved, nextSetupStep } from './setupSteps'
+import { afterClinicHoursSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { HoursWeekTable } from './HoursWeekTable'
 import { BLOCK_REASON_LABELS, dayLabel, formatMinutes } from './format'
 import { MonthCalendar, type CalendarEntry } from './MonthCalendar'
@@ -110,14 +110,14 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   })()
   const setup = noClinicHours && !dirty
   // Primeiro horário: «Salvar e continuar» leva ao passo da configuração que falta a seguir.
-  const next = setup ? nextSetupStep(afterClinicHoursSaved(snap), 'horario') : undefined
+  const nextLabel = setup ? setupNextLabel(afterClinicHoursSaved(snap), 'horario', snap) : undefined
   const [continueAfterSave, setContinueAfterSave] = useState(false)
   useEffect(() => {
     if (!continueAfterSave || windowsOf(snap, CLINIC_SCOPE_ID).length === 0) return
     setContinueAfterSave(false)
     // Para onde ir decide-o o snapshot que o servidor devolveu, não a previsão do rótulo.
-    const step = nextSetupStep(snap, 'horario')
-    if (step) navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: step.section, entityId: step.entityId })
+    const step = setupTarget(snap, 'horario')
+    if (step) navigatePanel({ kind: 'area', area: 'clinica', tenantId, ...step })
   }, [continueAfterSave, snap, tenantId])
 
   const now = Date.now()
@@ -171,7 +171,8 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
 
   async function saveWeek(week: WeekDraft) {
     setSaving(true)
-    const first = setup
+    // Só segue quando o botão o disse («Salvar e continuar»): uma clínica já pronta só guarda.
+    const first = setup && nextLabel !== undefined
     await guard(async () => {
       await api.setWeeklyWindows(tenantId, CLINIC_SCOPE_ID, fromWeekDraft(week), fo)
       setDraft(week)
@@ -288,7 +289,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
           common={commonPreset}
           followers={followers.map((p) => p.name)}
           saving={saving}
-          nextLabel={next?.label}
+          nextLabel={nextLabel}
           onSave={(week) => void saveWeek(week)}
         />
       ) : null}
