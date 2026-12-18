@@ -1,6 +1,7 @@
 import { getAgendaNovelties, markAgendaSeen } from '../../agendaNovelties'
 import { ChevronLeft, ChevronRight, MessageCircle, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { PanelSelect } from '../../ui/PanelSelect'
 import {
   Button,
@@ -48,6 +49,12 @@ type Props = {
    * pedido (o mesmo de «Precisa de você», com o cartão otimista e o valor cobrado da DEC-327).
    */
   onSetAttendance?: (id: string, attendance: AttendanceValue | null, before?: AttendanceBefore) => void
+  /**
+   * O que vem logo a seguir à presença (o campo do valor cobrado depois de «Chegou»). Numa folha
+   * modal tudo o que fica fora dela é inerte, por isso quem abre o horário numa folha passa o
+   * campo por aqui em vez de o pôr a flutuar por cima.
+   */
+  afterAttendance?: ReactNode
 }
 
 /**
@@ -64,6 +71,7 @@ export function CompromissoScreen({
   onChanged,
   inline = false,
   onSetAttendance,
+  afterAttendance,
 }: Props) {
   const channel = useChannelName()
   const timezone = useClinicTimezone(api, tenantId, generation)
@@ -446,6 +454,7 @@ export function CompromissoScreen({
                 onSetAttendance?.(id, attendance, before)
               }}
             />
+            {afterAttendance}
           </section>
         ) : null}
 
@@ -467,7 +476,8 @@ export function CompromissoScreen({
           />
         ) : null}
 
-        {isOwner && mode === 'view' && detail.status === 'confirmed' && detail.attendance === 'arrived' ? (
+        {/* Com o campo rápido aberto logo acima, o bloco do valor não se repete por baixo. */}
+        {isOwner && mode === 'view' && detail.status === 'confirmed' && detail.attendance === 'arrived' && !afterAttendance ? (
           <ChargedSection
             key={`${detail.id}:${detail.chargedCents ?? 'none'}`}
             api={api}
