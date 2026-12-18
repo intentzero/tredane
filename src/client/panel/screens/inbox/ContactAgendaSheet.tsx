@@ -33,6 +33,7 @@ import { navigatePanel } from "../../routes";
 import { PanelSelect } from "../../ui/PanelSelect";
 import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
 import { useChannelName } from "../../tenant/TenantContext";
+import { Banner } from "../../states/Banner";
 
 /**
  * DEC-274 (M-115, M-116, M-117) — agenda do contato aberta da conversa.
@@ -458,9 +459,9 @@ function SendLink(props: Props & { titleId: string; onBack: () => void }) {
           <span className="contact-agenda-preview-cta">{CLIENT_WEB_CTA_TEXT}</span>
         </div>
         {error ? (
-          <p className="inbox-notice" role="alert">
-            {error}
-          </p>
+          <Banner tone="error" inline>
+            <p>{error}</p>
+          </Banner>
         ) : null}
       </div>
       <div className="contact-agenda-foot">
@@ -639,9 +640,9 @@ function CancelAppointment(
           </>
         )}
         {error ? (
-          <p className="inbox-notice" role="alert">
-            {error}
-          </p>
+          <Banner tone="error" inline>
+            <p>{error}</p>
+          </Banner>
         ) : null}
       </div>
       {signalPaid ? null : (
@@ -799,9 +800,9 @@ function NoticeAppointment(
               : NOTICE_WAITING_META}
         </p>
         {error ? (
-          <p className="inbox-notice" role="alert">
-            {error}
-          </p>
+          <Banner tone="error" inline>
+            <p>{error}</p>
+          </Banner>
         ) : null}
       </div>
       <div className="contact-agenda-foot contact-agenda-foot--row">

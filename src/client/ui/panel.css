@@ -2597,17 +2597,6 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
 }
 
-.clinic-banner-ok {
-  background: var(--color-success-tint);
-  border-color: var(--color-line-border);
-  color: var(--color-success-ink);
-}
-
-.clinic-banner-inline {
-  border-radius: var(--radius-md);
-  padding: var(--space-3);
-}
-
 .clinic-nav-list {
   list-style: none;
   margin: 0;
@@ -3953,27 +3942,6 @@ button.panel-auth-inline-link {
   overflow-y: auto;
 }
 
-.acomp-alert {
-  display: flex;
-  gap: var(--space-3);
-  margin: var(--space-3) var(--space-4);
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--color-warning-tint);
-  color: var(--color-text-primary);
-}
-
-.acomp-alert-ok {
-  background: var(--color-primary-tint);
-}
-
-.acomp-alert p {
-  margin: var(--space-1) 0 var(--space-2);
-  font-size: var(--font-size-caption, 0.875rem);
-  line-height: var(--line-height-caption);
-  color: var(--color-text-secondary);
-}
-
 .acomp-links {
   display: flex;
   flex-wrap: wrap;
@@ -4050,11 +4018,6 @@ button.panel-auth-inline-link {
 
 .whatsapp-history li span {
   color: var(--color-text-secondary);
-}
-
-.clinic-banner-warn {
-  background: var(--color-warning-tint);
-  border: var(--size-border-width) solid var(--color-warning-ink);
 }
 
 .clinic-check {
@@ -4967,6 +4930,18 @@ button.panel-auth-inline-link {
 .panel-banner-info .panel-banner-icon,
 .panel-banner-info .panel-banner-title {
   color: var(--color-primary-ink);
+}
+
+/* Aviso em linha (folha, cartão, junto de um campo): o mesmo Banner, mais justo. Substitui
+ * `inbox-notice`, `panel-alert`, `clinic-banner` e `clinic-warn` (ui/component-fence.test.ts). */
+.panel-banner--inline {
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.panel-banner--inline .panel-banner-body {
+  gap: var(--space-1);
 }
 
 /* Estado vazio, erro e bloqueio: ícone em quadrado colorido. */
@@ -9105,7 +9080,7 @@ button.panel-auth-inline-link {
  * Abaixo de 1280 px nada muda. */
 .panel-nav-brand,
 .conversas-list-head,
-.conversas-empty-pane {
+.conversas-3col-empty {
   display: none;
 }
 
@@ -9291,39 +9266,12 @@ button.panel-auth-inline-link {
     padding: var(--space-3) var(--space-4);
   }
 
-  .conversas-empty-pane {
+  /* O vazio é o EmptyState; a moldura só ocupa a coluna. */
+  .conversas-3col-empty {
     flex: 1;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    padding: var(--space-6);
-    text-align: center;
-    color: var(--color-text-secondary);
     background: var(--color-surface-app);
-  }
-
-  .conversas-empty-pane svg {
-    width: 40px;
-    height: 40px;
-    color: var(--color-text-muted);
-    opacity: 0.7;
-  }
-
-  .conversas-empty-pane h2 {
-    margin: 0;
-    font-size: var(--font-size-headline);
-    line-height: var(--line-height-headline);
-    letter-spacing: var(--letter-spacing-headline);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-primary);
-  }
-
-  .conversas-empty-pane p {
-    margin: 0;
-    max-width: 320px;
-    color: var(--color-text-muted);
   }
 
   /* Thread: cabeçalho, bolhas e compositor alinhados à densidade do mock. */
@@ -11276,25 +11224,6 @@ button.panel-auth-inline-link {
   border-color: var(--color-primary-base);
 }
 
-.clinic-warn {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-3);
-  border: var(--size-border-width) solid var(--color-warning-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
-
-.clinic-warn svg {
-  flex: none;
-  margin-top: 2px;
-}
-
 /* Combos de variantes (DEC-080). */
 .vc-chips {
   display: flex;
@@ -11549,32 +11478,12 @@ button.panel-auth-inline-link {
   display: none;
 }
 
-.clientes-empty-pane {
+/* O vazio é o EmptyState; a moldura só ocupa a coluna da ficha. */
+.clientes-2col-empty {
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--color-text-muted);
   min-height: 280px;
-}
-
-.clientes-empty-pane h2 {
-  margin: 0;
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-}
-
-.clientes-empty-pane p {
-  margin: 0;
-  max-width: 28rem;
-  font-size: var(--font-size-body);
-  line-height: 1.45;
 }
 
 .clientes-mobile {
@@ -22401,7 +22310,7 @@ button.hub-tile:focus-visible {
   .conversas-3col > .conversas-3col-thread,
   .conversas-3col > .conversas-3col-contact,
   .conversas-3col > .conversas-3col-agendar,
-  .conversas-3col > .conversas-empty-pane {
+  .conversas-3col > .conversas-3col-empty {
     border: var(--size-border-width) solid var(--color-line-border);
     border-radius: var(--radius-xl);
     background: var(--color-surface-card);
@@ -23203,7 +23112,8 @@ button.hub-tile:focus-visible {
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
       .inicio-kpis-grid > :not(:first-child),
-      .inicio *
+      .inicio *,
+      .panel-banner--inline
     ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     margin-inline: calc(-1 * var(--space-4));
     border-radius: 0;
@@ -23245,7 +23155,8 @@ button.hub-tile:focus-visible {
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
       .inicio-kpis-grid > :not(:first-child),
-      .inicio *
+      .inicio *,
+      .panel-banner--inline
     ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     padding-inline: var(--space-4);
   }
@@ -26534,6 +26445,10 @@ button.hub-tile:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
 }
 /* ====== ATALHOS DAS CONVERSAS: FIM ====== */
 
@@ -27132,7 +27047,7 @@ button.hub-tile:focus-visible {
   /* Clientes e Conversas vazias pintavam o chão por trás da lista e do «Escolha uma conversa»:
    * no chão não se viam; na folha seriam um bloco lilás. O vazio assenta na folha. */
   .clientes-2col,
-  .conversas-empty-pane {
+  .conversas-3col-empty {
     background: transparent;
   }
 }

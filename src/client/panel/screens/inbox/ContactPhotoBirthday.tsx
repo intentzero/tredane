@@ -21,6 +21,7 @@ import { firstNameOf, phoneTail } from './contactIdentity'
 import { FichaSheet } from './FichaSheet'
 import { getClinicTimezone } from '../../clinicTimezone'
 import { formatShortDate, zonedParts } from '../../format/dates'
+import { Banner } from '../../states/Banner'
 
 type PhotoApi = Pick<
   PanelApi,
@@ -246,9 +247,9 @@ export function useContactPhotoBirthday({
       </div>
 
       {error && pending === null ? (
-        <p className="inbox-notice" role="alert">
-          {error}
-        </p>
+        <Banner tone="error" inline>
+          <p>{error}</p>
+        </Banner>
       ) : null}
     </>
   )
@@ -309,9 +310,9 @@ export function useContactPhotoBirthday({
             </Heading>
             <p className="ic-profile-note ic-photo-confirm-note">Só a equipe da clínica vê esta foto.</p>
             {error ? (
-              <p className="inbox-notice" role="alert">
-                {error}
-              </p>
+              <Banner tone="error" inline>
+                <p>{error}</p>
+              </Banner>
             ) : null}
             <Button className="panel-btn-primary" isDisabled={busy} onPress={() => void confirmUpload()}>
               {busy ? 'Guardando…' : 'Usar foto'}
@@ -484,9 +485,9 @@ function ChatImagesSheet({
             Escolher do chat
           </Heading>
           {failed ? (
-            <p className="inbox-notice" role="alert">
-              Não foi possível abrir as imagens agora.
-            </p>
+            <Banner tone="error" inline>
+              <p>Não foi possível abrir as imagens agora.</p>
+            </Banner>
           ) : items === null ? (
             <div className="ic-photo-chat-grid" aria-busy="true">
               {[0, 1, 2].map((i) => (

@@ -2,7 +2,7 @@ import { Users } from 'lucide-react'
 import { useRef } from 'react'
 import { useAuthSession } from '../../auth/AuthContext'
 import { useTenant } from '../../tenant/TenantContext'
-import { LoadingState } from '../../states/StatusScreens'
+import { EmptyState, LoadingState } from '../../states/StatusScreens'
 import type { ClientesListFilter, ClientesSection } from '../../routes'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { MEDIA } from '../../ui/breakpoints'
@@ -68,13 +68,12 @@ export function ClientesArea({ tenantId, section, contactId, filter }: Props) {
               origin="clientes"
             />
           ) : (
-            <div className="clientes-empty-pane">
-              <Users aria-hidden size={40} strokeWidth={1.6} />
-              <h2>Escolha um cliente</h2>
-              <p>
-                A ficha mostra os mesmos dados que aparecem ao lado da conversa, sem precisar
-                abri-la.
-              </p>
+            <div className="clientes-2col-empty">
+              <EmptyState
+                icon={Users}
+                title="Escolha um cliente"
+                description="A ficha mostra os mesmos dados que aparecem ao lado da conversa, sem precisar abri-la."
+              />
             </div>
           )}
         </section>
