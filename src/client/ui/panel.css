@@ -22055,8 +22055,7 @@ button.hub-tile:focus-visible {
 
 .panel-shell-desk,
 .panel-nav-head,
-.panel-nav-attention,
-.panel-nav-role {
+.panel-nav-attention {
   display: none;
 }
 
@@ -22253,14 +22252,6 @@ button.hub-tile:focus-visible {
 
   .panel-nav-attention + .panel-nav-actions {
     margin-top: 0;
-  }
-
-  .panel-nav-role {
-    display: block;
-    padding: var(--space-1) var(--space-3) 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-caption);
-    line-height: var(--line-height-caption);
   }
 
   .panel-shell-header {
@@ -27121,6 +27112,61 @@ button.hub-tile:focus-visible {
   .panel-nav a.panel-nav-rail-only,
   .panel-nav-actions {
     margin-top: auto;
+  }
+
+  /*
+   * DEC-375 (6): uma linha fina abre o grupo do fundo. Quando existe, é ela que empurra; o aviso,
+   * a Clínica e a conta ficam por baixo dela (o espaço entre o aviso e a Clínica vem a seguir).
+   */
+  .panel-nav-foot-rule {
+    display: block;
+    flex: none;
+    height: 1px;
+    margin: auto var(--space-3) var(--space-2);
+    background: var(--color-line-divider);
+  }
+
+  .panel-nav-foot-rule ~ :is(a.panel-nav-rail-only, .panel-nav-actions, .panel-nav-attention) {
+    margin-top: 0;
+  }
+
+  /* Conta com nome e papel ao lado do avatar (DEC-375 (6)): a linha inteira é o botão do menu. */
+  .panel-nav-actions .panel-avatar-btn--labeled {
+    width: 100%;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+    text-align: left;
+  }
+
+  /* O ponto dos avisos fica no canto do avatar, não no fim da linha. */
+  .panel-avatar-btn--labeled .panel-avatar-dot {
+    top: var(--space-1);
+    right: auto;
+    left: calc(var(--space-2) + 26px);
+  }
+
+  .panel-avatar-label {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .panel-avatar-label > strong {
+    overflow: hidden;
+    font-weight: var(--font-weight-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-avatar-label > span {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
   }
 
   .panel-nav-attention + a.panel-nav-rail-only {

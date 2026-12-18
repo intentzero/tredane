@@ -132,6 +132,10 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
       </a>
     ) : null
 
+  // DEC-375 (6): no desktop uma linha fina abre o grupo do fundo do menu (aviso, Clínica, conta).
+  // É ela que empurra o grupo para o fundo; os outros ficam colados por baixo dela.
+  const footRule = desktop ? <span className="panel-nav-foot-rule" aria-hidden="true" /> : null
+
   return (
     <nav
       className={`panel-nav panel-nav-${phoneColumns}`}
@@ -175,6 +179,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
         const route = tabRoute(area)
         return (
           <Fragment key={area}>
+            {area === 'clinica' ? footRule : null}
             {area === 'clinica' ? attention : null}
             {showAgendar && area === 'agenda' ? (
               <a
@@ -249,6 +254,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
           </Fragment>
         )
       })}
+      {areas.includes('clinica') ? null : footRule}
       {areas.includes('clinica') ? null : attention}
       {/* Desktop ≥ 1280: a conta fecha o grupo do fundo do menu, em todas as áreas; a busca passa
           para o cabeçalho (DEC-284). */}
@@ -258,9 +264,8 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
         accountPlacement="top"
         showSearch={!agendaOnly && !desktop}
         isOwner={showClinica}
+        roleLabel={desktop ? roleLabel : undefined}
       />
-      {/* Com a clínica no topo do menu o papel já vai na cápsula dela: aqui não se repete. */}
-      {desktop && roleLabel && !identity ? <span className="panel-nav-role">{roleLabel}</span> : null}
     </nav>
   )
 }

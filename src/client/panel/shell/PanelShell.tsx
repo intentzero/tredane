@@ -169,7 +169,8 @@ export function PanelShell({
     />
   )
   const roleLabel = isOwner ? 'Responsável' : isProfessional ? 'Profissional' : 'Atendente'
-  // Menu lateral do desktop: a clínica numa cápsula com o papel, «Ao vivo» na linha do símbolo.
+  // Menu lateral do desktop: a clínica numa cápsula, «Ao vivo» na linha do símbolo. O papel vai ao
+  // lado do avatar, no fundo do menu (DEC-375 (6)).
   const navIdentity = (
     <ShellIdentity
       tenantId={ctx.tenantId}
@@ -177,7 +178,6 @@ export function PanelShell({
       area={area}
       tenants={listState.phase === 'ready' ? listState.tenants : []}
       variant="nav"
-      roleLabel={roleLabel}
     />
   )
 
