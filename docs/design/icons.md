@@ -58,4 +58,4 @@
 ## Pendências
 
 - Conferir o restante do inventário ao construir telas produtivas.
-- Ícone PWA (Confluência, Petróleo `primary.base`; antes provisório azul + «T») em `public/icons/` (#42 / DEC-041): **Confirmado** para o piloto. Identidade visual definitiva do app: **Em aberto**.
+- Ícone PWA em `public/icons/` (#42 / DEC-041): violeta e lima desde 23/11/2026; símbolo à escala 0,90, âmbar em staging e nomes com versão pela [DEC-374](../product/decisions.md) (Paulo, 18/12/2026, **Confirmado**), gerado por `tools/build_app_icons.py`. Identidade visual definitiva do app: **Em aberto**.
