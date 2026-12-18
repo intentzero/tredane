@@ -5,7 +5,9 @@
  * (a resposta que não se reconhece é erro explícito); o texto do erro perde o que identifica
  * alguém antes de sair; o mesmo erro repete no máximo uma vez por hora e um erro novo não fica
  * escondido atrás de um antigo; um erro de esquema ou migração sai marcado à parte; sem
- * destinatários só há log e auditoria; nada é desligado.
+ * destinatários só há log e auditoria; nada é desligado. Uma invocação que acaba em falha sem
+ * texto de erro (exceção não apanhada, CPU, memória, script em falta) também conta, e o cliente a
+ * desligar não conta (DEC-355 (3)).
  */
 import { describe, expect, it } from 'vitest'
 import { bootAdminDb } from '../db/test-db'
@@ -14,11 +16,15 @@ import { createSimulatedEmailTransport } from '../email/simulated'
 import {
   handleWatchFailure,
   ERROR_ALERT_REPEAT_MS,
+  FAILED_OUTCOMES,
   buildErrorQuery,
+  buildFailureQuery,
   errorMinFromEnv,
   errorSignature,
+  failureMessageOf,
   fetchWorkerErrors,
   isMigrationError,
+  mergeWorkerErrors,
   normalizeErrorMessage,
   parseWorkerErrors,
   runErrorWatch,
@@ -80,20 +86,82 @@ describe('parseWorkerErrors', () => {
   })
 })
 
+const failed = (outcome: string, entrypoint?: string, eventType?: string) => ({
+  $metadata: { service: 'tredane-dev-production' },
+  $workers: { outcome, entrypoint, eventType },
+})
+
+describe('falhas sem texto de erro (DEC-355 (3))', () => {
+  it('a leitura das falhas pede só os estados de falha e só o que não tem erro (sem contar duas vezes)', () => {
+    const q = buildFailureQuery('w', 1, 2) as { parameters: { filters: Array<{ key: string; operation: string; value?: string }> } }
+    const byKey = Object.fromEntries(q.parameters.filters.map((f) => [f.key, f]))
+    expect(byKey['$metadata.error']!.operation).toBe('is_null')
+    const re = new RegExp(byKey['$workers.outcome']!.value!)
+    for (const o of FAILED_OUTCOMES) expect(re.test(o)).toBe(true)
+    // O cliente a desligar, o sucesso e o estado indefinido não são falha do Worker.
+    for (const o of ['ok', 'canceled', 'responseStreamDisconnected', 'unknown', 'exceptionX', 'xexception']) expect(re.test(o)).toBe(false)
+  })
+
+  it('o texto diz o estado, quem tratou e por que via, sem identificadores', () => {
+    expect(failureMessageOf(failed('exception', 'ClinicDurableObject', 'fetch'))).toBe(
+      'Invocação terminou em exception sem erro registado (ClinicDurableObject, fetch)',
+    )
+    expect(failureMessageOf(failed('exceededCpu'))).toBe('Invocação terminou em exceededCpu sem erro registado (Worker)')
+    expect(failureMessageOf({ '$workers.outcome': 'exceededMemory', '$workers.eventType': 'alarm' })).toBe(
+      'Invocação terminou em exceededMemory sem erro registado (Worker, alarm)',
+    )
+  })
+
+  it('cada estado de falha vira um grupo com contagem', () => {
+    const r = parseWorkerErrors(
+      ok(FAILED_OUTCOMES.flatMap((o) => [failed(o, 'ClinicDurableObject', 'fetch'), failed(o, 'ClinicDurableObject', 'fetch')])),
+      failureMessageOf,
+    )
+    expect(r.ok && r.groups.map((g) => g.count)).toEqual(FAILED_OUTCOMES.map(() => 2))
+    expect(r.ok && r.total).toBe(FAILED_OUTCOMES.length * 2)
+  })
+
+  it('juntar soma os totais e os grupos; uma leitura que falha faz falhar o todo', () => {
+    const a: WorkerErrorsFetch = { ok: true, total: 2, groups: [{ message: 'A', count: 2 }] }
+    const b: WorkerErrorsFetch = { ok: true, total: 3, groups: [{ message: 'F', count: 3 }] }
+    expect(mergeWorkerErrors(a, b)).toEqual({ ok: true, total: 5, groups: [{ message: 'F', count: 3 }, { message: 'A', count: 2 }] })
+    expect(mergeWorkerErrors(a, { ok: false, error: 'HTTP 500' })).toEqual({ ok: false, error: 'Invocações em falha: HTTP 500' })
+    expect(mergeWorkerErrors({ ok: false, error: 'x' }, b).ok).toBe(false)
+  })
+})
+
 describe('fetchWorkerErrors', () => {
-  it('pede à conta certa, com o token e os filtros do Worker e do erro', async () => {
-    type Sent = { url: string; auth: string | null; body: { parameters: { filters: Array<{ key: string }> } } }
-    let seen: Sent | null = null
+  it('pede à conta certa, com o token, as duas leituras, e junta o resultado', async () => {
+    type Sent = { url: string; auth: string | null; body: { queryId: string; parameters: { filters: Array<{ key: string }> } } }
+    const seen: Sent[] = []
     const fetchImpl = (async (url: string, init: RequestInit) => {
-      seen = { url, auth: new Headers(init.headers).get('authorization'), body: JSON.parse(String(init.body)) }
-      return new Response(JSON.stringify(ok([ev('A')])), { status: 200 })
+      const body = JSON.parse(String(init.body)) as Sent['body']
+      seen.push({ url, auth: new Headers(init.headers).get('authorization'), body })
+      const events = body.queryId === 'tredane-error-watch-failures' ? [failed('exception', 'ClinicDurableObject', 'fetch')] : [ev('A')]
+      return new Response(JSON.stringify(ok(events)), { status: 200 })
     }) as unknown as typeof fetch
     const r = await fetchWorkerErrors({ accountId: 'acc 1', token: 't0k', service: 'w', fromMs: 1, toMs: 2, fetchImpl })
-    expect(r.ok && r.total).toBe(1)
-    expect(seen!.url).toBe('https://api.cloudflare.com/client/v4/accounts/acc%201/workers/observability/telemetry/query')
-    expect(seen!.auth).toBe('Bearer t0k')
-    expect(seen!.body).toEqual(buildErrorQuery('w', 1, 2))
-    expect(seen!.body.parameters.filters.map((f) => f.key)).toEqual(['$metadata.service', '$metadata.error'])
+    expect(r.ok && r.total).toBe(2)
+    expect(r.ok && r.groups.map((g) => g.message).sort()).toEqual([
+      'A',
+      'Invocação terminou em exception sem erro registado (ClinicDurableObject, fetch)',
+    ])
+    expect(seen).toHaveLength(2)
+    for (const s of seen) {
+      expect(s.url).toBe('https://api.cloudflare.com/client/v4/accounts/acc%201/workers/observability/telemetry/query')
+      expect(s.auth).toBe('Bearer t0k')
+    }
+    expect(seen.map((s) => s.body).sort((x, y) => x.queryId.localeCompare(y.queryId))).toEqual([buildErrorQuery('w', 1, 2), buildFailureQuery('w', 1, 2)])
+  })
+
+  it('se só a leitura das falhas falhar, o vigia falha (nunca conta só metade)', async () => {
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as { queryId: string }
+      if (body.queryId === 'tredane-error-watch-failures') return new Response(JSON.stringify({ errors: [{ message: 'bad filter' }] }), { status: 400 })
+      return new Response(JSON.stringify(ok([])), { status: 200 })
+    }) as unknown as typeof fetch
+    const r = await fetchWorkerErrors({ accountId: 'a', token: 't', service: 'w', fromMs: 1, toMs: 2, fetchImpl })
+    expect(r).toEqual({ ok: false, error: 'Invocações em falha: HTTP 400: bad filter' })
   })
 
   it('HTTP de erro e falha de rede viram erro explícito', async () => {
