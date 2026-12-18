@@ -34,6 +34,7 @@ import { PanelSelect } from "../../ui/PanelSelect";
 import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
 import { useChannelName } from "../../tenant/TenantContext";
 import { Banner } from "../../states/Banner";
+import { EmptyState } from "../../states/StatusScreens"
 
 /**
  * DEC-274 (M-115, M-116, M-117) — agenda do contato aberta da conversa.
@@ -202,7 +203,7 @@ function AgendaList(
         ) : props.upcomingLoad === "loading" ? (
           <InlineLoading label="Carregando horários…" />
         ) : upcoming.length === 0 && !pendingPix && (props.clientWebRequests ?? []).length === 0 ? (
-          <p className="panel-field-hint">Nenhum horário marcado.</p>
+          <EmptyState compact description="Nenhum horário marcado." />
         ) : null}
         <ul className="contact-agenda-list">
           {upcoming.map((a) => (

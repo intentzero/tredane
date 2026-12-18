@@ -5,6 +5,7 @@ import { getClinicTimezone } from '../../clinicTimezone'
 import { formatTime } from '../../format/dates'
 import { formatMoney } from '../../format/money'
 import { useChannelName } from '../../tenant/TenantContext'
+import { Banner } from '../../states/Banner'
 
 export function formatPixAmount(cents: number): string {
   return formatMoney(cents)
@@ -77,14 +78,16 @@ export function PixPendingSheet({ charge, busy, onClose, onCopy, onCancel }: She
                   <strong>às {deadline}</strong>
                 </p>
               ) : null}
-              <p className="pix-sheet-note">
+              <Banner tone="warn" plain>
                 O horário <strong>ainda não está reservado</strong>. Se estiver livre quando o Pix
                 cair, confirmamos sozinhos.
-              </p>
+              </Banner>
               {charge.whatsappSendError ? (
-                <p role="alert" className="pix-sheet-error">
-                  Não foi possível enviar a cobrança pelo {channel}. Copie o Pix e envie na conversa.
-                </p>
+                <Banner tone="error" inline role="alert">
+                  <p>
+                    Não foi possível enviar a cobrança pelo {channel}. Copie o Pix e envie na conversa.
+                  </p>
+                </Banner>
               ) : null}
               {charge.pixCopyPaste ? (
                 <Button className="panel-btn-secondary" onPress={() => onCopy(charge)}>

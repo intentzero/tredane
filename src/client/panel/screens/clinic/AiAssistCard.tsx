@@ -16,6 +16,7 @@ import {
   formatPolicyConflictMessage,
 } from '../../../../clinic/ai/policy-conflict'
 import { useChannelName } from '../../tenant/TenantContext'
+import { Banner } from '../../states/Banner'
 
 /**
  * Opt-in de IA por clínica (política de privacidade §6). Default desligado.
@@ -103,9 +104,9 @@ export function AiAssistCard({
         </p>
       </details>
       {error ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
+        <Banner tone="error" plain>
           {error}
-        </p>
+        </Banner>
       ) : null}
     </section>
   )
@@ -279,17 +280,23 @@ export function AiProfileCard({
           </Button>
         </div>
         {baselineConflict.blocksSave ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="status">
-            {formatPolicyConflictMessage(baselineConflict)}{' '}
-            <Button
-              className="panel-btn panel-btn-ghost"
-              onPress={() =>
-                navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'recebimento' })
-              }
-            >
-              Abrir Recebimento
-            </Button>
-          </p>
+          <Banner
+            tone="warn"
+            inline
+            role="status"
+            action={
+              <Button
+                className="panel-btn panel-btn-ghost"
+                onPress={() =>
+                  navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'recebimento' })
+                }
+              >
+                Abrir Recebimento
+              </Button>
+            }
+          >
+            <p>{formatPolicyConflictMessage(baselineConflict)}</p>
+          </Banner>
         ) : null}
         <dl className="kn-summary">
           <div>
@@ -332,9 +339,9 @@ export function AiProfileCard({
           chegar»).
         </Text>
         {gbError ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="alert">
+          <Banner tone="error" plain>
             {gbError}
-          </p>
+          </Banner>
         ) : null}
       </TextField>
       {showPolicyField ? (
@@ -369,17 +376,23 @@ export function AiProfileCard({
         </div>
       )}
       {conflictMessage ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
-          {conflictMessage}{' '}
-          <Button
-            className="panel-btn panel-btn-ghost"
-            onPress={() =>
-              navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'recebimento' })
-            }
-          >
-            Abrir Recebimento
-          </Button>
-        </p>
+        <Banner
+          tone="warn"
+          inline
+          role="alert"
+          action={
+            <Button
+              className="panel-btn panel-btn-ghost"
+              onPress={() =>
+                navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'recebimento' })
+              }
+            >
+              Abrir Recebimento
+            </Button>
+          }
+        >
+          <p>{conflictMessage}</p>
+        </Banner>
       ) : null}
       <section className="kn-preview" aria-labelledby="policy-prev-t">
         <h3 id="policy-prev-t" className="kn-sub">

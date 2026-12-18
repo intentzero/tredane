@@ -39,6 +39,7 @@ import { MEDIA } from '../../ui/breakpoints'
 import { UndoToast, useToast } from '../../states/UndoToast'
 import { SetupTop } from './SetupTop'
 import { Banner } from '../../states/Banner'
+import { EmptyState } from '../../states/StatusScreens'
 
 type Props = {
   tenantId: string
@@ -394,7 +395,9 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
           Dias em que a clínica fecha, alguém da equipe não atende ou o horário é diferente.
         </p>
         <ul className="clinic-rows">
-          {rows.length === 0 ? <li className="clinic-empty">Nada marcado daqui para a frente.</li> : null}
+          {rows.length === 0 ? (
+            <EmptyState compact as="li" description="Nada marcado daqui para a frente." />
+          ) : null}
           {rows.map((r) =>
             r.kind === 'date' ? (
               <li key={r.entry.key} className="clinic-row">

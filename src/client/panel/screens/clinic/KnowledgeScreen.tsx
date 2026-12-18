@@ -473,10 +473,10 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
           <span className="clinic-muted">Do jeito que o cliente costuma perguntar.</span>
         </TextField>
         {!locked && POLICY_TOPIC.test(`${question} ${cues}`) ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="status">
+          <Banner tone="warn" plain role="status">
             Já respondido: sinal em Recebimento e regras de remarcação e cancelamento em Assistente. Edite
             lá em vez de criar outra resposta.
-          </p>
+          </Banner>
         ) : null}
 
         {categories.length > 0 ? (

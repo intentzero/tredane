@@ -13,6 +13,8 @@ import {
   groupZones,
   serviceClaims,
 } from './variantGroups'
+import { EmptyState } from '../../states/StatusScreens'
+import { Banner } from '../../states/Banner'
 
 type Row = {
   ownerKey: string
@@ -130,17 +132,16 @@ export function ServiceWords({ tenantId, snap, suggestions }: Props) {
               <strong>{row.title}</strong>
               <span>{row.kind}</span>
             </span>
-            <span className="words-syn">
+            <div className="words-syn">
               <span data-empty={row.words.length === 0 || undefined}>
                 {row.words.length > 0 ? row.words.join(', ') : 'Sem outras palavras'}
               </span>
               {row.warnings.map((w) => (
-                <span key={w.word} className="words-warn">
-                  <TriangleAlert aria-hidden size={14} />
+                <Banner key={w.word} tone="warn" plain icon={TriangleAlert}>
                   «{w.word}» também está em {w.other}. Deixe a palavra em um lugar só.
-                </span>
+                </Banner>
               ))}
-            </span>
+            </div>
             <Button
               className="panel-link-btn words-edit"
               aria-label={`Editar ${row.title}`}
@@ -159,9 +160,11 @@ export function ServiceWords({ tenantId, snap, suggestions }: Props) {
           </li>
         ))}
         {shown.length === 0 ? (
-          <li className="clinic-empty">
-            {needle ? 'Nenhum nome ou palavra com esse texto.' : 'Nenhum serviço ativo ainda.'}
-          </li>
+          <EmptyState
+            compact
+            as="li"
+            description={needle ? 'Nenhum nome ou palavra com esse texto.' : 'Nenhum serviço ativo ainda.'}
+          />
         ) : null}
       </ul>
     </div>

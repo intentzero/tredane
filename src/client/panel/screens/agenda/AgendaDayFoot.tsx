@@ -2,6 +2,7 @@ import { useState, type ReactNode, type Ref } from 'react'
 import type { AgendaWait, ScheduleHold } from '../../api'
 import { AgendaDayList, type AgendaProfessional } from './AgendaDayList'
 import { NeedsYouList } from './NeedsYouList'
+import { EmptyState } from '../../states/StatusScreens'
 
 /** Linhas de «Precisa de você» à vista antes de «Ver todas (N)». */
 export const DAY_FOOT_LIMIT = 5
@@ -63,7 +64,7 @@ export function AgendaDayFoot({
             onOpen={onOpen}
           />
         ) : (
-          <p className="agenda-dayfoot-empty">Ninguém espera por você.</p>
+          <EmptyState compact description="Ninguém espera por você." />
         )}
         {folded ? (
           <button type="button" className="agenda-dayfoot-more" onClick={() => setExpanded(true)}>

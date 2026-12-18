@@ -17,6 +17,7 @@ import {
   groupZones,
   type VariantGroup,
 } from './variantGroups'
+import { Banner } from '../../states/Banner'
 
 export type VariantAudience = 'feminino' | 'masculino' | 'ambos'
 
@@ -350,19 +351,25 @@ export function VariantCatalog({
           </TextField>
         </div>
         {kindClash ? (
-          <p className="vc-kind-warn" role="alert">
-            <span>
+          <Banner
+            tone="warn"
+            inline
+            role="alert"
+            action={
+              singularFix && foldWord(singularFix) !== foldWord(plural) ? (
+                <Button className="vc-kind-fix" onPress={() => onSingular(singularFix)}>
+                  Usar «{singularFix}»
+                </Button>
+              ) : undefined
+            }
+          >
+            <p>
               «{plural.trim()}» nos dois dá «1 {plural.trim().toLocaleLowerCase('pt-BR')}».
               {singularFix && foldWord(singularFix) !== foldWord(plural)
                 ? ` Para uma, use «${singularFix}».`
                 : ' Escreva o nome de uma só.'}
-            </span>
-            {singularFix && foldWord(singularFix) !== foldWord(plural) ? (
-              <Button className="vc-kind-fix" onPress={() => onSingular(singularFix)}>
-                Usar «{singularFix}»
-              </Button>
-            ) : null}
-          </p>
+            </p>
+          </Banner>
         ) : (
           <p className="clinic-footnote">
             Na tela: «{labels.count(1)}», «{labels.count(2)}».

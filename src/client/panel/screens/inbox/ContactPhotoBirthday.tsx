@@ -22,6 +22,7 @@ import { FichaSheet } from './FichaSheet'
 import { getClinicTimezone } from '../../clinicTimezone'
 import { formatShortDate, zonedParts } from '../../format/dates'
 import { Banner } from '../../states/Banner'
+import { EmptyState } from '../../states/StatusScreens'
 
 type PhotoApi = Pick<
   PanelApi,
@@ -495,7 +496,7 @@ function ChatImagesSheet({
               ))}
             </div>
           ) : items.length === 0 ? (
-            <p className="ic-profile-note">Nenhuma imagem recebida nesta conversa.</p>
+            <EmptyState compact description="Nenhuma imagem recebida nesta conversa." />
           ) : (
             <div className="ic-photo-chat-grid">
               {items.map((it, i) => (

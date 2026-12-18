@@ -8,7 +8,7 @@ import { Button, Input, Label, TextField } from 'react-aria-components'
 import type { PanelApi, WhatsappConnection, WhatsappSignupPurpose } from '../../../api'
 import { PanelApiError } from '../../../api'
 import { navigatePanel } from '../../../routes'
-import { ErrorState } from '../../../states/StatusScreens'
+import { EmptyState, ErrorState } from '../../../states/StatusScreens'
 import { ClinicSkeleton } from '../ClinicSkeleton'
 import { TestOnly } from '../../../states/TestOnly'
 import { useTenant } from '../../../tenant/TenantContext'
@@ -326,9 +326,9 @@ export function WhatsappScreen({
           />
         </TextField>
         {actionError ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="alert">
+          <Banner tone="error" plain>
             {actionError}
-          </p>
+          </Banner>
         ) : null}
         <div className="clinic-actions">
           <Button
@@ -392,9 +392,9 @@ export function WhatsappScreen({
           <span>Entendi o que muda ao trocar o número</span>
         </label>
         {actionError ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="alert">
+          <Banner tone="error" plain>
             {actionError}
-          </p>
+          </Banner>
         ) : null}
         <Button
           className="panel-btn-primary"
@@ -474,9 +474,9 @@ export function WhatsappScreen({
         {devSync}
         <div className="wa-connect-bar">
           {actionError ? (
-            <p className="clinic-footnote clinic-footnote-warn" role="alert">
+            <Banner tone="error" plain>
               {actionError}
-            </p>
+            </Banner>
           ) : null}
           <Button
             className="panel-btn panel-btn-primary"
@@ -520,9 +520,9 @@ export function WhatsappScreen({
           ) : null}
         </Banner>
         {actionError ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="alert">
+          <Banner tone="error" plain>
             {actionError}
-          </p>
+          </Banner>
         ) : null}
         <Button
           className="panel-btn-primary"
@@ -629,9 +629,9 @@ export function WhatsappScreen({
       ) : null}
 
       {actionError ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
+        <Banner tone="error" plain>
           {actionError}
-        </p>
+        </Banner>
       ) : null}
 
       {devSync}
@@ -652,7 +652,7 @@ function HistoryList({
   limit?: number
 }) {
   if (items.length === 0) {
-    return <p className="clinic-footnote">Ainda não há registros nesta conexão.</p>
+    return <EmptyState compact description="Ainda não há registros nesta conexão." />
   }
   return (
     <ul className="whatsapp-history">

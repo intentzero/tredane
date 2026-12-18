@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Button, Input, Label, NumberField, TextField } from 'react-aria-components'
 import { MoneyField } from './MoneyField'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   name: string
@@ -84,7 +85,9 @@ export function ServiceQuickStart({
         <MoneyField label="Preço" value={price} onChange={onPrice} />
       </div>
       {price.trim() === '' ? (
-        <p className="svc-quick-note">Sem preço, a IA não informa valor e diz que a equipe confirma.</p>
+        <Banner tone="warn" plain>
+          Sem preço, a IA não informa valor e diz que a equipe confirma.
+        </Banner>
       ) : null}
 
       {whereChoice ? (

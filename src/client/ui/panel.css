@@ -2195,30 +2195,24 @@ button.panel-auth-inline-link {
 }
 
 /* E-mail do convite (DEC-283): para onde foi, colado ao campo; o aviso de «não é este». */
-.panel-auth-invite,
-.panel-auth-warn {
+.panel-auth-invite {
   margin: calc(var(--space-3) * -1) 0 0;
   font-size: var(--font-size-small);
   line-height: var(--line-height-relaxed);
   text-align: left;
 }
 
-.panel-auth-invite strong,
-.panel-auth-warn strong {
+.panel-auth-invite strong {
   font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
-.panel-auth-warn {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  color: var(--color-warning-ink);
+/* O aviso só texto de «não é este e-mail» fica colado ao campo, como a nota do convite. */
+.panel-auth-form > .panel-banner.panel-banner--plain {
+  margin-top: calc(var(--space-3) * -1);
 }
 
-.panel-auth-warn svg {
-  flex: none;
-}
+
 
 /* «O convite foi enviado para …» no aceite: centrado, com a largura do texto do estado. */
 .panel-auth-accept-mask {
@@ -2572,30 +2566,8 @@ button.panel-auth-inline-link {
   justify-content: space-between;
 }
 
-.clinic-banner {
-  background: var(--color-warning-tint);
-  border: var(--size-border-width) solid var(--color-warning-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  color: var(--color-warning-ink);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
 
-.clinic-banner h2,
-.clinic-banner h3 {
-  margin: 0;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  font-weight: var(--font-weight-semibold);
-}
 
-.clinic-banner p {
-  margin: 0;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
 
 .clinic-nav-list {
   list-style: none;
@@ -2628,9 +2600,6 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
 }
 
-.clinic-footnote-warn {
-  color: var(--color-warning-ink);
-}
 
 /* DEC-179 — M-33 prazo do Pix: presets + Outro… */
 .clinic-deadline {
@@ -3044,12 +3013,6 @@ button.panel-auth-inline-link {
   font-weight: var(--font-weight-semibold);
 }
 
-.clinic-empty {
-  padding: var(--space-4);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
 
 .clinic-form {
   display: flex;
@@ -4411,17 +4374,7 @@ button.panel-auth-inline-link {
   accent-color: var(--color-primary-base);
 }
 
-.panel-ok-text {
-  margin: 0;
-  color: var(--color-success-ink);
-  font-size: 14px;
-}
 
-.panel-warn-text {
-  margin: 0;
-  color: var(--color-warning-ink);
-  font-size: 14px;
-}
 
 .panel-icon-btn {
   width: 44px;
@@ -4942,6 +4895,71 @@ button.panel-auth-inline-link {
 
 .panel-banner--inline .panel-banner-body {
   gap: var(--space-1);
+}
+
+/* Aviso só texto (DEC-377 (5)): ícone pequeno e frase na cor do tom, sem fundo nem contorno.
+ * Nota por baixo de um campo ou no pé de um cartão; o aviso que pede ação é o `--inline`.
+ * As tintas `*-ink` passam 4,5:1 sobre o chão, a folha e o cartão nos dois temas. */
+.panel-banner.panel-banner--plain {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  text-align: left;
+}
+
+.panel-banner--plain .panel-banner-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.panel-banner--plain .panel-banner-body {
+  display: block;
+}
+
+.panel-banner--plain strong {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.panel-banner--plain.panel-banner-error {
+  color: var(--color-danger-ink);
+}
+
+.panel-banner--plain.panel-banner-warn {
+  color: var(--color-warning-ink);
+}
+
+.panel-banner--plain.panel-banner-ok {
+  color: var(--color-success-ink);
+}
+
+.panel-banner--plain.panel-banner-info {
+  color: var(--color-primary-ink);
+}
+
+/* Vazio compacto (DEC-377 (4)): uma linha em texto secundário, sem ícone nem título, para a
+ * lista curta dentro de um cartão ou folha. Substitui `clinic-empty`, `conferir-empty`,
+ * `agd-empty` e `agenda-dayfoot-empty` (ui/component-fence.test.ts). */
+.panel-empty-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.panel-empty-compact--inset {
+  padding: var(--space-4);
 }
 
 /* Estado vazio, erro e bloqueio: ícone em quadrado colorido. */
@@ -6432,11 +6450,6 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-.hold-warn {
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  color: var(--color-warning-ink);
-}
 
 .hold-foot {
   margin: 0;
@@ -7354,23 +7367,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-.pix-sheet-note {
-  margin: var(--space-3) 0;
-  padding: var(--space-3);
-  border: var(--size-border-width) solid var(--color-warning-border);
-  border-radius: var(--radius-md);
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
 
-.pix-sheet-error {
-  margin: 0 0 var(--space-3);
-  color: var(--color-danger-ink);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
 
 .pix-sheet-cancel {
   margin-top: var(--space-2);
@@ -10532,7 +10529,6 @@ button.panel-auth-inline-link {
     outline-offset: var(--size-focus-ring-offset);
   }
 
-  .agenda-dayfoot-empty,
   .agenda-dayfoot-hint {
     margin: 0;
     font-size: var(--font-size-small);
@@ -15188,11 +15184,6 @@ button.panel-auth-inline-link {
   outline-offset: 2px;
 }
 
-.conferir-empty {
-  margin: 0;
-  padding: var(--space-4);
-  color: var(--color-text-secondary);
-}
 
 .conferir-state {
   display: flex;
@@ -15370,23 +15361,7 @@ button.panel-auth-inline-link {
   outline-offset: var(--size-focus-ring-offset);
 }
 
-.vc-kind-warn {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
 
-.vc-kind-warn > span {
-  flex: 1 1 180px;
-}
 
 .vc-kind input[data-invalid] {
   border-color: var(--color-attention-ink);
@@ -15658,19 +15633,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-.words-warn {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  color: var(--color-attention-ink);
-}
 
-.words-warn svg {
-  flex: none;
-  margin-top: 2px;
-}
 
 .words-edit {
   grid-area: edit;
@@ -16746,9 +16709,6 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
 }
 
-.appt-presence-note--error {
-  color: var(--color-danger-ink);
-}
 
 .appt-presence-actions {
   display: flex;
@@ -23074,7 +23034,7 @@ button.hub-tile:focus-visible {
       .agenda-summary,
       .agenda-wk-filter
     ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *),
-  .panel-shell-main .clinic-page .clinic-empty {
+  .panel-shell-main .clinic-page li.panel-empty-compact {
     padding-inline: 0;
   }
 
@@ -23102,7 +23062,6 @@ button.hub-tile:focus-visible {
       .kn-card,
       .svc-ready,
       .hold-summary,
-      .agd-empty,
       .equipe-roles-grid > div,
       .inicio-lines,
       .conferir-table,
@@ -23120,7 +23079,8 @@ button.hub-tile:focus-visible {
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
       .inicio-kpis-grid > :not(:first-child),
       .inicio *,
-      .panel-banner--inline
+      .panel-banner--inline,
+      .panel-banner--plain
     ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     margin-inline: calc(-1 * var(--space-4));
     border-radius: 0;
@@ -23151,7 +23111,6 @@ button.hub-tile:focus-visible {
       .kn-card,
       .svc-ready,
       .hold-summary,
-      .agd-empty,
       .equipe-roles-grid > div,
       .svc-quick-defaults,
       .wa-connect-have,
@@ -23163,7 +23122,8 @@ button.hub-tile:focus-visible {
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
       .inicio-kpis-grid > :not(:first-child),
       .inicio *,
-      .panel-banner--inline
+      .panel-banner--inline,
+      .panel-banner--plain
     ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     padding-inline: var(--space-4);
   }
@@ -28618,15 +28578,6 @@ button.quem-e-photo {
 
 /* ====== PRIMEIRO SERVIÇO (proposta do passo «Primeiro serviço», Paulo 17/12/2026) ======
  * Nome, duração e preço; o resto com o padrão à vista num cartão, e «Mais opções» abre a ficha. */
-.svc-quick-note {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
 
 .svc-quick-defaults {
   display: flex;

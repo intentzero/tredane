@@ -14,6 +14,7 @@ import { AvatarMark } from '../../ui/AvatarMark'
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { contactLabel, maskPhone } from '../inbox/format'
 import { FICHA_ROWS, foldText, type FichaRow } from './agendarModel'
+import { EmptyState } from '../../states/StatusScreens'
 
 type Fo = { generation: number; expectGeneration: () => number }
 
@@ -364,9 +365,10 @@ export function ClienteStep({
       ) : null}
       {loading && !items ? <InlineLoading label="Carregando clientes…" /> : null}
       {items && shown.length === 0 ? (
-        <p className="agd-note" role="status">
-          {q.trim() ? 'Nenhum cliente com esse nome.' : 'Nenhum cliente ainda.'}
-        </p>
+        <EmptyState
+          compact
+          description={q.trim() ? 'Nenhum cliente com esse nome.' : 'Nenhum cliente ainda.'}
+        />
       ) : null}
       {shown.length > 0 ? (
         <section aria-labelledby={labelId} data-content-entry={listEntry ? '' : undefined}>
