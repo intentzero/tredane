@@ -2,93 +2,68 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Agenda da semana — celular</title>
+<title>Agenda, Semana no celular (DEC-331, DEC-333)</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#5C32C9}a:hover{color:#4C259E}
-button{font:inherit}
-button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2px}
+a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
+button{font-family:inherit;cursor:pointer}
+.sc::-webkit-scrollbar{display:none}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3EEFA; color: #211339;font-family:Roboto,Arial,sans-serif; font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden">
-
-<header style="background: #FFFFFF; padding: 12px 16px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #E9E2F3">
-<div style="display: flex; align-items: center; gap: 4px">
-<div style="flex: 1; display: flex; flex-direction: column"><h1 style="margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em;font-weight:500;font-family:Fraunces,Georgia,serif">Agenda</h1><span style="font-size: 13px; line-height: 18px; color: #6A5A7A">26 a 30 de outubro</span></div>
-<button type="button" aria-label="Semana anterior" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
-<button type="button" style="height: 28px; padding: 0 12px; border: 1px solid #8E7FA8; border-radius: 999px; background: #FFFFFF; font-size: 13px; line-height: 18px; cursor: pointer">Hoje</button>
-<button type="button" aria-label="Próxima semana" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F3EEFA; color: #211339; font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43">
+<header style="padding: 12px 8px 8px 16px; display: flex; align-items: center; gap: 10px">
+<div style="flex: none; height: 44px; box-sizing: border-box; padding: 0 12px 0 6px; display: flex; align-items: center; gap: 10px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E9E2F3">
+<span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #DDF1E8; color: #17604A; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">BP</span>
+<span style="font-size: 16px; line-height: 22px">Clínica Bella Pele</span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E5168" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
 </div>
-<div role="group" aria-label="Visão" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #8E7FA8; border-radius: 8px; overflow: hidden">
-<a href="Agenda.dc.html" style="height: 28px; display: flex; align-items: center; justify-content: center; background: #FFFFFF; color: #211339; text-decoration: none; font-size: 13px; line-height: 18px">Dia</a>
-<a href="Semana.dc.html" aria-current="true" style="height: 28px; display: flex; align-items: center; justify-content: center; background: #211339; color: #FFFFFF; text-decoration: none; font-size: 13px; line-height: 18px; font-weight: 600">Semana</a>
-</div>
-<div role="group" aria-label="Filtrar por recurso" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px">
-<button type="button" aria-pressed="true" style="flex: none; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid #211339; background: #211339; color: #FFFFFF; font-size: 13px; line-height: 18px; cursor: pointer">Todos</button>
-<button type="button" aria-pressed="false" style="flex: none; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid #8E7FA8; background: #FFFFFF; font-size: 13px; line-height: 18px; cursor: pointer">Dra. Paula</button>
-<button type="button" aria-pressed="false" style="flex: none; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid #8E7FA8; background: #FFFFFF; font-size: 13px; line-height: 18px; cursor: pointer">Dr. Tiago</button>
-<button type="button" aria-pressed="false" style="flex: none; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid #8E7FA8; background: #FFFFFF; font-size: 13px; line-height: 18px; cursor: pointer">Lívia</button>
-<button type="button" aria-pressed="false" style="flex: none; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid #8E7FA8; background: #FFFFFF; font-size: 13px; line-height: 18px; cursor: pointer">Sala 2 (laser)</button>
-</div>
+<span role="img" aria-label="Ao vivo" style="width: 8px; height: 8px; border-radius: 999px; background: #17604A"></span>
+<span style="flex: 1"></span>
+<button aria-label="Buscar cliente" style="width: 44px; height: 44px; border: 0; background: none; color: #211339; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+<span aria-label="Conta" style="position: relative; flex: none; width: 44px; height: 44px; border-radius: 999px; background: #F9E1E8; color: #8C2F52; border: 1px solid #F9E1E8; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700">LA<span aria-hidden="true" style="position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 999px; background: #7A4B00; border: 2px solid #FFFFFF"></span></span>
 </header>
-
-<div style="flex: 1; overflow-y: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 16px">
-
-<section aria-labelledby="d-seg" style="display: flex; flex-direction: column; gap: 8px">
-<a href="Agenda.dc.html" id="d-seg" style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; color: #211339; text-decoration: none"><span style="font-weight: 600">Segunda, 26</span><span style="font-size: 13px; line-height: 18px; color: #6A5A7A">2 compromissos</span></a>
-<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
-<li style="display: flex; gap: 12px; align-items: center; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 8px; padding: 12px 12px"><span style="flex: none; width: 48px; font-weight: 600; font-size: 13px; line-height: 18px">10:00</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">Beatriz Rocha</span><span style="font-size: 13px; line-height: 18px; color: #544364">Limpeza de pele · Lívia · Sala 3</span></span></li>
-<li style="display: flex; gap: 12px; align-items: center; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 8px; padding: 12px 12px"><span style="flex: none; width: 48px; font-weight: 600; font-size: 13px; line-height: 18px">15:00</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">Sofia Martins</span><span style="font-size: 13px; line-height: 18px; color: #544364">Peeling · Dr. Tiago · Sala 1</span></span></li>
-</ul>
-</section>
-
-<section aria-labelledby="d-ter" style="display: flex; flex-direction: column; gap: 8px">
-<a href="Agenda.dc.html" id="d-ter" style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; color: #211339; text-decoration: none"><span style="font-weight: 600">Terça, 27</span><span style="font-size: 13px; line-height: 18px; color: #6A5A7A">Nenhum compromisso</span></a>
-</section>
-
-<section aria-labelledby="d-qua" style="display: flex; flex-direction: column; gap: 8px">
-<a href="Agenda.dc.html" id="d-qua" style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; color: #211339; text-decoration: none"><span style="font-weight: 600">Quarta, 28</span><span style="font-size: 13px; line-height: 18px; color: #6A5A7A">1 compromisso</span></a>
-<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
-<li style="display: flex; gap: 12px; align-items: center; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 8px; padding: 12px 12px"><span style="flex: none; width: 48px; font-weight: 600; font-size: 13px; line-height: 18px">09:00</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">Laura Pires</span><span style="font-size: 13px; line-height: 18px; color: #544364">Peeling · Dr. Tiago · Sala 1</span></span></li>
-</ul>
-</section>
-
-<section aria-labelledby="d-qui" style="display: flex; flex-direction: column; gap: 8px">
-<a href="Agenda.dc.html" id="d-qui" style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; color: #211339; text-decoration: none"><span style="font-weight: 600">Quinta, 29</span><span style="font-size: 13px; line-height: 18px; color: #6A5A7A">Bloqueado: Dra. Paula</span></a>
-<div style="border: 1px solid #8E7FA8; border-radius: 8px; background-color: #EEE8FB; background-image: repeating-linear-gradient(135deg, transparent 0, transparent 6px, #E9E2F3 6px, #E9E2F3 7px); padding: 12px 12px; font-size: 13px; line-height: 18px; color: #544364; font-weight: 500">Folga · dia inteiro</div>
-</section>
-
-<section aria-labelledby="d-sex" style="display: flex; flex-direction: column; gap: 8px">
-<a href="Agenda.dc.html" id="d-sex" style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; color: #211339; text-decoration: none"><span style="font-weight: 600">Sexta, 30 · hoje</span><span style="font-size: 13px; line-height: 18px; color: #4C259E; font-weight: 600">4 compromissos</span></a>
-<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
-<li style="display: flex; gap: 12px; align-items: center; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 8px; padding: 12px 12px"><span style="flex: none; width: 48px; font-weight: 600; font-size: 13px; line-height: 18px">14:00</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">Carla Mendes</span><span style="font-size: 13px; line-height: 18px; color: #544364">Depilação a laser · Dra. Paula · Sala 2</span></span></li>
-<li style="display: flex; gap: 12px; align-items: center; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 8px; padding: 12px 12px"><span style="flex: none; width: 48px; font-weight: 600; font-size: 13px; line-height: 18px">14:00</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">Laura Pires</span><span style="font-size: 13px; line-height: 18px; color: #544364">Peeling · Dr. Tiago · Sala 1</span></span></li>
-<li style="display: flex; gap: 12px; align-items: center; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 8px; padding: 12px 12px"><span style="flex: none; width: 48px; font-weight: 600; font-size: 13px; line-height: 18px">15:00</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">Helena Duarte</span><span style="font-size: 13px; line-height: 18px; color: #544364">Depilação a laser · Dra. Paula · Sala 2</span></span></li>
-<li style="display: flex; gap: 12px; align-items: center; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 8px; padding: 12px 12px"><span style="flex: none; width: 48px; font-weight: 600; font-size: 13px; line-height: 18px">15:00</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">Marina Alves</span><span style="font-size: 13px; line-height: 18px; color: #544364">Limpeza de pele · Lívia · Sala 3</span></span></li>
-</ul>
-</section>
+<div style="padding: 0 16px 8px; display: flex; align-items: center; gap: 12px"><div style="flex: 1; min-width: 0"><h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 500; font-size: 28px; line-height: 32px">10–12 dez</h1><div style="font-size: 14px; line-height: 20px; color: #5E5168; white-space: nowrap">De hoje em diante · <span aria-hidden="true" style="display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: #17604A; margin: 0 4px 0 2px"></span>ao vivo</div></div><div role="tablist" aria-label="Vista" style="flex: none; width: 164px; box-sizing: border-box; padding: 4px; display: flex; border-radius: 999px; background: #E6DEF6"><span role="tab" aria-selected="false" style="flex: 1; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 16px; background: none; color: #5E5168; font-weight: 400">Dia</span><span role="tab" aria-selected="true" style="flex: 1; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 16px; background: #FFFFFF; color: #211339; font-weight: 500; box-shadow: 0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">Semana</span></div></div>
+<div style="margin: 0 16px 8px; height: 48px; border-radius: 999px; background: #E6DEF6; position: relative; display: flex; align-items: center">
+<span aria-hidden="true" style="position: absolute; left: 4px; top: 4px; bottom: 4px; width: 168px; border-radius: 999px; background: #FFFFFF"></span>
+<span style="position: relative; flex: 1; text-align: center; font-size: 16px; font-weight: 500; color: #211339">10</span><span style="position: relative; flex: 1; text-align: center; font-size: 16px; font-weight: 500; color: #211339">11</span><span style="position: relative; flex: 1; text-align: center; font-size: 16px; font-weight: 500; color: #211339">12</span><span style="position: relative; flex: 1; text-align: center; font-size: 16px; font-weight: 400; color: #5E5168">13</span><span style="position: relative; flex: 1; text-align: center; font-size: 16px; font-weight: 400; color: #5E5168">14</span><span style="position: relative; flex: 1; text-align: center; font-size: 16px; font-weight: 400; color: #5E5168">15</span><span style="position: relative; flex: 1; text-align: center; font-size: 16px; font-weight: 400; color: #5E5168">16</span>
 </div>
-
-<nav aria-label="Áreas" style="flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E9E2F3; padding: 8px 8px 22px">
-<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 36px; justify-content: center; color: #6A5A7A; font-size: 12px; line-height: 16px; text-decoration: none"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>Conversas</a>
-<a href="Pipeline.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 36px; justify-content: center; color: #6A5A7A; font-size: 12px; line-height: 16px; text-decoration: none"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"></rect><rect x="10" y="4" width="5" height="11" rx="1.5"></rect><rect x="17" y="4" width="4" height="7" rx="1.5"></rect></svg>Acompanhamento</a>
-<a href="Agenda.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 36px; justify-content: center; color: #4C259E; font-size: 12px; line-height: 16px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg>Agenda</a>
+<div style="position: absolute; left: 0; right: 0; top: 168px; bottom: 0; background: #FBF9FE; border-radius: 20px 20px 0 0; overflow: hidden">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; background: #FFFFFF; border-bottom: 1px solid #E9E2F3"></div>
+<span style="position: absolute; left: 8px; top: 14px; font-size: 12px; font-weight: 600; color: #4C259E">DEZ</span>
+<div style="position: absolute; left: 48px; width: 109px; top: 0; height: 44px; box-sizing: border-box; background: #EEE8FB; border-left: 1px solid #E9E2F3; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5E5168">QUI<span style="width: 28px; height: 28px; border-radius: 999px; background: #4C259E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500">10</span></div>
+<div style="position: absolute; left: 157px; width: 109px; top: 0; height: 44px; box-sizing: border-box; border-left: 1px solid #E9E2F3; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5E5168">SEX<span style="font-size: 16px; font-weight: 500">11</span></div>
+<div style="position: absolute; left: 266px; width: 109px; top: 0; height: 44px; box-sizing: border-box; border-left: 1px solid #E9E2F3; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5E5168">SÁB<span style="font-size: 16px; font-weight: 500">12</span></div>
+<div style="position: absolute; left: 0; right: 0; top: 44px; height: 1px; background: #E9E2F3"></div><span style="position: absolute; left: 6px; top: 48px; font-size: 12px; color: #5E5168">09:00</span>
+<div style="position: absolute; left: 0; right: 0; top: 104px; height: 1px; background: #E9E2F3"></div><span style="position: absolute; left: 6px; top: 108px; font-size: 12px; color: #5E5168">10:00</span>
+<div style="position: absolute; left: 0; right: 0; top: 164px; height: 1px; background: #E9E2F3"></div><span style="position: absolute; left: 6px; top: 168px; font-size: 12px; color: #5E5168">11:00</span>
+<div style="position: absolute; left: 0; right: 0; top: 224px; height: 1px; background: #E9E2F3"></div><span style="position: absolute; left: 6px; top: 228px; font-size: 12px; color: #5E5168">12:00</span>
+<div style="position: absolute; left: 0; right: 0; top: 284px; height: 1px; background: #E9E2F3"></div><span style="position: absolute; left: 6px; top: 288px; font-size: 12px; color: #5E5168">13:00</span>
+<div style="position: absolute; left: 0; right: 0; top: 344px; height: 1px; background: #E9E2F3"></div><span style="position: absolute; left: 6px; top: 348px; font-size: 12px; color: #5E5168">14:00</span>
+<div style="position: absolute; left: 0; right: 0; top: 404px; height: 1px; background: #E9E2F3"></div><span style="position: absolute; left: 6px; top: 408px; font-size: 12px; color: #5E5168">15:00</span>
+<div style="position: absolute; left: 0; right: 0; top: 464px; height: 1px; background: #E9E2F3"></div><span style="position: absolute; left: 6px; top: 468px; font-size: 12px; color: #5E5168">16:00</span>
+<div style="position: absolute; left: 266px; width: 109px; top: 284px; bottom: 0; background: #F3EEFA"></div><span style="position: absolute; left: 266px; top: 290px; font-size: 12px; color: #5E5168; padding-left: 8px">Fecha às 13:00</span>
+<div style="position: absolute; left: 48px; width: 109px; top: 45px; height: 318px; background: #F3EEFA"></div>
+<div style="position: absolute; left: 52px; width: 101px; top: 106px; height: 56px; box-sizing: border-box; padding: 4px 8px; border-radius: 8px; background: #DDF1E8; color: #17604A; box-shadow: inset 3px 0 0 #17604A; overflow: hidden"><div style="font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Camila R.</div><div style="font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Limpeza de pele</div></div>
+<div style="position: absolute; left: 52px; width: 101px; top: 406px; height: 56px; box-sizing: border-box; padding: 4px 8px; border-radius: 8px; background: #EEE8FB; color: #4C259E; box-shadow: inset 3px 0 0 #4C259E; overflow: hidden"><div style="font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Luíza F.</div><div style="font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Drenagem</div></div>
+<div style="position: absolute; left: 161px; width: 101px; top: 166px; height: 56px; box-sizing: border-box; padding: 4px 8px; border-radius: 8px; background: #FFF1D6; color: #7A4B00; box-shadow: inset 3px 0 0 #7A4B00; overflow: hidden"><div style="font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Renata A.</div><div style="font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Laser axilas</div></div>
+<div style="position: absolute; left: 161px; width: 101px; top: 346px; height: 116px; box-sizing: border-box; padding: 4px 8px; border-radius: 8px; background: #EEE8FB; color: #4C259E; box-shadow: inset 3px 0 0 #4C259E; overflow: hidden"><div style="font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Marta S.</div><div style="font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Laser pernas</div></div>
+<div style="position: absolute; left: 270px; width: 101px; top: 106px; height: 56px; box-sizing: border-box; padding: 4px 8px; border-radius: 8px; background: #EEE8FB; color: #4C259E; box-shadow: inset 3px 0 0 #4C259E; overflow: hidden"><div style="font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Paula M.</div><div style="font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Limpeza de pele</div></div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 363px; height: 0; border-top: 2px solid #B42318"></div><span style="position: absolute; left: 4px; top: 353px; height: 20px; padding: 0 6px; border-radius: 999px; background: #B42318; color: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center">14:20</span>
+</div>
+<nav aria-label="Áreas" style="position: absolute; left: 12px; right: 12px; bottom: 12px; height: 64px; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
+<a href="#início" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 4px 2px; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 500; color: #5E5168"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Início</a>
+<a href="#conversas" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 4px 2px; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 500; color: #5E5168"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>Conversas<span style="position: absolute; top: 0; left: 50%; margin-left: 4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #7A4B00; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">99+</span></a>
+<a href="#agendar" aria-label="Agendar" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; padding-bottom: 6px; font-size: 12px; line-height: 16px; font-weight: 700; color: #211339"><span style="margin-top: -22px; width: 52px; height: 52px; box-sizing: border-box; border-radius: 999px; background: #D5FF55; border: 2px solid #211339; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5h17v15h-17zM8 3v4M16 3v4M3.5 10h17M12 13v4M10 15h4"></path></svg></span>Agendar</a>
+<a href="#agenda" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 4px 2px; border-radius: 999px; background: #EEE8FB; font-size: 12px; line-height: 16px; font-weight: 700; color: #4C259E"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5h17v15h-17zM8 3v4M16 3v4M3.5 10h17"></path></svg>Agenda</a>
+<a href="#clientes" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 4px 2px; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 500; color: #5E5168"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.9M16 4.1a3.5 3.5 0 0 1 0 6.8"></path></svg>Clientes</a>
 </nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
-class Component extends DCLogic {
-renderVals() {
-return {};
-}
-}
-</script>
 </body>
 </html>

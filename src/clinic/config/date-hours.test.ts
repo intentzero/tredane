@@ -1,5 +1,5 @@
 /**
- * DEC-361 — horário diferente numa data. Prova que a data vale em todos os leitores (oferta de
+ * DEC-369 — horário diferente numa data. Prova que a data vale em todos os leitores (oferta de
  * horários, resposta do horário) e que gravar nunca desmarca.
  */
 import { describe, expect, it } from 'vitest'
@@ -46,7 +46,7 @@ function seed() {
   return { ...boot, clock, caller, pro, service, slotsAt }
 }
 
-describe('horário diferente numa data (DEC-361)', () => {
+describe('horário diferente numa data (DEC-369)', () => {
   it('a clínica abre num domingo: quem segue a clínica atende nesse dia e só nesse', () => {
     const s = seed()
     try {

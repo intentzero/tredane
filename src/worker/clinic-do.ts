@@ -4566,7 +4566,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return windows
   }
 
-  /** DEC-361: horário diferente numa data; `dryRun` só pré-visualiza (marcações fora, ninguém atende). */
+  /** DEC-369: horário diferente numa data; `dryRun` só pré-visualiza (marcações fora, ninguém atende). */
   async setClinicDateHours(caller: ClinicCaller, input: SetDateHoursInput) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)

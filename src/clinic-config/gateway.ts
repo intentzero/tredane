@@ -126,7 +126,7 @@ export type ClinicConfigGateway = {
     caller: ClinicCaller,
     input: SetWeeklyWindowsInput,
   ): Promise<WeeklyWindowRow[]>
-  /** DEC-361: horário diferente numa data. */
+  /** DEC-369: horário diferente numa data. */
   setDateHours(caller: ClinicCaller, input: SetDateHoursInput): Promise<SetDateHoursResult>
   createBlock(caller: ClinicCaller, input: CreateBlockInput): Promise<CreateBlockResult>
   deleteBlock(caller: ClinicCaller, blockId: string): Promise<{ ok: true }>

@@ -333,7 +333,7 @@ export type ConfigSnapshot = {
   services: ServiceRow[]
   resources: ResourceRow[]
   weeklyWindows: WeeklyWindowRow[]
-  /** DEC-361: datas com horário próprio, de hoje em diante. */
+  /** DEC-369: datas com horário próprio, de hoje em diante. */
   dateHours: DateHoursRow[]
   blocks: ResourceBlockRow[]
   readiness: ConfigReadiness

@@ -114,7 +114,7 @@ export function placementBlockers(
     startMinute: number
     occMins: number
     dayEndsAt: number
-    /** Expediente por data (DEC-361); ler uma vez por pedido. */
+    /** Expediente por data (DEC-369); ler uma vez por pedido. */
     hours: WorkingHours
     asOf: number
     timezone: string

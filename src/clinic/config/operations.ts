@@ -381,7 +381,7 @@ export function setWeeklyWindowsOp(
   })
 }
 
-/** DEC-361: horário diferente numa data. Só audita o que grava; `dryRun` só pré-visualiza. */
+/** DEC-369: horário diferente numa data. Só audita o que grava; `dryRun` só pré-visualiza. */
 export function setDateHoursOp(
   db: ClinicDb,
   caller: ClinicCaller,

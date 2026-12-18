@@ -800,7 +800,7 @@ export function createClinicConfigRoutes(opts: ClinicConfigRouteOptions = {}) {
     },
   )
 
-  // DEC-361: horário diferente numa data (abrir num dia fechado, mudar as horas de um dia).
+  // DEC-369: horário diferente numa data (abrir num dia fechado, mudar as horas de um dia).
   // `windows: []` tira o horário da data; `dryRun` devolve as marcações fora sem gravar.
   app.put(
     '/api/tenants/:tenantId/config/resources/:resourceId/dates/:date',

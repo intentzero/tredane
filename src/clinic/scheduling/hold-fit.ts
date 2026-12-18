@@ -35,7 +35,7 @@ export type HoldNeed = {
 
 export type FitContext = {
   timezone: string
-  /** Expediente da profissional numa data civil (`WorkingHours.dayWindows`, DEC-361). */
+  /** Expediente da profissional numa data civil (`WorkingHours.dayWindows`, DEC-369). */
   dayWindows: (civilDate: string) => DayWindow[]
   nowMs: number
 }

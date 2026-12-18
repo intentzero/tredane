@@ -142,6 +142,18 @@ function InboxAiDraftingIndicator() {
   )
 }
 
+/**
+ * DEC-361 (Paulo, 17/12/2026): no celular a lista tem o título «Conversas», como Clientes (DEC-357).
+ * O h1 do shell segue só para o leitor de tela (DEC-347), por isso este é `aria-hidden`.
+ */
+function PhoneTitle() {
+  return (
+    <p className="inbox-phone-title" aria-hidden="true">
+      Conversas
+    </p>
+  )
+}
+
 export function InboxList({
   tenantId,
   api,
@@ -314,6 +326,7 @@ export function InboxList({
   if (emptyAll) {
     return (
       <div className="inbox-root inbox-root--empty">
+        <PhoneTitle />
         <InboxEmptyStart tenantId={tenantId} api={api} generation={generation} />
       </div>
     )
@@ -429,6 +442,7 @@ export function InboxList({
 
   return (
     <div className="inbox-root">
+      <PhoneTitle />
       <SearchField
         className="inbox-search"
         aria-label="Buscar nome ou telefone"

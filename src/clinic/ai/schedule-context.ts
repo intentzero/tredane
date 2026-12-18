@@ -78,7 +78,7 @@ export function formatOpeningHoursOn(
   return line.slice(line.indexOf(':') + 1).trim()
 }
 
-/** Data dos próximos dias com horas diferentes das da sua semana (DEC-361 (c)). */
+/** Data dos próximos dias com horas diferentes das da sua semana (DEC-369 (c)). */
 export type SpecialHoursDay = { date: string; hours: string }
 
 /**

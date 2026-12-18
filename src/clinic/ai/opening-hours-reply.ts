@@ -264,7 +264,7 @@ function hoursReplyFor(
     return null
   }
 
-  // DEC-361 (c): a semana e as datas com horário diferente dos próximos 7 dias.
+  // DEC-369 (c): a semana e as datas com horário diferente dos próximos 7 dias.
   if (askedDate == null) {
     const special = upcomingSpecialHours(opening, today, (date) =>
       clinicWideClosureOnCivilDay(db, tenantId, date, civilTz, opening).closed,
