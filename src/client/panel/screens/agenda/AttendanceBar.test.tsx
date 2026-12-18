@@ -149,9 +149,11 @@ describe('presença por marcar', () => {
 })
 
 describe('selo do valor cobrado (DEC-327 (5)(b))', () => {
-  it('ao lado de «Chegou», sem centavos quando são zero', () => {
-    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 18000 }).replace(/\s/g, ' ')).toBe('Chegou · R$ 180')
-    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 18050 }).replace(/\s/g, ' ')).toBe('Chegou · R$ 180,50')
+  it('ao lado de «Chegou», com a forma de dinheiro do painel (centavos sempre)', () => {
+    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 18000 })).toBe('Chegou · R$ 180,00')
+    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 18050 })).toBe('Chegou · R$ 180,50')
+    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 0 })).toBe('Chegou · R$ 0,00')
+    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 123456 })).toBe('Chegou · R$ 1.234,56')
     expect(arrivedLabel({ attendance: 'arrived', chargedCents: null })).toBe('Chegou')
     // Sem «Chegou» não há valor (a API já o limpa; o selo não confia nisso).
     expect(chargedShort({ attendance: 'no_show', chargedCents: 18000 })).toBeNull()
@@ -167,6 +169,6 @@ describe('selo do valor cobrado (DEC-327 (5)(b))', () => {
         onSet={() => undefined}
       />,
     )
-    expect(screen.getByText(/Chegou · R\$\s?90/)).toBeTruthy()
+    expect(screen.getByText('Chegou · R$ 90,00')).toBeTruthy()
   })
 })

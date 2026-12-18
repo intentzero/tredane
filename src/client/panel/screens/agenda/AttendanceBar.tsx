@@ -1,6 +1,7 @@
 import { Check, ChevronDown, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { AgendaAppointmentItem } from '../../api'
+import { formatMoney } from '../../format/money'
 
 export type AttendanceValue = 'arrived' | 'no_show'
 
@@ -18,21 +19,16 @@ export function attendancePending(item: Pick<AttendanceItem, 'status' | 'attenda
 }
 
 /**
- * DEC-327 (5)(b): o valor cobrado como selo curto ao lado de «Chegou» («R$ 180» ou «R$ 180,50»).
- * Só vem na API para a responsável, por isso para os outros papéis é sempre `null`.
+ * DEC-327 (5)(b): o valor cobrado como selo ao lado de «Chegou» («R$ 180,00», «R$ 180,50»), com a
+ * forma de dinheiro do painel: centavos sempre (Paulo, 18/12/2026, revê o Proposto «sem centavos
+ * quando são zero»). Só vem na API para a responsável, por isso para os outros papéis é `null`.
  */
 export function chargedShort(item: Pick<AttendanceItem, 'attendance' | 'chargedCents'>): string | null {
   if (item.attendance !== 'arrived' || item.chargedCents == null) return null
-  const cents = item.chargedCents
-  return (cents / 100).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  })
+  return formatMoney(item.chargedCents)
 }
 
-/** «Chegou», ou «Chegou · R$ 180» quando a responsável registrou o valor. */
+/** «Chegou», ou «Chegou · R$ 180,00» quando a responsável registrou o valor. */
 export function arrivedLabel(item: Pick<AttendanceItem, 'attendance' | 'chargedCents'>): string {
   const money = chargedShort(item)
   return money ? `Chegou · ${money}` : 'Chegou'

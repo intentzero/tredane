@@ -6,6 +6,7 @@ import type { AvailabilitySlot } from '../../api'
 import type { PanelRoute } from '../../routes'
 import { formatDayLabel, formatSlotTime } from './format'
 import { minuteOfDay } from '../../format/dates'
+import { formatMoney } from '../../format/money'
 
 export type ScheduleContext = {
   conversationId?: string
@@ -112,10 +113,9 @@ export function firstName(name: string | null | undefined): string {
   return (name ?? '').trim().split(/\s+/)[0] ?? ''
 }
 
+/** «R$ 1.234,56»: a forma de dinheiro do painel (`format/money.ts`). */
 export function formatBrl(cents: number): string {
-  const reais = Math.trunc(cents / 100)
-  const rest = Math.abs(cents % 100).toString().padStart(2, '0')
-  return `R$ ${reais.toLocaleString('pt-BR')},${rest}`
+  return formatMoney(cents)
 }
 
 /** Prazo do Pix (settings da clínica; padrão do servidor 2 h). */
