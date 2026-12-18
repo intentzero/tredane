@@ -92,6 +92,10 @@ export type ContactDirectoryItem = ContactSummary & {
   /** DEC-349: dia e mês do aniversário (sem o ano) e o «sim» às ofertas. */
   birthday?: { day: number; month: number } | null
   offersAccepted?: boolean
+  /** DEC-281 (M-121): só nos filtros por etiqueta, quantas vezes compareceu. */
+  attended?: number
+  /** DEC-281 (M-121): só nos filtros por etiqueta; a rota só o deixa sair para a responsável. */
+  spentCents?: number
 }
 
 /** Etapa do ciclo mais recente da cliente (DEC-228: horário proposto lê-se Em atendimento). */

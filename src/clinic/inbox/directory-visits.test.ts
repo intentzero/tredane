@@ -5,7 +5,8 @@ import { workerCaller } from '../envelopes'
 import { ingestContactMessage } from '../operations'
 import { newId } from '../ids'
 import { listContactsDirectory } from './conversations'
-import { listConversationsOp } from './operations'
+import { listContactsDirectoryOp, listConversationsOp } from './operations'
+import { readContactProfile } from '../profile/contact-profile'
 
 /** DEC-165: o directório Clientes diz o próximo horário e a última visita (só confirmados). */
 describe('directório Clientes — próximo horário e última visita', () => {
@@ -222,6 +223,86 @@ describe('directório Clientes — próximo horário e última visita', () => {
       expect(items[1]!.offersAccepted).toBe(false)
       expect(JSON.stringify(items)).not.toContain('1990')
       expect(() => listContactsDirectory(db, tenantId, { nowMs: now, filter: 'birthday_month' })).toThrow()
+    } finally {
+      close()
+    }
+  })
+})
+
+/**
+ * DEC-281 (M-121): os filtros por etiqueta usam a regra da ficha. Prova da classe: para cada
+ * contato e cada filtro, estar na lista é o mesmo que a ficha ter a etiqueta.
+ */
+describe('directório Clientes — filtro por etiqueta (DEC-281)', () => {
+  it('cada filtro devolve exatamente quem tem a etiqueta na ficha, com o atendimento mais antigo primeiro', () => {
+    const { db, close } = bootClinicDb()
+    try {
+      const tenantId = 'clinic-demo-directory-labels'
+      const caller = workerCaller(tenantId, 'user_synth_owner_a')
+      const now = systemClock.nowMs()
+      const D = 86_400_000
+      const ingest = (key: string, address: string, name: string) =>
+        ingestContactMessage(
+          db,
+          caller,
+          { providerEventKey: key, channel: 'whatsapp', address, displayName: name, body: 'Oi' },
+          systemClock,
+        ).contact!.id
+      db.run(
+        `INSERT INTO services (id, tenant_id, name, duration_minutes, created_at, updated_at)
+         VALUES ('svc-l', ?, 'Massagem', 60, ?, ?)`,
+        tenantId,
+        now,
+        now,
+      )
+      const appt = (who: string, startsAt: number, attendance: 'arrived' | 'no_show' | null) =>
+        db.run(
+          `INSERT INTO appointments (
+            id, tenant_id, service_id, professional_id, room_resource_id,
+            starts_at, ends_at, status, attendance, contact_label, created_at, contact_id
+          ) VALUES (?, ?, 'svc-l', 'pro-x', NULL, ?, ?, 'confirmed', ?, 'Fictícia', ?, ?)`,
+          newId('apt'),
+          tenantId,
+          startsAt,
+          startsAt + 3_600_000,
+          attendance,
+          now,
+          who,
+        )
+      // Frequente, ainda a vir: não é «sem voltar».
+      const fiel = ingest('wa:evt:lab-1', '5511999990081', 'Fiel Fictícia')
+      for (let i = 1; i <= 5; i++) appt(fiel, now - i * 10 * D, 'arrived')
+      appt(fiel, now + 3 * D, null)
+      // Frequente e sem voltar há 100 dias.
+      const antiga = ingest('wa:evt:lab-2', '5511999990082', 'Antiga Fictícia')
+      for (let i = 0; i < 5; i++) appt(antiga, now - (100 + i * 10) * D, 'arrived')
+      // Falta: 2 de 3; sem voltar há 70 dias.
+      const falta = ingest('wa:evt:lab-3', '5511999990083', 'Falta Fictícia')
+      appt(falta, now - 70 * D, 'arrived')
+      appt(falta, now - 40 * D, 'no_show')
+      appt(falta, now - 20 * D, 'no_show')
+      // Sem horários: nenhuma etiqueta.
+      ingest('wa:evt:lab-4', '5511999990084', 'Nova Fictícia')
+
+      const list = (filter: 'frequente' | 'falta' | 'sem_voltar') =>
+        listContactsDirectoryOp(db, caller, { filter }, systemClock).contacts.map((c) => c.id)
+      expect(list('frequente')).toEqual([antiga, fiel])
+      expect(list('falta')).toEqual([falta])
+      expect(list('sem_voltar')).toEqual([antiga, falta])
+
+      const labelOf = { frequente: 'frequente', falta: 'falta', sem_voltar: 'semVoltar' } as const
+      const everyone = listContactsDirectoryOp(db, caller, {}, systemClock).contacts.map((c) => c.id)
+      for (const filter of ['frequente', 'falta', 'sem_voltar'] as const) {
+        const inList = new Set(list(filter))
+        for (const id of everyone) {
+          const profile = readContactProfile(db, tenantId, id, systemClock)!
+          expect(inList.has(id), `${filter} ${id}`).toBe(profile.labels.some((l) => l.id === labelOf[filter]))
+        }
+      }
+      const row = listContactsDirectoryOp(db, caller, { filter: 'frequente' }, systemClock).contacts[0]!
+      expect(row.attended).toBe(5)
+      expect(listContactsDirectoryOp(db, caller, {}, systemClock).contacts[0]!.attended).toBeUndefined()
+      expect(() => listContactsDirectory(db, tenantId, { nowMs: now, filter: 'falta' })).toThrow()
     } finally {
       close()
     }

@@ -4,6 +4,7 @@ import type { ContactProfile } from '../../api'
 import { isRoleOnlyDisplayName } from '../../../../clinic/inbox/human-prefix'
 import { Badge } from '../../states/Badge'
 import { formatMoney } from '../../format/money'
+import { profileLabelTone } from './profileLabel'
 import { Banner } from '../../states/Banner'
 
 type Sex = 'feminino' | 'masculino'
@@ -43,7 +44,7 @@ export function ContactProfileSection({
             <ul className="ic-profile-labels">
               {profile.labels.map((l) => (
                 <li key={l.id}>
-                  <Badge tone={l.id === 'frequente' ? 'open' : 'wait'}>{l.text}</Badge>
+                  <Badge tone={profileLabelTone(l.id)}>{l.text}</Badge>
                   <span className="ic-profile-reason">{l.reason}</span>
                 </li>
               ))}

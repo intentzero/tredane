@@ -1,6 +1,7 @@
 import { Button } from 'react-aria-components'
 import { dayLabel, formatMinutes, parseTimeToMinutes } from './format'
 import type { WeekDraft } from './clinicHours'
+import { Switch } from '../../../ui/Switch'
 
 type Props = {
   value: WeekDraft
@@ -45,16 +46,11 @@ export function WeekEditor({ value, onChange, label }: Props) {
                     ? list.map((w) => `${formatMinutes(w.startMinute)} – ${formatMinutes(w.endMinute)}`).join(' · ')
                     : 'Fechado'}
                 </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={open}
+                <Switch
+                  isSelected={open}
                   aria-label={`${dayLabel(day)}: ${open ? 'aberto' : 'fechado'}`}
-                  className="week-switch"
-                  onClick={() => setDay(day, open ? [] : [{ ...DEFAULT_WINDOW }])}
-                >
-                  <span className="week-switch-knob" />
-                </button>
+                  onChange={(on) => setDay(day, on ? [{ ...DEFAULT_WINDOW }] : [])}
+                />
               </div>
               {open ? (
                 <div className="week-editor-windows">

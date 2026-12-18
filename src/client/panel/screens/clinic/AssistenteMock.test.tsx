@@ -14,7 +14,7 @@ describe('Assistente: interruptor do atendimento (DEC-212)', () => {
     } as unknown as PanelApi
     render(<AiAssistCard tenantId="clinic-demo-a" api={api} generation={1} initialEnabled />)
     const sw = screen.getByRole('switch', { name: 'Atendimento automático no WhatsApp' })
-    expect(sw.className).toContain('panel-switch')
+    expect(sw.closest('.panel-switch')).not.toBeNull()
     expect(sw.className).not.toContain('panel-checkbox')
     expect(screen.getAllByText(/Abrir agenda/).length).toBeGreaterThan(0)
     fireEvent.click(sw)

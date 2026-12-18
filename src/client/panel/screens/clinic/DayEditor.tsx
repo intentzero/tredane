@@ -3,6 +3,7 @@ import { Button } from 'react-aria-components'
 import { DayHoursFields } from './DayHoursFields'
 import { fromShape, toShape, validateShape, type DayShape, type DayWindows } from './clinicHours'
 import { dayLabel, onDay } from './format'
+import { Switch } from '../../../ui/Switch'
 
 type Props = {
   day: number
@@ -44,16 +45,11 @@ export function DayEditor({ day, value, followers, saving, onSave }: Props) {
               : `Ninguém agenda ${onDay(day)}.`}
           </span>
         </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={shape.open}
+        <Switch
+          isSelected={shape.open}
           aria-label={`${name}: ${shape.open ? 'aberta' : 'fechada'}`}
-          className="week-switch"
-          onClick={() => setShape({ ...shape, open: !shape.open })}
-        >
-          <span className="week-switch-knob" />
-        </button>
+          onChange={(open) => setShape({ ...shape, open })}
+        />
       </div>
 
       {shape.open ? <DayHoursFields shape={shape} onChange={setShape} /> : null}

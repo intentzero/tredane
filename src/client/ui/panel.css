@@ -8258,52 +8258,6 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
 }
 
-/* A pastilha continua 28 px; a caixa do botão é o alvo de 44 px (issue #272). */
-.week-switch {
-  flex: none;
-  position: relative;
-  width: 48px;
-  height: var(--size-touch);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.week-switch::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  width: 48px;
-  height: 28px;
-  border-radius: var(--radius-pill);
-  background: var(--color-line-disabled);
-}
-
-.week-switch[aria-checked='true']::before {
-  background: var(--color-primary-fill);
-}
-
-.week-switch-knob {
-  position: absolute;
-  top: 11px;
-  left: 3px;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-card);
-  transition: left var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.week-switch[aria-checked='true'] .week-switch-knob {
-  left: 23px;
-}
-
-.week-switch:focus-visible {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
-}
-
 .week-editor-windows {
   display: flex;
   flex-direction: column;
@@ -9043,56 +8997,14 @@ button.panel-auth-inline-link {
   width: auto;
 }
 
-.clinic-switch {
-  display: flex;
-  align-items: center;
+/* Texto ao lado do interruptor nas listas da Clínica («Mostrar inativos», «Também atende»):
+ * a pele é do `Switch` partilhado (DEC-377 (1)). */
+.clinic-toggle-text {
   gap: var(--space-2);
   min-height: var(--size-control-default);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
   color: var(--color-text-secondary);
-  cursor: pointer;
-}
-
-.clinic-switch-track {
-  flex: none;
-  position: relative;
-  width: 44px;
-  height: 26px;
-  border-radius: var(--radius-pill);
-  background: var(--color-line-control);
-  transition: background var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.clinic-switch-thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-card);
-  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.clinic-switch[data-selected] .clinic-switch-track {
-  background: var(--color-primary-fill);
-}
-
-.clinic-switch[data-selected] .clinic-switch-thumb {
-  transform: translateX(18px);
-}
-
-.clinic-switch[data-focus-visible] .clinic-switch-track {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .clinic-switch-track,
-  .clinic-switch-thumb {
-    transition: none;
-  }
 }
 
 
@@ -11326,8 +11238,8 @@ button.panel-auth-inline-link {
 .agenda-room-free,
 .agenda-room-person,
 .clinic-nav-icon,
-.clinic-switch,
 .clinic-tab,
+.clinic-toggle-text,
 .day-editor-day,
 .hold-option--two,
 .inbox-msg-retry,
@@ -11362,8 +11274,8 @@ button.panel-auth-inline-link {
 .agenda-room-free::after,
 .agenda-room-person::after,
 .clinic-nav-icon::after,
-.clinic-switch::after,
 .clinic-tab::after,
+.clinic-toggle-text::after,
 .day-editor-day::after,
 .hold-option--two::after,
 .inbox-msg-retry::after,
@@ -13823,6 +13735,77 @@ button.panel-auth-inline-link {
   margin: 0;
 }
 
+/* DEC-281 (M-121) — gasto à direita da linha, só para a responsável. */
+.clientes-row-spent {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* DEC-281 (M-121) — a regra e a ordem do filtro por etiqueta, por baixo dos filtros. */
+.clientes-filter-summary {
+  margin: 0 var(--space-4) var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+/* DEC-281 (vii) — Histórico no horário (M-102): só leitura. */
+.appt-history {
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.appt-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.appt-history-h {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.appt-history-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.appt-history-facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+
+.appt-history-facts dt,
+.appt-history-of {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-regular);
+}
+
+.appt-history-facts dd {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  font-weight: var(--font-weight-medium);
+}
+
 .appt-actions {
   display: flex;
   flex-direction: column;
@@ -15923,52 +15906,6 @@ button.panel-auth-inline-link {
   margin: 0 0 var(--space-3);
 }
 
-/* M-74: interruptor de verdade (era caixa de seleção). Mesmo desenho do «Mostrar inativos». */
-.panel-switch {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  position: relative;
-  width: 44px;
-  height: 26px;
-  margin: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-line-control);
-  cursor: pointer;
-  transition: background var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.panel-switch::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-card);
-  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
-}
-
-.panel-switch:checked {
-  background: var(--color-primary-fill);
-}
-
-.panel-switch:checked::before {
-  transform: translateX(18px);
-}
-
-.panel-switch:focus-visible {
-  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
-  outline-offset: var(--size-focus-ring-offset);
-}
-
-.panel-switch:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 .panel-saved-flash {
   flex: none;
   font-size: var(--font-size-small);
@@ -16478,12 +16415,8 @@ button.panel-auth-inline-link {
 .kn-new-cat > .panel-btn-secondary { flex: none; width: auto; padding-inline: var(--space-4); }
 
 .kn-switch-row { padding: var(--space-3) var(--space-4); }
-.kn-switch { display: flex; align-items: center; gap: var(--space-3); width: 100%; cursor: pointer; }
-.kn-switch-track { order: 2; flex: none; width: 52px; height: 32px; padding: 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--color-line-control); display: flex; align-items: center; transition: background var(--motion-duration-fast) var(--motion-easing-standard); }
-.kn-switch-knob { width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--color-surface-card); box-shadow: var(--elevation-e1); transition: transform var(--motion-duration-fast) var(--motion-easing-standard); }
-.kn-switch[data-selected] .kn-switch-track { background: var(--color-primary-fill); }
-.kn-switch[data-selected] .kn-switch-knob { transform: translateX(20px); }
-.kn-switch[data-focus-visible] .kn-switch-track { outline: var(--size-focus-ring-width) solid var(--color-primary-base); outline-offset: var(--size-focus-ring-offset); }
+/* «Publicar agora»: a linha toda é o interruptor, com a pista à direita (DEC-377 (1)). */
+.kn-publish { display: flex; width: 100%; }
 
 .kn-actions { justify-content: flex-end; width: 100%; }
 .kn-actions .panel-btn-primary { min-height: var(--size-touch); }
@@ -29215,7 +29148,7 @@ button.quem-e-photo {
     margin-inline: 0;
   }
 
-  .clinic-list-header--desk > .clinic-switch {
+  .clinic-list-header--desk > .clinic-toggle-text {
     flex: none;
   }
 

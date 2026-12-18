@@ -8,7 +8,6 @@ import {
   Button,
   Input,
   Label,
-  Switch,
   TextArea,
   TextField,
 } from 'react-aria-components'
@@ -45,6 +44,7 @@ import {
   type DeadlineUnit,
 } from './deadlinePresets'
 import { buildSignalPolicyPreview } from '../../../../../clinic/pix/signal-policy-text'
+import { Switch } from '../../../../ui/Switch'
 
 type Props = {
   tenantId: string
@@ -626,14 +626,10 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
             </span>
           </div>
           <Switch
-            className="clinic-switch"
             isSelected={enabled}
             onChange={setEnabled}
             aria-label="Pedir sinal ao agendar"
           >
-            <span className="clinic-switch-track" aria-hidden>
-              <span className="clinic-switch-thumb" />
-            </span>
           </Switch>
         </div>
 

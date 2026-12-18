@@ -21,6 +21,7 @@ import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
 import { AttendanceBar, attendanceMarked, attendancePending, type AttendanceValue } from './AttendanceBar'
 import { ChargedSection } from './ChargedSection'
+import { AppointmentHistory } from './AppointmentHistory'
 import { onChargedSaved } from './ChargedPrompt'
 import type { AttendanceBefore } from './useChargePrompt'
 import { useChannelName } from '../../tenant/TenantContext'
@@ -474,6 +475,10 @@ export function CompromissoScreen({
               onChanged?.()
             }}
           />
+        ) : null}
+
+        {mode === 'view' && detail.contactId ? (
+          <AppointmentHistory api={api} tenantId={tenantId} contactId={detail.contactId} generation={generation} />
         ) : null}
 
         {/* Com o campo rápido aberto logo acima, o bloco do valor não se repete por baixo. */}

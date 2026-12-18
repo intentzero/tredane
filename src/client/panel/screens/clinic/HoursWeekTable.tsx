@@ -3,6 +3,7 @@ import { Button } from 'react-aria-components'
 import { DayHoursFields } from './DayHoursFields'
 import { fromShape, toShape, type DayWindows, type WeekDraft } from './clinicHours'
 import { dayLabel, onDay } from './format'
+import { Switch } from '../../../ui/Switch'
 
 const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -78,16 +79,11 @@ export function HoursWeekTable({ value, changed, onChange }: Props) {
               <strong>{name}</strong>
               {changed.includes(day) ? <em className="hours-changed">Alterado</em> : null}
             </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={shape.open}
+            <Switch
+              isSelected={shape.open}
               aria-label={`${name}: ${shape.open ? 'aberta' : 'fechada'}`}
-              className="week-switch"
-              onClick={() => setDay(day, fromShape({ ...shape, open: !shape.open }))}
-            >
-              <span className="week-switch-knob" />
-            </button>
+              onChange={(open) => setDay(day, fromShape({ ...shape, open }))}
+            />
             <div className="hours-table-main">
               {shape.open ? (
                 <DayHoursFields
