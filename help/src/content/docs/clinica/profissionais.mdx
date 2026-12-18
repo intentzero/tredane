@@ -5,7 +5,7 @@ papel: [responsavel]
 telas: [TEL-09]
 jornadas: [JRN-15]
 estado: confirmado
-revisado: 2026-12-15
+revisado: 2026-12-18
 sidebar:
   order: 3
 ---
@@ -19,8 +19,22 @@ import capClinicaProfissionais from '../../../assets/capturas/clinica-profission
 Para cada pessoa que executa serviços. A ficha de profissional é o que aparece na Agenda como a linha (ou a grade) dessa profissional.
 
 <Aside>
-A ficha é ligada a uma conta da Equipe. Primeiro [convide a pessoa](/clinica/equipe-e-profissionais/) e espere ela aceitar; depois volte aqui ou use «Também executa serviços…» no ⋮ do membro.
+A ficha liga-se a uma conta da Equipe. Quem ainda não é membro pode ser convidado na própria ficha: a linha dela já aparece na agenda e a pessoa entra ligada à ficha quando aceitar o convite.
 </Aside>
+
+## A primeira vez: quem atende os clientes?
+
+Enquanto a clínica não tem nenhuma profissional, <span class="ui">Adicionar profissional</span> abre **Quem atende os clientes?**, com o passo da configuração no topo.
+
+<Steps>
+
+1. Escolha <span class="ui">Eu atendo</span> se você também atende (o **Nome na agenda** já vem com o nome da sua conta; dá para mudar) ou <span class="ui">Só outras pessoas</span>.
+2. Em **Mais alguém atende?**, escreva o nome e o e-mail de cada pessoa e toque em <span class="ui">Adicionar à lista</span>. O que ficou escrito nos campos também conta ao salvar.
+3. Toque em <span class="ui">Salvar e continuar</span>. Cada pessoa ganha uma linha na agenda e segue o horário da clínica, e cada e-mail recebe um convite. O painel abre o passo seguinte da configuração.
+
+</Steps>
+
+Serviços, horário próprio e folgas de cada uma ajustam-se depois, na ficha completa (<span class="ui">Preencher a ficha completa</span>).
 
 ## Criar a ficha
 
@@ -28,7 +42,7 @@ A ficha é ligada a uma conta da Equipe. Primeiro [convide a pessoa](/clinica/eq
 
 1. Em <span class="ui">Clínica</span> → <span class="ui">Profissionais</span> (no celular, toque no seu avatar e escolha <span class="ui">Configurar a clínica</span>), toque em <span class="ui">Adicionar profissional</span>.
 2. Escreva o **Nome na agenda**.
-3. Em **Membro da Equipe**, escolha a pessoa.
+3. Em **Quem é**, escolha <span class="ui">Já está na Equipe</span> e o membro, ou <span class="ui">Convidar por e-mail</span> e escreva o e-mail da pessoa. O convite sai ao salvar.
 4. Decida <span class="ui">Também atende no WhatsApp</span>: ligado, a mesma conta também atende conversas; desligado, ela só vê a agenda.
 5. Na aba **Serviços**, marque os **Serviços que faz**.
 6. Na aba **Horário**, escolha <span class="ui">Igual ao da clínica</span> ou <span class="ui">Horário próprio</span> e, no segundo caso, defina os dias e faixas.
@@ -39,6 +53,14 @@ A ficha é ligada a uma conta da Equipe. Primeiro [convide a pessoa](/clinica/eq
 
 A lista mostra **Falta horário** quando a profissional ainda não tem horário para atender.
 
+## Convite à espera
+
+Enquanto a pessoa não aceita, a ficha diz <span class="ui">Convite enviado para …</span>, e a Equipe mostra o convite pendente.
+
+- <span class="ui">Reenviar convite</span> manda o e-mail de novo; o link anterior deixa de valer. Entre dois reenvios passam 10 minutos (o botão diz <span class="ui">Reenviar em N min</span>), e há no máximo 5 em 24 horas (<span class="ui">Limite de reenvios</span>).
+- Se o convite expirou ou foi cancelado, a ficha diz que já não vale e oferece <span class="ui">Enviar convite novo</span>. A linha continua na agenda.
+- Trocar o e-mail da ficha, desativá-la ou excluí-la cancela o convite que a ficha mandou, se ainda estiver pendente. Um convite feito na Equipe para o mesmo e-mail não é cancelado.
+
 <Captura src={capClinicaProfissionais} alt="Lista de Profissionais com o que cada uma faz, o horário e os horários marcados." />
 
 ## Desativar ou excluir
@@ -48,7 +70,7 @@ A lista mostra **Falta horário** quando a profissional ainda não tem horário 
 
 ## O que pode dar errado
 
-- **«Escolha um membro da Equipe. Convide a pessoa primeiro em Equipe.»:** a pessoa ainda não aceitou o convite.
+- **«Escolha um membro da Equipe…»:** em <span class="ui">Já está na Equipe</span> só aparece quem já aceitou um convite. Para quem ainda não é membro, use <span class="ui">Convidar por e-mail</span>.
 - **«O membro escolhido precisa de e-mail no cadastro»:** peça que ela complete o cadastro.
 - **«Alguns serviços ficaram sem recurso ativo…»:** depois de desativar, esses serviços deixam de oferecer horários. Escolha outra profissional em Quem faz.
 

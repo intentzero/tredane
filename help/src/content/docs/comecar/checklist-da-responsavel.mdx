@@ -5,24 +5,26 @@ papel: [responsavel]
 telas: [TEL-09]
 jornadas: [JRN-08, JRN-12]
 estado: confirmado
-revisado: 2026-12-15
+revisado: 2026-12-18
 ---
 
 import Checklist from '../../../components/Checklist.astro'
 
 Só o **responsável** configura a clínica: no celular, pelo seu avatar → <span class="ui">Configurar a clínica</span>; no tablet e no computador, em <span class="ui">Clínica</span> no menu lateral. Sua marcação fica guardada neste navegador.
 
+Numa clínica nova, o Início mostra **Comece por aqui** com os quatro passos (horário, profissionais, serviços e WhatsApp) e <span class="ui">Começar pelo horário</span>. Cada passo abre com <span class="ui">Passo N de 4</span> no topo e <span class="ui">Salvar e continuar</span> leva ao seguinte; <span class="ui">Depois</span> volta ao Início sem acabar.
+
 <Checklist
   id="responsavel"
   itens={[
     { id: 'entrar', texto: 'Entrar e escolher a clínica', href: '/comecar/entrar-e-escolher-clinica/' },
     { id: 'avisos', texto: 'Ativar os avisos no celular', href: '/comecar/avisos-no-celular/' },
-    { id: 'horarios', texto: 'Definir o horário da clínica, folgas e fechamentos', href: '/clinica/horario-e-folgas/' },
+    { id: 'horarios', texto: 'Definir o horário da clínica', href: '/clinica/horario-e-folgas/', detalhe: 'Folgas e fechamentos podem vir depois.' },
+    { id: 'profissionais', texto: 'Dizer quem atende', href: '/clinica/profissionais/', detalhe: '«Eu atendo» e, para as outras pessoas, nome e e-mail: o convite sai pela ficha.' },
     { id: 'salas', texto: 'Cadastrar salas e equipamentos', href: '/clinica/salas-e-equipamentos/', detalhe: 'Só se algum serviço precisar de sala; pode pular.' },
-    { id: 'equipe', texto: 'Convidar a equipe', href: '/clinica/equipe-e-profissionais/' },
-    { id: 'profissionais', texto: 'Cadastrar as profissionais', href: '/clinica/profissionais/', detalhe: 'Depois de cada uma aceitar o convite da Equipe.' },
-    { id: 'servicos', texto: 'Cadastrar os serviços', href: '/clinica/servicos/', detalhe: 'Depois das profissionais: é no serviço que se escolhe quem faz e onde.' },
-    { id: 'whatsapp', texto: 'Conectar o WhatsApp da clínica', href: '/clinica/conectar-whatsapp/', detalhe: 'Não depende dos outros passos; pode conectar já.' },
+    { id: 'servicos', texto: 'Cadastrar o primeiro serviço', href: '/clinica/servicos/', detalhe: 'Nome, duração e preço; os outros entram depois.' },
+    { id: 'whatsapp', texto: 'Conectar o WhatsApp da clínica', href: '/clinica/conectar-whatsapp/', detalhe: 'Não depende dos outros passos; pode conectar já. No fim abre «Clínica pronta para atender».' },
+    { id: 'equipe', texto: 'Convidar quem só usa o painel', href: '/clinica/equipe-e-profissionais/', detalhe: 'Atendentes e outras responsáveis, em Equipe.' },
     { id: 'assistente', texto: 'Ligar o atendimento automático e cadastrar as respostas da clínica', href: '/clinica/assistente/' },
     { id: 'presenca', texto: 'Decidir se pergunta a presença pelo WhatsApp', href: '/agenda/confirmacao-de-presenca/', detalhe: 'Opcional.' },
     { id: 'teste', texto: 'Fazer uma conversa de teste', detalhe: 'Na lista vazia, o painel sugere um passo de teste.' },
