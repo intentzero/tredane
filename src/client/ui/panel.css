@@ -13838,6 +13838,77 @@ button.panel-auth-inline-link {
   margin: 0;
 }
 
+/* DEC-281 (M-121) — gasto à direita da linha, só para a responsável. */
+.clientes-row-spent {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* DEC-281 (M-121) — a regra e a ordem do filtro por etiqueta, por baixo dos filtros. */
+.clientes-filter-summary {
+  margin: 0 var(--space-4) var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+/* DEC-281 (vii) — Histórico no horário (M-102): só leitura. */
+.appt-history {
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.appt-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.appt-history-h {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.appt-history-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.appt-history-facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+
+.appt-history-facts dt,
+.appt-history-of {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-regular);
+}
+
+.appt-history-facts dd {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  font-weight: var(--font-weight-medium);
+}
+
 .appt-actions {
   display: flex;
   flex-direction: column;
