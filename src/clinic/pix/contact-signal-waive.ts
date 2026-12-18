@@ -13,14 +13,11 @@ import { assertClinicSchemaReady } from '../migrations'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 
-export const CONTACT_SIGNAL_WAIVE_REASONS = [
-  'Cliente frequente',
-  'Indicação da owner',
-  'Pacote / cortesia',
-  'Outro',
-] as const
-
-export type ContactSignalWaiveReason = (typeof CONTACT_SIGNAL_WAIVE_REASONS)[number]
+export {
+  CONTACT_SIGNAL_WAIVE_REASONS,
+  displaySignalWaiveReason,
+  type ContactSignalWaiveReason,
+} from './signal-waive-reasons'
 
 export type SetContactSignalWaiveInput = {
   contactId: string

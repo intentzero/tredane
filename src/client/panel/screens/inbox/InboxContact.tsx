@@ -29,6 +29,7 @@ import { useContentEntry } from '../../../ui/stepMotion'
 import { useClinicTimezone } from '../../clinicTimezone'
 import { formatDateTime, formatDateTimeRange, formatDayMonth, formatMonthYear, formatShortDate } from '../../format/dates'
 import { formatMoney } from '../../format/money'
+import { CONTACT_SIGNAL_WAIVE_REASONS, displaySignalWaiveReason } from '../../../../clinic/pix/signal-waive-reasons'
 
 type Props = {
   tenantId: string
@@ -131,13 +132,6 @@ export function InboxContactScreen({
   const [waiveError, setWaiveError] = useState<string | null>(null)
   const [waiveNotice, setWaiveNotice] = useState<string | null>(null)
 
-  const WAIVE_CHIPS = [
-    'Cliente frequente',
-    'Indicação da owner',
-    'Pacote / cortesia',
-    'Outro',
-  ] as const
-
   // A ficha reusa a mesma instância ao trocar de cliente (Clientes 2 colunas /
   // sidepane). Sem reset, «Mostrar telefone» e o resumo da IA vazavam.
   useEffect(() => {
@@ -205,7 +199,7 @@ export function InboxContactScreen({
           if (draftsFor.current !== contactId) {
             draftsFor.current = contactId
             setSignalWaivedDraft(res.contact.signalWaived === true)
-            setWaiveChip(res.contact.signalWaiveReason ?? null)
+            setWaiveChip(displaySignalWaiveReason(res.contact.signalWaiveReason))
           }
         }
       } catch (err) {
@@ -366,7 +360,7 @@ export function InboxContactScreen({
       )
       setData((prev) => (prev ? { ...prev, contact: { ...prev.contact, ...res.contact } } : prev))
       setSignalWaivedDraft(res.contact.signalWaived === true)
-      setWaiveChip(res.contact.signalWaiveReason ?? null)
+      setWaiveChip(displaySignalWaiveReason(res.contact.signalWaiveReason))
       setWaiveNotice(
         res.contact.signalWaived
           ? 'Isenção salva. O Agendar confirma sem pedir Pix.'
@@ -803,7 +797,7 @@ export function InboxContactScreen({
           <div className="ic-signal-waive-reason">
             <span className="clinic-deadline-label">Motivo · fica no histórico</span>
             <div className="ic-signal-waive-pills" role="group" aria-label="Motivo">
-              {WAIVE_CHIPS.map((chip) => (
+              {CONTACT_SIGNAL_WAIVE_REASONS.map((chip) => (
                 <button
                   key={chip}
                   type="button"
