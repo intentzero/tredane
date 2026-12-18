@@ -13,6 +13,7 @@ import { NeedsPersonAlerts } from '../screens/inbox/NeedsPersonAlerts'
 import { WhatsappInterruptBanner } from '../screens/clinic/whatsapp/WhatsappScreen'
 import { useWhatsapp } from '../screens/clinic/whatsapp/useWhatsapp'
 import { BottomNav } from './BottomNav'
+import { DeskAgendar } from './DeskAgendar'
 import { ShellActions } from './ShellActions'
 import { PeopleSearchButton, SearchShortcut } from './PeopleSearch'
 import { ShellIdentity } from './ShellIdentity'
@@ -212,6 +213,8 @@ export function PanelShell({
           {desktop && !isProfessional ? (
             <div className="panel-shell-desk">
               <PeopleSearchButton tenantId={ctx.tenantId} isOwner={isOwner} variant="field" />
+              {/* DEC-376: o «Agendar» lima à direita da busca, em todas as áreas do desktop. */}
+              <DeskAgendar tenantId={ctx.tenantId} route={route} />
             </div>
           ) : null}
           <ShellActions

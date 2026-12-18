@@ -10,7 +10,7 @@ import { useHomeBadgeCount, useHomeQueueCount } from '../screens/inicio/homeQueu
 import { useNeedsPersonCount } from '../screens/inbox/needsPersonCount'
 import { useMediaQuery } from '../ui/useMediaQuery'
 import { clientesTabRoute } from '../screens/clientes/clientesView'
-import { useAgendarContext } from '../screens/agenda/agendarContext'
+import { useAgendarRoute } from './agendarRoute'
 import { agendaTabRoute } from '../screens/agenda/agendaView'
 import type { ShellAreaRoute } from './KeptAreas'
 import { reselectTab } from './tabReselect'
@@ -69,26 +69,11 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
   // DEC-334: o «Agendar» do centro, só no celular e só para quem opera a agenda.
   const showAgendar = phone && !agendaOnly
   // DEC-341: na Agenda do celular o «Agendar» leva o dia à vista e a profissional escolhida.
-  const agendarCtx = useAgendarContext(tenantId)
-  const agendarRoute: PanelRoute = {
-    kind: 'area',
-    area: 'agenda',
-    tenantId,
-    section: 'agendar',
-    ...(agendarCtx
-      ? {
-          date: agendarCtx.date,
-          ...(agendarCtx.professionalId ? { professionalId: agendarCtx.professionalId } : {}),
-          ...(agendarCtx.fromWeek ? { fromWeek: true } : {}),
-        }
-      : {}),
-  }
+  const agendarRoute = useAgendarRoute(tenantId)
   // DEC-338 (6): no celular, com o Agendar aberto, fica marcado o «Agendar» do centro e não a
-  // Agenda. DEC-372 (2), quadro 6: no desktop vale o mesmo para o «Agendar» lima do menu lateral.
-  // No tablet o menu não tem «Agendar» e continua a marcar a Agenda.
-  const showDeskAgendar = desktop && !agendaOnly
-  const agendarOpen =
-    (showAgendar || showDeskAgendar) && shown?.area === 'agenda' && shown.section === 'agendar'
+  // Agenda. No tablet e no desktop o menu não tem «Agendar» (no desktop está no cabeçalho,
+  // DEC-376) e continua a marcar a Agenda.
+  const agendarOpen = showAgendar && shown?.area === 'agenda' && shown.section === 'agendar'
   /** A rota de cada aba: Clientes e Agenda voltam à vista em que se estava (DEC-334, DEC-338). */
   const tabRoute = (area: PanelArea): PanelRoute =>
     phone && area === 'clientes'
@@ -149,23 +134,6 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
           <BrandMark size={40} label="" />
         </span>
       )}
-      {/* DEC-353: no desktop o «Agendar» lima é o primeiro do menu lateral, por cima das áreas. */}
-      {showDeskAgendar ? (
-        <a
-          className="panel-nav-desk-agendar"
-          href={panelHref(agendarRoute)}
-          aria-current={agendarOpen ? 'page' : undefined}
-          onClick={(e) => {
-            e.preventDefault()
-            // DEC-338 (3): o toque repetido não acrescenta histórico nem recomeça o fluxo.
-            if (agendarOpen) return
-            navigatePanel(agendarRoute)
-          }}
-        >
-          <CalendarPlus aria-hidden="true" size={20} strokeWidth={2} />
-          <span className="panel-nav-label">Agendar</span>
-        </a>
-      ) : null}
       {areas.map((area) => {
         const Icon = areaIcon(area)
         // DEC-334: no celular a vista «Em andamento» (rota do Acompanhar) é da aba Clientes.
