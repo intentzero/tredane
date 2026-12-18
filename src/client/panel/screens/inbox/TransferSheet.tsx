@@ -4,6 +4,7 @@ import type { PanelApi, TeamMemberLite } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { InlineLoading } from '../../states/InlineLoading'
 import { memberLabel } from '../../team/memberLabel'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   open: boolean
@@ -69,9 +70,9 @@ export function TransferSheet(p: Props) {
             Transferir para
           </Heading>
           {error ? (
-            <p className="inbox-notice" role="alert">
-              {error}
-            </p>
+            <Banner tone="error" inline>
+              <p>{error}</p>
+            </Banner>
           ) : members === null ? (
             <InlineLoading label="Carregando equipe…" />
           ) : labelled.length === 0 ? (

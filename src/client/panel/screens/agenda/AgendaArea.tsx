@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import type { PanelApi } from '../../api'
 import { useAuthSession } from '../../auth/AuthContext'
 import { useTenant } from '../../tenant/TenantContext'
 import { InboxRealtimeProvider } from '../../realtime/InboxRealtime'
@@ -6,7 +8,9 @@ import { EmptyState, LoadingState } from '../../states/StatusScreens'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { AgendarScreen } from './AgendarScreen'
 import { AgendaDayWeek } from './AgendaDayWeek'
+import { ChargedPrompt } from './ChargedPrompt'
 import { CompromissoScreen } from './CompromissoScreen'
+import { useChargePrompt } from './useChargePrompt'
 
 type Props = {
   tenantId: string
@@ -63,7 +67,7 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate, fromWe
   // (DEC-250); no tablet, em tela cheia.
   if (section === 'compromisso' && appointmentId && !wide && !narrow && !isProfessional) {
     return (
-      <CompromissoScreen
+      <TabletCompromisso
         tenantId={tenantId}
         appointmentId={appointmentId}
         api={api}
@@ -95,5 +99,63 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate, fromWe
         }
       />
     </InboxRealtimeProvider>
+  )
+}
+
+/**
+ * DEC-372 (1): no tablet o horário abre em tela cheia, sem a agenda por trás. A presença marca-se
+ * aqui como no desktop e no celular; a responsável e a atendente marcam (a profissional não abre
+ * esta tela). Se a gravação falha, a tela relê o horário em vez de ficar com o que não gravou.
+ * Depois de «Chegou», a responsável vê o campo rápido do valor cobrado como no desktop e no
+ * celular (DEC-327 (5)(c), regra em `useChargePrompt`); o valor guardado aparece no detalhe.
+ */
+export function TabletCompromisso({
+  tenantId,
+  appointmentId,
+  api,
+  generation,
+  isOwner,
+}: {
+  tenantId: string
+  appointmentId: string
+  api: PanelApi
+  generation: number
+  isOwner: boolean
+}) {
+  const [reload, setReload] = useState(0)
+  const charge = useChargePrompt(isOwner)
+  return (
+    <>
+      <CompromissoScreen
+        key={reload}
+        tenantId={tenantId}
+        appointmentId={appointmentId}
+        api={api}
+        generation={generation}
+        isOwner={isOwner}
+        onSetAttendance={(id, attendance, before) => {
+          charge.afterAttendance(id, attendance, before)
+          api
+            .setAppointmentAttendance(tenantId, id, attendance, {
+              generation,
+              expectGeneration: () => generation,
+            })
+            .catch(() => {
+              charge.attendanceFailed(id)
+              setReload((n) => n + 1)
+            })
+        }}
+      />
+      {charge.target ? (
+        <ChargedPrompt
+          key={charge.target.appointmentId}
+          api={api}
+          tenantId={tenantId}
+          generation={generation}
+          target={charge.target}
+          onClose={charge.close}
+        />
+      ) : null}
+    </>
   )
 }

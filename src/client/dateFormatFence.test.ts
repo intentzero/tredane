@@ -17,6 +17,14 @@ import { describe, expect, it } from 'vitest'
  * - `toLocale`: `.toLocaleString()`, `.toLocaleDateString()` ou `.toLocaleTimeString()`;
  * - `hora-local`: `.getDate()`, `.getDay()`, `.getHours()`, `.getMinutes()`, `.getMonth()`,
  *   `.getFullYear()` e os `set…` correspondentes, que leem o fuso do navegador.
+ * - `data-civil`: `.split('-')`, que desmonta uma data civil «AAAA-MM-DD» à mão
+ *   (o módulo tem `civilParts`, `civilWeekday` e `formatCivilShortDate`);
+ * - `dia-mês`: um texto que junta dia e mês com «/» à mão (`${d}/${m}`, `${p.day}/${p.month}`,
+ *   `${String(dd).padStart(2, '0')}/…`), reconhecido pelo nome das partes.
+ *
+ * As duas últimas nasceram do fim do Agendar (18/12/2026): escrevia «qua 16/12, 14:00» com
+ * `${weekday} ${slashDate(date)}` sobre a data civil, sem `Intl` nem `getDate()`, e por isso
+ * passava a cerca com a forma antiga.
  *
  * A linha de base (`dateFormatFence.baseline.json`) guarda o que ainda falta migrar e só
  * pode descer: ficheiro novo ou número acima da base falha; número abaixo falha até a base
@@ -29,7 +37,7 @@ const repoDir = resolve(clientDir, '..', '..')
 const BASELINE_PATH = join(clientDir, 'dateFormatFence.baseline.json')
 const MODULE_DIR = join(clientDir, 'panel', 'format')
 
-type Rule = 'intl' | 'toLocale' | 'hora-local'
+type Rule = 'intl' | 'toLocale' | 'hora-local' | 'data-civil' | 'dia-mês'
 type Hit = { rule: Rule; line: number; text: string }
 type Counts = Record<string, Partial<Record<Rule, number>>>
 
@@ -48,6 +56,28 @@ const LOCAL_CLOCK = new Set([
   'setMonth',
   'setFullYear',
 ])
+
+/** Nomes que, num texto com «/», dizem «isto é o dia ou o mês». */
+const DAY_MONTH_NAMES = new Set(['d', 'dd', 'm', 'mm', 'day', 'month', 'dia', 'mes', 'mês'])
+
+/** O nome da parte por baixo de `String(x)`, `Number(x)`, `pad(x)`, `x.padStart(…)` e `get('day')`. */
+function partName(expr: ts.Expression): string | null {
+  let e: ts.Expression = expr
+  for (;;) {
+    if (ts.isParenthesizedExpression(e)) e = e.expression
+    else if (ts.isNonNullExpression(e)) e = e.expression
+    else if (ts.isCallExpression(e)) {
+      const callee = e.expression
+      if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'padStart') e = callee.expression
+      else if (e.arguments.length >= 1 && ts.isStringLiteral(e.arguments[0]!)) return e.arguments[0]!.text
+      else if (e.arguments.length >= 1) e = e.arguments[0]!
+      else return null
+    } else break
+  }
+  if (ts.isIdentifier(e)) return e.text
+  if (ts.isPropertyAccessExpression(e)) return e.name.text
+  return null
+}
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = []
@@ -79,6 +109,28 @@ function scanSource(text: string, fileName = 'x.tsx'): Hit[] {
     return t.length > 70 ? `${t.slice(0, 67)}…` : t
   }
   const visit = (node: ts.Node): void => {
+    if (ts.isTemplateExpression(node)) {
+      const spans = node.templateSpans
+      for (let i = 0; i + 1 < spans.length; i++) {
+        if (spans[i]!.literal.text !== '/') continue
+        const a = partName(spans[i]!.expression)
+        const b = partName(spans[i + 1]!.expression)
+        if (a && b && DAY_MONTH_NAMES.has(a.toLowerCase()) && DAY_MONTH_NAMES.has(b.toLowerCase())) {
+          hits.push({ rule: 'dia-mês', line: lineOf(node), text: snippet(node) })
+          break
+        }
+      }
+    }
+    if (
+      ts.isCallExpression(node)
+      && ts.isPropertyAccessExpression(node.expression)
+      && node.expression.name.text === 'split'
+      && node.arguments.length === 1
+      && ts.isStringLiteralLike(node.arguments[0]!)
+      && node.arguments[0]!.text === '-'
+    ) {
+      hits.push({ rule: 'data-civil', line: lineOf(node), text: snippet(node) })
+    }
     if (ts.isPropertyAccessExpression(node)) {
       const name = node.name.text
       if (ts.isIdentifier(node.expression) && node.expression.text === 'Intl' && INTL_FORMATTERS.has(name)) {
@@ -201,6 +253,34 @@ describe('cerca das datas e do dinheiro', () => {
     expect(rules(`d.getUTCDate() + d.getTime()`)).toEqual([])
     expect(rules(`new Intl.Collator('pt-BR').compare(a, b)`)).toEqual([])
     expect(rules(`// new Date().toLocaleString()\nconst x = 1`)).toEqual([])
+  })
+
+  it('a cerca apanha a data civil montada à mão e deixa passar caminhos e chaves', () => {
+    const rules = (code: string) => scanSource(code).map((h) => h.rule)
+    expect(rules(`const [, m, d] = iso.split('-')`)).toEqual(['data-civil'])
+    expect(rules('return `${d}/${m}`')).toEqual(['dia-mês'])
+    expect(rules('return `${p.day}/${p.month}`')).toEqual(['dia-mês'])
+    expect(rules("return `${String(b.day).padStart(2, '0')}/${String(b.month).padStart(2, '0')}`")).toEqual(['dia-mês'])
+    expect(rules('return `${Number(d)}/${Number(m)}`')).toEqual(['dia-mês'])
+    expect(rules("return `${get('day')}/${get('month')}`")).toEqual(['dia-mês'])
+    // Fora da classe: caminhos, chaves, outros separadores e frações.
+    expect(rules('const url = `${base}/${encodeURIComponent(id)}`')).toEqual([])
+    expect(rules('const key = `${tenantId}/${contactId}/${photoId}`')).toEqual([])
+    expect(rules('const ratio = `${done}/${total}`')).toEqual([])
+    expect(rules(`name.split(' ')`)).toEqual([])
+    expect(rules(`slug.split('/')`)).toEqual([])
+  })
+
+  it('o código antigo do fim do Agendar seria recusado', () => {
+    // Recortes de AgendarScreen.tsx antes de usar format/dates.ts (a tela de sucesso).
+    const before = [
+      `function slashDate(iso: string): string {`,
+      `  const [, m, d] = iso.split('-')`,
+      '  return `${d}/${m}`',
+      `}`,
+      'const whenShort = `${dayLabel.weekday} ${slashDate(p.date)}, ${start}`',
+    ].join('\n')
+    expect(scanSource(before).map((h) => h.rule)).toEqual(['data-civil', 'dia-mês'])
   })
 
   it('o código antigo da ficha e da conversa seria recusado', () => {

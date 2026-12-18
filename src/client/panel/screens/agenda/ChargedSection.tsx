@@ -9,6 +9,7 @@ import type { PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { formatPriceAmount, formatPriceCents, parsePriceToCents } from '../clinic/format'
 import { MoneyField } from '../clinic/MoneyField'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   api: PanelApi
@@ -93,9 +94,9 @@ export function ChargedSection({ api, tenantId, appointmentId, generation, charg
         </div>
       )}
       {error ? (
-        <p className="panel-alert" role="alert">
-          {error}
-        </p>
+        <Banner tone="error" inline>
+          <p>{error}</p>
+        </Banner>
       ) : null}
     </section>
   )

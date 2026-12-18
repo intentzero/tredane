@@ -436,16 +436,23 @@ export function ServiceForm({
     equipmentId,
     hoursDraft,
   })
+  // «Sujo» é o rascunho diferente da última versão guardada. Guardar, apagar ou sair sem salvar
+  // movem essa base (`markClean`); um booleano posto à mão seria reposto no render seguinte e o
+  // guarda de saída voltaria a ver a ficha suja (o «Salvar e continuar» ficava parado).
   const baselineKey = useRef(draftKey)
+  const draftKeyRef = useRef(draftKey)
+  draftKeyRef.current = draftKey
   const dirty = draftKey !== baselineKey.current
-  const dirtyRef = useRef(dirty)
-  dirtyRef.current = dirty
+  const isDirtyNow = () => draftKeyRef.current !== baselineKey.current
+  const markClean = () => {
+    baselineKey.current = draftKeyRef.current
+  }
   const pendingLeave = useRef<(() => void) | null>(null)
   const [unsavedOpen, setUnsavedOpen] = useState(false)
 
   useEffect(() => {
     setLeaveGuard({
-      isDirty: () => dirtyRef.current,
+      isDirty: isDirtyNow,
       ask: (proceed) => {
         pendingLeave.current = proceed
         setUnsavedOpen(true)
@@ -486,7 +493,7 @@ export function ServiceForm({
     const proceed = pendingLeave.current
     pendingLeave.current = null
     setUnsavedOpen(false)
-    dirtyRef.current = false
+    markClean()
     proceed?.()
   }
 
@@ -501,7 +508,7 @@ export function ServiceForm({
       })
       setDeleteOpen(false)
       await onSaved()
-      dirtyRef.current = false
+      markClean()
       navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
     } catch (err) {
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
@@ -818,7 +825,7 @@ export function ServiceForm({
         )
       }
       await onSaved()
-      dirtyRef.current = false
+      markClean()
       // Do primeiro serviço segue-se para o passo que falta, quando o snapshot já o tiver.
       if (opts?.continueSetup) setContinueAfterSave(true)
       else navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'servicos' })
@@ -834,6 +841,17 @@ export function ServiceForm({
   }
 
   const serviceCount = snap.services.length
+  // O guarda de saída pergunta pela mesma folha nas duas vistas (passo rápido e ficha completa).
+  const unsavedDialog = (
+    <UnsavedChangesDialog
+      open={unsavedOpen}
+      onContinue={stayOnForm}
+      onDiscard={leaveWithoutSaving}
+      continueLabel="Continuar editando"
+      discardLabel="Sair sem salvar"
+      message="Se sair agora, as alterações deste serviço não ficam salvas."
+    />
+  )
 
   if (quick || continueAfterSave) {
     const nextLabel = setupNextLabel(afterServiceSaved(snap), 'servicos', snap)
@@ -896,6 +914,7 @@ export function ServiceForm({
             setFullForm(true)
           }}
         />
+        {unsavedDialog}
       </div>
     )
   }
@@ -1326,14 +1345,7 @@ export function ServiceForm({
           onConfirm={() => void confirmDelete()}
         />
       ) : null}
-      <UnsavedChangesDialog
-        open={unsavedOpen}
-        onContinue={stayOnForm}
-        onDiscard={leaveWithoutSaving}
-        continueLabel="Continuar editando"
-        discardLabel="Sair sem salvar"
-        message="Se sair agora, as alterações deste serviço não ficam salvas."
-      />
+      {unsavedDialog}
     </div>
   )
 }

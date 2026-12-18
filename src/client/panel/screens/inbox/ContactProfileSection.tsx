@@ -5,6 +5,7 @@ import { isRoleOnlyDisplayName } from '../../../../clinic/inbox/human-prefix'
 import { Badge } from '../../states/Badge'
 import { formatMoney } from '../../format/money'
 import { profileLabelTone } from './profileLabel'
+import { Banner } from '../../states/Banner'
 
 type Sex = 'feminino' | 'masculino'
 
@@ -190,9 +191,9 @@ export function ContactSexField({
         Só pré-escolhe «Para quem é?» na próxima marcação.
       </p>
       {error ? (
-        <p className="inbox-notice" role="alert">
-          {error}
-        </p>
+        <Banner tone="error" inline>
+          <p>{error}</p>
+        </Banner>
       ) : null}
     </section>
   )

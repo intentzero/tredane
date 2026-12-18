@@ -16,7 +16,6 @@ const BASE: Record<string, number> = {
   'panel/shell/BottomNav.tsx': 2,
   'panel/shell/PanelShell.tsx': 2,
   'panel/screens/agenda/AgendaArea.tsx': 3,
-  'panel/screens/agenda/AgendaDayWeek.tsx': 2,
   'panel/screens/agenda/AgendaWeekGrid.tsx': 1,
 }
 

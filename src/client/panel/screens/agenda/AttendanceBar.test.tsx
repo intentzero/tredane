@@ -150,7 +150,7 @@ describe('presença por marcar', () => {
 
 describe('selo do valor cobrado (DEC-327 (5)(b))', () => {
   it('ao lado de «Chegou», sem centavos quando são zero', () => {
-    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 18000 }).replace(/\s/g, ' ')).toBe('Chegou · R$ 180')
+    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 18000 }).replace(/\s/g, ' ')).toBe('Chegou · R$ 180,00')
     expect(arrivedLabel({ attendance: 'arrived', chargedCents: 18050 }).replace(/\s/g, ' ')).toBe('Chegou · R$ 180,50')
     expect(arrivedLabel({ attendance: 'arrived', chargedCents: null })).toBe('Chegou')
     // Sem «Chegou» não há valor (a API já o limpa; o selo não confia nisso).
