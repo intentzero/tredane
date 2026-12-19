@@ -226,7 +226,8 @@ describe('panel shell (#22)', () => {
 
     await user.click(within(nav).getByText('Clínica'))
     expect(await screen.findByText(/passos? para atender/i)).toBeTruthy()
-    expect(screen.getByText(/^Agora · passo \d$/)).toBeTruthy()
+    // DEC-385: um só caminho; o passo de agora é a linha marcada, com o botão.
+    expect(document.querySelector('.hub-path li[data-now]')).toBeTruthy()
     expect(screen.getByText('4 · Serviços')).toBeTruthy()
 
     await expectNoAxeViolations(container)
