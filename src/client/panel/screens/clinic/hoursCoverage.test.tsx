@@ -10,6 +10,7 @@ vi.mock('../../routes', async (orig) => ({
 vi.mock('../../ui/useMediaQuery', () => ({ useMediaQuery: () => false }))
 
 import { ClinicHoursScreen } from './ClinicHoursScreen'
+import { ClinicHub } from './ClinicHub'
 import { coverageNote, hoursCoverage } from './hoursCoverage'
 
 /*
@@ -76,24 +77,61 @@ describe('quem pode ser marcado, dito igual em todas as telas (DEC-163)', () => 
         const bookable = serverBookable(clinicWeek, team)
 
         // «Ninguém consegue agendar» só quando o servidor também diz que falta horário.
-        expect(note?.text.includes('ninguém consegue agendar') ?? false).toBe(!clinicWeek && !bookable)
+        expect(note?.detail === 'Ninguém consegue agendar').toBe(!clinicWeek && !bookable)
         // Os nomes sem marcações são exatamente quem não tem janelas.
         const expected = team.filter((p) => (p.mode === 'clinic' ? !clinicWeek : !p.hasOwn)).map((p) => p.name)
         expect(c.blocked).toEqual(expected)
-        if (note && bookable) for (const n of expected) expect(note.text).toContain(n)
+        if (note && bookable) for (const n of expected) expect(note.detail).toContain(n)
 
         render(<ClinicHoursScreen tenantId="t" snap={snap} api={api} generation={1} onSaved={async () => undefined} />)
         const text = document.body.textContent ?? ''
         // Sem semana da clínica nunca se diz «Fechada agora».
         if (!clinicWeek) {
           expect(text).not.toContain('Fechada agora')
-          expect(text).toContain('Sem horário da clínica')
-          expect(screen.getByText(note!.text)).toBeTruthy()
+          expect(screen.getByText(note!.detail)).toBeTruthy()
         } else {
           expect(text).not.toContain('Sem horário da clínica')
-          expect(text).not.toContain('ninguém consegue agendar')
+          expect(text).not.toContain('Ninguém consegue agendar')
         }
       })
     }
+  }
+})
+
+/** Quantas vezes `needle` aparece no texto visível. */
+function count(text: string, needle: string): number {
+  return text.split(needle).length - 1
+}
+
+/*
+ * O estado sem semana da clínica saía duas vezes seguidas: a etiqueta («Sem horário da clínica»)
+ * e, logo abaixo, a frase da cobertura que começava pelas mesmas palavras. Classe: a frase da
+ * consequência carregava também o estado, e cada tela já mostra o estado à parte. Camada:
+ * `coverageNote`, que agora devolve `status` e `detail` separados. A matriz confere, em todas as
+ * combinações e nas duas telas que o dizem (Horário e resumo da Clínica), que o estado aparece
+ * uma só vez e a consequência também.
+ */
+describe('o estado sem semana da clínica aparece uma vez por tela', () => {
+  for (const team of teams) {
+    const label = team.map((p) => `${p.name} (${p.mode}${p.hasOwn ? ', com horário' : ''})`).join(' e ') || 'sem profissionais'
+    it(label, () => {
+      const snap = snapOf(false, team)
+      const note = coverageNote(hoursCoverage(snap))!
+      for (const ui of [
+        <ClinicHoursScreen key="h" tenantId="t" snap={snap} api={api} generation={1} onSaved={async () => undefined} />,
+        <ClinicHub key="c" tenantId="t" snap={snap} />,
+      ]) {
+        const { container, unmount } = render(ui)
+        const text = container.textContent ?? ''
+        expect(count(text, note.status)).toBeLessThanOrEqual(1)
+        expect(count(text, note.detail)).toBeLessThanOrEqual(1)
+        expect(count(text, `${note.status}: `)).toBe(0)
+        // Independente da forma de `coverageNote`: nenhum estado escrito duas vezes.
+        for (const phrase of ['Sem horário da clínica', 'Ainda sem horário']) {
+          expect(count(text, phrase)).toBeLessThanOrEqual(1)
+        }
+        unmount()
+      }
+    })
   }
 })

@@ -190,7 +190,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   // DEC-163: sem semana da clínica não se diz «Fechada agora»; diz-se quem pode ser marcado.
   const note = coverageNote(hoursCoverage(snap))
   const statusText = note
-    ? 'Sem horário da clínica'
+    ? note.status
     : status.open && status.closesAt != null
       ? `Aberta agora · fecha às ${formatMinutes(status.closesAt)}`
       : 'Fechada agora'
