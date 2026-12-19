@@ -15,9 +15,11 @@ import { spokenHour } from './hour'
  *   horário): `clockTime` («14:00») e `clockTimeRange` («12:30–13:30»). Cada arquivo que as usa
  *   está na lista de `hour.test.ts`, com o motivo.
  * - data curta: «qua. 16/12» (com o ano, «qua. 16/12/2025», a mais de meio ano de hoje)
- * - data com hora: «qua. 16/12 · 14:00»; com intervalo: «qua. 16/12 · 12:30–13:30»
- * - quando (data com hora e palavra): «Hoje · 14:00», «Amanhã · 09:30», «Ontem · 18:10»;
- *   no meio da frase, «hoje · 14:00»
+ * - data com hora sozinha (célula, título, carimbo): «qua. 16/12 · 14:00»; com intervalo:
+ *   «qua. 16/12 · 12:30–13:30»; com palavra, «Hoje · 14:00», «Amanhã · 09:30», «Ontem · 18:10»
+ * - data com hora numa frase: `formatWhenInSentence` («hoje às 14h») e
+ *   `formatDateTimeInSentence` («qua. 16/12 às 14h»); a cerca em `hour.test.ts` recusa as
+ *   formas de cima dentro de uma frase
  * - dia por extenso: «Quarta, 16 de dezembro»
  *
  * Os nomes dos dias e dos meses são tabelas daqui, não do ICU do aparelho: a forma não muda
@@ -198,11 +200,19 @@ export function formatWhen(ms: number, timeZone: string, now: number = Date.now(
   return `${formatDay(ms, timeZone, now)} · ${clockTime(ms, timeZone)}`
 }
 
-/** O mesmo que `formatWhen`, para o meio da frase: «desde hoje · 14:00», «desde qua. 16/12 · 14:00». */
+/**
+ * O quando dito numa frase (DEC-379): «desde hoje às 14h», «vence amanhã às 9h30», «desde
+ * qua. 16/12 às 14h». Sozinho numa célula ou num título use `formatWhen`.
+ */
 export function formatWhenInSentence(ms: number, timeZone: string, now: number = Date.now()): string {
   const word = relativeDayWord(ms, timeZone, now)
   const day = word ? midSentence(word) : formatShortDate(ms, timeZone, now)
-  return `${day} · ${clockTime(ms, timeZone)}`
+  return `${day} às ${spokenTime(ms, timeZone)}`
+}
+
+/** A data com hora dita numa frase (DEC-379), sempre com a data: «vale até qua. 16/12 às 14h». */
+export function formatDateTimeInSentence(ms: number, timeZone: string, now: number = Date.now()): string {
+  return `${formatShortDate(ms, timeZone, now)} às ${spokenTime(ms, timeZone)}`
 }
 
 /** «16 de dezembro». */

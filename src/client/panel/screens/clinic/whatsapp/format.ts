@@ -8,15 +8,21 @@ export function formatPhone(display: string | null | undefined): string {
 }
 
 import { getClinicTimezone } from '../../../clinicTimezone'
-import { formatWhenInSentence } from '../../../format/dates'
+import { formatWhen, formatWhenInSentence } from '../../../format/dates'
 
-/** «hoje · 12:35», «ontem · 09:10», «ter. 27/10 · 12:35»; com o ano fora do ano corrente. */
-export function formatWhen(
+/** Numa frase: «hoje às 12h35», «ontem às 9h10», «ter. 27/10 às 12h35»; com o ano fora do ano corrente. */
+export function whenInSentence(
   ms: number | null | undefined,
   now: number = Date.now(),
 ): string {
   if (ms == null) return '—'
   return formatWhenInSentence(ms, getClinicTimezone(), now)
+}
+
+/** Sozinho numa célula (o histórico da conexão): «Hoje · 12:35», «ter. 27/10 · 12:35». */
+export function whenCell(ms: number | null | undefined, now: number = Date.now()): string {
+  if (ms == null) return '—'
+  return formatWhen(ms, getClinicTimezone(), now)
 }
 
 /** «por você» / «pela equipe do Tredane» / «por um responsável da clínica» — nunca o ID. */

@@ -79,7 +79,7 @@ describe('o aparelho noutro fuso não muda o dia da clínica', () => {
     expect(relativeDayWord(EARLY_THU + 20 * 3_600_000, SP, EARLY_THU)).toBe('Hoje')
     expect(civilDayDiff(EARLY_THU, LATE_WED, SP)).toBe(1)
     expect(formatWhen(EARLY_THU, SP, LATE_WED)).toBe('Amanhã · 00:10')
-    expect(formatWhenInSentence(EARLY_THU, SP, LATE_WED)).toBe('amanhã · 00:10')
+    expect(formatWhenInSentence(EARLY_THU, SP, LATE_WED)).toBe('amanhã às 0h10')
     expect(formatDay(LATE_WED + 3 * 86_400_000, SP, LATE_WED)).toBe('sáb. 19/12')
   })
 

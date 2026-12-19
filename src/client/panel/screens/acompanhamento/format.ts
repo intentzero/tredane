@@ -1,7 +1,7 @@
 import { contactDisplayLabel } from '../../../../clinic/inbox/contact-label'
 import type { OpportunityStage } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
-import { formatDateTime, formatShortDate } from '../../format/dates'
+import { formatDateTime, formatDateTimeInSentence, formatShortDate } from '../../format/dates'
 import { isUpcoming } from '../../upcoming'
 
 export const STAGE_ORDER: OpportunityStage[] = [
@@ -62,7 +62,7 @@ export function appointmentLine(
   missed = false,
 ): string {
   if (missed && startsAt != null) {
-    const when = formatDateTime(startsAt, getClinicTimezone())
+    const when = formatDateTimeInSentence(startsAt, getClinicTimezone())
     return `Não compareceu · ${when}`
   }
   if (missing || startsAt == null) return 'Sem horário marcado'

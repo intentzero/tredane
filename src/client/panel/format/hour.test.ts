@@ -136,8 +136,16 @@ const hasWord = (text: string) => /\p{L}/u.test(text)
 
 export type ClockUse = { line: number; inPhrase: boolean }
 
+/**
+ * As formas de data com hora de relógio («qua. 16/12 · 14:00», «Hoje · 14:00»): ficam sozinhas
+ * numa célula, num título ou num carimbo. Numa frase a cerca recusa-as: a frase usa
+ * `formatWhenInSentence` ou `formatDateTimeInSentence` («hoje às 14h»).
+ */
+const DATE_CLOCK_FNS = new Set(['formatDateTime', 'formatDateTimeRange', 'formatWhen', 'formatAppointmentWhen', 'whenCell'])
+let activeFns = CLOCK_FNS
+
 function isClockCall(node: ts.Node): node is ts.CallExpression {
-  return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && CLOCK_FNS.has(node.expression.text)
+  return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && activeFns.has(node.expression.text)
 }
 
 /** O nó está num texto com palavras? Sobe até à fronteira da função ou do elemento JSX. */
@@ -168,7 +176,8 @@ function yieldsClock(expr: ts.Expression): boolean {
   return false
 }
 
-export function clockUses(fileName: string, text: string): ClockUse[] {
+export function clockUses(fileName: string, text: string, fns: Set<string> = CLOCK_FNS): ClockUse[] {
+  activeFns = fns
   const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const uses: ClockUse[] = []
   const lineOf = (node: ts.Node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1
@@ -302,6 +311,9 @@ const CLOCK_IN_PHRASE: Record<string, { uses: number; why: string }> = {
 }
 
 /** Nomes das cópias antigas: não voltam (o cronômetro de `auth/AuthParts.tsx` não é hora do dia). */
+/** Data com hora de relógio dentro de uma frase: exceções, com a contagem. Vazio de propósito. */
+const DATE_CLOCK_IN_PHRASE: Record<string, number> = {}
+
 const OLD_NAMES = /\b(formatTime|formatTimeRange|formatSlotTime|formatClockTime|formatHourCompact)\b/
 
 describe('cerca: frases sim, colunas não (DEC-379)', () => {
@@ -359,6 +371,29 @@ describe('cerca: frases sim, colunas não (DEC-379)', () => {
     expect(found, 'numa frase, num resumo ou num rótulo de leitor de tela a hora é a lida (spokenTime)').toEqual(
       allowed,
     )
+  })
+
+  it('reconhece a data com hora de relógio numa frase e aceita-a sozinha', () => {
+    const phrase = (code: string) => clockUses('x.tsx', code, DATE_CLOCK_FNS).filter((u) => u.inPhrase).length
+    expect(phrase('const a = `vale até ${formatDateTime(ms, tz)}`')).toBe(1)
+    expect(phrase('const a = <p>Próximo: {formatWhen(ms, tz)}</p>')).toBe(1)
+    expect(phrase('const a = <b aria-label={`Marcação de ${formatAppointmentWhen(ms, tz)}`} />')).toBe(1)
+    expect(phrase('function f() { const w = formatDateTime(ms, tz); return `Desde ${w}, nada chega` }')).toBe(1)
+    expect(phrase('const a = <strong>{formatDateTime(ms, tz)}</strong>')).toBe(0)
+    expect(phrase('const a = `${formatDateTime(ms, tz)} · ${name}`')).toBe(0)
+    expect(phrase('const a = <h1>{formatAppointmentWhen(ms, tz)}</h1>')).toBe(0)
+  })
+
+  it('nenhuma frase com a data com hora de relógio fora das exceções', () => {
+    const found: Record<string, number> = {}
+    for (const path of panelAndPage) {
+      const n = clockUses(path, readFileSync(path, 'utf8'), DATE_CLOCK_FNS).filter((u) => u.inPhrase).length
+      if (n > 0) found[relative(clientDir, path).split(sep).join('/')] = n
+    }
+    expect(
+      found,
+      'numa frase a data com hora é a lida: formatWhenInSentence ou formatDateTimeInSentence («hoje às 14h»)',
+    ).toEqual(DATE_CLOCK_IN_PHRASE)
   })
 
   it('as cópias antigas da hora não voltam', () => {

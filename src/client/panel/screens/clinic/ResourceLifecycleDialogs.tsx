@@ -1,7 +1,7 @@
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { PanelSelect } from '../../ui/PanelSelect'
 import type { ResourceFutureAppointment } from '../../api'
-import { formatDateTime } from '../../format/dates'
+import { formatDateTime, formatDateTimeInSentence } from '../../format/dates'
 
 /** Valor da escolha «manter» por compromisso (não remaneja). */
 export const KEEP = '__keep__'
@@ -115,7 +115,7 @@ export function FutureAppointmentsDialog({
                 </span>
                 <PanelSelect
                   className="clinic-field"
-                  label={`Destino da marcação de ${formatAppointmentWhen(a.startsAt, timeZone)}`}
+                  label={`Destino da marcação de ${formatDateTimeInSentence(a.startsAt, timeZone)}`}
                   hideLabel
                   value={choices[a.appointmentId] ?? KEEP}
                   isDisabled={busy}
