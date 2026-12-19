@@ -5,14 +5,14 @@ import { arrivedLabel, attendancePending } from './AttendanceBar'
 import { durationLabel } from './AgendaDayList'
 import { layoutDay, minutesOfDay, visibleHours } from './dayGrid'
 import { shortName } from './dayList'
-import { formatSlotTime } from './format'
 import { freeSlotsOfDay } from './freeSlots'
 import { buildLane, buildRoomLane } from './lanes'
-import { fitHourWidth, hourWidthFor, itemsOfRow, openingScrollLeft, type LineRow } from './lineRows'
+import { fitHourWidth, hourWidthFor, itemsOfRow, openingScrollLeft, timeBlockPx, type LineRow } from './lineRows'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
 import { DAY_TEAM_RULER, hoursUnderNowPill } from './nowPill'
 import { PresenceDot, presenceMark } from './presence'
+import { clockTime } from '../../format/dates'
 
 const QUARTER = 15 * 60_000
 /** Largura aproximada de um carácter na legenda (12 px) e o recheio do bloco. */
@@ -56,19 +56,27 @@ type Props = {
 }
 
 /** Largura útil da caixa (para a linha do tempo caber); 0 até haver layout. */
-function useBoxWidth(ref: RefObject<HTMLElement | null>, on: boolean): number {
-  const [width, setWidth] = useState(0)
+/**
+ * A largura da caixa e o tamanho da legenda nela (DEC-380: no desktop a legenda tem 14 px e a
+ * hora do bloco fica mais larga). Lidos juntos: o tamanho muda com a largura da janela.
+ */
+function useBoxWidth(ref: RefObject<HTMLElement | null>, on: boolean): { width: number; captionPx: number } {
+  const [box, setBox] = useState({ width: 0, captionPx: 12 })
   useLayoutEffect(() => {
     const el = ref.current
     if (!on || !el) return
-    const read = () => setWidth(el.clientWidth)
+    const read = () => {
+      const caption = parseFloat(getComputedStyle(el).getPropertyValue('--font-size-caption'))
+      const next = { width: el.clientWidth, captionPx: Number.isFinite(caption) ? caption : 12 }
+      setBox((prev) => (prev.width === next.width && prev.captionPx === next.captionPx ? prev : next))
+    }
     read()
     if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(read)
     ro.observe(el)
     return () => ro.disconnect()
   }, [ref, on])
-  return width
+  return box
 }
 
 type Mark = { cls: 'todo' | 'yes' | 'no'; text: string }
@@ -105,7 +113,7 @@ export function AgendaDayTeam({
 }: Props) {
   const newIds = useAgendaNewIds()
   const boxRef = useRef<HTMLDivElement | null>(null)
-  const boxWidth = useBoxWidth(boxRef, fit)
+  const { width: boxWidth, captionPx } = useBoxWidth(boxRef, fit)
   const byRoom = rows.some((r) => r.kind === 'room')
   // Por sala, a faixa de horas cobre o expediente de quem atende no dia.
   const ids = byRoom
@@ -143,7 +151,7 @@ export function AgendaDayTeam({
   // DEC-372 (1): no desktop a hora é a largura que há a dividir pelas horas, e só alarga
   // quando a hora de início de uma marcação não caberia.
   const available = boxWidth - NAME_PX - BOX_BORDER_PX
-  const fitted = fit && available > 0 ? fitHourWidth(available, hours.length, items) : null
+  const fitted = fit && available > 0 ? fitHourWidth(available, hours.length, items, timeBlockPx(captionPx)) : null
   const hourWidth = fitted ? fitted.hourWidth : hourWidthFor(items)
   const trackPx = fitted ? fitted.trackPx : hours.length * hourWidth
   const pxOf = (widthPct: number) => (widthPct / 100) * trackPx
@@ -178,7 +186,7 @@ export function AgendaDayTeam({
             ))}
             {nowPct != null ? (
               <span className="agenda-dteam-now-pill" style={{ left: `${nowPct}%` }}>
-                {formatSlotTime(now, timezone)}
+                {clockTime(now, timezone)}
               </span>
             ) : null}
           </span>
@@ -247,8 +255,8 @@ export function AgendaDayTeam({
                 )}
                 {mine.map((f) => {
                   const at = place(f.startsAt, f.endsAt)
-                  const time = formatSlotTime(f.startsAt, timezone)
-                  const pix = f.pendingPixAt != null ? `, Pix pendente às ${formatSlotTime(f.pendingPixAt, timezone)}` : ''
+                  const time = clockTime(f.startsAt, timezone)
+                  const pix = f.pendingPixAt != null ? `, Pix pendente às ${clockTime(f.pendingPixAt, timezone)}` : ''
                   return (
                     <button
                       key={f.key}
@@ -256,7 +264,7 @@ export function AgendaDayTeam({
                       role="listitem"
                       className={`agenda-dteam-free${pix ? ' agenda-dteam-free--pix' : ''}`}
                       style={{ left: `${at.left}%`, width: `${at.width}%` }}
-                      aria-label={`Livre ${time}–${formatSlotTime(f.endsAt, timezone)}, ${durationLabel(f.endsAt - f.startsAt)}, ${row.name}${pix}. Marcar nesse horário`}
+                      aria-label={`Livre ${time}–${clockTime(f.endsAt, timezone)}, ${durationLabel(f.endsAt - f.startsAt)}, ${row.name}${pix}. Marcar nesse horário`}
                       onClick={() => onScheduleAt?.(f.startsAt, f.professionalId)}
                     >
                       {/* DEC-270: nada cortado — sem lugar para a hora, fica o «+» (a hora vai no rótulo). */}
@@ -278,9 +286,9 @@ export function AgendaDayTeam({
                           top: `calc(var(--space-1) + (100% - 2 * var(--space-1)) * ${row / lanes})`,
                           height: `calc((100% - 2 * var(--space-1)) / ${lanes})`,
                         }}
-                        aria-label={`Horário escolhido, ainda não marcado: ${formatSlotTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
+                        aria-label={`Horário escolhido, ainda não marcado: ${clockTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
                       >
-                        <strong>{formatSlotTime(item.startsAt, timezone)}</strong>
+                        <strong>{clockTime(item.startsAt, timezone)}</strong>
                       </span>
                     )
                   }
@@ -289,7 +297,7 @@ export function AgendaDayTeam({
                     item.status === 'confirmed' && item.attendance == null
                       ? presenceMark(item.presence, { startsAt: item.startsAt, timezone, now })
                       : null
-                  const start = formatSlotTime(item.startsAt, timezone)
+                  const start = clockTime(item.startsAt, timezone)
                   const name = item.contactLabel ?? 'Sem nome'
                   const px = pxOf(at.width)
                   // DEC-270: hora e primeiro nome; por sala, também quem atende. Nada cortado:

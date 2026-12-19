@@ -32,7 +32,7 @@ import { HoursQuickSetup } from './HoursQuickSetup'
 import { afterClinicHoursSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { coverageNote, hoursCoverage } from './hoursCoverage'
 import { HoursWeekTable } from './HoursWeekTable'
-import { BLOCK_REASON_LABELS, dayLabel, formatMinutes } from './format'
+import { BLOCK_REASON_LABELS, dayLabel } from './format'
 import { MonthCalendar, type CalendarEntry } from './MonthCalendar'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useMediaQuery } from '../../ui/useMediaQuery'
@@ -42,6 +42,7 @@ import { SetupTop } from './SetupTop'
 import { Banner } from '../../states/Banner'
 import { midSentence } from '../../../ui/midSentence'
 import { EmptyState } from '../../states/StatusScreens'
+import { spokenHour, spokenRange } from '../../format/hour'
 
 type Props = {
   tenantId: string
@@ -193,7 +194,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const statusText = note
     ? note.status
     : status.open && status.closesAt != null
-      ? `Aberta agora · fecha às ${formatMinutes(status.closesAt)}`
+      ? `Aberta agora · fecha às ${spokenHour(status.closesAt)}`
       : 'Fechada agora'
 
   async function guard(fn: () => Promise<void>, fallback: string) {
@@ -361,7 +362,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
                       aria-label={`${dayLabel(d)}, ${
                         list.length === 0
                           ? 'fechada'
-                          : list.map((w) => `${formatMinutes(w.startMinute)} às ${formatMinutes(w.endMinute)}`).join(' e ')
+                          : list.map((w) => spokenRange(w.startMinute, w.endMinute)).join(' e ')
                       }. Editar`}
                       onPress={() => setEditingDay(d)}
                     >

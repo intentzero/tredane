@@ -245,22 +245,16 @@ export function dialogueActIndex(conversationId: string, act: DialogueActId, n: 
 export { serviceNameInProse } from '../catalog/prose-name'
 import { serviceNameInProse } from '../catalog/prose-name'
 
-function placeholderStartsSentence(template: string, offset: number): boolean {
-  const before = template.slice(0, offset)
-  if (before.trim() === '') return true
-  return /[.!?…]\s*$/.test(before) || /\n\s*$/.test(before)
-}
-
 function fill(template: string, vars: DialogueVars): string {
   return template.replace(
     /\{([a-zçãáéíóúâêôõü_0-9]+)\}/gi,
-    (_match: string, key: string, offset: number) => {
+    (_match: string, key: string) => {
       if (key === 'nome') {
         const n = vars.nome?.trim()
         return n ? `, ${n}` : ''
       }
       const raw = vars[key] ?? ''
-      if (key === 'serviço') return serviceNameInProse(raw, placeholderStartsSentence(template, offset))
+      if (key === 'serviço') return serviceNameInProse(raw)
       return raw
     },
   )

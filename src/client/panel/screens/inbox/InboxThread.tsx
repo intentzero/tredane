@@ -47,7 +47,7 @@ import type {
 } from "../../api";
 import { PanelApiError } from "../../api";
 import { getClinicTimezone, useClinicTimezone } from "../../clinicTimezone";
-import { formatDateTime, formatShortDate, formatTime, formatWhen } from "../../format/dates";
+import { formatDateTimeInSentence, formatShortDate, formatWhenInSentence, clockTime, spokenTime } from "../../format/dates";
 import { formatMoney } from "../../format/money";
 import { BlockContactDialog } from "./BlockContactDialog";
 import { DeleteContactDialog } from "./DeleteContactDialog";
@@ -201,10 +201,6 @@ function splitFields(body: string): {
   return { fields, rest: rest.join("\n").trim() };
 }
 
-function timeOf(ms: number): string {
-  return formatTime(ms, getClinicTimezone());
-}
-
 function DeliveryIcon({ state }: { state: string }) {
   const props = {
     "aria-hidden": true,
@@ -260,7 +256,7 @@ function MessageBubble({
         <span>
           {contactName} tocou <strong>{tap[1]}</strong>
         </span>
-        <span className="inbox-msg-event-time">{timeOf(m.createdAt)}</span>
+        <span className="inbox-msg-event-time">{clockTime(m.createdAt, getClinicTimezone())}</span>
       </div>
     );
   }
@@ -320,7 +316,7 @@ function MessageBubble({
             }
           />
           <span className="inbox-msg-meta">
-            {timeOf(m.createdAt)}
+            {clockTime(m.createdAt, getClinicTimezone())}
             {delivery ? (
               <span className={`inbox-delivery${stateClass}`}>
                 <DeliveryIcon state={m.deliveryState} />
@@ -342,7 +338,7 @@ function MessageBubble({
       {showReadBy && m.readAt ? (
         <span className="inbox-msg-readby">
           Vista por {m.readByDisplayName ?? "equipe"} ·{" "}
-          {timeOf(m.readAt)}
+          {spokenTime(m.readAt, getClinicTimezone())}
         </span>
       ) : null}
       {unknown ? (
@@ -1951,7 +1947,7 @@ export function InboxThread({
               ? ` · resultado: ${detail.activeProposal.resultKind}`
               : ""}
             {detail.activeProposal.expiresAt
-              ? ` · vale até ${formatDateTime(detail.activeProposal.expiresAt, timezone)}`
+              ? ` · vale até ${formatDateTimeInSentence(detail.activeProposal.expiresAt, timezone)}`
               : ""}
           </p>
         </div>
@@ -2135,13 +2131,13 @@ export function InboxThread({
                 <Button
                   className="inbox-next-appt"
                   isDisabled={busy}
-                  aria-label={`Agenda de ${contactFirstName}. Próximo: ${nextAppointment.serviceName}, ${formatWhen(nextAppointment.startsAt, timezone)}${upcoming.length > 1 ? `, e mais ${upcoming.length - 1}` : ""}`}
+                  aria-label={`Agenda de ${contactFirstName}. Próximo: ${nextAppointment.serviceName}, ${formatWhenInSentence(nextAppointment.startsAt, timezone)}${upcoming.length > 1 ? `, e mais ${upcoming.length - 1}` : ""}`}
                   onPress={() => setAgendaSheet({ kind: "list" })}
                 >
                   <CalendarClock aria-hidden size={18} strokeWidth={2} />
                   <span className="inbox-next-appt-text">
                     <strong>
-                      Próximo: {formatWhen(nextAppointment.startsAt, timezone)}
+                      Próximo: {formatWhenInSentence(nextAppointment.startsAt, timezone)}
                     </strong>
                     <span>
                       {nextAppointment.serviceName} · com {nextAppointment.professionalName}

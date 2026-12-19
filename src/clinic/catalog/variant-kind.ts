@@ -55,8 +55,8 @@ export function variantKindLabels(
   const plural =
     svc.variantKindPlural?.trim() ||
     (svc.variantKind?.trim() ? suggestVariantKindPlural(singular) : suggestVariantKindPlural(fallback))
-  const lowerS = singular.toLocaleLowerCase('pt-BR')
-  const lowerP = plural.toLocaleLowerCase('pt-BR')
+  const lowerS = variantKindInSentence(singular)
+  const lowerP = variantKindInSentence(plural)
   return {
     singular,
     plural,

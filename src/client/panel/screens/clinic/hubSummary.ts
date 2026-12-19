@@ -17,8 +17,9 @@ import {
   type DayWindows,
   type WeekDraft,
 } from './clinicHours'
-import { formatMinutes, formatPriceCents } from './format'
+import { formatPriceCents } from './format'
 import { serviceRow } from './resourceRows'
+import { spokenHour } from '../../format/hour'
 
 const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const WEEKDAY = ['', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.', 'dom.']
@@ -104,11 +105,11 @@ export function openLine(snap: ClinicConfigSnapshot, ms: number): string {
   const dated = datedOf(snap, CLINIC_SCOPE_ID)
   const now = openNow(week, ms, tz, blocks, dated)
   if (now.open && now.closesAt != null)
-    return `Aberta agora · fecha às ${formatMinutes(now.closesAt)}`
+    return `Aberta agora · fecha às ${spokenHour(now.closesAt)}`
   const next = nextOpening(week, ms, tz, blocks, dated)
   if (!next) return 'Fechada agora'
   const sameDay = civilOf(next.startsAt, tz) === civilOf(ms, tz)
-  return `Fechada agora · abre ${sameDay ? 'hoje' : WEEKDAY[next.day]}, ${formatMinutes(next.minute)}`
+  return `Fechada agora · abre ${sameDay ? 'hoje' : WEEKDAY[next.day]}, ${spokenHour(next.minute)}`
 }
 
 /** Menor e maior preço dos serviços ativos, contando as opções ativas; `null` sem preço. */

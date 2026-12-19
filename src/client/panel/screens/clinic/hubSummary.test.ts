@@ -77,13 +77,13 @@ describe('hubSummary — Quando atende (DEC-275(b))', () => {
       list.map((w) => ({ dayOfWeek: Number(d), ...w })),
     )
     expect(openLine(snapOf(all), civilMinuteToEpoch('2026-12-11', am(10), TZ))).toBe(
-      'Aberta agora · fecha às 12:00',
+      'Aberta agora · fecha às 12h',
     )
     expect(openLine(snapOf(all), civilMinuteToEpoch('2026-12-11', am(20), TZ))).toBe(
-      'Fechada agora · abre sáb., 09:00',
+      'Fechada agora · abre sáb., 9h',
     )
     expect(openLine(snapOf(all), civilMinuteToEpoch('2026-12-11', am(12) + 30, TZ))).toBe(
-      'Fechada agora · abre hoje, 13:00',
+      'Fechada agora · abre hoje, 13h',
     )
     expect(openLine(snapOf([]), 0)).toBe('Sem horário da clínica')
   })

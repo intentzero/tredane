@@ -79,7 +79,7 @@ describe('professionalRow', () => {
     )
     expect(professionalRow(s, gi, FRIDAY)).toEqual({
       services: 'Bronzeamento Feminino e Bronzeamento Masculino',
-      today: 'Hoje 09:00–18:00',
+      today: 'Hoje 9h às 18h',
       missingHours: false,
     })
   })

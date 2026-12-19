@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import type { PickQuery, PickResult, PickWhen, Slot } from './api'
+import { spokenClock } from '../panel/format/hour'
 
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 7)
 const MINUTES = ['00', '15', '30', '45']
@@ -99,9 +100,9 @@ export function AskTimeSheet({
           {answer === 'none' && <p>Sem horários neste dia.</p>}
           {typeof answer === 'object' && (
             <>
-              <p>{answer.exact ? `${answer.slot.time} está livre.` : `Às ${asked} não temos. O mais próximo é ${answer.slot.time}.`}</p>
+              <p>{answer.exact ? `${spokenClock(answer.slot.time)} está livre.` : `Às ${spokenClock(asked)} não temos. O mais próximo é ${spokenClock(answer.slot.time)}.`}</p>
               <button type="button" className="cw-btn cw-btn-primary" onClick={() => onChoose(answer.slot)}>
-                Escolher {answer.slot.time}
+                Escolher {spokenClock(answer.slot.time)}
               </button>
             </>
           )}

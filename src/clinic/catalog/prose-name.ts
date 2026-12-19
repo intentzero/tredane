@@ -1,11 +1,12 @@
 /**
- * Nome do cadastro dentro de prosa corrida: minúsculas (pt-BR); no início da frase, só a primeira
- * letra volta a maiúscula. Rótulos de lista («Toxina botulínica: R$ …») e o cadastro não passam
- * por aqui. É a mesma regra dos atos de diálogo (`{serviço}`), aplicada também às frases fixas do
- * código, para o mesmo nome não sair de duas formas na mesma mensagem (staging 09/12/2026).
+ * Nome do cadastro dentro de uma frase: como a clínica o escreveu (DEC-378, regra 3; Paulo,
+ * 18/12/2026, «Como a clínica escreveu»). Antes saía em minúsculas, o que estragava siglas e
+ * nomes próprios («led», «laser lavieen»).
+ *
+ * É a única porta do nome para a prosa: os atos de diálogo (`{serviço}`) e as frases fixas do
+ * código passam por aqui, para o mesmo nome não sair de duas formas na mesma mensagem (staging
+ * 09/12/2026). A posição na frase já não muda nada.
  */
-export function serviceNameInProse(name: string, sentenceStart = false): string {
-  const lower = name.trim().toLocaleLowerCase('pt-BR')
-  if (!sentenceStart || lower.length === 0) return lower
-  return lower.replace(/^([^\p{L}\p{N}]*)(\p{L})/u, (_m, lead: string, c: string) => lead + c.toLocaleUpperCase('pt-BR'))
+export function serviceNameInProse(name: string): string {
+  return name.trim()
 }

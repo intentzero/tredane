@@ -12,8 +12,8 @@ import { Button } from 'react-aria-components'
 import type { HomeQueueItem, HomeSummary, PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
-import { dayAndTime, dueLabel, formatBrl, formatClock, waitLabel } from './inicioModel'
-import { formatWhen } from '../../format/dates'
+import { dayAndTime, dueLabel, formatBrl, waitLabel } from './inicioModel'
+import { formatWhen, spokenTime } from '../../format/dates'
 import { useStaffLabel } from '../../team/TeamDirectory'
 
 /** Igual ao servidor (`HOME_PIX_SOON_MS`). */
@@ -120,7 +120,7 @@ export function queueRow(
       return {
         key: item.key,
         who: item.contactLabel,
-        what: `Presença por marcar · ${formatClock(item.startsAt, timezone)}`,
+        what: `Presença por marcar · ${spokenTime(item.startsAt, timezone)}`,
         due: null,
         late: false,
         route: {
@@ -132,7 +132,7 @@ export function queueRow(
         },
         action: { kind: 'open', label: 'Abrir' },
         title: `${item.contactLabel}: chegou?`,
-        sub: `Começou às ${formatClock(item.startsAt, timezone)} · presença por marcar`,
+        sub: `Começou às ${spokenTime(item.startsAt, timezone)} · presença por marcar`,
         tone: 'presence',
       }
     case 'mine':
@@ -140,7 +140,7 @@ export function queueRow(
         key: item.key,
         who: item.single ? item.single.contactLabel : `${item.count} conversas com você`,
         what: item.count === 1 ? 'Espera a sua resposta' : 'Esperam a sua resposta',
-        due: item.since != null ? `desde ${formatClock(item.since, timezone)}` : null,
+        due: item.since != null ? `desde ${spokenTime(item.since, timezone)}` : null,
         late: false,
         route: item.single
           ? thread(item.single.conversationId)
@@ -149,7 +149,7 @@ export function queueRow(
         title: item.single
           ? `${item.single.contactLabel} espera a sua resposta`
           : `${item.count} conversas esperam a sua resposta`,
-        sub: item.since != null ? `Desde ${formatClock(item.since, timezone)}` : 'Com você',
+        sub: item.since != null ? `Desde ${spokenTime(item.since, timezone)}` : 'Com você',
         tone: 'mine',
       }
   }

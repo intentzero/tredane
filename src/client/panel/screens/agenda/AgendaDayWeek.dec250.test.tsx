@@ -169,13 +169,13 @@ describe('DEC-250 — dia no celular', () => {
     expect(within(list).getByText('Agora')).toBeTruthy()
     expect(within(list).getByText('Próxima · em 1 h 6')).toBeTruthy()
     expect(within(list).getByText('Aguarda Pix')).toBeTruthy()
-    expect(within(list).getByText(/Pix vence às 12:30 · horário ainda não reservado/)).toBeTruthy()
+    expect(within(list).getByText(/Pix vence às 12h30 · horário ainda não reservado/)).toBeTruthy()
     expect(within(list).getByText('Bloqueado')).toBeTruthy()
     expect(within(list).getByText('Fim do expediente')).toBeTruthy()
     // Ordem: o fim do expediente fecha a lista.
     const rows = within(list).getAllByRole('listitem')
     expect(rows[rows.length - 1]!.textContent).toContain('19:00')
-    fireEvent.click(within(list).getByRole('button', { name: /Juliana Prado, aguarda Pix, 13:00/ }))
+    fireEvent.click(within(list).getByRole('button', { name: /Juliana Prado, aguarda Pix, 13h\./ }))
     expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ area: 'conversas', conversationId: 'c_ju' }))
   })
 

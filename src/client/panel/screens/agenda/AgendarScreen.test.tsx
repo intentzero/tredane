@@ -273,7 +273,7 @@ describe('AgendarScreen — uma pergunta por tela (DEC-320)', () => {
     renderScreen(api)
     await chooseService()
     expect(await screen.findByText('Sem horários livres neste dia.')).toBeTruthy()
-    const earliest = await screen.findByRole('button', { name: /Mais cedo livre: amanhã 09:00/ })
+    const earliest = await screen.findByRole('button', { name: /Mais cedo livre: amanhã 9h/ })
     fireEvent.click(earliest)
     await waitFor(() => expect(screen.getByRole('button', { name: /^09:00/ }).getAttribute('aria-pressed')).toBe('true'))
     expect(isDisabled(cta())).toBe(false)
@@ -913,7 +913,7 @@ describe('DEC-236 — Pix pendente no horário escolhido', () => {
     await pickTime('14:15')
     const warn = await screen.findByRole('alert')
     expect(warn.textContent).toContain(
-      'Bruna Teste tem um Pix pendente às 14:30 com Dra. Ana (vence às 11:00). Se pagar depois, fica paga sem horário.',
+      'Bruna Teste tem um Pix pendente às 14h30 com Dra. Ana (vence às 11h). Se pagar depois, fica paga sem horário.',
     )
     expect(isDisabled(cta())).toBe(true)
     fireEvent.click(within(warn).getByRole('button', { name: 'Marcar mesmo assim' }))

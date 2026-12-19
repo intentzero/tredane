@@ -3,9 +3,11 @@ import {
   countVariantOptions,
   suggestVariantKindPlural,
   suggestVariantKindSingular,
+  variantKindInSentence,
   variantKindLabels,
   variantOptionsLabel,
 } from './variant-kind'
+import { variantTipoWord, whichKind } from '../ai/variant-line'
 
 describe('suggestVariantKindPlural', () => {
   it.each([
@@ -80,5 +82,24 @@ describe('countVariantOptions / variantOptionsLabel (DEC-176)', () => {
     expect(variantOptionsLabel({ ...kind, zones: [zone('Axila'), zone('Axila')] })).toBe('1 zona')
     expect(variantOptionsLabel({ ...kind, zones: [zone('Axila'), zone('Axila'), zone('Buço')] })).toBe('2 zonas')
     expect(variantOptionsLabel({ ...kind, zones: [] })).toBe('')
+  })
+})
+
+describe('tipo de variante na frase: uma só forma (DEC-378, regra 2)', () => {
+  // Classe: cada sítio punha o tipo em minúsculas à sua maneira. Agora todos passam pela mesma
+  // função, nas telas («N zonas») e nas frases do atendimento («quais zonas», `{tipo}`).
+  const kinds = ['Zona', 'Áreas', 'Tipo de Sessão', 'OPÇÃO', 'sessão']
+  it.each(kinds)('«%s» sai igual na contagem, na pergunta e no `{tipo}`', (kind) => {
+    const word = variantKindInSentence(kind)
+    expect(variantKindLabels({ variantKind: kind, variantKindPlural: kind }).count(1)).toBe(`1 ${word}`)
+    expect(variantKindLabels({ variantKind: kind, variantKindPlural: kind }).count(2)).toBe(`2 ${word}`)
+    expect(variantTipoWord(` ${kind} `)).toBe(word)
+    expect(whichKind(` ${kind} `).endsWith(` ${word}`)).toBe(true)
+  })
+
+  it('sem tipo no cadastro, a pergunta diz «zona»', () => {
+    expect(variantTipoWord(null)).toBe('zona')
+    expect(variantTipoWord('  ')).toBe('zona')
+    expect(whichKind('')).toBe('qual zona')
   })
 })
