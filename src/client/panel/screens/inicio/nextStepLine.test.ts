@@ -29,7 +29,7 @@ describe('a frase do Início (DEC-382)', () => {
       { startsAt: at(14), endsAt: at(15) },
       { startsAt: at(9, 30), endsAt: at(10, 30) },
     ]
-    expect(nextStepLine({ ...base, appointments })?.text).toBe('Atendimento em curso até 10:30.')
+    expect(nextStepLine({ ...base, appointments })?.text).toBe('Atendimento em curso até 10h30.')
   })
 
   it('o próximo é o mais cedo dos que faltam, venha a lista em que ordem vier', () => {
@@ -38,7 +38,7 @@ describe('a frase do Início (DEC-382)', () => {
       { startsAt: at(8), endsAt: at(9) },
       { startsAt: at(14), endsAt: at(15) },
     ]
-    expect(nextStepLine({ ...base, appointments })?.text).toBe('Ninguém espera por você. Próximo horário às 14:00.')
+    expect(nextStepLine({ ...base, appointments })?.text).toBe('Ninguém espera por você. Próximo horário às 14h.')
   })
 
   it('sem nada pela frente, diz se o dia já passou ou se não havia horários', () => {
