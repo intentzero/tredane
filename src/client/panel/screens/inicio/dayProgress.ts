@@ -4,6 +4,7 @@
  * nada vai à API.
  */
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
+import { spokenHour } from '../../format/hour'
 
 export type DayDotState = 'done' | 'noshow' | 'now' | 'later'
 
@@ -95,7 +96,7 @@ export function dayProgress(
 /** «20h», «19h30»: a hora redonda do canvas (DEC-331). */
 export function hourLabel(clock: string): string {
   const [h, m] = clock.split(':')
-  return m === '00' ? `${h}h` : `${h}h${m}`
+  return spokenHour(Number(h) * 60 + Number(m))
 }
 
 /** A frase do anel, como no canvas (DEC-331): «Faltam 5 atendimentos. Fecha às 20h.» */

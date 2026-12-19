@@ -4,6 +4,7 @@
  */
 import { formatShortDate, formatTime, formatWeekdayLong, minuteOfDay, zonedParts } from '../../format/dates'
 import { midSentence } from '../../../ui/midSentence'
+import { spokenHour } from '../../format/hour'
 
 export type PeriodPreset = 'manha' | 'tarde' | 'outro'
 
@@ -33,9 +34,7 @@ export function civilMinuteToEpoch(isoDate: string, minuteOfDay: number, timeZon
 
 /** 480 → «8h», 750 → «12h30». */
 export function hourLabel(minuteOfDay: number): string {
-  const h = Math.floor(minuteOfDay / 60)
-  const m = minuteOfDay % 60
-  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`
+  return spokenHour(minuteOfDay)
 }
 
 /** 60 → «1 h», 90 → «1h30», 45 → «45 min». */

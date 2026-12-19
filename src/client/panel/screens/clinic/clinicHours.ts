@@ -5,8 +5,8 @@
  */
 import type { ClinicBlock, ClinicConfigSnapshot, ClinicDateHours, ClinicResource, ClinicWeeklyWindow } from '../../api'
 import { civilMinuteToEpoch } from '../holds/holdFormat'
-import { formatMinutes } from './format'
 import { civilDateKey, zonedParts } from '../../format/dates'
+import { spokenRange } from '../../format/hour'
 
 export const CLINIC_SCOPE_ID = '__clinic__'
 
@@ -132,9 +132,9 @@ export function dateShortLabel(iso: string): string {
   return `${DATE_SHORT[weekdayOfIso(iso)]}, ${d}/${m}`
 }
 
-/** «abre 09:00–13:00», «abre 09:00–12:00 e 13:00–18:00». */
+/** «abre 9h às 13h», «abre 9h às 12h e 13h às 18h». */
 export function describeDateHours(list: DayWindows): string {
-  return `abre ${list.map((w) => `${formatMinutes(w.startMinute)}–${formatMinutes(w.endMinute)}`).join(' e ')}`
+  return `abre ${list.map((w) => spokenRange(w.startMinute, w.endMinute)).join(' e ')}`
 }
 
 export function blocksOf(snap: ClinicConfigSnapshot, resourceId: string): ClinicBlock[] {
@@ -173,7 +173,7 @@ export function describeWeek(draft: WeekDraft): string {
     let end = d
     while (end + 1 <= 7 && dayKey(draft[end + 1] ?? []) === dayKey(list)) end += 1
     const label = end === d ? SHORT[d]! : `${SHORT[d]}–${SHORT[end]}`
-    parts.push(`${label} ${list.map((w) => `${formatMinutes(w.startMinute)}–${formatMinutes(w.endMinute)}`).join(' e ')}`)
+    parts.push(`${label} ${list.map((w) => spokenRange(w.startMinute, w.endMinute)).join(' e ')}`)
     d = end + 1
   }
   if (parts.length === 0) return 'Sem horário'
@@ -358,8 +358,8 @@ export function weekFromShape(days: number[], shape: DayShape): WeekDraft {
   return out
 }
 
-/** «09:00–12:00 · 13:00–18:00», ou «Fechada». */
+/** «9h às 12h · 13h às 18h», ou «Fechada». */
 export function describeDay(list: DayWindows): string {
   if (list.length === 0) return 'Fechada'
-  return list.map((w) => `${formatMinutes(w.startMinute)}–${formatMinutes(w.endMinute)}`).join(' · ')
+  return list.map((w) => spokenRange(w.startMinute, w.endMinute)).join(' · ')
 }

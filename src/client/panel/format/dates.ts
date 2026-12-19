@@ -1,4 +1,5 @@
 import { midSentence } from '../../ui/midSentence'
+import { spokenHour } from './hour'
 /**
  * Datas e horas do painel, por papel, sempre no fuso da clínica (DEC-008).
  *
@@ -120,7 +121,7 @@ export function formatTimeRange(startMs: number, endMs: number, timeZone: string
 /** «14h» ou «14h30»: a hora compacta das linhas estreitas (DEC-349, «Qui 14h»). */
 export function formatHourCompact(ms: number, timeZone: string): string {
   const p = zonedParts(ms, timeZone)
-  return p.minute === 0 ? `${p.hour}h` : `${p.hour}h${pad(p.minute)}`
+  return spokenHour(p.hour * 60 + p.minute)
 }
 
 /** «qua.». */

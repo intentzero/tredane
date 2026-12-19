@@ -1,8 +1,9 @@
 import { Button } from 'react-aria-components'
-import { dayLabel, formatMinutes, parseTimeToMinutes } from './format'
+import { dayLabel, parseTimeToMinutes } from './format'
 import type { WeekDraft } from './clinicHours'
 import { Switch } from '../../../ui/Switch'
 import { DateTimeInput } from '../../../ui/DateTimeInput'
+import { spokenRange, timeInputValue } from '../../format/hour'
 
 type Props = {
   value: WeekDraft
@@ -44,7 +45,7 @@ export function WeekEditor({ value, onChange, label }: Props) {
                 <span className="week-editor-name">{dayLabel(day)}</span>
                 <span className="week-editor-summary">
                   {open
-                    ? list.map((w) => `${formatMinutes(w.startMinute)} – ${formatMinutes(w.endMinute)}`).join(' · ')
+                    ? list.map((w) => spokenRange(w.startMinute, w.endMinute)).join(' · ')
                     : 'Fechado'}
                 </span>
                 <Switch
@@ -62,7 +63,7 @@ export function WeekEditor({ value, onChange, label }: Props) {
                         <DateTimeInput
                           type="time"
                           step={900}
-                          value={formatMinutes(w.startMinute)}
+                          value={timeInputValue(w.startMinute)}
                           onChange={(e) => setTime(day, i, 'startMinute', e.target.value)}
                           aria-label={`${dayLabel(day)}, faixa ${i + 1}, início`}
                         />
@@ -72,7 +73,7 @@ export function WeekEditor({ value, onChange, label }: Props) {
                         <DateTimeInput
                           type="time"
                           step={900}
-                          value={formatMinutes(w.endMinute)}
+                          value={timeInputValue(w.endMinute)}
                           onChange={(e) => setTime(day, i, 'endMinute', e.target.value)}
                           aria-label={`${dayLabel(day)}, faixa ${i + 1}, fim`}
                         />
