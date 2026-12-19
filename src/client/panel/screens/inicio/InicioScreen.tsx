@@ -45,6 +45,7 @@ import { clinicSetupSteps } from '../clinic/setupSteps'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { MEDIA } from '../../ui/breakpoints'
 import { publishHomeQueueCount } from './homeQueueCount'
+import { nextStepLine } from './nextStepLine'
 import {
   CountUp,
   HomeIntroContext,
@@ -109,6 +110,16 @@ function useBlock<T>(load: Loader<T> | null, deps: unknown[]) {
   }, deps)
 
   return { state, reload: (keep = false) => void run(keep) }
+}
+
+/** DEC-382: a frase do cabeçalho leva à fila, que está nesta tela: rola até ela e põe o foco no título. */
+function goToQueue(e: React.MouseEvent) {
+  const title = document.getElementById('inicio-precisa')
+  if (!title) return
+  e.preventDefault()
+  title.setAttribute('tabindex', '-1')
+  title.scrollIntoView({ block: 'start' })
+  title.focus({ preventScroll: true })
 }
 
 function go(route: PanelRoute) {
@@ -306,6 +317,20 @@ export function InicioContent({
   const aiOn =
     config.state.phase === 'ready' ? config.state.data.settings.aiAssistEnabled === true : null
 
+  // DEC-382: uma frase diz o que fazer agora; os cartões dão o detalhe.
+  const nextStep = nextStepLine({
+    setupIncomplete: setupSteps === null ? null : setupIncomplete,
+    queueTotal: summaryTotal,
+    appointments:
+      agenda.state.phase === 'ready'
+        ? agenda.state.data.appointments.filter((a) => a.status === 'confirmed')
+        : null,
+    now,
+    timeZone: timezone,
+  })
+
+  const agendaToday: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
+
   const hello = (
     <div className="inicio-hello">
       {/* DEC-318 e DEC-331: o boneco acena ao lado da saudação (também no celular); só ilustra. */}
@@ -322,6 +347,21 @@ export function InicioContent({
             {clinicName ? ` · ${clinicName}` : ''}
           </span>
         </p>
+        {nextStep ? (
+          <p className="inicio-next-step">
+            {nextStep.target === 'fila' ? (
+              <a href="#inicio-precisa" onClick={goToQueue}>
+                {nextStep.text}
+              </a>
+            ) : nextStep.target === 'agenda' ? (
+              <a href={panelHref(agendaToday)} onClick={go(agendaToday)}>
+                {nextStep.text}
+              </a>
+            ) : (
+              nextStep.text
+            )}
+          </p>
+        ) : null}
       </div>
     </div>
   )
