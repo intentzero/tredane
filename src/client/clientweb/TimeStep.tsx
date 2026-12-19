@@ -5,6 +5,7 @@ import { CalendarSheet } from './CalendarSheet'
 import { addDays, civilDayLabel, nextFreeWhen, nextToLabel, pickHeading } from './booking-model'
 import { avatarInitials } from '../ui/avatarInitials'
 import { CalendarDays } from 'lucide-react'
+import { spokenClock } from '../panel/format/hour'
 
 function emptyCopy(reason: PickPage['emptyReason']): string {
   if (reason === 'closed') return 'A clínica está fechada neste dia.'
@@ -393,7 +394,7 @@ export function TimeStep({
             <p className="cw-empty-pick-title">{emptyCopy(done.emptyReason)}</p>
             {done.nextAvailable && (
               <button type="button" className="cw-btn cw-btn-secondary" onClick={() => onPick(done.nextAvailable!)}>
-                Próximo livre: {nextFreeWhen(done.nextAvailable.date, catalog.today)}, {done.nextAvailable.time}
+                Próximo livre: {nextFreeWhen(done.nextAvailable.date, catalog.today)}, {spokenClock(done.nextAvailable.time)}
               </button>
             )}
             <p className="cw-muted">Nenhum serve? Fale com a equipe no WhatsApp.</p>

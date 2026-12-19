@@ -9,7 +9,7 @@ import { ClinicCheck } from '../clinic/ClinicCheck'
 import { ClinicSheet } from '../clinic/ClinicSheet'
 import { blockRange } from '../clinic/clinicHours'
 import { parseTimeToMinutes } from '../clinic/format'
-import { formatSlotTime } from './format'
+import { spokenTime } from '../../format/dates'
 
 type Props = {
   tenantId: string
@@ -138,7 +138,7 @@ export function SelfBlockSheet({
         <p className="clinic-footnote" role="status">
           {impact.length === 1 ? 'Há 1 marcação' : `Há ${impact.length} marcações`} neste intervalo
           {impact[0]
-            ? ` (ex.: ${formatSlotTime(impact[0].startsAt, timezone)} ${impact[0].contactLabel ?? ''})`
+            ? ` (ex.: ${spokenTime(impact[0].startsAt, timezone)} ${impact[0].contactLabel ?? ''})`
             : ''}
           . Não serão canceladas.
         </p>

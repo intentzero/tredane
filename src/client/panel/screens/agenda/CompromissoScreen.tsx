@@ -16,7 +16,7 @@ import {
 import { useClinicTimezone } from '../../clinicTimezone'
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
-import { civilDateInZone, compromissoStatusLabel, formatLongDate, formatSlotTime } from './format'
+import { civilDateInZone, compromissoStatusLabel, formatLongDate } from './format'
 import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
 import { AttendanceBar, attendanceMarked, attendancePending, type AttendanceValue } from './AttendanceBar'
@@ -29,6 +29,7 @@ import type { AttendanceBefore } from './useChargePrompt'
 import { useChannelName } from '../../tenant/TenantContext'
 import { prefetchFicha } from '../inbox/fichaPrefetch'
 import { formatMoney } from '../../format/money'
+import { clockTime } from '../../format/dates'
 
 type Props = {
   tenantId: string
@@ -365,7 +366,7 @@ export function CompromissoScreen({
             {formatLongDate(civilDateInZone(detail.startsAt, timezone), timezone)}
           </span>
           <span className="appt-when-time">
-            {formatSlotTime(detail.startsAt, timezone)} – {formatSlotTime(detail.endsAt, timezone)}
+            {clockTime(detail.startsAt, timezone)} – {clockTime(detail.endsAt, timezone)}
           </span>
           <span className="appt-when-service">{detail.serviceName}</span>
           <span className="appt-when-meta">

@@ -177,8 +177,8 @@ describe('DEC-235 (2) e (3) — desktop', () => {
     const context = await needsArea()
     const needs = within(context).getByRole('heading', { name: 'Precisa de você · 1' })
     expect(needs).toBeTruthy()
-    expect(within(context).getByText(/09:00 com Gi · começou há 30 min/)).toBeTruthy()
-    fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 09:00' }))
+    expect(within(context).getByText(/9h com Gi · começou há 30 min/)).toBeTruthy()
+    fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 9h' }))
     expect(setAppointmentAttendance).toHaveBeenCalledWith('t', 'a1', 'arrived', expect.anything())
   })
 
@@ -187,7 +187,7 @@ describe('DEC-235 (2) e (3) — desktop', () => {
     setAppointmentAttendance.mockImplementation(() => new Promise(() => {}))
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" canMarkAttendance />)
     const context = await needsArea()
-    fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 09:00' }))
+    fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 9h' }))
     // Sem esperar a promessa: o horário deixa de estar por marcar e sai de «Precisa de você».
     expect(within(context).queryByRole('heading', { name: /Precisa de você · / })).toBeNull()
     expect(within(context).getByText('Ninguém espera por você.')).toBeTruthy()
@@ -201,7 +201,7 @@ describe('DEC-235 (2) e (3) — desktop', () => {
     })
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" canMarkAttendance />)
     const context = await needsArea()
-    fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 09:00' }))
+    fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 9h' }))
     expect(await within(context).findByRole('heading', { name: 'Precisa de você · 1' })).toBeTruthy()
   })
 
@@ -221,8 +221,8 @@ describe('DEC-236 — Pix pendente na Agenda', () => {
     // Sem permissão de marcar presença, só o Pix.
     expect(within(context).getByRole('heading', { name: 'Precisa de você · 1' })).toBeTruthy()
     expect(within(context).getByText('aguarda Pix', { exact: false })).toBeTruthy()
-    expect(within(context).getByText('11:30 com Gi · vence às 10:00')).toBeTruthy()
-    fireEvent.click(within(context).getByRole('button', { name: 'Abrir conversa: Bruna Teste, Pix pendente às 11:30' }))
+    expect(within(context).getByText('11h30 com Gi · vence às 10h')).toBeTruthy()
+    fireEvent.click(within(context).getByRole('button', { name: 'Abrir conversa: Bruna Teste, Pix pendente às 11h30' }))
     expect(navigatePanel).toHaveBeenCalledWith(
       expect.objectContaining({ area: 'conversas', section: 'thread', conversationId: 'conv_9' }),
     )
@@ -253,7 +253,7 @@ describe('DEC-236 — Pix pendente na Agenda', () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi(deleted).api} generation={1} view="day" />)
     const context = await needsArea()
     expect(within(context).getByText('Cliente excluída')).toBeTruthy()
-    expect(within(context).getByText('11:30 com Gi · vence às 10:00')).toBeTruthy()
+    expect(within(context).getByText('11h30 com Gi · vence às 10h')).toBeTruthy()
     expect(within(context).queryByRole('button', { name: /Abrir conversa/ })).toBeNull()
   })
 })

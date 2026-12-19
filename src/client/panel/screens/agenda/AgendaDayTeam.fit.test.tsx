@@ -3,7 +3,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { AgendaAppointmentItem } from '../../api'
 import { AgendaDayTeam } from './AgendaDayTeam'
-import { fitHourWidth, hourWidthFor, lineRowsOf, openingScrollLeft, TIME_BLOCK_PX } from './lineRows'
+import { fitHourWidth, hourWidthFor, lineRowsOf, openingScrollLeft, TIME_BLOCK_PX, timeBlockPx } from './lineRows'
 
 const TZ = 'America/Sao_Paulo'
 const at = (h: number, m = 0) => Date.UTC(2026, 11, 18, h + 3, m)
@@ -158,3 +158,27 @@ describe('DEC-372 (1) — AgendaDayTeam no desktop', () => {
     expect(box.scrollLeft).toBeGreaterThan(0)
   })
 })
+
+describe('DEC-380: o mínimo do bloco segue o tamanho da legenda', () => {
+  it('a 12 px é a medida da DEC-372; com letra maior cresce na mesma proporção', () => {
+    expect(timeBlockPx(12)).toBe(TIME_BLOCK_PX)
+    expect(timeBlockPx(14)).toBe(48)
+    expect(timeBlockPx(Number.NaN)).toBe(TIME_BLOCK_PX)
+  })
+
+  // Propriedade: para qualquer tamanho de legenda, a marcação mais curta tem lugar para a hora.
+  it('para qualquer legenda de 12 a 18 px, o bloco mais curto do dia tem a largura da hora', () => {
+    const start = Date.UTC(2026, 11, 18, 12, 0)
+    for (const caption of [12, 13, 14, 15, 16, 18]) {
+      for (const shortest of [15, 20, 30, 45]) {
+        const items = [
+          { startsAt: start, endsAt: start + 60 * 60_000 },
+          { startsAt: start, endsAt: start + shortest * 60_000 },
+        ]
+        const fit = fitHourWidth(900, 11, items, timeBlockPx(caption))
+        expect((shortest / 60) * fit.hourWidth).toBeGreaterThanOrEqual(timeBlockPx(caption))
+      }
+    }
+  })
+})
+

@@ -4,21 +4,16 @@ import {
   civilDateKey,
   formatDayMonthShort,
   formatLongDate,
-  formatTime,
   formatWeekdayShort,
   formatWhenInSentence,
   zonedParts,
+  spokenTime,
 } from '../../format/dates'
 import { formatMoney } from '../../format/money'
 
 /** Data civil de hoje (AAAA-MM-DD). */
 export function civilToday(timeZone: string, now: number): string {
   return civilDateKey(now, timeZone)
-}
-
-/** «09:00», «14:20». */
-export function formatClock(ms: number, timeZone: string): string {
-  return formatTime(ms, timeZone)
 }
 
 /** «Bom dia», «Boa tarde» ou «Boa noite» pela hora da clínica. */
@@ -67,7 +62,7 @@ export function joinNames(names: string[], total: number): string | undefined {
   return shown.length === 2 ? `${shown[0]} e ${shown[1]}` : shown[0]
 }
 
-/** «6 marcações · 2 já atendidas · a próxima às 15:00». */
+/** «6 marcações · 2 já atendidas · a próxima às 15h». */
 export function agendaHeadline(
   appts: AgendaAppointmentItem[],
   now: number,
@@ -79,7 +74,7 @@ export function agendaHeadline(
   const next = appts.filter((a) => a.startsAt > now).sort((a, b) => a.startsAt - b.startsAt)[0]
   if (next) {
     const first = appts.every((a) => a.startsAt >= next.startsAt)
-    out.push(`${first ? 'a primeira' : 'a próxima'} às ${formatClock(next.startsAt, timeZone)}`)
+    out.push(`${first ? 'a primeira' : 'a próxima'} às ${spokenTime(next.startsAt, timeZone)}`)
   }
   return out.join(' · ')
 }
@@ -105,12 +100,12 @@ export function dayAndTime(ms: number, timeZone: string, now: number): string {
   return formatWhenInSentence(ms, timeZone, now)
 }
 
-/** Prazo curto: «vence em 18 min» até 1 h, depois «vence 18:00» ou «vence amanhã · 09:00». */
+/** Prazo curto: «vence em 18 min» até 1 h, depois «vence 18h» ou «vence amanhã · 09:00». */
 export function dueLabel(prefix: string, at: number, timeZone: string, now: number): string {
   const min = Math.ceil((at - now) / 60_000)
   if (min <= 60) return `${prefix} em ${Math.max(1, min)} min`
   const sameDay = civilToday(timeZone, at) === civilToday(timeZone, now)
-  return `${prefix} ${sameDay ? formatClock(at, timeZone) : dayAndTime(at, timeZone, now)}`
+  return `${prefix} ${sameDay ? spokenTime(at, timeZone) : dayAndTime(at, timeZone, now)}`
 }
 
 export type NextFree = {

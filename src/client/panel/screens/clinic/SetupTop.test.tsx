@@ -93,3 +93,39 @@ describe('topo dos passos da configuração (DEC-368)', () => {
     expect(screen.getByText('Passo 4 de 5')).toBeTruthy()
   })
 })
+
+describe('preparação sem menus (DEC-381)', () => {
+  const focus = () => document.documentElement.dataset.setupFocus
+
+  it('com o passo da tela por fazer, a raiz fica marcada; ao sair, deixa de ficar', () => {
+    const view = render(<SetupTop tenantId="t" snap={snap(['service', 'whatsapp'])} current="servicos" />)
+    expect(focus()).toBe('true')
+    view.unmount()
+    expect(focus()).toBeUndefined()
+  })
+
+  it('com o passo da tela feito, a raiz não fica marcada, e desmarca quando o passo fica feito', () => {
+    const view = render(<SetupTop tenantId="t" snap={snap(['service', 'whatsapp'])} current="horario" />)
+    expect(focus()).toBeUndefined()
+    view.rerender(<SetupTop tenantId="t" snap={snap(['service', 'whatsapp'])} current="servicos" />)
+    expect(focus()).toBe('true')
+    const withService = snap(['whatsapp'])
+    withService.readiness = {
+      ...withService.readiness,
+      counts: { ...withService.readiness.counts, servicesActive: 1 },
+    }
+    view.rerender(<SetupTop tenantId="t" snap={withService} current="servicos" />)
+    expect(focus()).toBeUndefined()
+  })
+
+  // A lista por trás e a ficha por cima montam cada uma o seu topo: fechar uma não desliga a outra.
+  it('dois topos ao mesmo tempo: a raiz só desmarca quando o último sai', () => {
+    const a = render(<SetupTop tenantId="t" snap={snap(['service', 'whatsapp'])} current="servicos" />)
+    const b = render(<SetupTop tenantId="t" snap={snap(['service', 'whatsapp'])} current="servicos" />)
+    a.unmount()
+    expect(focus()).toBe('true')
+    b.unmount()
+    expect(focus()).toBeUndefined()
+  })
+})
+

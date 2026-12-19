@@ -6,7 +6,7 @@ telas: [TEL-14, M-96, M-97, M-98, M-99, M-100, M-109]
 jornadas: []
 estado: confirmado
 draft: true
-revisado: 2026-12-16
+revisado: 2026-12-18
 ---
 
 import { Aside } from '@astrojs/starlight/components'
@@ -21,7 +21,7 @@ Depois de entrar e de escolher a clínica, o painel abre no <span class="ui">In�
 
 Quem atende como profissional não tem Início: o painel continua a abrir na Agenda.
 
-No alto, a saudação («Boa tarde, Ana») com a data faz de título da tela. O boneco acena ao lado da saudação. No celular, a data vem curta com o nome da clínica («Ter., 15 dez · Clínica Aurora») e à direita fica só o avatar da sua conta. Ao rolar, o cabeçalho encolhe e volta a dizer <span class="ui">Início</span>.
+No alto, a saudação («Boa tarde, Ana») com a data faz de título da tela. No computador, por baixo da data, uma frase diz por onde começar: <span class="ui">3 pessoas precisam de você agora.</span> leva à fila; <span class="ui">Atendimento em curso até 10h30.</span> e <span class="ui">Ninguém espera por você. Próximo horário às 14h.</span> levam à Agenda de hoje. Enquanto a clínica não está pronta, a frase não aparece. O boneco acena ao lado da saudação. No celular, a data vem curta com o nome da clínica («Ter., 15 dez · Clínica Aurora») e à direita fica só o avatar da sua conta. Ao rolar, o cabeçalho encolhe e volta a dizer <span class="ui">Início</span>.
 
 <Captura src={capInicio} alt="Tela Início no celular com «Seu dia» (o anel e a linha do tempo do dia), a fila «Só você resolve» com Assumir e Abrir, e «Como vai a clínica»." />
 
@@ -54,14 +54,14 @@ Três números do dia: conversas que a assistente respondeu, marcações que as 
 
 No tablet. No celular e no computador, o dia de hoje está em [Seu dia](#seu-dia).
 
-No tablet, o cartão começa por uma linha com o total do dia, por exemplo <span class="ui">7 marcações · 2 já atendidas · a próxima às 15:00</span>. Por baixo vêm até três próximas marcações, cada uma com a hora, o cliente, o serviço, a profissional, a sala e o estado:
+No tablet, o cartão começa por uma linha com o total do dia, por exemplo <span class="ui">7 marcações · 2 já atendidas · a próxima às 15h</span>. Por baixo vêm até três próximas marcações, cada uma com a hora, o cliente, o serviço, a profissional, a sala e o estado:
 
 - <span class="ui">Atendido</span> ou <span class="ui">Não veio</span>, quando a presença já foi marcada;
 - <span class="ui">Agora</span>, durante o atendimento;
 - <span class="ui">em 40 min</span>, quando começa daqui a uma hora ou menos;
 - <span class="ui">Confirmou</span> ou <span class="ui">Sem resposta</span>, pela [pergunta de presença](/agenda/confirmacao-de-presenca/).
 
-Quando uma profissional tem pelo menos 30 minutos livres ainda hoje, o primeiro desses horários entra na lista, na ordem da hora: <span class="ui">Livre até 16:00 · Ana</span>, com <span class="ui">+ Marcar</span>, que abre o Agendar já com a profissional e a hora. Sem horário livre, <span class="ui">+ Marcar</span> fica no fim do cartão e abre o Agendar para hoje.
+Quando uma profissional tem pelo menos 30 minutos livres ainda hoje, o primeiro desses horários entra na lista, na ordem da hora: <span class="ui">Livre até 16h · Ana</span>, com <span class="ui">+ Marcar</span>, que abre o Agendar já com a profissional e a hora. Sem horário livre, <span class="ui">+ Marcar</span> fica no fim do cartão e abre o Agendar para hoje.
 
 No computador, as mesmas marcações e o livre aparecem dentro de [Seu dia](#seu-dia), com a duração no detalhe. A primeira fica em destaque e, quando faltam menos de duas horas, diz quanto falta (<span class="ui">em 12 min</span>).
 
