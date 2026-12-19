@@ -18711,6 +18711,23 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
 }
 
+/* DEC-382: a frase que diz o que fazer agora, por baixo da data. Só onde o cabeçalho tem
+ * largura para a frase inteira; no celular a fila já é a primeira coisa da tela. */
+.inicio-next-step {
+  display: none;
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+@media (min-width: 1024px) {
+  .inicio-next-step {
+    display: block;
+  }
+}
+
 .inicio-grid,
 .inicio-col {
   display: flex;
