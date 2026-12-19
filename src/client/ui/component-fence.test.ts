@@ -123,7 +123,6 @@ export const COLORED_NOTICE_GRANDFATHERED: readonly string[] = [
   'clinic-row-warn',
   'hint-warn',
   'hold-foot--warn',
-  'inbox-notice',
   'panel-alert',
   'panel-auth-error',
   'panel-fail',
