@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
+import { Switch } from '../../../ui/Switch'
 
 /**
  * DEC-343: atalhos de uma tecla nas Conversas a partir de 1024 px (lista · conversa).
@@ -168,21 +169,20 @@ export function ConversasShortcutsDialog({ open, onClose }: { open: boolean; onC
               </div>
             ))}
           </dl>
-          <label className="panel-switch-row">
+          <Switch
+            className="panel-switch-row"
+            trackAt="end"
+            isSelected={on}
+            onChange={(next) => {
+              setOn(next)
+              setShortcutsEnabled(next)
+            }}
+          >
             <span>
               <span className="panel-switch-label">Usar atalhos de uma tecla</span>
               <span className="panel-muted-sm">Desligue se usa ditado ou um leitor de tela que escreve por si.</span>
             </span>
-            <input
-              type="checkbox"
-              className="panel-checkbox"
-              checked={on}
-              onChange={(e) => {
-                setOn(e.target.checked)
-                setShortcutsEnabled(e.target.checked)
-              }}
-            />
-          </label>
+          </Switch>
         </Dialog>
       </Modal>
     </ModalOverlay>

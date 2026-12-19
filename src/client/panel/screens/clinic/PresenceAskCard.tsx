@@ -3,6 +3,7 @@ import { PanelApiError, type ClinicPresenceSettings, type PanelApi } from '../..
 import { friendlyError } from '../../copy/errors'
 import { useChannelName } from '../../tenant/TenantContext'
 import { Banner } from '../../states/Banner'
+import { Switch } from '../../../ui/Switch'
 
 const OPTIONS = [
   { minutes: 720, label: '12 h' },
@@ -74,7 +75,14 @@ export function PresenceAskCard({
     <section className="panel-card" aria-labelledby="presence-ask-t">
       {settings ? (
         <>
-          <label className="panel-switch-row">
+          <Switch
+            className="panel-switch-row"
+            trackAt="end"
+            isSelected={settings.enabled}
+            isDisabled={busy}
+            onChange={(on) => void save({ enabled: on })}
+            aria-label={`Perguntar presença pelo ${channel}`}
+          >
             <span>
               <span id="presence-ask-t" className="panel-switch-label">
                 Perguntar presença pelo {channel}
@@ -84,15 +92,7 @@ export function PresenceAskCard({
                 ou abrir a agenda para remarcar ou cancelar.
               </span>
             </span>
-            <input
-              type="checkbox"
-              className="panel-checkbox"
-              checked={settings.enabled}
-              disabled={busy}
-              onChange={(e) => void save({ enabled: e.target.checked })}
-              aria-label={`Perguntar presença pelo ${channel}`}
-            />
-          </label>
+          </Switch>
           {settings.enabled ? (
             <div className="presence-settings-body">
               <p className="panel-muted-sm">

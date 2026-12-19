@@ -4326,6 +4326,18 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
+/* Com a pista no fim (`trackAt="end"`), ela encosta à direita mesmo quando o texto é curto
+ * («Só as minhas conversas»); sem isto ficava colada ao texto, a meio da linha. */
+.panel-switch-row > .panel-switch-track:last-child {
+  margin-inline-start: auto;
+}
+
+/* A borda separa a linha do que está por cima no mesmo cartão. Como primeiro filho, repetia a
+ * borda do próprio cartão e desenhava duas linhas seguidas (Agenda online, Perguntar presença). */
+.panel-switch-row:first-child {
+  border-top: 0;
+}
+
 .panel-switch-row--proposed {
   opacity: 0.72;
 }
@@ -9756,6 +9768,25 @@ button.panel-auth-inline-link {
   color: var(--color-warning-ink);
 }
 
+/* Descartar e Salvar numa linha só em qualquer largura: o primário tem `width: 100%` de base e
+ * descia para uma linha própria, e a barra chegava a 160 px no celular por cima do campo que se
+ * escrevia. O Descartar fica do seu tamanho e o Salvar ocupa o resto (o rótulo longo quebra). */
+.hours-savebar .clinic-footer-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  padding-top: 0;
+}
+
+.hours-savebar .panel-btn-ghost {
+  flex: none;
+}
+
+.hours-savebar .panel-btn-primary {
+  width: auto;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* Desktop: aviso e botões numa linha só, para não cobrir a semana (#251). */
 @media (min-width: 1280px) {
   .hours-savebar {
@@ -9775,6 +9806,10 @@ button.panel-auth-inline-link {
   .hours-savebar .panel-btn {
     width: auto;
     min-width: 120px;
+  }
+
+  .hours-savebar .panel-btn-primary {
+    flex: none;
   }
 }
 
