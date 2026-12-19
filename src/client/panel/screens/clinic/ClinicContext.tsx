@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { Button } from 'react-aria-components'
+import { ChevronDown } from 'lucide-react'
+import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components'
 import type { ClinicConfigSnapshot } from '../../api'
 import { navigatePanel, type ClinicaSection } from '../../routes'
 import { CLINIC_SCOPE_ID, toWeekDraft, windowsOf } from './clinicHours'
@@ -158,8 +159,15 @@ export const CLINIC_AREAS: ReadonlyArray<{ title?: string; items: Item[] }> = [
 ]
 
 /**
- * Coluna de contexto da Clínica no desktop (≥ 1280 px, #211): as áreas agrupadas e, à direita
- * de cada uma, o seu valor curto (DEC-275(c)). Troca de área sem voltar ao início.
+ * DEC-383: as áreas de uso raro, que na faixa do desktop ficam em «Mais». A área aberta fica
+ * sempre à vista, mesmo quando é uma destas.
+ */
+export const CLINIC_MORE_IDS: ReadonlySet<string> = new Set(['conferir', 'recebimento', 'identidade', 'equipe'])
+
+/**
+ * Faixa de separadores da Clínica no desktop (≥ 1280 px; DEC-383, revê a coluna de 360 px do
+ * #211): as áreas por cima do trabalho, agrupadas, e o valor curto de cada uma (DEC-275(c));
+ * na faixa só aparece o valor que pede ação. Troca de área sem voltar ao início.
  */
 export function ClinicContext({ tenantId, section, entityId, snap }: Props) {
   const values = useMemo(() => (snap ? contextValues(snap, Date.now()) : null), [snap])
@@ -167,40 +175,72 @@ export function ClinicContext({ tenantId, section, entityId, snap }: Props) {
     if (section === 'recursos') return item.id === (entityId === 'salas' ? 'salas' : 'pro')
     return item.sections.includes(section)
   }
+  const open = (item: Item) =>
+    navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: item.go, entityId: item.entity })
+  const shown = (item: Item) => !CLINIC_MORE_IDS.has(item.id) || isCurrent(item)
+  const more = CLINIC_AREAS.flatMap((g) => g.items).filter((item) => !shown(item))
+  const moreWarn = more.some((item) => values?.[item.id]?.tone === 'warn')
+  const valueOf = (item: Item) =>
+    values?.[item.id] ? (
+      <span className="clinic-context-value" data-tone={values[item.id]!.tone}>
+        {values[item.id]!.text}
+      </span>
+    ) : null
   return (
     <nav className="clinic-context" aria-label="Áreas da clínica">
-      {CLINIC_AREAS.map((group) => (
-        <div key={group.title ?? 'geral'} className="clinic-context-group">
-          {group.title ? <h2 className="clinic-context-title">{group.title}</h2> : null}
-          <ul className="clinic-context-list">
-            {group.items.map((item) => (
-              <li key={item.id}>
-                <Button
-                  className="clinic-context-item"
-                  aria-current={isCurrent(item) ? 'page' : undefined}
-                  onPress={() =>
-                    navigatePanel({
-                      kind: 'area',
-                      area: 'clinica',
-                      tenantId,
-                      section: item.go,
-                      entityId: item.entity,
-                    })
-                  }
-                >
-                  {item.label}
-                  {values?.[item.id] ? ' ' : null}
-                  {values?.[item.id] ? (
-                    <span className="clinic-context-value" data-tone={values[item.id]!.tone}>
-                      {values[item.id]!.text}
-                    </span>
-                  ) : null}
-                </Button>
-              </li>
-            ))}
-          </ul>
+      {CLINIC_AREAS.map((group) => {
+        const items = group.items.filter(shown)
+        if (items.length === 0) return null
+        return (
+          <div key={group.title ?? 'geral'} className="clinic-context-group">
+            {group.title ? <h2 className="clinic-context-title">{group.title}</h2> : null}
+            <ul className="clinic-context-list">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <Button
+                    className="clinic-context-item"
+                    aria-current={isCurrent(item) ? 'page' : undefined}
+                    onPress={() => open(item)}
+                  >
+                    {item.label}
+                    {values?.[item.id] ? ' ' : null}
+                    {valueOf(item)}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+      {more.length > 0 ? (
+        <div className="clinic-context-group clinic-context-group--more">
+          <MenuTrigger>
+            <Button className="clinic-context-item clinic-context-more">
+              Mais
+              {moreWarn ? <span className="clinic-context-more-dot" aria-label=", com algo a corrigir" /> : null}
+              <ChevronDown aria-hidden size={16} strokeWidth={2} />
+            </Button>
+            <Popover className="clinic-context-popover" placement="bottom end" offset={6}>
+              <Menu
+                className="clinic-context-menu"
+                aria-label="Mais áreas da clínica"
+                onAction={(key) => {
+                  const item = more.find((m) => m.id === key)
+                  if (item) open(item)
+                }}
+              >
+                {more.map((item) => (
+                  <MenuItem key={item.id} id={item.id} className="clinic-context-menu-item" textValue={item.label}>
+                    {item.label}
+                    {values?.[item.id] ? ' ' : null}
+                    {valueOf(item)}
+                  </MenuItem>
+                ))}
+              </Menu>
+            </Popover>
+          </MenuTrigger>
         </div>
-      ))}
+      ) : null}
     </nav>
   )
 }
