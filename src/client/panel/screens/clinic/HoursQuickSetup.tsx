@@ -12,6 +12,7 @@ import {
   type WeekDraft,
 } from './clinicHours'
 import { dayLabel } from './format'
+import { WeekPreview } from './WeekPreview'
 
 const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -150,6 +151,7 @@ export function HoursQuickSetup({ note, common, followers, saving, nextLabel, on
           {nextLabel ? <p className="setup-next">A seguir: {nextLabel.toLowerCase()}</p> : null}
         </div>
       </div>
+      <WeekPreview week={week} />
     </section>
   )
 }
