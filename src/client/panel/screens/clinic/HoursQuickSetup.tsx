@@ -12,6 +12,7 @@ import {
   type WeekDraft,
 } from './clinicHours'
 import { dayLabel } from './format'
+import { midSentence } from '../../../ui/midSentence'
 
 const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -147,7 +148,7 @@ export function HoursQuickSetup({ note, common, followers, saving, nextLabel, on
           >
             {saving ? 'Salvando…' : nextLabel ? 'Salvar e continuar' : 'Salvar horário'}
           </Button>
-          {nextLabel ? <p className="setup-next">A seguir: {nextLabel.toLowerCase()}</p> : null}
+          {nextLabel ? <p className="setup-next">A seguir: {midSentence(nextLabel)}</p> : null}
         </div>
       </div>
     </section>

@@ -4,6 +4,7 @@ import { DayHoursFields } from './DayHoursFields'
 import { fromShape, toShape, type DayWindows, type WeekDraft } from './clinicHours'
 import { dayLabel, onDay } from './format'
 import { Switch } from '../../../ui/Switch'
+import { midSentence } from '../../../ui/midSentence'
 
 const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -25,8 +26,8 @@ function CopyPanel({
 }) {
   const [targets, setTargets] = useState<number[]>(day <= 5 ? [1, 2, 3, 4, 5].filter((d) => d !== day) : [])
   return (
-    <div className="hours-copy" role="group" aria-label={`Copiar ${dayLabel(day).toLowerCase()} para`}>
-      <span className="hours-copy-lbl">Copiar {dayLabel(day).toLowerCase()} para</span>
+    <div className="hours-copy" role="group" aria-label={`Copiar ${midSentence(dayLabel(day))} para`}>
+      <span className="hours-copy-lbl">Copiar {midSentence(dayLabel(day))} para</span>
       <div className="hours-chips">
         {[1, 2, 3, 4, 5, 6, 7]
           .filter((d) => d !== day)
@@ -111,7 +112,7 @@ export function HoursWeekTable({ value, changed, onChange }: Props) {
             <Button
               className="hours-link-btn hours-table-copy"
               aria-expanded={copying === day}
-              aria-label={`Copiar ${name.toLowerCase()} para outros dias`}
+              aria-label={`Copiar ${midSentence(name)} para outros dias`}
               onPress={() => setCopying(copying === day ? null : day)}
             >
               Copiar para…

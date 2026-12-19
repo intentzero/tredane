@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Check, ChevronRight, TriangleAlert } from 'lucide-r
 import {
   suggestVariantKindSingular,
   variantKindLabels,
+  variantKindInSentence,
 } from '../../../../clinic/catalog/variant-kind'
 import { SynonymsField } from './SynonymsField'
 import { formatPriceCents, parsePriceToCents } from './format'
@@ -17,6 +18,7 @@ import {
   groupZones,
   type VariantGroup,
 } from './variantGroups'
+import { midSentence } from '../../../ui/midSentence'
 
 export type VariantAudience = 'feminino' | 'masculino' | 'ambos'
 
@@ -120,7 +122,7 @@ export function VariantCatalog({
   const [bulkDuration, setBulkDuration] = useState(60)
   const [bulkPrice, setBulkPrice] = useState('')
   const labels = variantKindLabels({ variantKind: singular, variantKindPlural: plural })
-  const lower = labels.singular.toLocaleLowerCase('pt-BR')
+  const lower = variantKindInSentence(labels.singular)
   const groups = groupZones(zones)
   const kindClash =
     singular.trim() !== '' && foldWord(singular) === foldWord(plural)
@@ -352,7 +354,7 @@ export function VariantCatalog({
         {kindClash ? (
           <p className="vc-kind-warn" role="alert">
             <span>
-              «{plural.trim()}» nos dois dá «1 {plural.trim().toLocaleLowerCase('pt-BR')}».
+              «{plural.trim()}» nos dois dá «1 {variantKindInSentence(plural.trim())}».
               {singularFix && foldWord(singularFix) !== foldWord(plural)
                 ? ` Para uma, use «${singularFix}».`
                 : ' Escreva o nome de uma só.'}
@@ -606,7 +608,7 @@ export function VariantCatalog({
                     {on && member && split ? (
                       <TextField className="clinic-field vc-who-expl">
                         <Label>
-                          Só {label.toLocaleLowerCase('pt-BR')}
+                          Só {midSentence(label)}
                           <span className="visually-hidden"> (explicação opcional)</span>
                         </Label>
                         <TextArea

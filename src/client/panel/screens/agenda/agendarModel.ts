@@ -143,7 +143,7 @@ export function defaultConfirmationMessage(input: {
   const name = firstName(input.contactName)
   const greet = name ? `Oi, ${name}!` : 'Olá!'
   const notice = input.roomSharedNotice?.trim()
-  return `${greet} Seu horário de ${input.serviceName.toLowerCase()} com ${input.professionalName} está confirmado para ${input.whenLabel}.${notice ? ` ${notice}` : ''} Qualquer coisa, é só responder aqui.`
+  return `${greet} Seu horário de ${input.serviceName} com ${input.professionalName} está confirmado para ${input.whenLabel}.${notice ? ` ${notice}` : ''} Qualquer coisa, é só responder aqui.`
 }
 
 /** Voltar regressa à tela de origem (conversa, acompanhamento ou agenda). */

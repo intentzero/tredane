@@ -44,6 +44,7 @@ import { navigatePanel } from '../../routes'
 import { writeProfessionalInviteDraft } from './professionalDraft'
 import { memberLabel } from '../../team/memberLabel'
 import { useChannelName } from '../../tenant/TenantContext'
+import { midSentence } from '../../../ui/midSentence'
 
 type Props = {
   tenantId: string
@@ -920,7 +921,7 @@ function EquipeScreenInner({
             </Heading>
             {menuInvite ? (
               <p className="clinic-footnote">
-                Convite de {roleLabel(menuInvite.role).toLowerCase()} ·{' '}
+                Convite de {midSentence(roleLabel(menuInvite.role))} ·{' '}
                 {expiresInLabel(menuInvite.expiresAt, nowMs)}
               </p>
             ) : null}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button, Input, Label, Radio, RadioGroup, TextField } from 'react-aria-components'
+import { midSentence } from '../../../ui/midSentence'
 
 type Who = 'me' | 'others'
 
@@ -201,7 +202,7 @@ export function ProfessionalQuickStart({
         <Button className="panel-btn panel-btn-primary" isDisabled={saving || !nameOk} onPress={submit}>
           {saving ? 'Salvando…' : nextLabel ? 'Salvar e continuar' : 'Salvar'}
         </Button>
-        {nextLabel ? <span className="setup-next">A seguir: {nextLabel.toLowerCase()}</span> : null}
+        {nextLabel ? <span className="setup-next">A seguir: {midSentence(nextLabel)}</span> : null}
         <Button className="panel-link-btn setup-quick-full" onPress={onFullForm}>
           Preencher a ficha completa
         </Button>

@@ -11,6 +11,7 @@ import {
 import { Button } from 'react-aria-components'
 import { DetailDrawer } from '../../ui/DetailDrawer'
 import { useOutsideClose } from '../../ui/useOutsideClose'
+import { midSentence } from '../../../ui/midSentence'
 
 type CloseGuard = {
   isDirty: () => boolean
@@ -103,7 +104,7 @@ export function ClinicPanel({ title, onClose, children }: Props) {
           <h2 className="panel-title">{title}</h2>
           <Button
             className="panel-icon-btn"
-            aria-label={`Fechar ${title.toLowerCase()}`}
+            aria-label={`Fechar ${midSentence(title)}`}
             onPress={requestClose}
           >
             <X aria-hidden size={20} strokeWidth={2} />

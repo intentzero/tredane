@@ -1,5 +1,5 @@
 import { variantKindWord } from '../../../../ai/types'
-import { variantOptionsLabel } from '../../../../clinic/catalog/variant-kind'
+import { variantOptionsLabel, variantKindInSentence } from '../../../../clinic/catalog/variant-kind'
 import { CalendarDays, Check, CheckCheck, Clock, TriangleAlert, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -98,6 +98,7 @@ import { pendingPixIn } from './freeSlots'
 import './agendar.css'
 import { InlineLoading } from '../../states/InlineLoading'
 import { useChannelName } from '../../tenant/TenantContext'
+import { midSentence } from '../../../ui/midSentence'
 
 type Props = {
   tenantId: string
@@ -968,7 +969,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     ? [
         service.name,
         visit.zoned && visit.zones.length > 0
-          ? `${visit.zones.length} ${variantTitle(service, visit.zones.length).toLowerCase()}`
+          ? `${visit.zones.length} ${variantKindInSentence(variantTitle(service, visit.zones.length))}`
           : null,
         visit.minutes ? `${visit.minutes} min` : null,
       ]
@@ -1064,7 +1065,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   )
   const earliestLabel =
     earliest && typeof earliest === 'object'
-      ? `${whenDay(earliest.date, timezone, allDays[0]).toLowerCase()} ${formatSlotTime(earliest.slot.startsAt, timezone)}`
+      ? `${midSentence(whenDay(earliest.date, timezone, allDays[0]))} ${formatSlotTime(earliest.slot.startsAt, timezone)}`
       : null
 
   const conflictBanner = conflict ? (
@@ -1382,7 +1383,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       <footer className="panel-footer agd-footer agd-footer--row">
         <p className="agd-summary" aria-live="polite">
           <strong>
-            {visit.zones.length} {variantTitle(service, visit.zones.length).toLowerCase()}
+            {visit.zones.length} {variantKindInSentence(variantTitle(service, visit.zones.length))}
             {visit.priceCents != null ? ` · ${formatBrl(visit.priceCents)}` : ' · sem preço somado'}
           </strong>
           <span>{visit.minutes} min num só horário</span>
@@ -1474,7 +1475,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       : s === 'servico'
         ? 'Qual serviço?'
         : s === 'zonas'
-          ? `Quais ${variantTitle(service).toLowerCase()}?`
+          ? `Quais ${variantKindInSentence(variantTitle(service))}?`
           : s === 'quando'
             ? reschedule
               ? 'Para quando?'
@@ -2291,7 +2292,7 @@ function ReviewRow({ label, value, detail, onEdit }: { label: string; value: str
         {detail ? <span className="agd-review-detail">{detail}</span> : null}
       </dd>
       {onEdit ? (
-        <button type="button" className="agd-link agd-change" aria-label={`Alterar ${label.toLowerCase()}`} onClick={onEdit}>
+        <button type="button" className="agd-link agd-change" aria-label={`Alterar ${midSentence(label)}`} onClick={onEdit}>
           Alterar
         </button>
       ) : null}

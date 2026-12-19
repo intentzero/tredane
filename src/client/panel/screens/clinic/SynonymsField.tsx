@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import { X } from 'lucide-react'
 import { foldWord } from './variantGroups'
+import { midSentence } from '../../../ui/midSentence'
 
 type Props = {
   label?: string
@@ -103,7 +104,7 @@ export function SynonymsField({
             value={draft}
             autoComplete="off"
             placeholder={value.length === 0 ? placeholder : 'Adicionar…'}
-            aria-label={`Adicionar ${label.toLocaleLowerCase('pt-BR')}`}
+            aria-label={`Adicionar ${midSentence(label)}`}
             onChange={(e) => {
               setDraft(e.target.value)
               if (error) setError(null)

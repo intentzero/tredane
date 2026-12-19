@@ -7,6 +7,7 @@
 import type { ClinicService } from '../../api'
 import { formatPriceCents, parsePriceToCents } from './format'
 import type { VariantAudience, ZoneDraft } from './VariantCatalog'
+import { midSentence } from '../../../ui/midSentence'
 
 /** Igual ao `foldSynonym` do servidor: sem acentos, minúsculas, sem espaços nas pontas. */
 export function foldWord(text: string): string {
@@ -74,7 +75,7 @@ export function groupPriceLine(group: VariantGroup): string {
   if (members.length === 1) {
     const only = members[0]!
     const base = timeAndPrice(only)
-    const lead = only.audience === 'ambos' ? base : `Só ${SHORT[only.audience].toLowerCase()} ${base}`
+    const lead = only.audience === 'ambos' ? base : `Só ${midSentence(SHORT[only.audience])} ${base}`
     return only.active ? lead : `${lead} · inativa`
   }
   return members

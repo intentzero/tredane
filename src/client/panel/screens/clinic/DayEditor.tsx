@@ -4,6 +4,7 @@ import { DayHoursFields } from './DayHoursFields'
 import { fromShape, toShape, validateShape, type DayShape, type DayWindows } from './clinicHours'
 import { dayLabel, onDay } from './format'
 import { Switch } from '../../../ui/Switch'
+import { midSentence } from '../../../ui/midSentence'
 
 type Props = {
   day: number
@@ -19,8 +20,8 @@ const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
 /** «Salvar segunda», «Salvar seg e mais 4 dias». */
 export function saveDaysLabel(day: number, others: number): string {
-  if (others === 0) return `Salvar ${dayLabel(day).toLowerCase()}`
-  return `Salvar ${SHORT[day]!.toLowerCase()} e mais ${others} ${others === 1 ? 'dia' : 'dias'}`
+  if (others === 0) return `Salvar ${midSentence(dayLabel(day))}`
+  return `Salvar ${midSentence(SHORT[day]!)} e mais ${others} ${others === 1 ? 'dia' : 'dias'}`
 }
 
 /**

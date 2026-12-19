@@ -88,5 +88,14 @@ export function variantOptionsLabel(
   const n = countVariantOptions(svc.zones)
   if (n === 0) return ''
   const word = variantKindWord(svc.variantKind, svc.variantKindPlural, n)
-  return `${n} ${word.toLocaleLowerCase('pt-BR')}`
+  return `${n} ${variantKindInSentence(word)}`
+}
+
+/**
+ * O tipo de variante no meio de uma frase: «2 zonas», «Quais áreas?». O tipo é um substantivo
+ * comum que a clínica escreve (DEC-079), por isso vai todo em minúsculas; é a única forma, no
+ * servidor e nas telas. Nomes (serviço, variante, pessoa) nunca passam por aqui.
+ */
+export function variantKindInSentence(word: string): string {
+  return word.toLocaleLowerCase('pt-BR')
 }

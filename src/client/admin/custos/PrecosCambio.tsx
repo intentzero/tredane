@@ -30,6 +30,7 @@ import {
   monthLabel,
 } from './costFormat'
 import { LancarFaturaDialog, MensalidadeDialog, MudarValorDialog, NovoPrecoDialog, PremissaDialog } from './RateDialogs'
+import { midSentence } from '../../ui/midSentence'
 
 type Load =
   | { phase: 'loading' }
@@ -193,7 +194,7 @@ export function PrecosCambio() {
           months={closedMonths(rates.today)}
           initialMonth={invoiceMonth(rates)}
           onClose={() => setOpen(null)}
-          onSaved={(m) => saved(`Fatura de ${monthLabel(m).toLowerCase()} lançada.`)}
+          onSaved={(m) => saved(`Fatura de ${midSentence(monthLabel(m))} lançada.`)}
         />
       ) : null}
       {open?.kind === 'value' ? (
@@ -317,7 +318,7 @@ function UnpricedNote({
           ? `${unpriced.length === 1 ? 'Um modelo usado não tem' : `${unpriced.length} modelos usados não têm`} preço. `
           : ''}
         {missingPlatform.length > 0
-          ? `Sem valor na tabela: ${missingPlatform.map((m) => PLATFORM_METRIC_LABEL[m.metric as PlatformCostMetric].toLowerCase()).join(' e ')}. `
+          ? `Sem valor na tabela: ${missingPlatform.map((m) => midSentence(PLATFORM_METRIC_LABEL[m.metric as PlatformCostMetric])).join(' e ')}. `
           : ''}
         O custo de {name} fica marcado como incompleto até definir.
       </span>

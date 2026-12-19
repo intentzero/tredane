@@ -1,3 +1,4 @@
+import { midSentence } from '../../ui/midSentence'
 /**
  * Datas e horas do painel, por papel, sempre no fuso da clínica (DEC-008).
  *
@@ -187,7 +188,7 @@ export function formatWhen(ms: number, timeZone: string, now: number = Date.now(
 /** O mesmo que `formatWhen`, para o meio da frase: «desde hoje · 14:00», «desde qua. 16/12 · 14:00». */
 export function formatWhenInSentence(ms: number, timeZone: string, now: number = Date.now()): string {
   const word = relativeDayWord(ms, timeZone, now)
-  const day = word ? word.toLowerCase() : formatShortDate(ms, timeZone, now)
+  const day = word ? midSentence(word) : formatShortDate(ms, timeZone, now)
   return `${day} · ${formatTime(ms, timeZone)}`
 }
 
