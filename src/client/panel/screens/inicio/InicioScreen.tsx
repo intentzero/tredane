@@ -44,6 +44,7 @@ import { clinicSetupSteps } from '../clinic/setupSteps'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { MEDIA } from '../../ui/breakpoints'
 import { publishHomeQueueCount } from './homeQueueCount'
+import { nextStepLine } from './nextStepLine'
 import {
   CountUp,
   HomeIntroContext,
@@ -306,6 +307,18 @@ export function InicioContent({
   const aiOn =
     config.state.phase === 'ready' ? config.state.data.settings.aiAssistEnabled === true : null
 
+  // DEC-382: uma frase diz o que fazer agora; os cartões dão o detalhe.
+  const nextStep = nextStepLine({
+    setupIncomplete: setupSteps === null ? null : setupIncomplete,
+    queueTotal: summaryTotal,
+    appointments:
+      agenda.state.phase === 'ready'
+        ? agenda.state.data.appointments.filter((a) => a.status === 'confirmed')
+        : null,
+    now,
+    timeZone: timezone,
+  })
+
   const hello = (
     <div className="inicio-hello">
       {/* DEC-318 e DEC-331: o boneco acena ao lado da saudação (também no celular); só ilustra. */}
@@ -322,6 +335,7 @@ export function InicioContent({
             {clinicName ? ` · ${clinicName}` : ''}
           </span>
         </p>
+        {nextStep ? <p className="inicio-next-step">{nextStep}</p> : null}
       </div>
     </div>
   )
