@@ -110,5 +110,16 @@ if touch:
     for k, v in touch.get('fontSize', {}).items(): out.append('    --font-size-%s: %dpx;' % (kebab(k), v))
     out.append('  }')
     out.append('}')
+# Letra do desktop (DEC-380): janela larga com ponteiro fino recebe letra e controles maiores.
+# O Platform Admin marca a raiz com data-density="compact" e fica na DEC-081.
+desktop = t.get('desktop')
+if desktop:
+    out.append('/* Letra do desktop (Confirmado, DEC-380) */')
+    out.append('@media (min-width: %dpx) and (pointer: fine) {' % desktop['minWidth'])
+    out.append("  :root:not([data-density='compact']) {")
+    for k, v in desktop.get('size', {}).items(): out.append('    --size-%s: %dpx;' % (kebab(k), v))
+    for k, v in desktop.get('fontSize', {}).items(): out.append('    --font-size-%s: %dpx;' % (kebab(k), v))
+    out.append('  }')
+    out.append('}')
 open(os.path.join(ROOT, 'tokens.css'), 'w').write('\n'.join(out) + '\n')
 print('tokens.css gerado com %d linhas' % len(out))
