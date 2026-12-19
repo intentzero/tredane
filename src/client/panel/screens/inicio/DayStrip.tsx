@@ -6,8 +6,8 @@
 import type { AgendaAppointmentItem } from '../../api'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { CountUp } from './homeMotion'
-import { formatClock } from './inicioModel'
-import { daySentence, hourLabel, type DayProgress } from './dayProgress'
+import { daySentence, type DayProgress } from './dayProgress'
+import { clockTime, minuteOfDay, spokenTime } from '../../format/dates'
 
 const R = 28
 const C = 2 * Math.PI * R
@@ -60,16 +60,16 @@ export function DayTimeline({
   // Como no canvas: «8h · 12h · agora 15:18 · 20h», por ordem da hora; o meio-dia só entra
   // quando cai dentro do expediente e longe do «agora».
   const noon = (() => {
-    const [h, m] = formatClock(progress.opensAt, timezone).split(':').map(Number)
-    const at = progress.opensAt + ((12 - h!) * 60 - m!) * 60_000
-    const inside = h! < 11 && at < progress.closesAt - 3_600_000
+    const opens = minuteOfDay(progress.opensAt, timezone)
+    const at = progress.opensAt + (12 * 60 - opens) * 60_000
+    const inside = opens < 11 * 60 && at < progress.closesAt - 3_600_000
     return inside && Math.abs(at - now) > 90 * 60_000 ? at : null
   })()
   const marks: Array<{ at: number; label: string; now?: boolean }> = [
-    { at: progress.opensAt, label: hourLabel(formatClock(progress.opensAt, timezone)) },
+    { at: progress.opensAt, label: spokenTime(progress.opensAt, timezone) },
     ...(noon !== null ? [{ at: noon, label: '12h' }] : []),
-    ...(progress.nowAt !== null ? [{ at: now, label: `agora ${formatClock(now, timezone)}`, now: true }] : []),
-    { at: progress.closesAt, label: hourLabel(formatClock(progress.closesAt, timezone)) },
+    ...(progress.nowAt !== null ? [{ at: now, label: `agora ${clockTime(now, timezone)}`, now: true }] : []),
+    { at: progress.closesAt, label: spokenTime(progress.closesAt, timezone) },
   ].sort((x, y) => x.at - y.at)
   return (
     <div className="inicio-day-line" aria-hidden="true">
@@ -150,7 +150,7 @@ function NextRow({
       </span>
       <span className="inicio-day-next-text">
         <strong>
-          {formatClock(a.startsAt, timezone)} · {a.contactLabel ?? 'Cliente'}
+          {clockTime(a.startsAt, timezone)} · {a.contactLabel ?? 'Cliente'}
         </strong>
         <span>{detail}</span>
       </span>
@@ -181,7 +181,7 @@ export function DayStrip({
   titleId?: string
   showNext?: boolean
 }) {
-  const closes = formatClock(progress.closesAt, timezone)
+  const closes = spokenTime(progress.closesAt, timezone)
   return (
     <div className="inicio-day">
       <div className="inicio-day-head">

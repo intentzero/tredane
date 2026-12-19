@@ -172,7 +172,9 @@ export function ClinicHub({
   const ticks: number[] = []
   for (let t = range.start; t <= range.end; t += 180) ticks.push(t)
   const now = Date.now()
-  const openText = openLine(snap, now)
+  // DEC-163: sem semana da clínica, o estado vem da cobertura; a consequência vai na nota.
+  const coverage = coverageNote(hoursCoverage(snap))
+  const openText = coverage ? coverage.status : openLine(snap, now)
   const closures = (snap.blocks ?? []).filter(
     (b) => b.resourceId === CLINIC_SCOPE_ID && b.endsAt > now,
   ).length
@@ -372,8 +374,8 @@ export function ClinicHub({
                 </>
               ) : (
                 <span className="hub-tile-note">
-                  {/* DEC-163: a mesma frase da tela do Horário (`coverageNote`). */}
-                  {coverageNote(hoursCoverage(snap))?.text}
+                  {/* DEC-163: a mesma consequência da tela do Horário; o estado já está em cima. */}
+                  {coverage?.detail}
                   {!hoursOk ? <Badge tone="wait">Falta</Badge> : null}
                 </span>
               )}

@@ -3,6 +3,7 @@ import { adminErrorMessage, type BillingCycle, type CostRates, type PlanId, type
 import { useAdminApi } from '../useAdminApi'
 import { CostDialog } from './RateDialogs'
 import { CYCLE_LABEL, PLAN_IDS, PLAN_LABEL, formatBrl, formatDay } from './costFormat'
+import { DateTimeInput } from '../../ui/DateTimeInput'
 
 type Choice = PlanId | 'none'
 
@@ -118,9 +119,9 @@ export function MudarPlanoDialog({
 
       <div className="admin-field">
         <label htmlFor={`${id}-from`}>Começa em</label>
-        <input
+        <DateTimeInput
           id={`${id}-from`}
-          type="date"
+          type="date" skin="host"
           value={validFrom}
           min={minDay}
           onChange={(e) => setValidFrom(e.target.value)}

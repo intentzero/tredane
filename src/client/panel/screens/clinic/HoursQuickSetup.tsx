@@ -1,8 +1,8 @@
 import { Info, TriangleAlert } from 'lucide-react'
-import type { CoverageNote } from './hoursCoverage'
 import { useState } from 'react'
 import { Button } from 'react-aria-components'
 import { DayHoursFields } from './DayHoursFields'
+import type { CoverageNote } from './hoursCoverage'
 import {
   DEFAULT_PAUSE,
   describeWeek,
@@ -13,6 +13,7 @@ import {
   type WeekDraft,
 } from './clinicHours'
 import { dayLabel } from './format'
+import { midSentence } from '../../../ui/midSentence'
 import { WeekPreview } from './WeekPreview'
 
 const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
@@ -71,7 +72,7 @@ export function HoursQuickSetup({ note, common, followers, saving, nextLabel, on
             ) : (
               <Info aria-hidden size={16} strokeWidth={2} />
             )}
-            <span>{note.text}</span>
+            <span>{note.detail}</span>
           </p>
         ) : null}
         <h2 id="hours-setup-t" className="setup-quick-title">
@@ -150,7 +151,7 @@ export function HoursQuickSetup({ note, common, followers, saving, nextLabel, on
           >
             {saving ? 'Salvando…' : nextLabel ? 'Salvar e continuar' : 'Salvar horário'}
           </Button>
-          {nextLabel ? <p className="setup-next">A seguir: {nextLabel.toLowerCase()}</p> : null}
+          {nextLabel ? <p className="setup-next">A seguir: {midSentence(nextLabel)}</p> : null}
         </div>
       </div>
       <WeekPreview week={week} />

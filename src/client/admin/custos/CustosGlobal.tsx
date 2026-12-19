@@ -25,6 +25,7 @@ import {
   type CostRow,
 } from './CostParts'
 import { formatBrl, formatBrlDiff, formatMinutes, formatUsd, modelLabel, monthLabel, planLabel, toCsv } from './costFormat'
+import { midSentence } from '../../ui/midSentence'
 
 /**
  * PA-22 e PA-29 — Custos por clínica (DEC-269, passos 3 a 6). Medidos: IA, remessa, tempo de gente
@@ -154,7 +155,7 @@ export function CustosGlobal() {
             <>
               <EmptyState
                 title="Ainda não há uso medido neste mês"
-                description={`Nenhuma chamada ao modelo, tempo de gente nem plano pago em ${monthLabel(ready.month).toLowerCase()}.`}
+                description={`Nenhuma chamada ao modelo, tempo de gente nem plano pago em ${midSentence(monthLabel(ready.month))}.`}
               />
               {/* A fatura lançada não depende de uso: o custo fixo da plataforma aparece também aqui. */}
               <PlatformFixedNote data={ready.data} />

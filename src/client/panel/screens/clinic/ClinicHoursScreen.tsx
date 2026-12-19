@@ -32,7 +32,7 @@ import { HoursQuickSetup } from './HoursQuickSetup'
 import { afterClinicHoursSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { coverageNote, hoursCoverage } from './hoursCoverage'
 import { HoursWeekTable } from './HoursWeekTable'
-import { BLOCK_REASON_LABELS, dayLabel, formatMinutes } from './format'
+import { BLOCK_REASON_LABELS, dayLabel } from './format'
 import { MonthCalendar, type CalendarEntry } from './MonthCalendar'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useMediaQuery } from '../../ui/useMediaQuery'
@@ -40,7 +40,9 @@ import { MEDIA } from '../../ui/breakpoints'
 import { UndoToast, useToast } from '../../states/UndoToast'
 import { SetupTop } from './SetupTop'
 import { Banner } from '../../states/Banner'
+import { midSentence } from '../../../ui/midSentence'
 import { EmptyState } from '../../states/StatusScreens'
+import { spokenHour, spokenRange } from '../../format/hour'
 
 type Props = {
   tenantId: string
@@ -190,9 +192,9 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   // DEC-163: sem semana da clínica não se diz «Fechada agora»; diz-se quem pode ser marcado.
   const note = coverageNote(hoursCoverage(snap))
   const statusText = note
-    ? 'Sem horário da clínica'
+    ? note.status
     : status.open && status.closesAt != null
-      ? `Aberta agora · fecha às ${formatMinutes(status.closesAt)}`
+      ? `Aberta agora · fecha às ${spokenHour(status.closesAt)}`
       : 'Fechada agora'
 
   async function guard(fn: () => Promise<void>, fallback: string) {
@@ -241,7 +243,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
       setBaseline(next)
       setEditingDay(null)
       const n = also.length
-      const what = `${dayLabel(day).toLowerCase()}${n === 0 ? '' : ` e mais ${n} ${n === 1 ? 'dia' : 'dias'}`}`
+      const what = `${midSentence(dayLabel(day))}${n === 0 ? '' : ` e mais ${n} ${n === 1 ? 'dia' : 'dias'}`}`
       notice.show(`Horário de ${what} salvo`, () => void restoreWeek(before))
       await onSaved()
     }, 'Não foi possível salvar o dia. O que você editou continua aqui.')
@@ -288,8 +290,8 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const removingBlock = upcoming.find((b) => b.id === removing)
   const changedLabel =
     changed.length === 1
-      ? `Horário de ${dayLabel(changed[0]!).toLowerCase()} alterado`
-      : `Horário de ${changed.map((d) => SHORT[d]!.toLowerCase()).join(', ')} alterado`
+      ? `Horário de ${midSentence(dayLabel(changed[0]!))} alterado`
+      : `Horário de ${changed.map((d) => midSentence(SHORT[d]!)).join(', ')} alterado`
 
   return (
     <div className="clinic-stack clinic-form hours-screen">
@@ -361,7 +363,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
                       aria-label={`${dayLabel(d)}, ${
                         list.length === 0
                           ? 'fechada'
-                          : list.map((w) => `${formatMinutes(w.startMinute)} às ${formatMinutes(w.endMinute)}`).join(' e ')
+                          : list.map((w) => spokenRange(w.startMinute, w.endMinute)).join(' e ')
                       }. Editar`}
                       onPress={() => setEditingDay(d)}
                     >

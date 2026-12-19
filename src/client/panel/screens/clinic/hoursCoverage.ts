@@ -39,20 +39,23 @@ function joinNames(names: string[]): string {
 }
 
 /**
- * A frase do estado quando a clínica não tem semana própria. `null` quando tem: aí vale
- * «Aberta agora» ou «Fechada agora». O tom diz se há algo a resolver.
+ * O estado quando a clínica não tem semana própria, em duas partes: `status` é a etiqueta
+ * («Sem horário da clínica»), `detail` a consequência («Cada profissional atende no seu horário»).
+ * Cada tela mostra o `status` uma vez e o `detail` ao lado; nunca os dois colados numa frase ao
+ * lado da etiqueta, que repetia o estado. `null` quando tem semana: aí vale «Aberta agora» ou
+ * «Fechada agora». O tom diz se há algo a resolver.
  */
 /**
- * `nobody`: ninguém pode ser marcado (o aviso geral, que no passo da preparação fica só no
- * Início, DEC-385); `blocked`: há nomes sem marcações; `own`: cada uma no seu horário.
+ * `kind` (DEC-385): `nobody`, ninguém pode ser marcado (o aviso geral, que no passo da preparação
+ * fica só no Início); `blocked`, há nomes sem marcações; `own`, cada uma no seu horário.
  */
-export type CoverageNote = { text: string; tone: 'warn' | 'info'; kind: 'nobody' | 'blocked' | 'own' }
+export type CoverageNote = { status: string; detail: string; tone: 'warn' | 'info'; kind: 'nobody' | 'blocked' | 'own' }
 
 export function coverageNote(c: HoursCoverage): CoverageNote | null {
   if (c.clinicHasWeek) return null
-  if (!c.bookable) return { text: 'Ainda sem horário: ninguém consegue agendar', tone: 'warn', kind: 'nobody' }
+  if (!c.bookable) return { status: 'Ainda sem horário', detail: 'Ninguém consegue agendar', tone: 'warn', kind: 'nobody' }
   if (c.blocked.length > 0) {
-    return { text: `Sem horário da clínica: ninguém marca com ${joinNames(c.blocked)}`, tone: 'warn', kind: 'blocked' }
+    return { status: 'Sem horário da clínica', detail: `Ninguém marca com ${joinNames(c.blocked)}`, tone: 'warn', kind: 'blocked' }
   }
-  return { text: 'Sem horário da clínica: cada profissional atende no seu horário', tone: 'info', kind: 'own' }
+  return { status: 'Sem horário da clínica', detail: 'Cada profissional atende no seu horário', tone: 'info', kind: 'own' }
 }

@@ -5,6 +5,7 @@
  * DEC-145: modo `uma` usa o singular do cadastro e redações sem o convite multi.
  * Modo `varias` (DEC-191): só texto livre (ex. axila e pernas / todas) + eco DEC-137; sem lista Opções.
  */
+import { variantKindInSentence } from '../catalog/variant-kind'
 import { allowsMultipleVariants } from '../catalog/variant-selection'
 import { variantChoiceLabel } from '../config/zones'
 import type { ServiceRow, VariantAudience } from '../config/types'
@@ -46,7 +47,7 @@ export function zonesForAudienceLine<T extends { audience?: string | null }>(
 
 export function audienceLineQuestion(serviceName: string, conversationId = ''): string {
   // `{serviço}` no catálogo passa por serviceNameInProse; o fallback também.
-  const fallback = `${serviceNameInProse(serviceName, true)} feminina ou masculina?`
+  const fallback = `${serviceNameInProse(serviceName)} feminina ou masculina?`
   return sayAct('perguntar_linha', conversationId, { serviço: serviceName }, fallback)
 }
 
@@ -75,26 +76,29 @@ export function stableVariantLabelList(zones: readonly ListedZone[]): string[] {
   return unique.map((zone, index) => variantChoiceLabel(peers[index]!, peers))
 }
 
-/** «zona» → qual zona; «zonas» → quais zonas. ponytail: plural pelo «s» final; «lápis» cai em quais. */
+/**
+ * «zona» → qual zona; «zonas» → quais zonas. ponytail: plural pelo «s» final; «lápis» cai em quais.
+ * A caixa do tipo é a de `variantKindInSentence` (DEC-378, regra 2), a mesma das telas.
+ */
 export function whichKind(kind: string): string {
-  const word = kind.trim().toLocaleLowerCase('pt-BR') || 'zona'
+  const word = variantKindInSentence(kind.trim()) || 'zona'
   const plural = word.length > 3 && word.endsWith('s')
   return `${plural ? 'quais' : 'qual'} ${word}`
 }
 
 /** Tipo no singular/plural do cadastro, em minúsculas (placeholder `{tipo}`). */
 export function variantTipoWord(variantKind: string | null | undefined): string {
-  return (variantKind ?? 'zona').trim().toLocaleLowerCase('pt-BR') || 'zona'
+  return variantKindInSentence((variantKind ?? 'zona').trim()) || 'zona'
 }
 
 /**
- * Nomes de variante na pergunta ask-tipo (frase corrida): minúsculas pt-BR.
- * Confirmado (Paulo, 08/11/2026): «Para massagem… Temos liberação miofascial, …».
- * Rótulos da lista Meta Opções e outros labels de catálogo ficam como no cadastro.
+ * Nomes de variante na pergunta ask-tipo (frase corrida): como a clínica os escreveu (DEC-378,
+ * regra 3; Paulo, 18/12/2026). Revê a forma em minúsculas de 08/11/2026, que estragava siglas
+ * e nomes próprios.
  */
 export function variantListInProse(labels: readonly string[]): string {
   return labels
-    .map((label) => label.trim().toLocaleLowerCase('pt-BR'))
+    .map((label) => label.trim())
     .filter((label) => label.length > 0)
     .join(', ')
 }

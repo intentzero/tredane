@@ -14,6 +14,7 @@ import { AvatarMark } from '../../ui/AvatarMark'
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { contactLabel, maskPhone } from '../inbox/format'
 import { FICHA_ROWS, foldText, type FichaRow } from './agendarModel'
+import { midSentence } from '../../../ui/midSentence'
 import { EmptyState } from '../../states/StatusScreens'
 
 type Fo = { generation: number; expectGeneration: () => number }
@@ -150,7 +151,7 @@ export function DoneLine({
         {detail ? <span className="agd-ficha-detail">{detail}</span> : null}
       </span>
       {onEdit ? (
-        <button type="button" className="agd-link agd-change" aria-label={`Alterar ${ROW_LABEL[row].toLowerCase()}`} onClick={onEdit}>
+        <button type="button" className="agd-link agd-change" aria-label={`Alterar ${midSentence(ROW_LABEL[row])}`} onClick={onEdit}>
           Alterar
         </button>
       ) : null}
@@ -380,7 +381,7 @@ export function ClienteStep({
               const label = contactLabel(c)
               const bits = [
                 c.displayName?.trim() ? maskPhone(c.waId) : null,
-                c.lastVisit ? `Última vez: ${c.lastVisit.serviceName.toLowerCase()} · ${visitDate(c.lastVisit.startsAt, timezone)}` : null,
+                c.lastVisit ? `Última vez: ${c.lastVisit.serviceName} · ${visitDate(c.lastVisit.startsAt, timezone)}` : null,
                 c.blockedAt != null ? 'Bloqueada' : null,
               ].filter(Boolean)
               return (

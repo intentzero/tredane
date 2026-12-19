@@ -81,7 +81,7 @@ describe('Primeiro serviço: nome, duração e preço, o resto à vista', () => 
     expect(defaults.textContent).toContain('Sem sala definida')
     expect(defaults.textContent).toContain('15 min')
     expect(screen.getByText(/Sem preço, a IA não informa valor/)).toBeTruthy()
-    expect(screen.getByText('A seguir: whatsapp')).toBeTruthy()
+    expect(screen.getByText('A seguir: WhatsApp')).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText(/Nome, como o cliente pede/), { target: { value: 'Limpeza de pele' } })
     fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '120,00' } })

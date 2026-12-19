@@ -1,9 +1,9 @@
+import { clockTime } from '../../format/dates'
 import { useEffect, useState } from 'react'
 import { Button } from 'react-aria-components'
 import { PanelApiError, type PanelApi, type SetDateHoursResponse } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { PanelSelect } from '../../ui/PanelSelect'
-import { formatSlotTime } from '../agenda/format'
 import { DayHoursFields } from './DayHoursFields'
 import {
   civilOf,
@@ -15,6 +15,8 @@ import {
   type DayShape,
   type DayWindows,
 } from './clinicHours'
+import { DateTimeInput } from '../../../ui/DateTimeInput'
+import { midSentence } from '../../../ui/midSentence'
 
 type Scope = { id: string; label: string }
 
@@ -119,7 +121,7 @@ export function DateHoursForm({
       ) : null}
       <label className="block-form-date">
         <span>Dia</span>
-        <input
+        <DateTimeInput
           type="date"
           value={date}
           min={today}
@@ -129,7 +131,7 @@ export function DateHoursForm({
       </label>
       <DayHoursFields shape={shape} onChange={(next) => setShape({ ...next, open: true })} />
       <p className="clinic-footnote">
-        Só {validDate ? `em ${dateShortLabel(date).toLowerCase()}` : 'neste dia'}; nas outras semanas vale o horário de
+        Só {validDate ? `em ${midSentence(dateShortLabel(date))}` : 'neste dia'}; nas outras semanas vale o horário de
         sempre.
         {isClinic && followers.length > 0 ? ` Muda também a agenda de ${followers.join(' e ')}.` : ''}
       </p>
@@ -153,7 +155,7 @@ export function DateHoursForm({
               <ul>
                 {outside.slice(0, 5).map((a) => (
                   <li key={a.id}>
-                    {formatSlotTime(a.startsAt, timezone)}
+                    {clockTime(a.startsAt, timezone)}
                     {a.contactLabel ? ` · ${a.contactLabel}` : ''}
                   </li>
                 ))}

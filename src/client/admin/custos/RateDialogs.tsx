@@ -19,6 +19,8 @@ import {
   parseDecimal,
   platformValueError,
 } from './costFormat'
+import { DateTimeInput } from '../../ui/DateTimeInput'
+import { midSentence } from '../../ui/midSentence'
 
 const MAX_SOURCE = 200
 
@@ -136,9 +138,9 @@ function DateField({
   return (
     <div className="admin-field">
       <label htmlFor={`${id}-date`}>Vale a partir de</label>
-      <input
+      <DateTimeInput
         id={`${id}-date`}
-        type="date"
+        type="date" skin="host"
         value={value}
         min={min}
         onChange={(e) => onChange(e.target.value)}
@@ -374,7 +376,7 @@ export function MudarValorDialog({
               inputMode={unit.integer ? 'numeric' : 'decimal'}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              aria-label={`Novo valor de ${PLATFORM_METRIC_LABEL[metric].toLowerCase()}`}
+              aria-label={`Novo valor de ${midSentence(PLATFORM_METRIC_LABEL[metric])}`}
               aria-invalid={touched && valueError ? true : undefined}
               disabled={busy}
             />
@@ -719,7 +721,7 @@ export function LancarFaturaDialog({
               inputMode="decimal"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              aria-label={`Valor da fatura de ${monthLabel(month).toLowerCase()}, em dólares`}
+              aria-label={`Valor da fatura de ${midSentence(monthLabel(month))}, em dólares`}
               aria-invalid={touched && amountError ? true : undefined}
               disabled={busy}
             />

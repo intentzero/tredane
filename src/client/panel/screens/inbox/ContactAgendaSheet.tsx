@@ -31,11 +31,12 @@ import { friendlyError } from "../../copy/errors";
 import { InlineLoading } from "../../states/InlineLoading";
 import { navigatePanel } from "../../routes";
 import { PanelSelect } from "../../ui/PanelSelect";
-import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
+import { civilDateInZone, formatShortDate } from "../agenda/format";
 import { useChannelName } from "../../tenant/TenantContext";
 import { Banner } from "../../states/Banner";
 import { EmptyState } from "../../states/StatusScreens"
 import { Segmented, type SegmentedOption } from "../../ui/Segmented";
+import { clockTime, spokenTime } from "../../format/dates";
 
 /**
  * DEC-274 (M-115, M-116, M-117) — agenda do contato aberta da conversa.
@@ -104,7 +105,7 @@ export type NoticeTemplateApprovals = Partial<Record<AppointmentNoticeSummary["k
 export const NOTICE_WAITING_META = "O aviso fora das 24 h ainda espera a aprovação da Meta.";
 
 function whenLabel(a: ContactAppointmentItem, tz: string): string {
-  return `${formatShortDate(civilDateInZone(a.startsAt, tz), tz)} · ${formatSlotTime(a.startsAt, tz)}`;
+  return `${formatShortDate(civilDateInZone(a.startsAt, tz), tz)} · ${clockTime(a.startsAt, tz)}`;
 }
 
 function whoLine(a: ContactAppointmentItem): string {
@@ -216,7 +217,7 @@ function AgendaList(
           {upcoming.map((a) => (
             <li key={a.id} className="contact-agenda-item">
               <p className="contact-agenda-when">
-                {whenLabel(a, tz)}–{formatSlotTime(a.endsAt, tz)}
+                {whenLabel(a, tz)}–{clockTime(a.endsAt, tz)}
               </p>
               <p className="contact-agenda-what">{a.serviceName}</p>
               <p className="contact-agenda-who">{whoLine(a)}</p>
@@ -307,7 +308,7 @@ function ClientWebRequestRow(
   const { request: r, timezone: tz } = props;
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const when = `${formatShortDate(civilDateInZone(r.startsAt, tz), tz)} · ${formatSlotTime(r.startsAt, tz)}`;
+  const when = `${formatShortDate(civilDateInZone(r.startsAt, tz), tz)} · ${clockTime(r.startsAt, tz)}`;
   const what = r.zoneNames.length > 0 ? `${r.serviceName} (${r.zoneNames.join(", ")})` : r.serviceName;
   async function close() {
     if (!props.contactId) return;
@@ -578,7 +579,7 @@ function CancelAppointment(
         {appt ? (
           <div className="contact-agenda-item">
             <p className="contact-agenda-when">
-              {whenLabel(appt, tz)}–{formatSlotTime(appt.endsAt, tz)}
+              {whenLabel(appt, tz)}–{clockTime(appt.endsAt, tz)}
             </p>
             <p className="contact-agenda-what">{appt.serviceName}</p>
             <p className="contact-agenda-who">
@@ -681,7 +682,7 @@ const NOTICE_KIND_LABEL: Record<AppointmentNoticeSummary["kind"], string> = {
 
 /** DEC-304(8): o último aviso fica no horário até o cliente responder. */
 export function noticeStatusLine(n: AppointmentNoticeSummary, tz: string): string {
-  const when = `${formatShortDate(civilDateInZone(n.sentAt, tz), tz)} às ${formatSlotTime(n.sentAt, tz)}`;
+  const when = `${formatShortDate(civilDateInZone(n.sentAt, tz), tz)} às ${spokenTime(n.sentAt, tz)}`;
   const by = n.authorDisplayName ? ` por ${n.authorDisplayName}` : "";
   const state =
     n.answeredAt != null
@@ -757,7 +758,7 @@ function NoticeAppointment(
         {appt ? (
           <div className="contact-agenda-item">
             <p className="contact-agenda-when">
-              {whenLabel(appt, tz)}–{formatSlotTime(appt.endsAt, tz)}
+              {whenLabel(appt, tz)}–{clockTime(appt.endsAt, tz)}
             </p>
             <p className="contact-agenda-what">{appt.serviceName}</p>
             <p className="contact-agenda-who">

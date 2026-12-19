@@ -67,7 +67,7 @@ async function editDay(name: string) {
 describe('Horário da clínica', () => {
   it('mostra o resumo, os sete dias e quem segue o horário; sem alteração não há barra de salvar', () => {
     render(<ClinicHoursScreen tenantId="t" snap={snap()} api={api()} generation={1} onSaved={async () => undefined} />)
-    expect(screen.getByText('Seg–sex 08:00–18:00')).toBeTruthy()
+    expect(screen.getByText('Seg–sex 8h às 18h')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /Editar$/ })).toHaveLength(7)
     expect(screen.getByText(/Ana/)).toBeTruthy()
     expect(screen.getByText('Bia · horário próprio')).toBeTruthy()
@@ -351,12 +351,12 @@ describe('Horário diferente num dia (DEC-369)', () => {
     return a as unknown as PanelApi
   }
 
-  it('lista a data com horário diferente junto das folgas: «Sáb, 03/01 · abre 09:00–13:00»', () => {
+  it('lista a data com horário diferente junto das folgas: «Sáb, 03/01 · abre 9h às 13h»', () => {
     const s = snap()
     s.dateHours = [dated('__clinic__', '2099-01-03', 540, 780)]
     render(<ClinicHoursScreen tenantId="t" snap={s} api={apiWithDates()} generation={1} onSaved={async () => undefined} />)
     expect(screen.getByText('Clínica inteira · horário diferente')).toBeTruthy()
-    expect(screen.getByText('Sáb, 03/01 · abre 09:00–13:00')).toBeTruthy()
+    expect(screen.getByText('Sáb, 03/01 · abre 9h às 13h')).toBeTruthy()
   })
 
   it('«Adicionar» oferece Fechar ou Horário diferente; avisa quem fica fora e que ninguém atende, e deixa salvar', async () => {
@@ -488,7 +488,7 @@ describe('Ficha da profissional — rascunho (DEC-105)', () => {
     )
     fireEvent.click((await screen.findByRole('tab', { name: 'Horário' })))
     expect(screen.getAllByText('Fechado')).toHaveLength(2)
-    expect(screen.getAllByText('08:00 – 18:00')).toHaveLength(5)
+    expect(screen.getAllByText('8h às 18h')).toHaveLength(5)
     expect(windowsOf(s, 'p1')).toHaveLength(0)
   })
 })

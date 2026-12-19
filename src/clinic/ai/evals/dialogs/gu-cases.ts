@@ -122,7 +122,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
       clientWebOffers: 1,
       clientWebPurposes: [{ purpose: 'home', serviceId: null }],
       // Nome do cadastro em prosa: minúsculas (mesma regra dos atos, 09/12/2026).
-      outboundIncludes: ['Abrir agenda', 'massagem relaxante'],
+      outboundIncludes: ['Abrir agenda', 'Massagem relaxante'],
       outboundExcludes: [SLOT_TIME_RE],
     },
   },

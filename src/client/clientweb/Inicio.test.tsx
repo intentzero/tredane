@@ -164,7 +164,7 @@ describe('Início (DEC-321 a DEC-323)', () => {
     expect(screen.getByText(/^Confirmado/)).toBeTruthy()
   })
 
-  it('Pix à espera (DEC-323 (1)): «Pague até HH:MM» e, quando passa, o horário voltou a ficar livre', async () => {
+  it('Pix à espera (DEC-323 (1)): «Pague até 10h30» e, quando passa, o horário voltou a ficar livre', async () => {
     const expiresAt = NOW + 30 * 60_000
     mockApi({
       pendingSignals: [
@@ -182,7 +182,7 @@ describe('Início (DEC-321 a DEC-323)', () => {
     await home()
     expect(screen.getByText('Falta só o sinal')).toBeTruthy()
     const note = screen.getByRole('note')
-    expect(within(note).getByText('10:30')).toBeTruthy()
+    expect(within(note).getByText('10h30')).toBeTruthy()
     await act(async () => {
       vi.advanceTimersByTime(31 * 60_000)
     })

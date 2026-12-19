@@ -16,15 +16,6 @@ export function changeReasonLabel(code: string | null | undefined): string | nul
   return APPOINTMENT_CHANGE_REASON_LABELS[code as AppointmentChangeReason]
 }
 
-export function formatSlotTime(ms: number, timeZone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(ms))
-}
-
 export function formatDayLabel(isoDate: string, timeZone: string): {
   weekday: string
   day: string

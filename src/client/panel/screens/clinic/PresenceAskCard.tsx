@@ -3,6 +3,8 @@ import { PanelApiError, type ClinicPresenceSettings, type PanelApi } from '../..
 import { friendlyError } from '../../copy/errors'
 import { useChannelName } from '../../tenant/TenantContext'
 import { Banner } from '../../states/Banner'
+import { Switch } from '../../../ui/Switch'
+import { DraftSaveBar } from './DraftSaveBar'
 
 const OPTIONS = [
   { minutes: 720, label: '12 h' },
@@ -18,6 +20,9 @@ function hoursLabel(minutes: number): string {
 /**
  * DEC-234 / REQ-121: «Perguntar presença pelo WhatsApp». Só a responsável liga e escolhe quanto
  * tempo o cliente tem para responder; o prazo de cancelar vem do sinal (ou 24 h).
+ *
+ * DEC-377 (3), Paulo 19/12/2026: o tempo para responder é rascunho e grava pela barra fixa
+ * («1 alteração · Descartar · Salvar»); só o interruptor grava ao tocar.
  */
 export function PresenceAskCard({
   tenantId,
@@ -31,6 +36,8 @@ export function PresenceAskCard({
   const channel = useChannelName()
   const [settings, setSettings] = useState<ClinicPresenceSettings | null>(null)
   const [busy, setBusy] = useState(false)
+  /** Tempo escolhido e ainda não salvo; `null` = igual ao salvo. */
+  const [draftMinutes, setDraftMinutes] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -49,7 +56,7 @@ export function PresenceAskCard({
     }
   }, [tenantId, generation, api])
 
-  async function save(body: { enabled?: boolean; responseMinutes?: number }) {
+  async function save(body: { enabled?: boolean; responseMinutes?: number }): Promise<boolean> {
     setBusy(true)
     setError(null)
     try {
@@ -58,9 +65,11 @@ export function PresenceAskCard({
         expectGeneration: () => generation,
       })
       setSettings(v)
+      return true
     } catch (err) {
-      if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
+      if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return false
       setError(friendlyError(err, 'Não foi possível salvar. Tente de novo.'))
+      return false
     } finally {
       setBusy(false)
     }
@@ -68,13 +77,30 @@ export function PresenceAskCard({
 
   if (!settings && !error) return null
 
-  const totalMinutes = settings ? settings.cancelWindowMinutes + settings.responseMinutes : 0
+  const responseMinutes =
+    draftMinutes != null && settings && draftMinutes !== settings.responseMinutes
+      ? draftMinutes
+      : (settings?.responseMinutes ?? 0)
+  const dirty = settings != null && responseMinutes !== settings.responseMinutes
+  const totalMinutes = settings ? settings.cancelWindowMinutes + responseMinutes : 0
+
+  async function saveDraft() {
+    if (!dirty) return
+    if (await save({ responseMinutes })) setDraftMinutes(null)
+  }
 
   return (
     <section className="panel-card" aria-labelledby="presence-ask-t">
       {settings ? (
         <>
-          <label className="panel-switch-row">
+          <Switch
+            className="panel-switch-row"
+            trackAt="end"
+            isSelected={settings.enabled}
+            isDisabled={busy}
+            onChange={(on) => void save({ enabled: on })}
+            aria-label={`Perguntar presença pelo ${channel}`}
+          >
             <span>
               <span id="presence-ask-t" className="panel-switch-label">
                 Perguntar presença pelo {channel}
@@ -84,15 +110,7 @@ export function PresenceAskCard({
                 ou abrir a agenda para remarcar ou cancelar.
               </span>
             </span>
-            <input
-              type="checkbox"
-              className="panel-checkbox"
-              checked={settings.enabled}
-              disabled={busy}
-              onChange={(e) => void save({ enabled: e.target.checked })}
-              aria-label={`Perguntar presença pelo ${channel}`}
-            />
-          </label>
+          </Switch>
           {settings.enabled ? (
             <div className="presence-settings-body">
               <p className="panel-muted-sm">
@@ -108,8 +126,8 @@ export function PresenceAskCard({
                     <input
                       type="radio"
                       name="presence-response"
-                      checked={settings.responseMinutes === o.minutes}
-                      onChange={() => void save({ responseMinutes: o.minutes })}
+                      checked={responseMinutes === o.minutes}
+                      onChange={() => setDraftMinutes(o.minutes)}
                     />
                     {o.label}
                   </label>
@@ -133,6 +151,20 @@ export function PresenceAskCard({
         <Banner tone="error" plain>
           {error}
         </Banner>
+      ) : null}
+      {settings?.enabled ? (
+        <DraftSaveBar
+          count={dirty ? 1 : 0}
+          message={
+            <>
+              <strong>1 alteração</strong> · a pergunta passa a sair {hoursLabel(totalMinutes)} antes
+              do horário
+            </>
+          }
+          saving={busy}
+          onDiscard={() => setDraftMinutes(null)}
+          onSave={() => void saveDraft()}
+        />
       ) : null}
     </section>
   )

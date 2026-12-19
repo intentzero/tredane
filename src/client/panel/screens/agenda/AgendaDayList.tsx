@@ -3,10 +3,10 @@ import { Ban, ChevronDown, Users } from 'lucide-react'
 import { useState } from 'react'
 import type { AgendaAppointmentItem, ScheduleHold } from '../../api'
 import { BLOCK_REASON_LABELS } from '../clinic/format'
-import { formatSlotTime } from './format'
 import { arrivedLabel, AttendanceBar } from './AttendanceBar'
 import { PresenceChip, presenceMark } from './presence'
 import { PROFESSIONAL_TONES, shortName, type DayEntry } from './dayList'
+import { clockTime, spokenTime, spokenTimeRange } from '../../format/dates'
 
 export type AgendaProfessional = { id: string; name: string }
 
@@ -78,7 +78,7 @@ function AptCard({
           {/* DEC-316: serviço e duração; por baixo, quem atende e a sala (o avatar saiu). */}
           <span className="agenda-card-line">
             {item.serviceName} · {durationLabel(item.endsAt - item.startsAt)}
-            <span className="panel-sr-only">, até {formatSlotTime(item.endsAt, timezone)}</span>
+            <span className="panel-sr-only">, até {spokenTime(item.endsAt, timezone)}</span>
             {item.durationAdjusted ? ' · duração ajustada' : ''}
             {item.bookedByAi ? ' · Marcado pela IA' : ''}
           </span>
@@ -158,10 +158,7 @@ export function AgendaDayList({
   const foldEnd = (e: DayEntry) => (e.kind === 'apt' ? e.item.endsAt : 'endsAt' in e ? e.endsAt : e.startsAt)
   const resolvedSummary = !foldable
     ? ''
-    : `${formatSlotTime(folded[0]!.startsAt, timezone)}–${formatSlotTime(
-        Math.max(...folded.map(foldEnd)),
-        timezone,
-      )} · ${
+    : `${spokenTimeRange(folded[0]!.startsAt, Math.max(...folded.map(foldEnd)), timezone)} · ${
         resolved.length === 0
           ? 'já passou'
           : `${resolved.length} ${resolved.length === 1 ? 'anterior' : 'anteriores'}`
@@ -177,8 +174,8 @@ export function AgendaDayList({
             <button key={h.id} type="button" className="agenda-hold" onClick={() => onOpenHold(h)}>
               <span className="agenda-card-title">{h.contactName || 'Sem nome'}</span>
               <span className="agenda-card-line">
-                {h.serviceName} · {formatSlotTime(h.windowStartsAt, timezone)}–
-                {formatSlotTime(h.windowEndsAt, timezone)} · {h.durationMinutes} min
+                {h.serviceName} · {spokenTimeRange(h.windowStartsAt, h.windowEndsAt, timezone)} ·{' '}
+                {h.durationMinutes} min
               </span>
               <span className="agenda-hold-cta">Definir horário</span>
             </button>
@@ -210,7 +207,7 @@ export function AgendaDayList({
               return (
                 <li key={e.key} className="agenda-row agenda-row--now" aria-label="Agora">
                   <span className="agenda-now-line" aria-hidden="true" />
-                  <span className="agenda-now-label">Agora {formatSlotTime(now, timezone)}</span>
+                  <span className="agenda-now-label">Agora {clockTime(now, timezone)}</span>
                 </li>
               )
             }
@@ -218,12 +215,12 @@ export function AgendaDayList({
               const reason = BLOCK_REASON_LABELS[e.reason] ?? e.reason
               return (
                 <li key={e.key} className="agenda-row">
-                  <span className="agenda-row-time agenda-row-time--free">{formatSlotTime(e.startsAt, timezone)}</span>
+                  <span className="agenda-row-time agenda-row-time--free">{clockTime(e.startsAt, timezone)}</span>
                   <span className="agenda-blocked">
                     <Ban aria-hidden size={14} strokeWidth={2} />
                     <span>
                       <strong>Bloqueado</strong>
-                      {reason ? ` · ${reason}` : ''} · até {formatSlotTime(e.endsAt, timezone)}
+                      {reason ? ` · ${reason}` : ''} · até {spokenTime(e.endsAt, timezone)}
                     </span>
                   </span>
                 </li>
@@ -232,7 +229,7 @@ export function AgendaDayList({
             if (e.kind === 'end') {
               return (
                 <li key={e.key} className="agenda-row agenda-row--end">
-                  <span className="agenda-row-time agenda-row-time--free">{formatSlotTime(e.startsAt, timezone)}</span>
+                  <span className="agenda-row-time agenda-row-time--free">{clockTime(e.startsAt, timezone)}</span>
                   <span className="agenda-day-end">Fim do expediente</span>
                 </li>
               )
@@ -247,23 +244,23 @@ export function AgendaDayList({
                     <span className="agenda-card-chip agenda-card-chip--pix">Aguarda Pix</span>
                   </span>
                   <span className="agenda-card-line">
-                    até {formatSlotTime(p.endsAt, timezone)}
+                    até {spokenTime(p.endsAt, timezone)}
                     {pro ? ` · ${shortName(pro.name)}` : ''}
                   </span>
                   <span className="agenda-pix-note">
-                    {p.expiresAt != null ? `Pix vence às ${formatSlotTime(p.expiresAt, timezone)} · ` : ''}
+                    {p.expiresAt != null ? `Pix vence às ${spokenTime(p.expiresAt, timezone)} · ` : ''}
                     horário ainda não reservado
                   </span>
                 </>
               )
               return (
                 <li key={e.key} className="agenda-row">
-                  <span className="agenda-row-time">{formatSlotTime(e.startsAt, timezone)}</span>
+                  <span className="agenda-row-time">{clockTime(e.startsAt, timezone)}</span>
                   {p.conversationId && onOpenConversation ? (
                     <button
                       type="button"
                       className="agenda-pix"
-                      aria-label={`${p.contactLabel}, aguarda Pix, ${formatSlotTime(e.startsAt, timezone)}. Abrir conversa`}
+                      aria-label={`${p.contactLabel}, aguarda Pix, ${spokenTime(e.startsAt, timezone)}. Abrir conversa`}
                       onClick={() => onOpenConversation(p.conversationId!)}
                     >
                       {body}
@@ -278,7 +275,7 @@ export function AgendaDayList({
               return (
                 <li key={e.key} className={`agenda-row${sameStart ? ' agenda-row--same' : ''}`}>
                   <span className={`agenda-row-time${sameStart ? ' agenda-row-time--same' : ''}`}>
-                    {formatSlotTime(e.startsAt, timezone)}
+                    {clockTime(e.startsAt, timezone)}
                   </span>
                   <AptCard
                     item={e.item}
@@ -299,10 +296,10 @@ export function AgendaDayList({
             const full = e.peak >= e.capacity
             return (
               <li key={e.key} className="agenda-row">
-                <span className="agenda-row-time">{formatSlotTime(e.startsAt, timezone)}</span>
+                <span className="agenda-row-time">{clockTime(e.startsAt, timezone)}</span>
                 <section
                   className={`agenda-room${full ? ' agenda-room--full' : ''}`}
-                  aria-label={`${e.roomName}, ${formatSlotTime(e.startsAt, timezone)} às ${formatSlotTime(e.endsAt, timezone)}, ${e.peak} de ${e.capacity} lugares${full ? ', lotada' : ''}`}
+                  aria-label={`${e.roomName}, ${spokenTimeRange(e.startsAt, e.endsAt, timezone)}, ${e.peak} de ${e.capacity} lugares${full ? ', lotada' : ''}`}
                 >
                   <div className="agenda-room-head">
                     <Users aria-hidden size={16} strokeWidth={2} />
@@ -328,8 +325,8 @@ export function AgendaDayList({
                       <strong>{it.contactLabel || 'Sem nome'}</strong>
                       <NewPill id={it.id} />
                       <span>
-                        {it.serviceName} · {formatSlotTime(it.startsAt, timezone)} –{' '}
-                        {formatSlotTime(it.endsAt, timezone)} · {shortName(it.professionalName)}
+                        {it.serviceName} · {spokenTimeRange(it.startsAt, it.endsAt, timezone)} ·{' '}
+                        {shortName(it.professionalName)}
                       </span>
                     </button>
                   ))}

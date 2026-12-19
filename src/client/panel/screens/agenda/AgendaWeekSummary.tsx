@@ -4,6 +4,7 @@ import { durationLabel } from './AgendaDayList'
 import { formatDayLabel } from './format'
 import { freeMsOfDay } from './freeSlots'
 import { needsTitle } from './NeedsYouList'
+import { midSentence } from '../../../ui/midSentence'
 
 type Props = {
   weekDays: string[]
@@ -124,7 +125,7 @@ export function AgendaWeekSummary({ weekDays, today, timezone, now, byDay, avail
   const occText = !occ
     ? occDetail
     : occ.basis === 'ahead'
-      ? `${occDetail}, ${period.charAt(0).toLowerCase()}${period.slice(1)}`
+      ? `${occDetail}, ${midSentence(period)}`
       : `${occDetail}. ${period}`
 
   const free = weekDays.reduce((ms, d) => ms + freeMsOfDay(availability, d, selected), 0)
