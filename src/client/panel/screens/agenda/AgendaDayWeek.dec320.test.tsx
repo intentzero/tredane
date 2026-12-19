@@ -189,3 +189,34 @@ describe('DEC-320 — Agendar ao lado da agenda (desktop, a partir de 1024 px)',
     expect(screen.queryByRole('complementary', { name: 'Agendar horário' })).toBeNull()
   })
 })
+
+/**
+ * Classe do defeito: um estado da agenda que retornava antes de montar o painel (carregando, erro)
+ * deixava a rota `/agenda/agendar` só com a agenda. O painel tem de estar em todo estado da grade,
+ * nas duas vistas.
+ */
+describe('DEC-320 — o painel do Agendar não depende do estado da agenda', () => {
+  const states = {
+    carregando: (api: PanelApi) => {
+      api.queryAgenda = vi.fn(() => new Promise(() => {})) as unknown as PanelApi['queryAgenda']
+    },
+    erro: (api: PanelApi) => {
+      api.queryAgenda = vi.fn(async () => {
+        throw new Error('falhou')
+      }) as unknown as PanelApi['queryAgenda']
+    },
+    pronta: () => {},
+  } as const
+  for (const view of ['day', 'week'] as const) {
+    for (const [name, apply] of Object.entries(states)) {
+      it(`${view}: com a agenda ${name}, o painel já está ao lado`, async () => {
+        const api = mockApi()
+        apply(api)
+        render(<AgendaDayWeek tenantId="t" api={api} generation={1} view={view} agendar />)
+        const aside = await screen.findByRole('complementary', { name: 'Agendar horário' })
+        expect(within(aside).getByTestId('agendar-panel')).toBeTruthy()
+        if (name === 'erro') await screen.findByText('Agenda indisponível')
+      })
+    }
+  }
+})
