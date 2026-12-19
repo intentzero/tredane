@@ -112,6 +112,16 @@ function useBlock<T>(load: Loader<T> | null, deps: unknown[]) {
   return { state, reload: (keep = false) => void run(keep) }
 }
 
+/** DEC-382: a frase do cabeçalho leva à fila, que está nesta tela: rola até ela e põe o foco no título. */
+function goToQueue(e: React.MouseEvent) {
+  const title = document.getElementById('inicio-precisa')
+  if (!title) return
+  e.preventDefault()
+  title.setAttribute('tabindex', '-1')
+  title.scrollIntoView({ block: 'start' })
+  title.focus({ preventScroll: true })
+}
+
 function go(route: PanelRoute) {
   return (e: { preventDefault(): void }) => {
     e.preventDefault()
@@ -319,6 +329,8 @@ export function InicioContent({
     timeZone: timezone,
   })
 
+  const agendaToday: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
+
   const hello = (
     <div className="inicio-hello">
       {/* DEC-318 e DEC-331: o boneco acena ao lado da saudação (também no celular); só ilustra. */}
@@ -335,7 +347,21 @@ export function InicioContent({
             {clinicName ? ` · ${clinicName}` : ''}
           </span>
         </p>
-        {nextStep ? <p className="inicio-next-step">{nextStep}</p> : null}
+        {nextStep ? (
+          <p className="inicio-next-step">
+            {nextStep.target === 'fila' ? (
+              <a href="#inicio-precisa" onClick={goToQueue}>
+                {nextStep.text}
+              </a>
+            ) : nextStep.target === 'agenda' ? (
+              <a href={panelHref(agendaToday)} onClick={go(agendaToday)}>
+                {nextStep.text}
+              </a>
+            ) : (
+              nextStep.text
+            )}
+          </p>
+        ) : null}
       </div>
     </div>
   )

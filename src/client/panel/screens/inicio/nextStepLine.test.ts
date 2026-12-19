@@ -20,8 +20,8 @@ describe('a frase do Início (DEC-382)', () => {
 
   it('quem espera vem antes da agenda, no singular e no plural', () => {
     const appointments = [{ startsAt: at(11), endsAt: at(12) }]
-    expect(nextStepLine({ ...base, queueTotal: 1, appointments })).toBe('1 pessoa precisa de você agora.')
-    expect(nextStepLine({ ...base, queueTotal: 4, appointments })).toBe('4 pessoas precisam de você agora.')
+    expect(nextStepLine({ ...base, queueTotal: 1, appointments })?.text).toBe('1 pessoa precisa de você agora.')
+    expect(nextStepLine({ ...base, queueTotal: 4, appointments })?.text).toBe('4 pessoas precisam de você agora.')
   })
 
   it('o horário em curso vem antes do próximo', () => {
@@ -29,7 +29,7 @@ describe('a frase do Início (DEC-382)', () => {
       { startsAt: at(14), endsAt: at(15) },
       { startsAt: at(9, 30), endsAt: at(10, 30) },
     ]
-    expect(nextStepLine({ ...base, appointments })).toBe('Atendimento em curso até 10:30.')
+    expect(nextStepLine({ ...base, appointments })?.text).toBe('Atendimento em curso até 10:30.')
   })
 
   it('o próximo é o mais cedo dos que faltam, venha a lista em que ordem vier', () => {
@@ -38,14 +38,12 @@ describe('a frase do Início (DEC-382)', () => {
       { startsAt: at(8), endsAt: at(9) },
       { startsAt: at(14), endsAt: at(15) },
     ]
-    expect(nextStepLine({ ...base, appointments })).toBe('Ninguém espera por você. Próximo horário às 14:00.')
+    expect(nextStepLine({ ...base, appointments })?.text).toBe('Ninguém espera por você. Próximo horário às 14:00.')
   })
 
   it('sem nada pela frente, diz se o dia já passou ou se não havia horários', () => {
-    expect(nextStepLine({ ...base, appointments: [{ startsAt: at(8), endsAt: at(9) }] })).toBe(
-      'Ninguém espera por você e os horários de hoje já passaram.',
-    )
-    expect(nextStepLine(base)).toBe('Ninguém espera por você e não há horários hoje.')
+    expect(nextStepLine({ ...base, appointments: [{ startsAt: at(8), endsAt: at(9) }] })?.text).toBe('Ninguém espera por você e os horários de hoje já passaram.')
+    expect(nextStepLine(base)?.text).toBe('Ninguém espera por você e não há horários hoje.')
   })
 
   // Propriedade: com os dados todos e a clínica pronta, há sempre uma só frase, e ela acaba em ponto.
@@ -54,9 +52,18 @@ describe('a frase do Início (DEC-382)', () => {
       for (const queueTotal of [0, 1, 2, 30]) {
         for (const appointments of [[], [{ startsAt: at(9), endsAt: at(11) }], [{ startsAt: at(15), endsAt: at(16) }]]) {
           const line = nextStepLine({ ...base, setupIncomplete, queueTotal, appointments })
-          expect(line).toMatch(/\.$/)
+          expect(line?.text).toMatch(/\.$/)
         }
       }
     }
+  })
+
+  it('a frase leva ao primeiro item: a fila, a Agenda, ou nada quando não há nada pela frente', () => {
+    const soon = [{ startsAt: at(14), endsAt: at(15) }]
+    const running = [{ startsAt: at(9, 30), endsAt: at(10, 30) }]
+    expect(nextStepLine({ ...base, queueTotal: 2, appointments: soon })?.target).toBe('fila')
+    expect(nextStepLine({ ...base, appointments: running })?.target).toBe('agenda')
+    expect(nextStepLine({ ...base, appointments: soon })?.target).toBe('agenda')
+    expect(nextStepLine(base)?.target).toBeNull()
   })
 })
