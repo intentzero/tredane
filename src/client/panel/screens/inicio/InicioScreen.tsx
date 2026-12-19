@@ -54,6 +54,7 @@ import {
 } from './homeMotion'
 import { NeedsYouQueue, PHONE_QUEUE_ROWS } from './NeedsYouQueue'
 import { DayStrip } from './DayStrip'
+import { SetupGains } from './SetupGains'
 import { NoShowList } from './NoShowList'
 import { dayProgress, freeLine } from './dayProgress'
 import {
@@ -405,7 +406,8 @@ export function InicioContent({
             />
           ) : null}
           {setupIncomplete && setupSteps ? (
-            <SetupCard tenantId={tenantId} steps={setupSteps} agendaPending={agendaPending} />
+            // DEC-386: no desktop a nota «a agenda do dia aparece aqui» vive nos ganhos, à direita.
+            <SetupCard tenantId={tenantId} steps={setupSteps} agendaPending={agendaPending && !wide} />
           ) : (
             <NeedsYouBlock
               api={api}
@@ -459,6 +461,7 @@ export function InicioContent({
         <div className="inicio-col inicio-col--side">
           {/* DEC-353: no desktop a coluna da direita é «O que correu bem hoje», «Como vai a clínica»
               e as linhas da assistente e da semana (as mesmas do tablet). */}
+          {wide && setupIncomplete && setupSteps ? <SetupGains steps={setupSteps} /> : null}
           {wide && whatsappConnected && !setupIncomplete && summary.state.phase === 'ready' ? (
             <GoodToday summary={summary.state.data} />
           ) : null}
