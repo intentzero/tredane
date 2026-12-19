@@ -1,7 +1,7 @@
 /**
  * Runner L1: aplica turnos inbound via enqueueAutoDraft + runDueAutoDrafts (#406).
  */
-import type { AiProviderAdapter } from '../../../../ai'
+import type { AiProviderAdapter, RoleModels } from '../../../../ai'
 import { readZoneSnapshots } from '../../../config/zones'
 import { APPOINTMENT_PROPOSAL_VALIDITY_MS } from '../../../constants'
 import { enqueueAutoDraft, runDueAutoDrafts } from '../../index'
@@ -66,6 +66,8 @@ export type DialogCase = {
   coverageOnly?: string
   /** Adaptador opcional (timeout, texto fixo…). */
   adapter?: AiProviderAdapter
+  /** Modelo por papel (ADR-0021); omisso = os de produção. A L2 põe aqui o candidato. */
+  roleModels?: RoleModels
   /** Relógio do cenário (ex. G-10 sábado 17:00). */
   nowMs?: number
   /** Pausa da owner no atendimento automático (DEC-061/DEC-202): o chat passa à equipe. */
@@ -214,6 +216,7 @@ export async function runDialogCase(
     const out = await runDueAutoDrafts(s.db, s.caller, s.clock, {
       mode: 'synthetic',
       adapter: s.adapter,
+      ...(c.roleModels ? { roleModels: c.roleModels } : {}),
       ...webDeps,
       ...(c.ownerPaused ? { autoBookPaused: true } : {}),
     })

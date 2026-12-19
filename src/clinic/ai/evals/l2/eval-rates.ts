@@ -20,6 +20,10 @@ export const EVAL_RATES_USD: Readonly<Record<string, EvalRate>> = {
   // Leitura de cache publicada: US$ 0,10 (0,05× a entrada, não 0,1×).
   'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   'claude-haiku-4-5': { input: 1, output: 5, cacheWrite: 1.25, cacheRead: 0.1 },
+  // Só avaliação (DEC-271 (2)). developers.openai.com/api/docs/pricing e /models/gpt-6-luna, lidos a
+  // 11/12/2026: cache automática, escrita a 1,25×. Acima de 272K de entrada o preço sobe (2× entrada e
+  // cache, 1,5× saída); as avaliações ficam muito abaixo disso, por isso o escalão não entra aqui.
+  'gpt-6-luna': { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
 }
 
 /** Preço de avaliação de um modelo do registo. Fora do registo: `UnknownModelError`. */
