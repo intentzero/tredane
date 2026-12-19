@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 19/12/2026 — Filtros de Clientes num botão «Filtrar» com folha (DEC-386)
+
+- Na lista de Clientes saem as sete etiquetas por baixo da busca; entram o botão «Filtrar clientes» ao lado da busca, a folha com três grupos e a etiqueta do filtro escolhido com ×.
+- Sem `.dc.html` novo: a referência é o canvas privado [Filtro de Clientes](https://claude.ai/artifact/KxY5a1qw2ajeBRs5erKThU). O mock M-121 e `desktop/ClientesLista` ficam desatualizados na linha de filtros.
+
 ## 18/12/2026 — Ícone do PWA com o T maior e cor por ambiente (DEC-374)
 
 - Símbolo à escala 0,90 no ícone do app, no ícone de toque do iOS e no favicon (antes 0,62 e 0,72); continua dentro do círculo seguro do «maskable».

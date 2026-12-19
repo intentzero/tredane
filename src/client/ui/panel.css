@@ -29054,3 +29054,91 @@ button.quem-e-photo {
   color: var(--color-text-primary);
 }
 /* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE: FIM ====== */
+
+/* ====== CLIENTES: BOTÃO «FILTRAR» E FOLHA (DEC-386, Paulo 19/12/2026) ======
+ * Os filtros saem da lista para uma folha em grupos; ao lado da busca fica um botão, e o filtro
+ * escolhido aparece por baixo como uma etiqueta que se tira com um toque. */
+.clientes-search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline: var(--space-4);
+}
+
+.clientes-search-row > .inbox-search,
+.clientes-2col-list .clientes-search-row > .inbox-search {
+  flex: 1;
+  min-width: 0;
+  margin-inline: 0;
+}
+
+.clientes-filter-btn {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.clientes-filter-btn[data-active] {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+}
+
+/* O ponto diz que há filtro escolhido mesmo com a etiqueta fora da vista. */
+.clientes-filter-btn[data-active]::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-base);
+  border: 2px solid var(--color-surface-card);
+}
+
+.clientes-filter-btn[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.clientes-filter-active {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline: var(--space-4);
+}
+
+.clientes-filter-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--size-control-default);
+}
+
+.clientes-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clientes-filter-group-title {
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+/* ====== CLIENTES: BOTÃO «FILTRAR» E FOLHA: FIM ====== */
