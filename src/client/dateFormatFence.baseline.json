@@ -68,9 +68,6 @@
   "src/client/panel/screens/agenda/AgendarSteps.tsx": {
     "intl": 1
   },
-  "src/client/panel/screens/agenda/CompromissoScreen.tsx": {
-    "toLocale": 1
-  },
   "src/client/panel/screens/agenda/dayGrid.ts": {
     "intl": 1
   },

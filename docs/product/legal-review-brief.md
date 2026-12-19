@@ -51,6 +51,7 @@
 9. Plano de resposta a incidente: prazo e responsável pela comunicação à ANPD e aos titulares.
 10. O sinal por Pix (DEC-047) exige recibo, nota fiscal ou cláusula específica no contrato com a clínica e na informação à cliente? Reter o sinal no cancelamento tem limites legais?
 11. Retenção dos logs técnicos e dos registros de suporte: prazo máximo recomendado.
+12. Perfil do contato e sexo (DEC-281): o Histórico e as etiquetas são perfil (art. 20)? Numa clínica de saúde, contar faltas é dado sensível? Perguntas e hipóteses em [perfil-contato-base-legal-retencao.md](perfil-contato-base-legal-retencao.md).
 
 ## 6. O que bloqueia
 
