@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { useLayoutEffect } from 'react'
 import type { ClinicConfigSnapshot } from '../../api'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { CLINIC_SCOPE_ID, describeWeek, toWeekDraft, windowsOf } from './clinicHours'
@@ -41,6 +42,28 @@ function doneValue(snap: Snap, step: SetupStep): string {
   }
 }
 
+/** Conta os topos montados: dois ao mesmo tempo (lista por trás e ficha) não se desligam um ao outro. */
+let focusHolders = 0
+
+/**
+ * DEC-381: enquanto um passo da preparação está por fazer, a tela dele fica sem menus no
+ * desktop. Quem decide é este topo, o mesmo que diz «Passo N de M»: as quatro telas ganham o
+ * modo sem o repetirem, e ele acaba quando o passo fica feito ou a pessoa sai («Depois»).
+ * O CSS vive em `panel.css` («PREPARAÇÃO SEM MENUS»).
+ */
+function useSetupFocus(active: boolean) {
+  useLayoutEffect(() => {
+    if (!active) return
+    const root = document.documentElement
+    focusHolders += 1
+    root.dataset.setupFocus = 'true'
+    return () => {
+      focusHolders -= 1
+      if (focusHolders === 0) delete root.dataset.setupFocus
+    }
+  }, [active])
+}
+
 /**
  * DEC-368: o topo dos passos da configuração (telas do horário, de quem atende, do primeiro
  * serviço e do WhatsApp). Diz «Passo N de M», mostra a barra (feitos, este, por fazer) e o que
@@ -58,7 +81,9 @@ export function SetupTop({
 }) {
   const steps = clinicSetupSteps(snap)
   const index = steps.findIndex((s) => s.key === current)
-  if (index < 0 || steps[index]!.ok) return null
+  const active = index >= 0 && !steps[index]!.ok
+  useSetupFocus(active)
+  if (!active) return null
   const done = steps.filter((s) => s.ok)
   const home: PanelRoute = { kind: 'area', area: 'inicio', tenantId }
   // Um passo feito leva à sua lista, não a uma ficha nova.
