@@ -1,3 +1,4 @@
+import { clockTime, clockTimeRange, spokenTime } from '../../format/dates'
 import { CalendarDays, ChevronLeft, ChevronRight, DoorOpen, ListFilter, Plus, UsersRound } from 'lucide-react'
 import { lastAgendaView, rememberAgendaView } from './agendaView'
 import { useTabReset } from '../../shell/tabReselect'
@@ -74,7 +75,6 @@ import {
   formatLongDate,
   formatShortDate,
   formatShortDateRange,
-  formatSlotTime,
   isCivilDateParam,
   upcomingCivilDates,
 } from './format'
@@ -617,7 +617,7 @@ export function AgendaDayWeek({
   const goScheduleAt = (startsAt: number, professionalId: string) => {
     if (readOnly) return
     if (agendar) {
-      setAgendarPick({ date: civilDayOf(startsAt, timezone), time: formatSlotTime(startsAt, timezone), professionalId, nonce: Date.now() })
+      setAgendarPick({ date: civilDayOf(startsAt, timezone), time: clockTime(startsAt, timezone), professionalId, nonce: Date.now() })
       return
     }
     navigatePanel({
@@ -626,7 +626,7 @@ export function AgendaDayWeek({
       tenantId,
       section: 'agendar',
       date,
-      time: formatSlotTime(startsAt, timezone),
+      time: clockTime(startsAt, timezone),
       professionalId,
       fromWeek: view === 'week' || undefined,
     })
@@ -697,7 +697,7 @@ export function AgendaDayWeek({
       narrow && !readOnly ? dayExtras(day) : {},
     )
   const entries = entriesFor(date)
-  // DEC-379: o próximo horário depois de um dia vazio, só entre os dias já carregados.
+  // DEC-383: o próximo horário depois de um dia vazio, só entre os dias já carregados.
   const nextAfter = (day: string) =>
     allAppointments
       .filter((a) => a.startsAt > now && !isAgendarGhost(a) && passesFilters(a) && civilDayOf(a.startsAt, timezone) > day)
@@ -1648,10 +1648,10 @@ function DayGrid({
         </div>
       ) : null}
       {freePlaced.map(({ slot, col, span: cols, top, height }) => {
-        const span = `${formatSlotTime(slot.startsAt, timezone)}–${formatSlotTime(slot.endsAt, timezone)}`
+        const span = clockTimeRange(slot.startsAt, slot.endsAt, timezone)
         const dur = durationLabel(slot.endsAt - slot.startsAt)
         const pix =
-          slot.pendingPixAt != null ? `Pix pendente às ${formatSlotTime(slot.pendingPixAt, timezone)}` : null
+          slot.pendingPixAt != null ? `Pix pendente às ${clockTime(slot.pendingPixAt, timezone)}` : null
         const style = {
           top: top + 1,
           height: height - 2,
@@ -1690,10 +1690,10 @@ function DayGrid({
                 left: `calc(var(--agenda-gutter) + (100% - var(--agenda-gutter)) * ${(col + lane / lanes) / nCols})`,
                 width: `calc((100% - var(--agenda-gutter)) * ${1 / lanes / nCols} - 4px)`,
               }}
-              aria-label={`Horário escolhido, ainda não marcado: ${formatSlotTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
+              aria-label={`Horário escolhido, ainda não marcado: ${clockTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
             >
               <strong>
-                {formatSlotTime(item.startsAt, timezone)} {item.contactLabel}
+                {clockTime(item.startsAt, timezone)} {item.contactLabel}
               </strong>
               <span>{item.serviceName}</span>
             </div>
@@ -1730,7 +1730,7 @@ function DayGrid({
             >
               {/* O bloco começa pelo cliente; serviço e sala na linha de baixo. */}
               <span className="agenda-block-title">
-                {formatSlotTime(item.startsAt, timezone)} {item.contactLabel ?? 'Sem nome'}
+                {clockTime(item.startsAt, timezone)} {item.contactLabel ?? 'Sem nome'}
                 <NewPill id={item.id} />
                 {attendanceLabel && !mark ? (
                   <span className="agenda-attendance-badge"> · {attendanceLabel}</span>
@@ -1743,7 +1743,7 @@ function DayGrid({
                 <span className="panel-sr-only">
                   {byRoom && item.roomResourceName ? ` · ${item.roomResourceName}` : ''}
                   {' '}
-                  até {formatSlotTime(item.endsAt, timezone)} · {item.professionalName}
+                  até {spokenTime(item.endsAt, timezone)} · {item.professionalName}
                 </span>
               </span>
             </button>

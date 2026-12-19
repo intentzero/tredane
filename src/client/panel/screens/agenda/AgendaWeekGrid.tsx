@@ -9,12 +9,13 @@ import { LaneTrack } from './LaneTrack'
 import { itemsOfRow, type LineRow } from './lineRows'
 import { PROFESSIONAL_TONES, TEAM_GUTTER_MAX_DESKTOP, TEAM_GUTTER_MAX_TABLET, shortName, teamGutterWidth } from './dayList'
 import { useMediaQuery } from '../../ui/useMediaQuery'
-import { formatDayLabel, formatLongDate, formatSlotTime } from './format'
+import { formatDayLabel, formatLongDate } from './format'
 import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { PresenceDot, presenceMark } from './presence'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
 import { WEEK_GRID_RULER, hoursUnderNowPill } from './nowPill'
+import { clockTime } from '../../format/dates'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
@@ -779,7 +780,7 @@ export function AgendaWeekGrid({
             ))}
             {showNow ? (
               <span className="agenda-wgrid-now-pill" style={{ top: px(nowMin) }}>
-                {formatSlotTime(now, timezone)}
+                {clockTime(now, timezone)}
               </span>
             ) : null}
           </div>
@@ -847,9 +848,9 @@ export function AgendaWeekGrid({
                           left: `calc(${(lane / lanes) * 100}% + 4px)`,
                           width: `calc(${100 / lanes}% - 8px)`,
                         }}
-                        aria-label={`Horário escolhido, ainda não marcado: ${formatSlotTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
+                        aria-label={`Horário escolhido, ainda não marcado: ${clockTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
                       >
-                        <strong>{formatSlotTime(item.startsAt, timezone)}</strong>
+                        <strong>{clockTime(item.startsAt, timezone)}</strong>
                         <span>{item.serviceName}</span>
                       </div>
                     )
@@ -867,7 +868,7 @@ export function AgendaWeekGrid({
                     item.status === 'confirmed' && item.attendance == null
                       ? presenceMark(item.presence, { startsAt: item.startsAt, timezone, now })
                       : null
-                  const start = formatSlotTime(item.startsAt, timezone)
+                  const start = clockTime(item.startsAt, timezone)
                   return (
                     <div
                       key={item.id}

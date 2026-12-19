@@ -3,7 +3,8 @@ import type { CSSProperties } from 'react'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
 import { durationLabel } from './AgendaDayList'
 import { emptyDayModel, type EmptyDayRow } from './emptyDayModel'
-import { civilDateInZone, formatShortDate, formatSlotTime } from './format'
+import { spokenTime, spokenTimeRange } from '../../format/dates'
+import { civilDateInZone, formatShortDate } from './format'
 
 type Props = {
   day: string
@@ -19,9 +20,9 @@ type Props = {
 }
 
 /**
- * DEC-379: dia sem nenhum horário no Dia do celular. Sem boneco (revê a DEC-333 nesta parte):
+ * DEC-383: dia sem nenhum horário no Dia do celular. Sem boneco (revê a DEC-333 nesta parte):
  * a frase de sempre no topo, o que há de expediente e de tempo livre, quem atende e o próximo
- * horário. Não tem «Agendar»: no celular o único é o do centro da barra (DEC-341).
+ * horário, com a hora lida (DEC-379). Não tem «Agendar»: no celular o único é o do centro da barra (DEC-341).
  */
 export function AgendaEmptyDay({ day, today, now, timezone, availability, professionalIds, next, onOpenDay }: Props) {
   const model = emptyDayModel(availability, day, today, now, professionalIds)
@@ -31,7 +32,7 @@ export function AgendaEmptyDay({ day, today, now, timezone, availability, profes
       ? 'Sem expediente neste dia.'
       : model.state === 'open'
         ? model.freeMs > 0
-          ? `${durationLabel(model.freeMs)} livres até às ${formatSlotTime(model.closesAt, timezone)}.`
+          ? `${durationLabel(model.freeMs)} livres até às ${spokenTime(model.closesAt, timezone)}.`
           : isToday
             ? 'O expediente de hoje já acabou.'
             : 'Sem livres neste dia.'
@@ -77,7 +78,7 @@ export function AgendaEmptyDay({ day, today, now, timezone, availability, profes
           <span className="agenda-empty-day-next-text">
             <span className="agenda-empty-day-label">Próximo horário</span>
             <span className="agenda-empty-day-next-when">
-              {formatShortDate(nextDay, timezone)} · {formatSlotTime(next.startsAt, timezone)}
+              {formatShortDate(nextDay, timezone)} · {spokenTime(next.startsAt, timezone)}
             </span>
             <span className="agenda-empty-day-line">
               {[next.contactLabel, next.serviceName, `com ${next.professionalName}`].filter(Boolean).join(' · ')}
@@ -92,6 +93,6 @@ export function AgendaEmptyDay({ day, today, now, timezone, availability, profes
 
 function rowLabel(row: EmptyDayRow, timezone: string): string {
   if (row.opensAt == null || row.closesAt == null) return 'Não atende neste dia'
-  const hours = `${formatSlotTime(row.opensAt, timezone)} – ${formatSlotTime(row.closesAt, timezone)}`
+  const hours = spokenTimeRange(row.opensAt, row.closesAt, timezone)
   return row.freeMs > 0 ? `${hours} · ${durationLabel(row.freeMs)} livres` : `${hours} · sem livres`
 }

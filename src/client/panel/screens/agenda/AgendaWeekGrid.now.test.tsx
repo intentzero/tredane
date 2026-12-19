@@ -73,7 +73,7 @@ describe('DEC-333 — «agora» na Semana', () => {
     expect(container.querySelector('.agenda-wgrid-now-pill')).toBeNull()
   })
 
-  it('DEC-379: dias sem horário não levam boneco; a coluna mostra só o expediente', () => {
+  it('DEC-383: dias sem horário não levam boneco; a coluna mostra só o expediente', () => {
     const { container } = render(grid(true))
     expect(container.querySelector('.agenda-wgrid-motif')).toBeNull()
     expect(container.querySelector('.boneco, [data-gesto]')).toBeNull()

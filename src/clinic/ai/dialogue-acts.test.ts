@@ -259,15 +259,15 @@ describe('#414 dialogue acts', () => {
     }
   })
 
-  it('nome de serviço no meio da frase fica em minúsculas; lista de zonas não', () => {
+  it('nome de serviço no meio da frase sai como a clínica o escreveu (DEC-378, regra 3)', () => {
     setDialogueVariantForTests(1)
     try {
       expect(renderDialogueAct('perguntar_linha', 'cnv_case', { serviço: 'Depilação' })).toBe(
-        'Para depilação, é na versão feminina ou masculina?',
+        'Para Depilação, é na versão feminina ou masculina?',
       )
       setDialogueVariantForTests(0)
       expect(renderDialogueAct('perguntar_linha', 'cnv_case', { serviço: 'Depilação' })).toBe(
-        'Para depilação, prefere a opção feminina ou masculina?',
+        'Para Depilação, prefere a opção feminina ou masculina?',
       )
       // Depois de ponto, o nome abre a frase.
       setDialogueVariantForTests(2)
@@ -275,14 +275,14 @@ describe('#414 dialogue acts', () => {
         'Claro. Depilação feminina ou masculina?',
       )
       setDialogueVariantForTests(2)
-      // Ask-tipo: builders passam `{lista}` já em minúsculas (Paulo 08/11/2026).
+      // Ask-tipo: builders passam `{lista}` como no cadastro (DEC-378, regra 3).
       const zones = renderDialogueAct('perguntar_variantes', 'cnv_case', {
         serviço: 'Depilação',
         tipo: 'zonas',
         lista: 'axila, pernas, tórax e abdômen',
       })
       expect(zones).toBe(
-        'Para depilação, quais zonas? axila, pernas, tórax e abdômen. Escreva uma ou várias (ex.: axila e pernas). Também pode dizer todas.',
+        'Para Depilação, quais zonas? axila, pernas, tórax e abdômen. Escreva uma ou várias (ex.: axila e pernas). Também pode dizer todas.',
       )
     } finally {
       setDialogueVariantForTests(null)

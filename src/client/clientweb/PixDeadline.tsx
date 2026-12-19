@@ -6,11 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { Clock } from 'lucide-react'
-
-/** «14:30» no fuso da clínica. */
-export function formatClockTime(ms: number, timezone: string): string {
-  return new Intl.DateTimeFormat('pt-BR', { timeZone: timezone, hour: '2-digit', minute: '2-digit' }).format(ms)
-}
+import { spokenTime } from '../panel/format/dates'
 
 /** true a partir do momento em que o prazo passa; volta a contar sozinho. */
 export function useExpired(expiresAt: number | null): boolean {
@@ -60,7 +56,7 @@ export function PixDeadline({
     <p className="cw-deadline" role="note">
       <Clock aria-hidden="true" className="cw-i cw-i-sm" />
       <span>
-        Pague até <strong>{formatClockTime(expiresAt, timezone)}</strong>. Depois disso o horário volta a ficar livre.
+        Pague até <strong>{spokenTime(expiresAt, timezone)}</strong>. Depois disso o horário volta a ficar livre.
       </span>
     </p>
   )

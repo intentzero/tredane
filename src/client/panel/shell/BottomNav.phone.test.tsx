@@ -45,7 +45,7 @@ function labels(nav: HTMLElement) {
     .map((a) => a.querySelector('.panel-nav-label')?.textContent)
 }
 
-describe('barra do celular (DEC-334, ordem da DEC-379)', () => {
+describe('barra do celular (DEC-334, ordem da DEC-383)', () => {
   it('Início · Agenda · Agendar · Conversas · Clientes, sem Acompanhar', () => {
     setWidth(390)
     render(<BottomNav tenantId="t" active="inicio" showClinica />)

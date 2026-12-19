@@ -23,7 +23,7 @@ function pro(id: string, windows: Array<[number, number]>, free: Array<[number, 
   }
 }
 
-describe('emptyDayModel (DEC-379)', () => {
+describe('emptyDayModel (DEC-383)', () => {
   it('sem dados de expediente fica só a frase', () => {
     expect(emptyDayModel(undefined, DAY, DAY, at(10))).toEqual({ state: 'unknown' })
     expect(emptyDayModel([pro('ana', [[9, 18]], [[9, 18]], '2026-12-22')], DAY, DAY, at(10))).toEqual({ state: 'unknown' })

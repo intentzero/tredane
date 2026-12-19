@@ -92,15 +92,11 @@ export function dayProgress(
   }
 }
 
-/** «20h», «19h30»: a hora redonda do canvas (DEC-331). */
-export function hourLabel(clock: string): string {
-  const [h, m] = clock.split(':')
-  return m === '00' ? `${h}h` : `${h}h${m}`
-}
-
-/** A frase do anel, como no canvas (DEC-331): «Faltam 5 atendimentos. Fecha às 20h.» */
-export function daySentence(p: DayProgress, closes: string, now: number): string {
-  const at = hourLabel(closes)
+/**
+ * A frase do anel, como no canvas (DEC-331): «Faltam 5 atendimentos. Fecha às 20h.»
+ * `at` é a hora lida do fecho («20h», «19h30»; `spokenTime`).
+ */
+export function daySentence(p: DayProgress, at: string, now: number): string {
   if (p.total === 0) return now < p.closesAt ? `Nenhuma marcação hoje. Fecha às ${at}.` : 'Nenhuma marcação hoje.'
   if (p.left === 0) return p.noShows > 0 ? 'Dia feito, com faltas registradas.' : 'Dia feito: todos atendidos.'
   const left = p.left === 1 ? 'Falta 1 atendimento' : `Faltam ${p.left} atendimentos`

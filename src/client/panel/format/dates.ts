@@ -1,4 +1,5 @@
 import { midSentence } from '../../ui/midSentence'
+import { spokenHour } from './hour'
 /**
  * Datas e horas do painel, por papel, sempre no fuso da clínica (DEC-008).
  *
@@ -7,12 +8,18 @@ import { midSentence } from '../../ui/midSentence'
  * a parte e nenhuma tela cai no fuso do navegador. `dateFormatFence.test.ts` recusa
  * `Intl.DateTimeFormat`, `toLocale*String` e os `getHours()`/`getDate()`… locais fora daqui.
  *
- * Formas (17/12/2026):
- * - hora: «14:00»; intervalo: «12:30–13:30»
+ * Formas (17/12/2026; hora pela DEC-379, «frases sim, colunas não», 18/12/2026):
+ * - hora numa frase, num resumo ou num rótulo de leitor de tela: `spokenTime` («14h», «14h30»)
+ *   e `spokenTimeRange` («14h às 15h»)
+ * - hora em coluna ou dado tabular (régua, lista do dia, mensagem, cartão da grade, botão de
+ *   horário): `clockTime` («14:00») e `clockTimeRange` («12:30–13:30»). Cada arquivo que as usa
+ *   está na lista de `hour.test.ts`, com o motivo.
  * - data curta: «qua. 16/12» (com o ano, «qua. 16/12/2025», a mais de meio ano de hoje)
- * - data com hora: «qua. 16/12 · 14:00»; com intervalo: «qua. 16/12 · 12:30–13:30»
- * - quando (data com hora e palavra): «Hoje · 14:00», «Amanhã · 09:30», «Ontem · 18:10»;
- *   no meio da frase, «hoje · 14:00»
+ * - data com hora sozinha (célula, título, carimbo): «qua. 16/12 · 14:00»; com intervalo:
+ *   «qua. 16/12 · 12:30–13:30»; com palavra, «Hoje · 14:00», «Amanhã · 09:30», «Ontem · 18:10»
+ * - data com hora numa frase: `formatWhenInSentence` («hoje às 14h») e
+ *   `formatDateTimeInSentence` («qua. 16/12 às 14h»); a cerca em `hour.test.ts` recusa as
+ *   formas de cima dentro de uma frase
  * - dia por extenso: «Quarta, 16 de dezembro»
  *
  * Os nomes dos dias e dos meses são tabelas daqui, não do ICU do aparelho: a forma não muda
@@ -106,21 +113,29 @@ export function civilDayDiff(toMs: number, fromMs: number, timeZone: string): nu
   )
 }
 
-/** «14:00». */
-export function formatTime(ms: number, timeZone: string): string {
+/**
+ * «14:00»: a hora de relógio, para onde as horas se alinham em coluna ou são um dado tabular
+ * (DEC-379). Numa frase use `spokenTime`; a cerca em `hour.test.ts` recusa esta forma em frase,
+ * em rótulo de leitor de tela e fora dos arquivos da lista.
+ */
+export function clockTime(ms: number, timeZone: string): string {
   const p = zonedParts(ms, timeZone)
   return `${pad(p.hour)}:${pad(p.minute)}`
 }
 
-/** «12:30–13:30». */
-export function formatTimeRange(startMs: number, endMs: number, timeZone: string): string {
-  return `${formatTime(startMs, timeZone)}–${formatTime(endMs, timeZone)}`
+/** «12:30–13:30»: o intervalo de relógio, para os mesmos lugares de `clockTime`. */
+export function clockTimeRange(startMs: number, endMs: number, timeZone: string): string {
+  return `${clockTime(startMs, timeZone)}–${clockTime(endMs, timeZone)}`
 }
 
-/** «14h» ou «14h30»: a hora compacta das linhas estreitas (DEC-349, «Qui 14h»). */
-export function formatHourCompact(ms: number, timeZone: string): string {
-  const p = zonedParts(ms, timeZone)
-  return p.minute === 0 ? `${p.hour}h` : `${p.hour}h${pad(p.minute)}`
+/** «14h» ou «14h30»: a hora lida de um instante, para frases, resumos e rótulos (DEC-379). */
+export function spokenTime(ms: number, timeZone: string): string {
+  return spokenHour(minuteOfDay(ms, timeZone))
+}
+
+/** «14h às 15h»: o intervalo lido de dois instantes. */
+export function spokenTimeRange(startMs: number, endMs: number, timeZone: string): string {
+  return `${spokenTime(startMs, timeZone)} às ${spokenTime(endMs, timeZone)}`
 }
 
 /** «qua.». */
@@ -153,7 +168,7 @@ export function formatShortDate(ms: number, timeZone: string, now: number = Date
 
 /** «qua. 16/12 · 14:00». */
 export function formatDateTime(ms: number, timeZone: string, now: number = Date.now()): string {
-  return `${formatShortDate(ms, timeZone, now)} · ${formatTime(ms, timeZone)}`
+  return `${formatShortDate(ms, timeZone, now)} · ${clockTime(ms, timeZone)}`
 }
 
 /** «qua. 16/12 · 12:30–13:30». */
@@ -163,7 +178,7 @@ export function formatDateTimeRange(
   timeZone: string,
   now: number = Date.now(),
 ): string {
-  return `${formatShortDate(startMs, timeZone, now)} · ${formatTimeRange(startMs, endMs, timeZone)}`
+  return `${formatShortDate(startMs, timeZone, now)} · ${clockTimeRange(startMs, endMs, timeZone)}`
 }
 
 /** «Hoje», «Amanhã» ou «Ontem» quando o dia é um desses no fuso da clínica; senão `null`. */
@@ -182,14 +197,22 @@ export function formatDay(ms: number, timeZone: string, now: number = Date.now()
 
 /** «Hoje · 14:00», «Amanhã · 09:30», «Ontem · 18:10» ou «qua. 16/12 · 14:00». */
 export function formatWhen(ms: number, timeZone: string, now: number = Date.now()): string {
-  return `${formatDay(ms, timeZone, now)} · ${formatTime(ms, timeZone)}`
+  return `${formatDay(ms, timeZone, now)} · ${clockTime(ms, timeZone)}`
 }
 
-/** O mesmo que `formatWhen`, para o meio da frase: «desde hoje · 14:00», «desde qua. 16/12 · 14:00». */
+/**
+ * O quando dito numa frase (DEC-379): «desde hoje às 14h», «vence amanhã às 9h30», «desde
+ * qua. 16/12 às 14h». Sozinho numa célula ou num título use `formatWhen`.
+ */
 export function formatWhenInSentence(ms: number, timeZone: string, now: number = Date.now()): string {
   const word = relativeDayWord(ms, timeZone, now)
   const day = word ? midSentence(word) : formatShortDate(ms, timeZone, now)
-  return `${day} · ${formatTime(ms, timeZone)}`
+  return `${day} às ${spokenTime(ms, timeZone)}`
+}
+
+/** A data com hora dita numa frase (DEC-379), sempre com a data: «vale até qua. 16/12 às 14h». */
+export function formatDateTimeInSentence(ms: number, timeZone: string, now: number = Date.now()): string {
+  return `${formatShortDate(ms, timeZone, now)} às ${spokenTime(ms, timeZone)}`
 }
 
 /** «16 de dezembro». */

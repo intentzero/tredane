@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import type { ClientWebAppointment } from './api'
 import { civilDateOf, DateTile } from './parts'
-import { formatClockTime } from './PixDeadline'
+import { clockTime } from '../panel/format/dates'
 
 /** C-44 a C-47: a marcação num cartão (selo do dia, hora · serviço, linha de baixo). */
 export function AppointmentRow({
@@ -30,7 +30,7 @@ export function AppointmentRow({
       <DateTile date={civilDateOf(a.startsAt, timezone)} outline={!filled} />
       <span className="cw-appt-main">
         <span className={`cw-appt-title${struck ? ' cw-struck' : ''}`}>
-          {formatClockTime(a.startsAt, timezone)}
+          {clockTime(a.startsAt, timezone)}
           {filled ? '' : ` · ${a.serviceName}`}
         </span>
         <span className="cw-appt-sub">{sub}</span>
