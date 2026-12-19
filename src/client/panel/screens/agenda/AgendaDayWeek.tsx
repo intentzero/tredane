@@ -557,16 +557,47 @@ export function AgendaDayWeek({
     return () => clearAgendarContext(ctx)
   }, [narrow, readOnly, agendar, tenantId, date, barProId, view])
 
-  if (loading && !data) return <ListSkeleton label="Carregando agenda…" rows={5} />
+  /**
+   * DEC-320 (4): com o Agendar aberto, a agenda e o painel de 456 px ficam lado a lado em TODO
+   * estado da agenda (carregando, erro, pronta): o painel não espera pelos dados da grade nem cai
+   * com o erro dela. Todo retorno deste componente com `agendar` passa por aqui.
+   */
+  const frame = (work: ReactNode) =>
+    agendar ? (
+      <div className="agenda-with-agendar" ref={agendarRoot}>
+        {work}
+        <aside className="agenda-agendar-panel" aria-label="Agendar horário">
+          <AgendarScreen
+            tenantId={tenantId}
+            api={api}
+            generation={generation}
+            panel={{
+              onClose: () =>
+                navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: view === 'week' ? 'semana' : 'dia', date }),
+              onSelection: setAgendarSel,
+              pick: agendarPick,
+              onBooked: (id) => {
+                setAgendarBooked(id)
+                void load()
+              },
+            }}
+          />
+        </aside>
+      </div>
+    ) : (
+      work
+    )
+
+  if (loading && !data) return frame(<ListSkeleton label="Carregando agenda…" rows={5} />)
   if (error && !data) {
-    return (
+    return frame(
       <ErrorState
         title="Agenda indisponível"
         description={error}
         detail={detail}
         actionLabel="Tentar de novo"
         onAction={() => void load()}
-      />
+      />,
     )
   }
 
@@ -1367,31 +1398,7 @@ export function AgendaDayWeek({
     </div>
   )
 
-  if (agendar) {
-    // DEC-320 (4): o painel de 456 px à direita; a agenda encolhe e continua clicável.
-    return (
-      <div className="agenda-with-agendar" ref={agendarRoot}>
-        {work}
-        <aside className="agenda-agendar-panel" aria-label="Agendar horário">
-          <AgendarScreen
-            tenantId={tenantId}
-            api={api}
-            generation={generation}
-            panel={{
-              onClose: () =>
-                navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: view === 'week' ? 'semana' : 'dia', date }),
-              onSelection: setAgendarSel,
-              pick: agendarPick,
-              onBooked: (id) => {
-                setAgendarBooked(id)
-                void load()
-              },
-            }}
-          />
-        </aside>
-      </div>
-    )
-  }
+  if (agendar) return frame(work)
 
   if (!wide) return work
 
