@@ -161,8 +161,8 @@ describe('visitLine (DEC-165)', () => {
       nextVisit: { startsAt, serviceName: 'Limpeza' },
       lastVisit: null,
     }
-    expect(visitLine(contact, TZ_SP, NOW).text).toContain('09:30')
-    expect(visitLine(contact, TZ_MANAUS, NOW).text).toContain('08:30')
+    expect(visitLine(contact, TZ_SP, NOW).text).toContain('9h30')
+    expect(visitLine(contact, TZ_MANAUS, NOW).text).toContain('8h30')
   })
 
   it('DEC-349: «Aniversariantes do mês» pede o filtro e a linha diz o dia e as ofertas, sem o ano', async () => {

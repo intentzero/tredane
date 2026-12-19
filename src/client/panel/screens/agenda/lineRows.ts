@@ -108,6 +108,16 @@ export function hourWidthFor(
 export const TIME_BLOCK_PX = 42
 
 /**
+ * DEC-380: a medida acima vale para a legenda de 12 px. Com a letra do desktop a legenda tem
+ * 14 px e a hora «09:30» fica mais larga, por isso o mínimo do bloco segue o tamanho da letra
+ * (31 px de texto a 12 px, mais 11 px de recheio e borda). Sem isto o bloco cortava a hora.
+ */
+export function timeBlockPx(captionPx: number): number {
+  const size = Number.isFinite(captionPx) && captionPx > 0 ? captionPx : 12
+  return Math.ceil((31 * size) / 12) + 11
+}
+
+/**
  * DEC-372 (1): a linha do tempo do Dia ocupa a largura que tem. A hora mede `available / hours`
  * e só alarga quando a marcação mais curta não teria `minBlock` px para a hora (DEC-270); aí a
  * faixa rola para os lados (`scrolls`) e abre na hora atual (`openingScrollLeft`).

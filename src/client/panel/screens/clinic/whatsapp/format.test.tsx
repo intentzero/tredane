@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { connectedByLabel, formatPhone, formatWhen } from './format'
+import { connectedByLabel, formatPhone, whenCell, whenInSentence } from './format'
 
 describe('formatPhone', () => {
   it('formata fixo e celular do Brasil', () => {
@@ -13,15 +13,16 @@ describe('formatPhone', () => {
   })
 })
 
-describe('formatWhen', () => {
+describe('whenInSentence e whenCell', () => {
   const now = Date.UTC(2026, 9, 27, 18, 0)
 
   it('hoje e a hora no horário de Brasília', () => {
-    expect(formatWhen(Date.UTC(2026, 9, 27, 15, 35), now)).toBe('hoje · 12:35')
+    expect(whenInSentence(Date.UTC(2026, 9, 27, 15, 35), now)).toBe('hoje às 12h35')
+    expect(whenCell(Date.UTC(2026, 9, 27, 15, 35), now)).toBe('Hoje · 12:35')
   })
 
   it('mostra o ano quando está a mais de meio ano', () => {
-    expect(formatWhen(Date.UTC(2025, 11, 30, 15, 35), now)).toBe('ter. 30/12/2025 · 12:35')
+    expect(whenInSentence(Date.UTC(2025, 11, 30, 15, 35), now)).toBe('ter. 30/12/2025 às 12h35')
   })
 })
 

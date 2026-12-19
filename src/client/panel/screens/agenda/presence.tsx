@@ -4,7 +4,8 @@
  */
 import { AlertTriangle, Check, Clock, Send } from 'lucide-react'
 import type { AppointmentPresence } from '../../api'
-import { civilDateInZone, formatShortDate, formatSlotTime } from './format'
+import { civilDateInZone, formatShortDate } from './format'
+import { spokenTime } from '../../format/dates'
 
 export type PresenceTone = 'ok' | 'warn' | 'wait' | 'muted' | 'danger'
 
@@ -21,11 +22,11 @@ function addDay(isoDate: string): string {
   return next.toISOString().slice(0, 10)
 }
 
-/** «hoje às 12:00», «amanhã às 08:00» ou «sex, 12 dez às 08:00». */
+/** «hoje às 12h», «amanhã às 8h» ou «sex. 12/12 às 8h». */
 export function formatPresenceWhen(ms: number, timezone: string, now: number): string {
   const day = civilDateInZone(ms, timezone)
   const today = civilDateInZone(now, timezone)
-  const time = formatSlotTime(ms, timezone)
+  const time = spokenTime(ms, timezone)
   if (day === today) return `hoje às ${time}`
   if (day === addDay(today)) return `amanhã às ${time}`
   return `${formatShortDate(day, timezone)} às ${time}`

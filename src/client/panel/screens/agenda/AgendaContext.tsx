@@ -4,10 +4,10 @@ import { NeedsYouList } from './NeedsYouList'
 import { AgendaDayList, durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
 import { PROFESSIONAL_TONES, shortName } from './dayList'
-import { formatSlotTime } from './format'
 import { toneClass } from './tones'
 import { AvatarMark } from '../../ui/AvatarMark'
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
+import { clockTime } from '../../format/dates'
 
 export type AgendaRoom = { id: string; name: string }
 
@@ -321,7 +321,7 @@ export function AgendaNextCard({
         <span className="agenda-next-text">
           <span className="agenda-next-name">{next.contactLabel ?? 'Sem nome'}</span>
           <span className="agenda-next-when">
-            {formatSlotTime(next.startsAt, timezone)} – {formatSlotTime(next.endsAt, timezone)}
+            {clockTime(next.startsAt, timezone)} – {clockTime(next.endsAt, timezone)}
             {next.roomResourceName ? ` · ${next.roomResourceName}` : ''}
           </span>
           <span className="agenda-next-svc">{next.serviceName}</span>

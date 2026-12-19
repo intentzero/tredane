@@ -1,4 +1,4 @@
-/* Gerado por tools/build_tokens.py a partir de tokens.json v0.20.0 (Confirmado). Não edite à mão. */
+/* Gerado por tools/build_tokens.py a partir de tokens.json v0.21.0 (Confirmado). Não edite à mão. */
 :root {
   --font-family: Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-family-display: Fraunces, Georgia, "Times New Roman", serif;
@@ -524,5 +524,20 @@
     --size-control-default: 44px;
     --size-bottom-nav: 56px;
     --font-size-button: 16px;
+  }
+}
+/* Letra do desktop (Confirmado, DEC-380) */
+@media (min-width: 1024px) and (pointer: fine) {
+  :root:not([data-density='compact']) {
+    --size-control-sm: 32px;
+    --size-control-md: 40px;
+    --size-control-lg: 48px;
+    --size-control-default: 44px;
+    --font-size-caption: 14px;
+    --font-size-small: 15px;
+    --font-size-body: 16px;
+    --font-size-message: 17px;
+    --font-size-button: 16px;
+    --font-size-title: 18px;
   }
 }

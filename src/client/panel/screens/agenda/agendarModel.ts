@@ -4,8 +4,7 @@
  */
 import type { AvailabilitySlot } from '../../api'
 import type { PanelRoute } from '../../routes'
-import { formatSlotTime } from './format'
-import { civilParts, formatCivilShortDate, minuteOfDay } from '../../format/dates'
+import { civilParts, formatCivilShortDate, minuteOfDay, clockTime, zonedParts } from '../../format/dates'
 import { formatMoney } from '../../format/money'
 import { resourceWindowsOn, weekdayOfIso, type HoursSnapshot } from '../clinic/clinicHours'
 
@@ -70,7 +69,7 @@ export function splitByPeriod(
   const manha: AvailabilitySlot[] = []
   const tarde: AvailabilitySlot[] = []
   for (const s of slots) {
-    const hour = Number(formatSlotTime(s.startsAt, timeZone).slice(0, 2))
+    const hour = zonedParts(s.startsAt, timeZone).hour
     ;(hour < 12 ? manha : tarde).push(s)
   }
   return { manha, tarde }
@@ -354,7 +353,7 @@ export function whenLabel(
   const short = formatCivilShortDate(date)
   const relative = today && date === today ? 'Hoje' : today && date === nextCivil(today) ? 'Amanhã' : null
   const day = relative ? `${relative}, ${short}` : `${short.charAt(0).toUpperCase()}${short.slice(1)}`
-  return `${day} · ${formatSlotTime(startsAt, timeZone)} – ${formatSlotTime(endsAt, timeZone)}`
+  return `${day} · ${clockTime(startsAt, timeZone)} – ${clockTime(endsAt, timeZone)}`
 }
 
 /** O aviso do «Tudo certo?»: o que vai acontecer com a mensagem à cliente e porquê. */
