@@ -21995,7 +21995,9 @@ button.hub-tile:focus-visible {
 
   .conversas-3col,
   .conversas-3col:not(.conversas-3col--drawer) {
-    --conversas-list-width: clamp(324px, 26vw, 400px);
+    /* DEC-380: com a letra de 16 px a lista de 374 px cortava o nome e a prévia ao lado do
+     * «Assumir»; a 1440 px passa a 432 px e a conversa continua com mais de 400 px. */
+    --conversas-list-width: clamp(380px, 30vw, 460px);
     gap: var(--space-5);
     padding: 0 var(--space-8) var(--space-6);
   }
@@ -22023,6 +22025,9 @@ button.hub-tile:focus-visible {
 
   .conversas-3col[data-contact='open']:not([data-agendar='open']),
   .conversas-3col:not(.conversas-3col--drawer)[data-contact='open']:not([data-agendar='open']) {
+    /* Com a ficha aberta são três colunas: a lista volta à largura estreita, para a conversa
+     * não ficar abaixo do seu mínimo. */
+    --conversas-list-width: clamp(324px, 26vw, 400px);
     grid-template-columns:
       var(--conversas-list-width)
       minmax(var(--conversas-thread-min), 1fr)
