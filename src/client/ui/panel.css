@@ -16243,6 +16243,10 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
 }
 .kn-footer .panel-btn-primary { min-height: var(--size-touch); }
+/* Uma faixa de ações de cada vez: com mudanças por salvar (a barra fixa da DEC-377 (3) dentro
+ * da rolagem), o rodapé da lista sai até se salvar ou descartar. Sem isto, no celular, a barra
+ * ficava empilhada por cima de «Escrever outra pergunta» e «Categorias». */
+.kn-dock:has(.hours-savebar) > .kn-footer { display: none; }
 
 /* Mobile Clínica + kn-dock: scroll interno + rodapé; shell já é flush (clinic-sub). */
 @media (max-width: 1279.98px) {
@@ -22770,8 +22774,7 @@ button.hub-tile:focus-visible {
       .agenda-lanes,
       .agenda-summary,
       .agenda-wk-filter
-    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *),
-  .panel-shell-main .clinic-page li.panel-empty-compact {
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     padding-inline: 0;
   }
 
@@ -22805,6 +22808,7 @@ button.hub-tile:focus-visible {
       .words-list,
       .equipe-list,
       .clinic-nav-list,
+      .clinic-rows,
       .vc-list,
       .svc-quick-defaults,
       .wa-connect-have,
