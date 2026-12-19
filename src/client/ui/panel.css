@@ -18257,33 +18257,29 @@ button.panel-auth-inline-link {
 }
 
 /*
- * DEC-333: dia sem nenhum horário — o boneco da data (`emptyDayMotif`), só ilustração.
- * No Dia do celular a figura (boneco e texto) fica num lugar do espaço livre escolhido pela data;
- * na Semana, um boneco pequeno na coluna, sem receber cliques (o «+ Marcar» continua por baixo).
+ * DEC-379: dia sem nenhum horário no Dia do celular — sem boneco (revê a DEC-333 nesta parte).
+ * A frase no topo, à esquerda, onde começaria a lista; por baixo, de borda a borda, quem atende (barra do
+ * expediente com o livre e o que já passou) e o próximo horário. Na Semana a coluna vazia
+ * mostra só o expediente.
  */
 .agenda-empty-day {
-  /* Posição do boneco (DEC-333): a fração vem em linha de `emptyDayMotif.ts`; aqui só o ponto de partida. */
-  --motif-x: 0.5;
-  --motif-y: 0;
-  --motif-w: 224px;
-  --motif-h: 188px;
-  position: relative;
-  min-height: 420px;
-}
-
-.agenda-empty-day-figure {
-  position: absolute;
-  left: calc(var(--space-4) + var(--motif-x, 0.5) * (100% - var(--motif-w) - 2 * var(--space-4)));
-  top: calc(var(--space-4) + var(--motif-y, 0) * (100% - var(--motif-h) - 2 * var(--space-4)));
-  width: var(--motif-w);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-6);
 }
 
-.agenda-empty-day-figure .agenda-pager-empty {
-  margin: var(--space-2) 0 0;
+.agenda-empty-day-head {
+  padding: 0 0 var(--space-1);
+}
+
+.agenda-empty-day-head .agenda-pager-empty {
+  margin: 0;
+  text-align: left;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
 }
 
 .agenda-empty-day-line {
@@ -18293,16 +18289,118 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
 }
 
-.agenda-empty-day-mirror {
-  transform: scaleX(-1);
+.agenda-empty-day-card {
+  box-sizing: border-box;
+  /* DEC-307: a superfície vai de borda a borda (sai do gutter do dia); o texto fica a um só gutter. */
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
 }
 
-.agenda-wgrid-motif {
+.agenda-empty-day-label {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.agenda-empty-day-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda-empty-day-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+}
+
+.agenda-empty-day-name {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.agenda-empty-day-hours {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.agenda-empty-day-track {
+  position: relative;
+  display: block;
+  height: 10px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.agenda-empty-day-seg {
   position: absolute;
-  left: 50%;
-  z-index: 1;
-  transform: translateX(-50%);
-  pointer-events: none;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-pill);
+}
+
+.agenda-empty-day-seg--free {
+  background: var(--color-primary-base);
+}
+
+.agenda-empty-day-seg--past {
+  background: color-mix(in srgb, var(--color-text-secondary) 35%, var(--color-surface-sunken));
+}
+
+.agenda-empty-day-now {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: calc(var(--now-at, 0) * 100% - 1px);
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-primary);
+}
+
+.agenda-empty-day-next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.agenda-empty-day-next > svg {
+  flex: none;
+  color: var(--color-primary-ink);
+}
+
+.agenda-empty-day-next-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.agenda-empty-day-next-when {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
 }
 
 .agenda-wgrid-ghost {
@@ -26938,6 +27036,7 @@ button.hub-tile:focus-visible {
     .agenda-wblock,
     .agenda-dteam-block,
     .agenda-freeday,
+    .agenda-empty-day-next,
     .kn-sug,
     .hub-link,
     .inbox-filters .panel-chip,

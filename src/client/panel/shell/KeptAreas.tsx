@@ -5,7 +5,7 @@ import { ShellSlotGate } from './ShellSlot'
 export type ShellAreaRoute = Extract<PanelRoute, { kind: 'area' }>
 
 /** Áreas com barra de navegação; Avisos tem shell próprio e fica de fora. */
-const KEPT_ORDER: PanelArea[] = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes', 'clinica']
+const KEPT_ORDER: PanelArea[] = ['inicio', 'agenda', 'conversas', 'acompanhamento', 'clientes', 'clinica']
 
 type Kept = {
   scope: string

@@ -3,11 +3,11 @@ import { navKind, runNavTransition, sheetScreen } from './navTransition'
 
 describe('navKind (DEC-238)', () => {
   it('aba mais à direita na barra avança para o lado', () => {
-    expect(navKind('/c/t1/conversas', '/c/t1/agenda')).toBe('next')
+    expect(navKind('/c/t1/agenda', '/c/t1/conversas')).toBe('next')
     expect(navKind('/c/t1/inicio', '/c/t1/clinica/servicos')).toBe('next')
   })
   it('aba mais à esquerda na barra recua para o lado', () => {
-    expect(navKind('/c/t1/agenda/semana', '/c/t1/conversas')).toBe('prev')
+    expect(navKind('/c/t1/conversas', '/c/t1/agenda/semana')).toBe('prev')
     expect(navKind('/c/t1/conversas/abc', '/c/t1/inicio')).toBe('prev')
   })
   it('área fora da barra ou outra clínica esmaece', () => {
@@ -81,7 +81,7 @@ describe('telas que sobem como folha (DEC-356)', () => {
   it('a partir de 768 px a ficha e o Agendar seguem o movimento de antes', () => {
     expect(navKind('/c/t1/clientes', '/c/t1/clientes/k1', { sheets: false })).toBe('forward')
     expect(navKind('/c/t1/conversas/abc/contato', '/c/t1/conversas/abc', { sheets: false })).toBe('back')
-    expect(navKind('/c/t1/conversas', '/c/t1/agenda/agendar', { sheets: false })).toBe('next')
+    expect(navKind('/c/t1/inicio', '/c/t1/agenda/agendar', { sheets: false })).toBe('next')
   })
 })
 
@@ -147,7 +147,7 @@ describe('runNavTransition', () => {
     ;(document as { startViewTransition?: unknown }).startViewTransition = start
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     for (const [from, to, kind] of [
-      ['/c/t1/conversas', '/c/t1/agenda', 'next'],
+      ['/c/t1/agenda', '/c/t1/conversas', 'next'],
       ['/c/t1/agenda', '/c/t1/inicio', 'prev'],
       ['/c/t1/conversas', '/c/t1/avisos', 'tab'],
     ] as const) {

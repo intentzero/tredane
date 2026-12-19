@@ -15,8 +15,6 @@ import { PresenceDot, presenceMark } from './presence'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
 import { WEEK_GRID_RULER, hoursUnderNowPill } from './nowPill'
-import { WeekEmptyMotif } from './EmptyDay'
-import { weekMotifTop } from './emptyDayMotif'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
@@ -817,12 +815,6 @@ export function AgendaWeekGrid({
                 {day === today && nowMin > startHour * 60 ? (
                   <span className="agenda-wgrid-elapsed" style={{ height: px(clamp(nowMin)) }} aria-hidden />
                 ) : null}
-                {items.length === 0 && day >= today ? (() => {
-                  // DEC-333: dia sem nenhum horário — o boneco da data, fora da linha de «agora».
-                  const size = compact ? 40 : 56
-                  const top = weekMotifTop(day, height, size, showNow ? px(nowMin) : null, day === today)
-                  return top == null ? null : <WeekEmptyMotif day={day} top={top} size={size} />
-                })() : null}
                 {bandsOf(day).map((b, k) => (
                   <span key={k} className="agenda-wgrid-band" style={{ top: b.top, height: b.height }}>
                     {b.height >= 24 ? b.label : ''}

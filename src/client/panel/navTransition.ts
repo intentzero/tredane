@@ -18,8 +18,8 @@ import { MEDIA } from './ui/breakpoints'
 
 export type NavKind = 'forward' | 'back' | 'next' | 'prev' | 'tab' | 'sheet-up' | 'sheet-down'
 
-/** Ordem das áreas na barra inferior e no rail (BottomNav, DEC-240). */
-const AREA_ORDER = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes', 'clinica']
+/** Ordem das áreas na barra inferior e no rail (BottomNav, DEC-240 e DEC-379). */
+const AREA_ORDER = ['inicio', 'agenda', 'conversas', 'acompanhamento', 'clientes', 'clinica']
 
 /** Largura a partir da qual o painel tem colunas; aí só a troca de área anima. */
 const WIDE_QUERY = MEDIA.tablet

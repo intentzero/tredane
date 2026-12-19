@@ -73,10 +73,9 @@ describe('DEC-333 — «agora» na Semana', () => {
     expect(container.querySelector('.agenda-wgrid-now-pill')).toBeNull()
   })
 
-  it('dias sem horário a partir de hoje levam o boneco da data, escondido dos leitores', () => {
+  it('DEC-379: dias sem horário não levam boneco; a coluna mostra só o expediente', () => {
     const { container } = render(grid(true))
-    const motifs = [...container.querySelectorAll('.agenda-wgrid-motif')]
-    expect(motifs).toHaveLength(DAYS.length)
-    for (const m of motifs) expect(m.getAttribute('aria-hidden')).toBe('true')
+    expect(container.querySelector('.agenda-wgrid-motif')).toBeNull()
+    expect(container.querySelector('.boneco, [data-gesto]')).toBeNull()
   })
 })

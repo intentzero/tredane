@@ -17,7 +17,7 @@ function day(date: string, open: number, busy: number, free: Array<[number, numb
     date,
     openMinutes: open,
     busyMinutes: busy,
-    windows: [],
+    windows: open > 0 ? [{ startsAt: at(9), endsAt: at(18) }] : [],
     free: free.map(([a, b]) => ({ startsAt: at(a), endsAt: at(b) })),
     blocks: [],
   }
@@ -79,6 +79,17 @@ describe('Agenda — livres e ocupação do expediente', () => {
     expect(screen.queryByRole('list', { name: 'Horários do dia' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Agendar \d\d:\d\d, / })).toBeNull()
     expect(screen.queryByText('Livre')).toBeNull()
+  })
+
+  it('DEC-379: o dia vazio diz o tempo livre e quem atende, sem boneco', async () => {
+    const { container } = render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
+    await screen.findAllByText('Nenhum horário neste dia.')
+    // 10:00 em São Paulo: os livres de 10–11, 13–14, 15–16 e 16–17 somam 4 h; fecha às 18:00.
+    expect(screen.getAllByText('4 h livres até às 18:00.').length).toBeGreaterThan(0)
+    const card = screen.getAllByRole('region', { name: 'Quem atende' })[0]!
+    expect(within(card).getByText('Dra. Paula')).toBeTruthy()
+    expect(within(card).getByText('09:00 – 18:00 · 4 h livres')).toBeTruthy()
+    expect(container.querySelector('[data-gesto]')).toBeNull()
   })
 
   it('dia com compromisso: lista só o horário marcado, sem livres intercalados', async () => {
