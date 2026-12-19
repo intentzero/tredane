@@ -14,14 +14,25 @@
  * `COMPONENT_FENCE_SHRINK=1 npx vitest run src/client/ui/component-fence.test.ts`.
  *
  * Referência de cada família (docs/design/components.md, «Um componente por padrão»):
- * - aviso: `Banner` (`panel/states/Banner.tsx`; `inline` para o aviso dentro de folha ou cartão);
- * - vazio: `EmptyState` (`panel/states/StatusScreens.tsx`);
+ * - aviso: `Banner` (`panel/states/Banner.tsx`; `inline` para o aviso que pede ação dentro de
+ *   folha ou cartão, `plain` para a nota só texto por baixo de um campo ou no pé de um cartão,
+ *   DEC-377 (5));
+ * - vazio: `EmptyState` (`panel/states/StatusScreens.tsx`), forma grande para a tela ou a coluna;
+ * - vazio-linha: `EmptyState compact`, a linha vazia de uma lista curta (DEC-377 (4));
  * - interruptor: `Switch` (`ui/Switch.tsx`, DEC-377 (1)); é o único arquivo onde as classes da
  *   pele (`panel-switch`) podem estar, e o único que usa o `Switch` do React Aria ou `role="switch"`;
  * - segmentos: `Segmented` (`panel/ui/Segmented.tsx`, DEC-377 (2)); só ele usa o
  *   `ToggleButtonGroup` do React Aria e as classes `panel-segmented*`;
- * - «Salvar» da Clínica: decidido pela DEC-377 (3), por migrar; a cerca só impede uma pele nova
- *   até à migração.
+ * - «Salvar» da Clínica (DEC-377 (3)): `DraftSaveBar` (`panel/screens/clinic/DraftSaveBar.tsx`).
+ *   A família conta só o «Salvar» posto ao nível da tela: rodapé de cartão (`clinic-card-footer`),
+ *   rodapé docado da ficha (`clinic-footer-dock`), uma barra fixa feita à mão (`hours-savebar`
+ *   fora do próprio `DraftSaveBar`), o «Salvar» no cabeçalho do desktop (`clinic-bar-action`,
+ *   `clinic-bar-pill` «Alterações por salvar»; DEC-183, revista pela DEC-377 a 18/12/2026 no
+ *   Assistente, Proteções e Respostas) e o rodapé do editor de Respostas (`kn-actions`). Não conta `clinic-footer-actions`, que é a fila de botões
+ *   genérica de folhas, diálogos e do próprio `DraftSaveBar` (folhas e formulários curtos mantêm
+ *   o botão no rodapé da folha), nem o passo da configuração inicial (`setup-quick-actions`,
+ *   `hours-setup-save`): «Salvar e continuar» com «A seguir: …» é o passo de um fluxo, que se
+ *   salva também sem mudança (o horário sugerido), e não um rascunho de configuração.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -37,7 +48,7 @@ const REFERENCE_HOME: Partial<Record<string, readonly string[]>> = {
   'ui/Switch.tsx': ['interruptor'],
 }
 
-type Family = 'aviso' | 'vazio' | 'interruptor' | 'segmentos' | 'salvar'
+type Family = 'aviso' | 'vazio' | 'vazio-linha' | 'interruptor' | 'segmentos' | 'salvar'
 
 /** Classes feitas à mão de cada família. Uma classe nova da mesma família entra aqui. */
 export const HANDMADE: Record<Family, readonly string[]> = {
@@ -52,15 +63,15 @@ export const HANDMADE: Record<Family, readonly string[]> = {
     'panel-warn-text',
     'clinic-footnote-warn',
     'contact-agenda-notice',
+    'panel-ok-text',
+    'hold-warn',
+    'pix-sheet-note',
+    'pix-sheet-error',
+    'svc-quick-note',
+    'vc-kind-warn',
   ],
-  vazio: [
-    'clinic-empty',
-    'conferir-empty',
-    'agd-empty',
-    'agenda-dayfoot-empty',
-    'clientes-empty-pane',
-    'conversas-empty-pane',
-  ],
+  vazio: ['clientes-empty-pane', 'conversas-empty-pane'],
+  'vazio-linha': ['clinic-empty', 'conferir-empty', 'agd-empty', 'agenda-dayfoot-empty'],
   interruptor: ['clinic-switch', 'kn-switch', 'week-switch', 'bday-switch', 'panel-switch'],
   segmentos: [
     'vc-seg',
@@ -71,12 +82,18 @@ export const HANDMADE: Record<Family, readonly string[]> = {
     'acomp-strip-seg',
   ],
   salvar: [
-    'clinic-footer-actions',
     'clinic-card-footer',
+    'clinic-footer-dock',
     'hours-savebar',
-    'setup-quick-actions',
-    'hours-setup-save',
+    'clinic-bar-action',
+    'clinic-bar-pill',
+    'kn-actions',
   ],
+}
+
+/** O próprio componente partilhado usa a classe da família: aí ela não é feita à mão. */
+const HOME: Record<string, string> = {
+  'hours-savebar': 'panel/screens/clinic/DraftSaveBar.tsx',
 }
 
 const FAMILY_OF = new Map<string, Family>(
@@ -84,6 +101,65 @@ const FAMILY_OF = new Map<string, Family>(
     list.map((c) => [c, f] as const),
   ),
 )
+
+/**
+ * Aviso só texto feito à mão em CSS (DEC-377 (5)): uma regra cuja última classe acaba em
+ * `-warn`, `-error`, `-alert`, `-notice`, `-note`, `-fail` ou `-ok-text` e pinta o texto com a
+ * tinta de um tom. A cerca das classes acima só conhece nomes; esta recusa um nome novo. A lista
+ * abaixo é o que ainda não migrou (aviso em caixa, erro de campo) e só pode descer.
+ */
+export const COLORED_NOTICE_GRANDFATHERED: readonly string[] = [
+  'acomp-banner-error',
+  'acomp-m-time--warn',
+  'acomp-warn',
+  'agd-warn',
+  'agenda-pix-note',
+  'ai-block-warn',
+  'bday-hint--error',
+  'block-form-impact--warn',
+  'clinic-card-notice',
+  'clinic-field-error',
+  'clinic-form-error',
+  'clinic-row-warn',
+  'hint-warn',
+  'hold-foot--warn',
+  'inbox-notice',
+  'panel-alert',
+  'panel-auth-error',
+  'panel-fail',
+]
+
+const TONE_INK = /(?<![-\w])color:\s*var\(--color-(?:warning|danger|success|attention)-ink\)/
+const NOTICE_SUFFIX = /(?:-|--)(?:warn|warning|error|alert|notice|note|fail|ok-text)$/
+/** Partes que não são aviso (ícone, etiqueta, botão, contador): ficam de fora. */
+const NOT_A_NOTICE = /icon|chip|pill|btn|badge|dot|mark|count|item/
+
+function cssFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name)
+    if (statSync(p).isDirectory()) out.push(...cssFiles(p))
+    else if (name.endsWith('.css')) out.push(p)
+  }
+  return out
+}
+
+function coloredNoticeClasses(): Set<string> {
+  const found = new Set<string>()
+  for (const file of [...cssFiles(join(clientDir, 'ui')), ...cssFiles(join(clientDir, 'panel'))]) {
+    const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!TONE_INK.test(m[2]!)) continue
+      for (const selector of m[1]!.split(',')) {
+        const last = selector.trim().split(/[\s>+~]+/).pop() ?? ''
+        const cls = [...last.matchAll(/\.([\w-]+)/g)].map((x) => x[1]!).pop()
+        if (!cls || cls.startsWith('panel-banner') || NOT_A_NOTICE.test(cls)) continue
+        if (NOTICE_SUFFIX.test(cls)) found.add(cls)
+      }
+    }
+  }
+  return found
+}
 
 type Counts = Record<string, Partial<Record<Family, number>>>
 type Hit = { family: Family; line: number; cls: string }
@@ -108,7 +184,7 @@ export function handmadeIn(text: string): Array<{ family: Family; cls: string }>
   return out
 }
 
-function scan(file: string): Hit[] {
+function scan(file: string, rel: string): Hit[] {
   const src = readFileSync(file, 'utf8')
   const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, kind)
@@ -123,7 +199,9 @@ function scan(file: string): Hit[] {
       ts.isTemplateTail(node)
     ) {
       const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
-      for (const h of handmadeIn((node as ts.LiteralLikeNode).text)) hits.push({ ...h, line })
+      for (const h of handmadeIn((node as ts.LiteralLikeNode).text)) {
+        if (HOME[h.cls] !== rel) hits.push({ ...h, line })
+      }
     }
     ts.forEachChild(node, visit)
   }
@@ -138,7 +216,7 @@ function scanAll(): { counts: Counts; hits: Record<string, Hit[]> } {
     const rel = relative(clientDir, file).split(sep).join('/')
     if (!SCANNED.some((d) => rel.startsWith(d))) continue
     const home = REFERENCE_HOME[rel] ?? []
-    const found = scan(file).filter((h) => !home.includes(h.family))
+    const found = scan(file, rel).filter((h) => !home.includes(h.family))
     if (found.length === 0) continue
     hits[rel] = found
     const byFamily: Partial<Record<Family, number>> = {}
@@ -264,7 +342,7 @@ describe('cerca dos componentes repetidos à mão', () => {
     expect(
       over.join('\n\n'),
       'Classe feita à mão de um componente que o painel já tem. Use o componente partilhado '
-        + '(Banner, EmptyState, Switch; ver docs/design/components.md); não suba a linha de base.',
+        + '(Banner, EmptyState, Switch, Segmented, DraftSaveBar; ver docs/design/components.md); não suba a linha de base.',
     ).toBe('')
   })
 
@@ -302,6 +380,18 @@ describe('cerca dos componentes repetidos à mão', () => {
     expect(JSON.stringify(baseline)).toBe(JSON.stringify(sorted(baseline)))
   })
 
+  it('nenhuma pele nova de aviso só texto em CSS', () => {
+    const found = coloredNoticeClasses()
+    const fresh = [...found].filter((c) => !COLORED_NOTICE_GRANDFATHERED.includes(c)).sort()
+    expect(
+      fresh.join('\n'),
+      'Classe nova que pinta uma frase na cor de um tom (aviso feito à mão). Use '
+        + '<Banner plain> para a nota e <Banner inline> para o aviso que pede ação.',
+    ).toBe('')
+    const gone = COLORED_NOTICE_GRANDFATHERED.filter((c) => !found.has(c))
+    expect(gone.join('\n'), 'Tire da lista COLORED_NOTICE_GRANDFATHERED o que já migrou.').toBe('')
+  })
+
   it('conta só a classe inteira', () => {
     expect(handmadeIn('inbox-notice ic-id-notice')).toEqual([{ family: 'aviso', cls: 'inbox-notice' }])
     expect(handmadeIn('clinic-banner clinic-banner-inline')).toEqual([
@@ -309,5 +399,21 @@ describe('cerca dos componentes repetidos à mão', () => {
     ])
     expect(handmadeIn('panel-banner panel-banner-warn')).toEqual([])
     expect(handmadeIn('panel-segmented-item')).toEqual([])
+  })
+
+  it('o «Salvar» da Clínica conta só o lugar ao nível da tela (DEC-377 (3))', () => {
+    expect(handmadeIn('clinic-footer-actions')).toEqual([])
+    expect(handmadeIn('clinic-card-footer')).toEqual([{ family: 'salvar', cls: 'clinic-card-footer' }])
+    expect(counts['panel/screens/clinic/DraftSaveBar.tsx']?.salvar).toBeUndefined()
+  })
+
+  it('o «Salvar» já não vive no cabeçalho do desktop (DEC-377, revê a DEC-183)', () => {
+    expect(handmadeIn('clinic-bar-action clinic-bar-action--row')).toEqual([
+      { family: 'salvar', cls: 'clinic-bar-action' },
+    ])
+    expect(handmadeIn('clinic-bar-pill clinic-bar-pill--warn')).toEqual([
+      { family: 'salvar', cls: 'clinic-bar-pill' },
+    ])
+    expect(handmadeIn('clinic-bar-ctx')).toEqual([])
   })
 })

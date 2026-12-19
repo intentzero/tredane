@@ -249,6 +249,47 @@ describe('visitLine (DEC-165)', () => {
     expect(screen.queryByText('R$ 1.234,50')).toBeNull()
   })
 
+  it('enquanto o filtro novo carrega, a lista anterior fica com o formato dela (nada de «Compareceu 0»)', async () => {
+    const user = userEvent.setup()
+    const DAY = 86_400_000
+    const row = (over: Record<string, unknown>) => ({
+      id: 'ctc_bia',
+      waId: '5511999990001',
+      displayName: 'Bia Fictícia',
+      createdAt: 1,
+      blockedAt: null,
+      blockedByDisplayName: null,
+      blockedReason: null,
+      nextVisit: null,
+      lastVisit: { startsAt: Date.now() - 75 * DAY, serviceName: 'Massagem' },
+      ...over,
+    })
+    let release: (v: unknown) => void = () => {}
+    const api = {
+      listInboxContacts: vi.fn(async (_t: string, query: { filter?: string }) => {
+        if (query.filter === 'falta') {
+          await new Promise((r) => {
+            release = r
+          })
+          return { contacts: [row({ attended: 4, spentCents: 5000 })], nextBefore: null }
+        }
+        return { contacts: [row({})], nextBefore: null }
+      }),
+    } as unknown as PanelApi
+    render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} />)
+    await screen.findByText('Bia Fictícia')
+    const toolbar = screen.getByRole('toolbar', { name: 'Filtros de clientes' })
+    await user.click(within(toolbar).getByRole('button', { name: 'Falta' }))
+    // Escolhido, mas ainda sem resposta: a lista anterior, com a linha dela e sem resumo.
+    expect(within(toolbar).getByRole('button', { name: 'Falta' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByText(/Compareceu/)).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByText(/Última visita .* · Massagem/)).toBeTruthy()
+    release(undefined)
+    expect(await screen.findByText('Compareceu 4 · última vez há 75 dias')).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('1 cliente faltou')
+  })
+
   it('labelRowLine: o próximo horário à frente da última vez', () => {
     const NOW = Date.UTC(2026, 11, 18, 15)
     const base = {

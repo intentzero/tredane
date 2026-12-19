@@ -12,6 +12,7 @@ import { ClinicSkeleton } from './ClinicSkeleton'
 import { EmptyState } from '../../states/StatusScreens'
 import { useChannelName } from '../../tenant/TenantContext'
 import { Switch } from '../../../ui/Switch'
+import { DraftSaveBar } from './DraftSaveBar'
 
 export type KnowledgeCategoryDto = {
   id: string
@@ -124,6 +125,27 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
   const [draftCue, setDraftCue] = useState('')
   const [status, setStatus] = useState<'draft' | 'published'>('draft')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // O que o editor tinha ao abrir (a pergunta salva, ou a sugestão escolhida): «Descartar» volta aqui.
+  type EditorDraft = {
+    categoryId: string
+    pendingCategory: string
+    question: string
+    answer: string
+    cues: string[]
+    draftCue: string
+    status: 'draft' | 'published'
+  }
+  const [editorBase, setEditorBase] = useState<EditorDraft | null>(null)
+  const applyDraft = (d: EditorDraft) => {
+    setCategoryId(d.categoryId)
+    setPendingCategory(d.pendingCategory)
+    setQuestion(d.question)
+    setAnswer(d.answer)
+    setCues(d.cues)
+    setDraftCue(d.draftCue)
+    setStatus(d.status)
+    setEditorBase(d)
+  }
 
   const opts = useMemo(
     () => ({ generation, expectGeneration: () => generation }),
@@ -176,26 +198,30 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
       ? categories.find((c) => c.name.toLowerCase() === suggestion.category.toLowerCase())
       : undefined
     setEditingId(null)
-    setCategoryId(match?.id ?? (filter !== 'all' ? filter : (categories[0]?.id ?? '')))
-    setPendingCategory(!match && suggestion && categories.length === 0 ? suggestion.category : '')
-    setQuestion(suggestion?.question ?? '')
-    setAnswer('')
-    setCues([])
-    setDraftCue('')
-    setStatus('draft')
+    applyDraft({
+      categoryId: match?.id ?? (filter !== 'all' ? filter : (categories[0]?.id ?? '')),
+      pendingCategory: !match && suggestion && categories.length === 0 ? suggestion.category : '',
+      question: suggestion?.question ?? '',
+      answer: '',
+      cues: [],
+      draftCue: '',
+      status: 'draft',
+    })
     setConfirmDelete(false)
     setView('edit')
   }
 
   const openEdit = (entry: KnowledgeEntryDto) => {
     setEditingId(entry.id)
-    setCategoryId(entry.categoryId)
-    setPendingCategory('')
-    setQuestion(entry.question)
-    setAnswer(entry.answer)
-    setCues(entry.matchCues)
-    setDraftCue('')
-    setStatus(entry.status)
+    applyDraft({
+      categoryId: entry.categoryId,
+      pendingCategory: '',
+      question: entry.question,
+      answer: entry.answer,
+      cues: entry.matchCues,
+      draftCue: '',
+      status: entry.status,
+    })
     setConfirmDelete(false)
     setView('edit')
   }
@@ -421,40 +447,22 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
     const usedAfter = publishedCount +
       (status === 'published' && entries.find((e) => e.id === editingId)?.status !== 'published' ? 1 : 0) -
       (status !== 'published' && entries.find((e) => e.id === editingId)?.status === 'published' ? 1 : 0)
+    // DEC-377 (Paulo, 18/12/2026; revê a DEC-183 só no lugar do «Salvar»): o editor ocupa a tela
+    // toda (não é folha), por isso salva pela barra fixa, que só aparece com mudanças por salvar.
+    const base = editorBase
+    const changes = base
+      ? [
+          categoryId !== base.categoryId,
+          pendingCategory !== base.pendingCategory,
+          question !== base.question,
+          answer !== base.answer,
+          cues.join('\n') !== base.cues.join('\n'),
+          draftCue.trim() !== base.draftCue.trim(),
+          status !== base.status,
+        ].filter(Boolean).length
+      : 0
     return (
-      <KnDock
-        footer={
-          <>
-            <div className="clinic-row-actions kn-actions">
-              <Button className="panel-btn-ghost" onPress={closeEditor}>
-                Cancelar
-              </Button>
-              <Button className="panel-btn-primary" onPress={() => void saveEntry()} isDisabled={!canSave || locked}>
-                {editingId ? 'Salvar' : status === 'published' ? 'Criar e publicar' : 'Criar pergunta'}
-              </Button>
-            </div>
-            {editingId && !locked ? (
-              confirmDelete ? (
-                <div className="kn-confirm" role="group" aria-label="Confirmar exclusão">
-                  <span>Excluir esta pergunta? Não dá para desfazer.</span>
-                  <div className="clinic-row-actions">
-                    <Button className="panel-btn-ghost" onPress={() => setConfirmDelete(false)}>
-                      Manter
-                    </Button>
-                    <Button className="panel-btn-danger" onPress={() => void removeEntry(editingId)} isDisabled={busy}>
-                      Excluir
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <Button className="panel-btn-ghost kn-danger" onPress={() => setConfirmDelete(true)}>
-                  <Trash2 size={18} aria-hidden /> Excluir pergunta
-                </Button>
-              )
-            ) : null}
-          </>
-        }
-      >
+      <KnDock>
         {onEditorChange ? null : (
           <Button className="panel-btn-ghost kn-back" onPress={closeEditor}>
             <ChevronRight size={16} aria-hidden className="kn-back-icon" /> Voltar sem salvar
@@ -474,10 +482,10 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
           <span className="clinic-muted">Do jeito que o cliente costuma perguntar.</span>
         </TextField>
         {!locked && POLICY_TOPIC.test(`${question} ${cues}`) ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="status">
+          <Banner tone="warn" plain role="status">
             Já respondido: sinal em Recebimento e regras de remarcação e cancelamento em Assistente. Edite
             lá em vez de criar outra resposta.
-          </p>
+          </Banner>
         ) : null}
 
         {categories.length > 0 ? (
@@ -623,6 +631,36 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
             editar nem excluir.
           </p>
         ) : null}
+        {editingId && !locked ? (
+          confirmDelete ? (
+            <div className="kn-confirm" role="group" aria-label="Confirmar exclusão">
+              <span>Excluir esta pergunta? Não dá para desfazer.</span>
+              <div className="clinic-row-actions">
+                <Button className="panel-btn-ghost" onPress={() => setConfirmDelete(false)}>
+                  Manter
+                </Button>
+                <Button className="panel-btn-danger" onPress={() => void removeEntry(editingId)} isDisabled={busy}>
+                  Excluir
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button className="panel-btn-ghost kn-danger" onPress={() => setConfirmDelete(true)}>
+              <Trash2 size={18} aria-hidden /> Excluir pergunta
+            </Button>
+          )
+        ) : null}
+        <DraftSaveBar
+          count={changes}
+          saving={busy}
+          canSave={canSave && !locked}
+          saveLabel={editingId ? 'Salvar' : status === 'published' ? 'Criar e publicar' : 'Criar pergunta'}
+          onDiscard={() => {
+            if (base) applyDraft(base)
+            setConfirmDelete(false)
+          }}
+          onSave={() => void saveEntry()}
+        />
       </KnDock>
     )
   }

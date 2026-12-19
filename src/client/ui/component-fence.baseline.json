@@ -1,108 +1,6 @@
 {
-  "panel/auth/AuthParts.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/AvisosScreen.tsx": {
-    "aviso": 2
-  },
-  "panel/screens/agenda/AgendaDayFoot.tsx": {
-    "vazio": 1
-  },
-  "panel/screens/agenda/AgendarScreen.tsx": {
-    "aviso": 1,
-    "vazio": 1
-  },
   "panel/screens/agenda/CompromissoScreen.tsx": {
     "aviso": 2
-  },
-  "panel/screens/agenda/SelfBlockSheet.tsx": {
-    "salvar": 1
-  },
-  "panel/screens/clinic/AiAssistCard.tsx": {
-    "aviso": 4
-  },
-  "panel/screens/clinic/AutomationLimitsCard.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/BlockForm.tsx": {
-    "salvar": 1
-  },
-  "panel/screens/clinic/ClientFeedbackScreen.tsx": {
-    "aviso": 2
-  },
-  "panel/screens/clinic/ClinicHoursScreen.tsx": {
-    "salvar": 3,
-    "vazio": 1
-  },
-  "panel/screens/clinic/ClinicHub.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/ConferirScreen.tsx": {
-    "vazio": 1
-  },
-  "panel/screens/clinic/DateHoursForm.tsx": {
-    "salvar": 1
-  },
-  "panel/screens/clinic/DraftSaveBar.tsx": {
-    "salvar": 2
-  },
-  "panel/screens/clinic/EquipeScreen.tsx": {
-    "salvar": 6
-  },
-  "panel/screens/clinic/HoursQuickSetup.tsx": {
-    "salvar": 1
-  },
-  "panel/screens/clinic/KnowledgeScreen.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/OnlineAgendaCard.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/PresenceAskCard.tsx": {
-    "aviso": 2
-  },
-  "panel/screens/clinic/ProfessionalQuickStart.tsx": {
-    "salvar": 1
-  },
-  "panel/screens/clinic/ResourceExtras.tsx": {
-    "salvar": 1,
-    "vazio": 1
-  },
-  "panel/screens/clinic/ResourceLifecycleDialogs.tsx": {
-    "salvar": 1
-  },
-  "panel/screens/clinic/ResourcesScreen.tsx": {
-    "salvar": 1,
-    "vazio": 1
-  },
-  "panel/screens/clinic/ServiceQuickStart.tsx": {
-    "salvar": 1
-  },
-  "panel/screens/clinic/ServiceWords.tsx": {
-    "aviso": 1,
-    "vazio": 1
-  },
-  "panel/screens/clinic/ServicesScreen.tsx": {
-    "salvar": 1,
-    "vazio": 1
-  },
-  "panel/screens/clinic/UnmatchedTermsCard.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/UnsavedChangesDialog.tsx": {
-    "salvar": 1
-  },
-  "panel/screens/clinic/identity/IdentidadeScreen.tsx": {
-    "salvar": 1
-  },
-  "panel/screens/clinic/pix/RecebimentoScreen.tsx": {
-    "salvar": 3
-  },
-  "panel/screens/clinic/whatsapp/WhatsappDevSyncAction.tsx": {
-    "aviso": 1
-  },
-  "panel/screens/clinic/whatsapp/WhatsappScreen.tsx": {
-    "aviso": 5
   },
   "panel/screens/inbox/ContactAgendaSheet.tsx": {
     "aviso": 1
@@ -112,8 +10,5 @@
   },
   "panel/screens/inbox/InboxThread.tsx": {
     "aviso": 3
-  },
-  "panel/support/SupportRequestsPanel.tsx": {
-    "salvar": 1
   }
 }

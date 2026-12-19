@@ -1,7 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMediaQuery } from '../../ui/useMediaQuery'
-import { MEDIA } from '../../ui/breakpoints'
-import { ShellSlot } from '../../shell/ShellSlot'
 import { Button, Input, Label, Text, TextArea, TextField } from 'react-aria-components'
 import { PanelApiError, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
@@ -16,7 +13,9 @@ import {
   formatPolicyConflictMessage,
 } from '../../../../clinic/ai/policy-conflict'
 import { useChannelName } from '../../tenant/TenantContext'
+import { Banner } from '../../states/Banner'
 import { Switch } from '../../../ui/Switch'
+import { DraftSaveBar } from './DraftSaveBar'
 
 /**
  * Opt-in de IA por clínica (política de privacidade §6). Default desligado.
@@ -101,9 +100,9 @@ export function AiAssistCard({
         </p>
       </details>
       {error ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
+        <Banner tone="error" plain>
           {error}
-        </p>
+        </Banner>
       ) : null}
     </section>
   )
@@ -140,7 +139,6 @@ export function AiProfileCard({
     gbUrl: initialGoogleBusinessUrl ?? '',
     policy: initialReschedulePolicy ?? '',
   })
-  const wide = useMediaQuery(MEDIA.desktop)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   // Com os dois campos preenchidos, o cartão abre como resumo (uma linha por campo).
@@ -228,39 +226,19 @@ export function AiProfileCard({
 
   const saveLabel = 'Salvar localização e regras'
   const policyPreview = joinPolicyParts(signalText ?? '', policy)
-  const saveDisabled = busy || !dirty || saveBlocked
+  const changes = (gbUrl !== baseline.gbUrl ? 1 : 0) + (policy !== baseline.policy ? 1 : 0)
 
-  const actions = wide ? (
-    // DEC-183: no desktop, «Salvar» e «Descartar» ficam no cabeçalho, sempre à vista.
-    <ShellSlot>
-      <div className="clinic-bar-ctx">
-        {dirty ? (
-          <span className="clinic-bar-pill clinic-bar-pill--warn" role="status">
-            Alterações por salvar
-          </span>
-        ) : null}
-        <span className="clinic-bar-action clinic-bar-action--row">
-          <Button className="panel-btn panel-btn-ghost" onPress={discard} isDisabled={busy || !dirty}>
-            Descartar
-          </Button>
-          <Button
-            className="panel-btn panel-btn-primary"
-            onPress={() => void save()}
-            isDisabled={saveDisabled}
-          >
-            {busy ? 'Salvando…' : saveLabel}
-          </Button>
-        </span>
-      </div>
-    </ShellSlot>
-  ) : (
-    <Button
-      className="panel-btn panel-btn-secondary"
-      onPress={() => void save()}
-      isDisabled={saveDisabled}
-    >
-      {busy ? 'Salvando…' : saveLabel}
-    </Button>
+  // DEC-377 (Paulo, 18/12/2026; revê a DEC-183 só no lugar do «Salvar»): em todas as larguras o
+  // «Salvar» vive na barra fixa, que só aparece com mudanças por salvar; «Descartar» repõe o salvo.
+  const actions = (
+    <DraftSaveBar
+      count={changes}
+      saving={busy}
+      canSave={!saveBlocked}
+      saveLabel={saveLabel}
+      onDiscard={discard}
+      onSave={() => void save()}
+    />
   )
 
   if (!editing && !dirty && baseline.gbUrl.trim() && baseline.policy.trim()) {
@@ -277,17 +255,23 @@ export function AiProfileCard({
           </Button>
         </div>
         {baselineConflict.blocksSave ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="status">
-            {formatPolicyConflictMessage(baselineConflict)}{' '}
-            <Button
-              className="panel-btn panel-btn-ghost"
-              onPress={() =>
-                navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'recebimento' })
-              }
-            >
-              Abrir Recebimento
-            </Button>
-          </p>
+          <Banner
+            tone="warn"
+            inline
+            role="status"
+            action={
+              <Button
+                className="panel-btn panel-btn-ghost"
+                onPress={() =>
+                  navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'recebimento' })
+                }
+              >
+                Abrir Recebimento
+              </Button>
+            }
+          >
+            <p>{formatPolicyConflictMessage(baselineConflict)}</p>
+          </Banner>
         ) : null}
         <dl className="kn-summary">
           <div>
@@ -304,102 +288,110 @@ export function AiProfileCard({
   }
 
   return (
-    <section className="panel-card" aria-labelledby="ai-profile-facts-t">
-      <h2 id="ai-profile-facts-t" className="panel-title-md">
-        Sobre a clínica
-      </h2>
-      <TextField
-        className="clinic-field"
-        isInvalid={gbError != null}
-        value={gbUrl}
-        onChange={(v) => {
-          setGbUrl(v)
-          if (gbError) setGbError(null)
-        }}
-      >
-        <Label>Localização: link da localização Google</Label>
-        <Input
-          type="url"
-          inputMode="url"
-          placeholder="https://maps.app.goo.gl/…"
-          maxLength={GOOGLE_BUSINESS_URL_MAX_LENGTH}
-        />
-        <Text slot="description" className="panel-muted-sm">
-          Cole o link da localização no Google Maps (preferível o curto maps.app.goo.gl). Enviado
-          quando o cliente pede o local, na confirmação do chat e na página do cliente («Como
-          chegar»).
-        </Text>
-        {gbError ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="alert">
-            {gbError}
-          </p>
-        ) : null}
-      </TextField>
-      {showPolicyField ? (
-        <TextField className="clinic-field">
-          <Label>Regras gerais de remarcação e cancelamento</Label>
-          <TextArea
-            value={policy}
-            onChange={(e) => setPolicy(e.target.value)}
-            rows={3}
-            maxLength={GENERAL_POLICY_MAX_CHARS}
-            placeholder={
-              signalOn
-                ? 'Ex.: Atrasos acima de 15 minutos podem perder o horário.'
-                : 'Ex.: Avise com 24 h de antecedência. Atrasos acima de 15 minutos podem perder o horário.'
-            }
+    <>
+      <section className="panel-card" aria-labelledby="ai-profile-facts-t">
+        <h2 id="ai-profile-facts-t" className="panel-title-md">
+          Sobre a clínica
+        </h2>
+        <TextField
+          className="clinic-field"
+          isInvalid={gbError != null}
+          value={gbUrl}
+          onChange={(v) => {
+            setGbUrl(v)
+            if (gbError) setGbError(null)
+          }}
+        >
+          <Label>Localização: link da localização Google</Label>
+          <Input
+            type="url"
+            inputMode="url"
+            placeholder="https://maps.app.goo.gl/…"
+            maxLength={GOOGLE_BUSINESS_URL_MAX_LENGTH}
           />
           <Text slot="description" className="panel-muted-sm">
-            {signalOn
-              ? 'Atrasos e faltas. Prazos de cancelar/remarcar, valor, crédito e «não devolve» ficam só em Recebimento do sinal.'
-              : 'Aviso prévio, atrasos, faltas.'}{' '}
-            {policy.length}/{GENERAL_POLICY_MAX_CHARS}
+            Cole o link da localização no Google Maps (preferível o curto maps.app.goo.gl). Enviado
+            quando o cliente pede o local, na confirmação do chat e na página do cliente («Como
+            chegar»).
           </Text>
+          {gbError ? (
+            <Banner tone="error" plain>
+              {gbError}
+            </Banner>
+          ) : null}
         </TextField>
-      ) : (
-        <div className="clinic-field">
-          <Button className="panel-btn panel-btn-secondary" onPress={() => setPolicyOpen(true)}>
-            Adicionar regras de atraso e falta
-          </Button>
-          <p className="panel-muted-sm">
-            Opcional. Prazos de cancelar/remarcar e regras de dinheiro ficam em Recebimento do sinal.
-          </p>
-        </div>
-      )}
-      {conflictMessage ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
-          {conflictMessage}{' '}
-          <Button
-            className="panel-btn panel-btn-ghost"
-            onPress={() =>
-              navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'recebimento' })
+        {showPolicyField ? (
+          <TextField className="clinic-field">
+            <Label>Regras gerais de remarcação e cancelamento</Label>
+            <TextArea
+              value={policy}
+              onChange={(e) => setPolicy(e.target.value)}
+              rows={3}
+              maxLength={GENERAL_POLICY_MAX_CHARS}
+              placeholder={
+                signalOn
+                  ? 'Ex.: Atrasos acima de 15 minutos podem perder o horário.'
+                  : 'Ex.: Avise com 24 h de antecedência. Atrasos acima de 15 minutos podem perder o horário.'
+              }
+            />
+            <Text slot="description" className="panel-muted-sm">
+              {signalOn
+                ? 'Atrasos e faltas. Prazos de cancelar/remarcar, valor, crédito e «não devolve» ficam só em Recebimento do sinal.'
+                : 'Aviso prévio, atrasos, faltas.'}{' '}
+              {policy.length}/{GENERAL_POLICY_MAX_CHARS}
+            </Text>
+          </TextField>
+        ) : (
+          <div className="clinic-field">
+            <Button className="panel-btn panel-btn-secondary" onPress={() => setPolicyOpen(true)}>
+              Adicionar regras de atraso e falta
+            </Button>
+            <p className="panel-muted-sm">
+              Opcional. Prazos de cancelar/remarcar e regras de dinheiro ficam em Recebimento do sinal.
+            </p>
+          </div>
+        )}
+        {conflictMessage ? (
+          <Banner
+            tone="warn"
+            inline
+            role="alert"
+            action={
+              <Button
+                className="panel-btn panel-btn-ghost"
+                onPress={() =>
+                  navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'recebimento' })
+                }
+              >
+                Abrir Recebimento
+              </Button>
             }
           >
-            Abrir Recebimento
-          </Button>
-        </p>
-      ) : null}
-      <section className="kn-preview" aria-labelledby="policy-prev-t">
-        <h3 id="policy-prev-t" className="kn-sub">
-          Como o cliente recebe «Remarcar e cancelar»
-        </h3>
-        <div className="kn-preview-pane">
-          <p className="kn-bubble kn-bubble--out">
-            {policyPreview || 'Sem regras cadastradas: a pergunta passa para a equipe.'}
+            <p>{conflictMessage}</p>
+          </Banner>
+        ) : null}
+        <section className="kn-preview" aria-labelledby="policy-prev-t">
+          <h3 id="policy-prev-t" className="kn-sub">
+            Como o cliente recebe «Remarcar e cancelar»
+          </h3>
+          <div className="kn-preview-pane">
+            <p className="kn-bubble kn-bubble--out">
+              {policyPreview || 'Sem regras cadastradas: a pergunta passa para a equipe.'}
+            </p>
+            <span className="kn-preview-note">
+              {signalText
+                ? 'A parte do sinal vem do Recebimento e se edita lá. Regras gerais de atraso/falta vêm a seguir, sem repetir estes prazos.'
+                : 'Sem sinal ligado, só saem as regras gerais.'}
+            </span>
+          </div>
+        </section>
+        {note ? (
+          <p className="clinic-footnote" role="status">
+            {note}
           </p>
-          <span className="kn-preview-note">
-            {signalText
-              ? 'A parte do sinal vem do Recebimento e se edita lá. Regras gerais de atraso/falta vêm a seguir, sem repetir estes prazos.'
-              : 'Sem sinal ligado, só saem as regras gerais.'}
-          </span>
-        </div>
+        ) : null}
       </section>
       {actions}
-      {note ? (
-        <p className="clinic-footnote" role="status">
-          {note}
-        </p>
-      ) : null}
-    </section>
+    </>
   )
 }

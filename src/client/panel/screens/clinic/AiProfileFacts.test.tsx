@@ -28,6 +28,11 @@ describe('Sobre a clínica — regras gerais', () => {
     await waitFor(() => expect(preview.textContent).toContain('Sinal de R$ 50,00'))
     expect(preview.textContent).toContain('Regras gerais da clínica:')
     expect(preview.textContent).toContain('Atrasos acima de 15 minutos')
+    // DEC-377: o «Salvar» só aparece, na barra fixa, com mudanças por salvar; o nome continua claro.
+    expect(screen.queryByRole('button', { name: 'Salvar localização e regras' })).toBeNull()
+    fireEvent.change(screen.getByRole('textbox', { name: /Regras gerais/ }), {
+      target: { value: 'Atrasos acima de 10 minutos perdem o horário.' },
+    })
     expect(screen.getByRole('button', { name: 'Salvar localização e regras' })).toBeTruthy()
   })
 

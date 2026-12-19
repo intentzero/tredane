@@ -48,7 +48,7 @@ import { priceVisit } from '../../../../clinic/catalog/combo'
 import { ReservarBlocoSheet } from '../holds/ReservarBlocoSheet'
 import { InboxRealtimeProvider, isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ListSkeleton } from '../../states/ListSkeleton'
-import { ErrorState } from '../../states/StatusScreens'
+import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import { friendlyError } from '../../copy/errors'
 import { useVisiblePolling } from '../../ui/useVisiblePolling'
 import {
@@ -99,6 +99,7 @@ import './agendar.css'
 import { InlineLoading } from '../../states/InlineLoading'
 import { useChannelName } from '../../tenant/TenantContext'
 import { midSentence } from '../../../ui/midSentence'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   tenantId: string
@@ -955,10 +956,12 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       <div className="agd" data-screen="m04-agendar">
         <StepTop row={null} onBack={back} backLabel="Fechar Agendar" closeIcon />
         <div className="panel-scroll">
-          <p className="clinic-banner" role="status">
-            A agenda desta clínica ainda não foi configurada. O responsável precisa de serviços,
-            profissionais, salas e expediente antes de marcar horários.
-          </p>
+          <Banner tone="warn" inline role="status">
+            <p>
+              A agenda desta clínica ainda não foi configurada. O responsável precisa de serviços,
+              profissionais, salas e expediente antes de marcar horários.
+            </p>
+          </Banner>
         </div>
       </div>
     )
@@ -1221,10 +1224,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         </h2>
         {loadingSlots && options.length === 0 ? <InlineLoading label="Carregando horários…" /> : null}
         {availability && availability.date === date && options.length === 0 && !loadingSlots && !waitingAutoDay ? (
-          <div className="agd-empty" role="status">
-            <Clock aria-hidden size={22} strokeWidth={2} />
-            <p>{emptyText}</p>
-          </div>
+          <EmptyState compact description={emptyText} />
         ) : null}
         {options.length > 0 ? (
           <div key={date} className="agd-times" data-day-entry={daysEntered || undefined}>

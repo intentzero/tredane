@@ -25,6 +25,7 @@ import {
 import { navigatePanel } from '../routes'
 import { isSoundEnabled, playMessageSound, setSoundEnabled } from '../sound'
 import { useChannelName } from '../tenant/TenantContext'
+import { Banner } from '../states/Banner'
 
 type Props = {
   tenantId: string
@@ -236,16 +237,13 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
 
       <div className="panel-avisos-body">
         {deviceState ? (
-          <p
-            className={
-              deviceState === 'active'
-                ? 'panel-card panel-ok-text'
-                : 'panel-card panel-warn-text'
-            }
-            data-testid="avisos-device-state"
+          <Banner
+            tone={deviceState === 'active' ? 'ok' : 'warn'}
+            inline
+            testId="avisos-device-state"
           >
-            {DEVICE_PUSH_STATE_TEXT[deviceState]}
-          </p>
+            <p>{DEVICE_PUSH_STATE_TEXT[deviceState]}</p>
+          </Banner>
         ) : null}
 
         <section className="panel-card" aria-labelledby="inst-t">
@@ -257,7 +255,9 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
             navegador também oferece instalar.
           </p>
           {installed ? (
-            <p className="panel-ok-text">App já aberto a partir da tela inicial.</p>
+            <Banner tone="ok" plain>
+              App já aberto a partir da tela inicial.
+            </Banner>
           ) : platform === 'ios' ? (
             <ol className="panel-avisos-steps">
               <li>
@@ -375,7 +375,9 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
 
         {active ? (
           <div className="panel-avisos-android">
-            <p className="panel-ok-text">Avisos ativos neste aparelho</p>
+            <Banner tone="ok" plain>
+              Avisos ativos neste aparelho
+            </Banner>
             <Button
               className="panel-btn-secondary"
               onPress={() => void onTest()}
@@ -387,14 +389,13 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
         ) : null}
 
         {status.phase !== 'idle' && status.phase !== 'working' ? (
-          <p
-            className={
-              status.phase === 'ok' ? 'panel-ok-text' : 'panel-warn-text'
-            }
+          <Banner
+            tone={status.phase === 'ok' ? 'ok' : status.phase === 'error' ? 'error' : 'warn'}
+            plain
             role="status"
           >
             {status.message}
-          </p>
+          </Banner>
         ) : null}
       </div>
 

@@ -8,6 +8,7 @@ import type { AgendaAppointmentItem, PanelApi } from '../../api'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { civilDateInZone } from '../agenda/format'
 import { dayAndTime } from './inicioModel'
+import { EmptyState } from '../../states/StatusScreens'
 
 type State = { phase: 'loading' } | { phase: 'ready'; rows: AgendaAppointmentItem[] } | { phase: 'error' }
 
@@ -65,7 +66,7 @@ export function NoShowList({
         </p>
       ) : null}
       {state.phase === 'ready' && state.rows.length === 0 ? (
-        <p className="inicio-figure-sub">Nenhuma falta registrada nos últimos 7 dias.</p>
+        <EmptyState compact description="Nenhuma falta registrada nos últimos 7 dias." />
       ) : null}
       {state.phase === 'ready' && state.rows.length > 0 ? (
         <ul className="inicio-noshows-list">

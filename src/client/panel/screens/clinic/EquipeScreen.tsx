@@ -35,7 +35,7 @@ import { Badge } from '../../states/Badge'
 import { Banner } from '../../states/Banner'
 import { ClinicSkeleton } from './ClinicSkeleton'
 import { ClinicPageHeader } from './ClinicPageHeader'
-import { ErrorState } from '../../states/StatusScreens'
+import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import { ClinicSheet } from './ClinicSheet'
 import { SupportRequestsPanel } from '../../support/SupportRequestsPanel'
 import { useMediaQuery } from '../../ui/useMediaQuery'
@@ -517,7 +517,7 @@ function EquipeScreenInner({
               Membros · {memberCount}
             </h3>
             {members.length === 0 ? (
-              <p className="panel-subtitle">Nenhum membro ativo nesta clínica.</p>
+              <EmptyState compact description="Nenhum membro ativo nesta clínica." />
             ) : (
               <ul className="equipe-list">
                 {members.map((m) => {
@@ -571,7 +571,7 @@ function EquipeScreenInner({
               Convites pendentes{inviteCount > 0 ? ` · ${inviteCount}` : ''}
             </h3>
             {invitations.length === 0 ? (
-              <p className="panel-subtitle">Nenhum convite pendente.</p>
+              <EmptyState compact description="Nenhum convite pendente." />
             ) : (
               <div className="equipe-invite-box">
                 <ul className="equipe-invite-list">

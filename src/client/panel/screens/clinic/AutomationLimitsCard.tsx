@@ -3,7 +3,9 @@ import { ClinicSkeletonLines } from './ClinicSkeleton'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import { PanelApiError, type AbuseLimitsDto, type PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
+import { Banner } from '../../states/Banner'
 import { Switch } from '../../../ui/Switch'
+import { DraftSaveBar } from './DraftSaveBar'
 
 type Props = {
   tenantId: string
@@ -58,7 +60,7 @@ const FIELDS: LimitField[] = [
 export function AutomationLimitsCard({ tenantId, api, generation }: Props) {
   const [view, setView] = useState<AbuseLimitsDto | null>(null)
   const [enabled, setEnabled] = useState(false)
-    const [limits, setLimits] = useState<AbuseLimitsDto['limits'] | null>(null)
+  const [limits, setLimits] = useState<AbuseLimitsDto['limits'] | null>(null)
   const [showNumbers, setShowNumbers] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -119,7 +121,8 @@ export function AutomationLimitsCard({ tenantId, api, generation }: Props) {
       )
       setView(next)
       setEnabled(next.enabled)
-      setLimits({ ...next.limits })
+      // O interruptor grava na hora e não leva o rascunho dos números: ele continua na barra.
+      if (patch.limits || patch.resetToDefaults) setLimits({ ...next.limits })
       setNote(
         patch.resetToDefaults
           ? 'Números restaurados aos padrões confirmados.'
@@ -148,103 +151,110 @@ export function AutomationLimitsCard({ tenantId, api, generation }: Props) {
     return null
   }
 
+  const saved = view.limits
+  const changes = FIELDS.filter((f) => limits[f.key] !== saved[f.key]).length
+
   const ceiling = (key: keyof AbuseLimitsDto['limits']) =>
     Math.min(view.caps[key] ?? 1, view.platformCeilings[key] ?? 1)
 
   return (
-    <section className="panel-card" aria-labelledby="abuse-limits-t">
-      <h2 id="abuse-limits-t" className="panel-title-md">
-        Limitar excessos
-      </h2>
-      <p className="panel-muted-sm">
-        Trava quem tenta conversar ou marcar em excesso. Não afeta o que a equipe faz à mão nem
-        desmarca nada.
-      </p>
+    <>
+      <section className="panel-card" aria-labelledby="abuse-limits-t">
+        <h2 id="abuse-limits-t" className="panel-title-md">
+          Limitar excessos
+        </h2>
+        <p className="panel-muted-sm">
+          Trava quem tenta conversar ou marcar em excesso. Não afeta o que a equipe faz à mão nem
+          desmarca nada.
+        </p>
 
-      <Switch
-        className="panel-switch-row"
-        trackAt="end"
-        isSelected={enabled}
-        isDisabled={busy}
-        onChange={(next) => {
-          setEnabled(next)
-          void save({ enabled: next })
-        }}
-        aria-label="Limitar excessos"
-      >
-        <span>
-          <span className="panel-switch-label">Limitar excessos</span>
-          <span className="panel-muted-sm">
-            Recomendado ligado. Desligado, a clínica fica sem teto próprio (a plataforma mantém o seu).
+        <Switch
+          className="panel-switch-row"
+          trackAt="end"
+          isSelected={enabled}
+          isDisabled={busy}
+          onChange={(next) => {
+            setEnabled(next)
+            void save({ enabled: next })
+          }}
+          aria-label="Limitar excessos"
+        >
+          <span>
+            <span className="panel-switch-label">Limitar excessos</span>
+            <span className="panel-muted-sm">
+              Recomendado ligado. Desligado, a clínica fica sem teto próprio (a plataforma mantém o seu).
+            </span>
           </span>
-        </span>
-      </Switch>
+        </Switch>
 
-      <Button
-        className="panel-btn-ghost"
-        aria-expanded={showNumbers}
-        aria-controls="abuse-numbers"
-        onPress={() => setShowNumbers((v) => !v)}
-      >
-        {showNumbers ? 'Ocultar os números' : `Personalizar os ${FIELDS.length} limites`}
-      </Button>
-
-      {showNumbers ? (
-        <div id="abuse-numbers">
-      <div className="clinic-stack" style={{ gap: 12, marginTop: 12 }}>
-        {FIELDS.map((f) => (
-          <TextField key={f.key} className="clinic-field">
-            <Label>{f.label}</Label>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={ceiling(f.key)}
-              value={String(limits[f.key])}
-              disabled={busy}
-              onChange={(e) => {
-                const n = Number(e.target.value)
-                setLimits((prev) => (prev ? { ...prev, [f.key]: n } : prev))
-              }}
-              aria-describedby={`abuse-hint-${f.key}`}
-            />
-            <p id={`abuse-hint-${f.key}`} className="panel-muted-sm">
-              {f.hint} Máximo: {ceiling(f.key)}.
-            </p>
-          </TextField>
-        ))}
-      </div>
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
         <Button
-          className="panel-btn panel-btn-secondary"
-          isDisabled={busy}
-          onPress={() => void save({ limits: limits ?? undefined })}
+          className="panel-btn-ghost"
+          aria-expanded={showNumbers}
+          aria-controls="abuse-numbers"
+          onPress={() => setShowNumbers((v) => !v)}
         >
-          {busy ? 'Salvando…' : 'Salvar números'}
+          {showNumbers ? 'Ocultar os números' : `Personalizar os ${FIELDS.length} limites`}
         </Button>
-        <Button
-          className="panel-btn panel-btn-secondary"
-          isDisabled={busy}
-          onPress={() => void save({ resetToDefaults: true })}
-        >
-          Restaurar padrões
-        </Button>
-      </div>
 
+        {showNumbers ? (
+          <div id="abuse-numbers">
+        <div className="clinic-stack" style={{ gap: 12, marginTop: 12 }}>
+          {FIELDS.map((f) => (
+            <TextField key={f.key} className="clinic-field">
+              <Label>{f.label}</Label>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={ceiling(f.key)}
+                value={String(limits[f.key])}
+                disabled={busy}
+                onChange={(e) => {
+                  const n = Number(e.target.value)
+                  setLimits((prev) => (prev ? { ...prev, [f.key]: n } : prev))
+                }}
+                aria-describedby={`abuse-hint-${f.key}`}
+              />
+              <p id={`abuse-hint-${f.key}`} className="panel-muted-sm">
+                {f.hint} Máximo: {ceiling(f.key)}.
+              </p>
+            </TextField>
+          ))}
         </div>
-      ) : null}
 
-      {note ? (
-        <p className="clinic-footnote" role="status">
-          {note}
-        </p>
-      ) : null}
-      {error ? (
-        <p className="clinic-footnote clinic-footnote-warn" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </section>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          <Button
+            className="panel-btn panel-btn-secondary"
+            isDisabled={busy}
+            onPress={() => void save({ resetToDefaults: true })}
+          >
+            Restaurar padrões
+          </Button>
+        </div>
+
+          </div>
+        ) : null}
+
+        {note ? (
+          <p className="clinic-footnote" role="status">
+            {note}
+          </p>
+        ) : null}
+        {error ? (
+          <Banner tone="error" plain>
+            {error}
+          </Banner>
+        ) : null}
+      </section>
+      {/* DEC-377 (Paulo, 18/12/2026; revê a DEC-183 só no lugar do «Salvar»): os números salvam
+          pela barra fixa, que só aparece com mudanças; «Descartar» volta aos salvos. */}
+      <DraftSaveBar
+        count={changes}
+        saving={busy}
+        saveLabel="Salvar números"
+        onDiscard={() => setLimits({ ...saved })}
+        onSave={() => void save({ limits })}
+      />
+    </>
   )
 }

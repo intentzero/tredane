@@ -4,6 +4,8 @@ import { friendlyError } from '../../copy/errors'
 import { getClinicTimezone } from '../../clinicTimezone'
 import { formatShortDate, relativeDayWord } from '../../format/dates'
 import { midSentence } from '../../../ui/midSentence'
+import { EmptyState } from '../../states/StatusScreens'
+import { Banner } from '../../states/Banner'
 
 const CHOICE_LABEL = { easy: 'Fácil', medium: 'Mais ou menos', hard: 'Difícil' } as const
 const PURPOSE_LABEL = { book: 'Marcar', reschedule: 'Remarcar', cancel: 'Cancelar' } as const
@@ -80,9 +82,9 @@ export function ClientFeedbackScreen({
 
   if (!value) {
     return error ? (
-      <p className="clinic-footnote clinic-footnote-warn" role="alert">
+      <Banner tone="error" plain>
         {error}
-      </p>
+      </Banner>
     ) : null
   }
 
@@ -112,9 +114,9 @@ export function ClientFeedbackScreen({
           />
         </label>
         {error ? (
-          <p className="clinic-footnote clinic-footnote-warn" role="alert">
+          <Banner tone="error" plain>
             {error}
-          </p>
+          </Banner>
         ) : null}
       </section>
 
@@ -146,7 +148,7 @@ export function ClientFeedbackScreen({
           Comentários
         </h2>
         {value.comments.length === 0 ? (
-          <p className="panel-muted-sm">Ainda não há comentários.</p>
+          <EmptyState compact description="Ainda não há comentários." />
         ) : (
           <ul className="cf-comments">
             {value.comments.map((c) => (

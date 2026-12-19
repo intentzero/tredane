@@ -669,9 +669,10 @@ export function CompromissoScreen({
           </div>
         ) : null}
 
+        {/* DEC-281 (Paulo, 18/12/2026): «Histórico» é o bloco da cliente (AppointmentHistory); aqui são as alterações deste horário. */}
         {detail.events.length > 0 ? (
           <h2 className="panel-legend" style={{ padding: '0 16px' }}>
-            Histórico
+            Alterações deste horário
           </h2>
         ) : null}
         <ul className="acomp-history">

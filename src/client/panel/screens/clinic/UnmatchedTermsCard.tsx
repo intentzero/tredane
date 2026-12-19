@@ -3,6 +3,7 @@ import { Button } from 'react-aria-components'
 import type { ClinicService, PanelApi, UnmatchedTermSuggestion } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { PanelSelect } from '../../ui/PanelSelect'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   tenantId: string
@@ -139,9 +140,9 @@ export function UnmatchedTermsCard({ tenantId, api, generation, services, onSave
                 </Button>
               </div>
               {error?.id === item.id ? (
-                <p className="clinic-footnote clinic-footnote-warn" role="alert">
+                <Banner tone="error" plain>
                   {error.text}
-                </p>
+                </Banner>
               ) : null}
             </li>
           )

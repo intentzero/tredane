@@ -27,6 +27,7 @@ import {
   type WeekDraft,
 } from './clinicHours'
 import { DayEditor } from './DayEditor'
+import { DraftSaveBar } from './DraftSaveBar'
 import { HoursQuickSetup } from './HoursQuickSetup'
 import { afterClinicHoursSaved, setupNextLabel, setupTarget } from './setupSteps'
 import { coverageNote, hoursCoverage } from './hoursCoverage'
@@ -40,6 +41,7 @@ import { UndoToast, useToast } from '../../states/UndoToast'
 import { SetupTop } from './SetupTop'
 import { Banner } from '../../states/Banner'
 import { midSentence } from '../../../ui/midSentence'
+import { EmptyState } from '../../states/StatusScreens'
 
 type Props = {
   tenantId: string
@@ -395,7 +397,9 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
           Dias em que a clínica fecha, alguém da equipe não atende ou o horário é diferente.
         </p>
         <ul className="clinic-rows">
-          {rows.length === 0 ? <li className="clinic-empty">Nada marcado daqui para a frente.</li> : null}
+          {rows.length === 0 ? (
+            <EmptyState compact as="li" description="Nada marcado daqui para a frente." />
+          ) : null}
           {rows.map((r) =>
             r.kind === 'date' ? (
               <li key={r.entry.key} className="clinic-row">
@@ -527,25 +531,20 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
         </p>
       ) : null}
 
-      {dirty ? (
-        <>
-          <div className="hours-savebar" role="region" aria-label="Alterações no horário">
-            <p>
-              <strong>{changedLabel}, ainda não salvo.</strong>
-              {followers.length > 0 ? ` Muda também a agenda de ${followers.map((p) => p.name).join(' e ')}.` : ''}
-            </p>
-            <div className="clinic-footer-actions">
-              <Button className="panel-btn panel-btn-ghost" isDisabled={saving} onPress={() => setDraft(baseline)}>
-                Descartar
-              </Button>
-              <Button className="panel-btn panel-btn-primary" isDisabled={saving} onPress={() => void saveHours()}>
-                {saving ? 'Salvando…' : 'Salvar horário'}
-              </Button>
-            </div>
-          </div>
-          <div className="panel-sticky-clearance" aria-hidden="true" />
-        </>
-      ) : null}
+      <DraftSaveBar
+        count={changed.length}
+        regionLabel="Alterações no horário"
+        message={
+          <>
+            <strong>{changedLabel}, ainda não salvo.</strong>
+            {followers.length > 0 ? ` Muda também a agenda de ${followers.map((p) => p.name).join(' e ')}.` : ''}
+          </>
+        }
+        saving={saving}
+        saveLabel="Salvar horário"
+        onDiscard={() => setDraft(baseline)}
+        onSave={() => void saveHours()}
+      />
 
       <ClinicSheet
         isOpen={editingDay !== null}
