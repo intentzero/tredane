@@ -42,6 +42,7 @@ import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useChannelName } from '../../tenant/TenantContext'
+import { midSentence } from '../../../ui/midSentence'
 
 type Props = {
   tenantId: string
@@ -380,10 +381,10 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
               <span className="acomp-m-stage-n">{closedTotal}</span>
             </h2>
           </div>
-          {windowLabel ? <p className="acomp-window">{windowLabel.toLowerCase()}</p> : null}
+          {windowLabel ? <p className="acomp-window">{midSentence(windowLabel)}</p> : null}
           {closedList.length === 0 ? (
             <EmptyState
-              title={windowLabel ? `Ninguém nos ${windowLabel.toLowerCase()}` : 'Ninguém nesta etapa agora'}
+              title={windowLabel ? `Ninguém nos ${midSentence(windowLabel)}` : 'Ninguém nesta etapa agora'}
               description="Os clientes aparecem aqui conforme o atendimento avança."
             />
           ) : (
@@ -457,7 +458,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) 
             {BOARD_CLOSED_STAGES.map((id) => (
               <button key={id} type="button" className="acomp-m-closed-row" onClick={() => setClosed(id)}>
                 <span className="acomp-m-closed-name">{STAGE_TAB_LABELS[id]}</span>
-                <span className="acomp-m-closed-window">{TERMINAL_WINDOW_LABEL[id]?.toLowerCase()}</span>
+                <span className="acomp-m-closed-window">{midSentence(TERMINAL_WINDOW_LABEL[id] ?? '')}</span>
                 <span className="acomp-m-stage-n">{stageCount(id)?.count ?? 0}</span>
                 <ChevronRight aria-hidden size={18} strokeWidth={2} />
               </button>

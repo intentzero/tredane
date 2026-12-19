@@ -86,7 +86,7 @@ export function DayHoursFields({ shape, onChange, who, layout = 'stack' }: Props
           />
           <Button
             className="hours-icon-btn"
-            aria-label={`Tirar a pausa${who ? ` de ${who.toLowerCase()}` : ''}`}
+            aria-label={`Tirar a pausa${who ? ` de ${who}` : ''}`}
             onPress={() => onChange({ ...shape, pause: null })}
           >
             <X aria-hidden size={18} strokeWidth={2} />
@@ -95,7 +95,7 @@ export function DayHoursFields({ shape, onChange, who, layout = 'stack' }: Props
       ) : (
         <Button
           className="hours-link-btn hours-fields-add-pause"
-          aria-label={`Pôr pausa${who ? ` em ${who.toLowerCase()}` : ''}`}
+          aria-label={`Pôr pausa${who ? ` em ${who}` : ''}`}
           onPress={() => {
             const fits = DEFAULT_PAUSE.start > shape.start && DEFAULT_PAUSE.end < shape.end
             const mid = Math.round((shape.start + shape.end) / 2 / 15) * 15

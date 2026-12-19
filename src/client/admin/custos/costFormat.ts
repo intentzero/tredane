@@ -3,6 +3,7 @@
  * preços em US$ por milhão de tokens, câmbio em reais por dólar, tributos como fração (0,0638 = 6,38 %).
  */
 import type { BillingCycle, CostMetric, ModelCostMetric, ModelPriceField, PlanId, PlatformCostMetric, PremiseLine } from '../api'
+import { midSentence } from '../../ui/midSentence'
 
 /** Fuso em que o mês e o dia de custo se contam (o mesmo do servidor). */
 export const COST_TIME_ZONE = 'America/Sao_Paulo'
@@ -279,7 +280,7 @@ export function monthLabel(month: string): string {
 
 /** «2026-12» → «dezembro». */
 export function monthName(month: string): string {
-  return monthLabel(month).split(' ')[0]!.toLowerCase()
+  return midSentence(monthLabel(month).split(' ')[0]!)
 }
 
 export function shiftMonth(month: string, delta: number): string {

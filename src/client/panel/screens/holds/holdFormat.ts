@@ -3,6 +3,7 @@
  * data civil + minuto no fuso da clínica para epoch, e os textos de WhatsApp.
  */
 import { formatShortDate, formatTime, formatWeekdayLong, minuteOfDay, zonedParts } from '../../format/dates'
+import { midSentence } from '../../../ui/midSentence'
 
 export type PeriodPreset = 'manha' | 'tarde' | 'outro'
 
@@ -89,7 +90,7 @@ export function shortDay(ms: number, timeZone: string): string {
 /** «terça, 3/11» (minúsculo, para o meio da frase da mensagem ao contato). */
 export function sentenceDay(ms: number, timeZone: string): string {
   const p = zonedParts(ms, timeZone)
-  return `${formatWeekdayLong(ms, timeZone).toLowerCase()}, ${p.day}/${p.month}`
+  return `${midSentence(formatWeekdayLong(ms, timeZone))}, ${p.day}/${p.month}`
 }
 
 export function firstName(name: string | null | undefined): string {

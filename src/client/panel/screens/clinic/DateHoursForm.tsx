@@ -15,6 +15,7 @@ import {
   type DayShape,
   type DayWindows,
 } from './clinicHours'
+import { midSentence } from '../../../ui/midSentence'
 
 type Scope = { id: string; label: string }
 
@@ -129,7 +130,7 @@ export function DateHoursForm({
       </label>
       <DayHoursFields shape={shape} onChange={(next) => setShape({ ...next, open: true })} />
       <p className="clinic-footnote">
-        Só {validDate ? `em ${dateShortLabel(date).toLowerCase()}` : 'neste dia'}; nas outras semanas vale o horário de
+        Só {validDate ? `em ${midSentence(dateShortLabel(date))}` : 'neste dia'}; nas outras semanas vale o horário de
         sempre.
         {isClinic && followers.length > 0 ? ` Muda também a agenda de ${followers.join(' e ')}.` : ''}
       </p>

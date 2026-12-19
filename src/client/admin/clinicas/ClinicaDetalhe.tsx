@@ -26,6 +26,7 @@ import { RequestSupportDialog } from '../suporte/RequestSupportDialog'
 import { useHealthOverview } from '../saude/useHealthOverview'
 import { MembrosTab } from './MembrosTab'
 import { EditTenantDialog, LifecycleDialog, type LifecycleKind } from './LifecycleDialogs'
+import { midSentence } from '../../ui/midSentence'
 
 type Load =
   | { phase: 'loading' }
@@ -162,7 +163,7 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
             <h1>{tenant.name}</h1>
             <Pill tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Pill>
             {problem && health ? (
-              <Pill tone={SITUATION_TONE[health.situation]}>Saúde: {SITUATION_LABEL[health.situation].toLowerCase()}</Pill>
+              <Pill tone={SITUATION_TONE[health.situation]}>Saúde: {midSentence(SITUATION_LABEL[health.situation])}</Pill>
             ) : null}
           </div>
           <span className="admin-muted admin-meta-row">

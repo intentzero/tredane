@@ -45,6 +45,7 @@ import { ClinicMark, DateTile, Waiting } from "./parts";
 import { BirthdayAsk, shouldAskBirthday } from "./SeusDados";
 import { PixDeadline } from "./PixDeadline";
 import { Boneco } from "../ui/Boneco";
+import { variantKindInSentence } from "../../clinic/catalog/variant-kind";
 
 type Step = "service" | "zones" | "time" | "review" | "done";
 
@@ -324,7 +325,7 @@ export function BookFlow({
   const titles: Record<Exclude<Step, "done">, string> = {
     service: "O que vai fazer?",
     zones: service?.variantKindPlural
-      ? `Quais ${service.variantKindPlural.toLowerCase()}?`
+      ? `Quais ${variantKindInSentence(service.variantKindPlural)}?`
       : "Quais opções?",
     time: "Quando prefere?",
     review: teamMode ? "Peça este horário" : "Confira e confirme",
@@ -814,7 +815,7 @@ function ZoneStep({
       <main className="cw-main cw-flush">
         <div className="cw-search-wrap">
           <SearchField
-            label={`Procurar ${(service.variantKind ?? "opção").toLowerCase()}`}
+            label={`Procurar ${variantKindInSentence(service.variantKind ?? "opção")}`}
             value={zoneQuery}
             onChange={setZoneQuery}
           />
@@ -911,10 +912,11 @@ function ZoneStep({
         <div role="status" className="cw-bar-sum">
           <strong>
             {selected.length}{" "}
-            {(selected.length === 1
-              ? (service.variantKind ?? "opção")
-              : (service.variantKindPlural ?? "opções")
-            ).toLowerCase()}{" "}
+            {variantKindInSentence(
+              selected.length === 1
+                ? (service.variantKind ?? "opção")
+                : (service.variantKindPlural ?? "opções"),
+            )}{" "}
             · {formatPrice(totals.priceCents)}
           </strong>
           <span className="cw-muted">

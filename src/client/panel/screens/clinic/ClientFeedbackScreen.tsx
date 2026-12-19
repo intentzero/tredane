@@ -3,6 +3,7 @@ import { PanelApiError, type ClinicClientFeedback, type PanelApi } from '../../a
 import { friendlyError } from '../../copy/errors'
 import { getClinicTimezone } from '../../clinicTimezone'
 import { formatShortDate, relativeDayWord } from '../../format/dates'
+import { midSentence } from '../../../ui/midSentence'
 import { EmptyState } from '../../states/StatusScreens'
 import { Banner } from '../../states/Banner'
 
@@ -13,7 +14,7 @@ const PURPOSE_LABEL = { book: 'Marcar', reschedule: 'Remarcar', cancel: 'Cancela
 function whenLabel(ms: number, nowMs: number): string {
   const timeZone = getClinicTimezone()
   const word = relativeDayWord(ms, timeZone, nowMs)
-  return word ? word.toLowerCase() : formatShortDate(ms, timeZone, nowMs)
+  return word ? midSentence(word) : formatShortDate(ms, timeZone, nowMs)
 }
 
 /** Resumo de uma linha para o índice do Assistente (DEC-252(9)). */

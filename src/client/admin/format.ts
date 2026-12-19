@@ -11,6 +11,7 @@ import type {
   SupportPerson,
   SupportState,
 } from './api'
+import { midSentence } from '../ui/midSentence'
 
 /** Estado mostrado ao operador. «Em configuração» não existe no D1: é ativa sem nenhuma owner ativa. */
 export type TenantDisplayState = 'active' | 'onboarding' | 'suspended' | 'pending_deletion'
@@ -562,7 +563,7 @@ export function whatsappTemplateReason(t: TemplateStateInput): { text: string; c
     const v = `v${t.version ?? 1}`
     const latest = { ...t, status: t.latestStatus ?? 'pending', sendVersion: null }
     const inner = whatsappTemplateReason(latest)
-    if (inner) return { text: `A ${v} não sai: ${inner.text.charAt(0).toLowerCase()}${inner.text.slice(1)}`, code: inner.code }
+    if (inner) return { text: `A ${v} não sai: ${midSentence(inner.text)}`, code: inner.code }
     if (latest.metaPresent) return { text: `A ${v} está em análise na Meta`, code: '—' }
     return { text: `A ${v} ainda não foi criada na Meta`, code: '—' }
   }

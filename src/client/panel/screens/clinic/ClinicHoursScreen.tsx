@@ -40,6 +40,7 @@ import { MEDIA } from '../../ui/breakpoints'
 import { UndoToast, useToast } from '../../states/UndoToast'
 import { SetupTop } from './SetupTop'
 import { Banner } from '../../states/Banner'
+import { midSentence } from '../../../ui/midSentence'
 import { EmptyState } from '../../states/StatusScreens'
 
 type Props = {
@@ -241,7 +242,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
       setBaseline(next)
       setEditingDay(null)
       const n = also.length
-      const what = `${dayLabel(day).toLowerCase()}${n === 0 ? '' : ` e mais ${n} ${n === 1 ? 'dia' : 'dias'}`}`
+      const what = `${midSentence(dayLabel(day))}${n === 0 ? '' : ` e mais ${n} ${n === 1 ? 'dia' : 'dias'}`}`
       notice.show(`Horário de ${what} salvo`, () => void restoreWeek(before))
       await onSaved()
     }, 'Não foi possível salvar o dia. O que você editou continua aqui.')
@@ -288,8 +289,8 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   const removingBlock = upcoming.find((b) => b.id === removing)
   const changedLabel =
     changed.length === 1
-      ? `Horário de ${dayLabel(changed[0]!).toLowerCase()} alterado`
-      : `Horário de ${changed.map((d) => SHORT[d]!.toLowerCase()).join(', ')} alterado`
+      ? `Horário de ${midSentence(dayLabel(changed[0]!))} alterado`
+      : `Horário de ${changed.map((d) => midSentence(SHORT[d]!)).join(', ')} alterado`
 
   return (
     <div className="clinic-stack clinic-form hours-screen">
