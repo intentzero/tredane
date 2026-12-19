@@ -177,7 +177,8 @@ async function assertAgendaSeeded(
   expect(freeCount).toBeGreaterThan(10)
   expect(built.agendaFacts!.upcomingAppointments).toHaveLength(1)
   const upcomingWhen = built.agendaFacts!.upcomingAppointments[0]!.when
-  expect(upcomingWhen).toMatch(/\d{1,2}:\d{2}/)
+  // Hora lida (DEC-379 (e)): «sexta 30/10 às 15h».
+  expect(upcomingWhen).toMatch(/às \d{1,2}h(\d{2})?$/)
   expect(upcomingWhen).toMatch(/\d{2}\/\d{2}/)
   const leakedSlotTimes = built.agendaFacts!.freeSlots.flatMap((d) => d.times)
   expect(leakedSlotTimes.length).toBeGreaterThan(10)
@@ -266,6 +267,7 @@ describe('M6b-2 gateway body (#490 / DEC-109 · 118 · 120)', () => {
         .filter((line) => !line.includes('Agora:') && !line.includes('Expediente:'))
         .join('\n')
       expect(scrubbed).not.toMatch(/\b\d{1,2}:\d{2}\b/)
+      expect(scrubbed).not.toMatch(/\b\d{1,2}h(\d{2})?\b/)
       expect(scrubbed).not.toContain(upcomingWhen)
       expect(scrubbed).not.toMatch(/\b30\/10\b/)
       for (const t of leakedSlotTimes) {

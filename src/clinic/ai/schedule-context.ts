@@ -13,7 +13,8 @@ import { listServices } from '../config/services'
 import { ensureClinicSettings } from '../config/settings'
 import { effectiveSignalPolicyParts, getPixSignalSettings, signalPolicyInForce } from '../pix/signal-settings'
 import type { ClinicDb } from '../store'
-import { clinicCivilDateFromUtc } from '../scheduling/timezone'
+import { spokenRange, spokenTimeAt } from '../scheduling/spoken-time'
+import { clinicCivilDateFromUtc, clinicMinuteOfDay } from '../scheduling/timezone'
 import { queryAvailability } from '../scheduling/query'
 import { clinicClosureLinesForAi, clinicWideClosureOnCivilDay, loadClinicOpening, type ClinicOpening } from './opening-source'
 import { addCivilDays } from './slot-offer'
@@ -33,12 +34,14 @@ function norm(s: string): string {
     .toLowerCase()
 }
 
+/** «HH:MM» dos horários livres: dado do validador local (DEC-118), nunca texto ao contato. */
 function hhmm(min: number): string {
   return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 }
 
 /**
- * Faixas do expediente sem unir o almoço. 09:00–12:00 e 13:00–18:00 ficam as duas.
+ * Faixas do expediente sem unir o almoço, com a hora lida (DEC-379 (e)): «segunda: 9h às 12h e
+ * 13h às 18h». Estas linhas vão ao contato (resposta do expediente) e ao modelo (facto do expediente).
  * Sobreposição no mesmo dia junta-se; um vão no meio permanece.
  */
 export function formatOpeningHours(
@@ -65,17 +68,22 @@ export function formatOpeningHours(
       if (last && span.start <= last.end) last.end = Math.max(last.end, span.end)
       else merged.push({ start: span.start, end: span.end })
     }
-    lines.push(`${name}: ${merged.map((h) => `${hhmm(h.start)}–${hhmm(h.end)}`).join(' e ')}`)
+    lines.push(`${name}: ${merged.map((h) => spokenRange(h.start, h.end)).join(' e ')}`)
   }
   return lines
 }
 
-/** Horas de uma data («09:00–12:00 e 13:00–18:00» ou «fechado»), pelas janelas dessa data. */
+/** Horas de uma data («9h às 12h e 13h às 18h» ou «fechado»), pelas janelas dessa data. */
 export function formatOpeningHoursOn(
   windows: readonly { startMinute: number; endMinute: number }[],
 ): string {
   const line = formatOpeningHours(windows.map((w) => ({ ...w, dayOfWeek: 1 })))[0]!
   return line.slice(line.indexOf(':') + 1).trim()
+}
+
+/** As horas de `formatOpeningHoursOn` dentro de uma frase: «das 9h às 12h e das 13h às 18h». */
+export function openingHoursInSentence(hours: string): string {
+  return `das ${hours.split(' e ').join(' e das ')}`
 }
 
 /** Data dos próximos dias com horas diferentes das da sua semana (DEC-369 (c)). */
@@ -108,15 +116,6 @@ export function upcomingSpecialHours(
 export function specialDayLabel(date: string): string {
   const [, m, d] = date.split('-')
   return `${WEEKDAYS[weekdayOf(date)]}, ${d}/${m}`
-}
-
-export function formatClinicTime(timeZone: string, utcMs: number): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(utcMs))
 }
 
 function addDays(date: string, n: number): string {
@@ -200,16 +199,15 @@ export async function buildClinicAiContext(
   const today = clinicCivilDateFromUtc(tz, now)
   const agendaMode = opts.agendaMode ?? 'full'
 
-  const nowLabel = new Intl.DateTimeFormat('pt-BR', {
+  // «sexta-feira, 19/12/2026, 14h05»: o facto «agora» também pode ir à cliente (DEC-379 (e)).
+  const nowDay = new Intl.DateTimeFormat('pt-BR', {
     timeZone: tz,
     weekday: 'long',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
   }).format(new Date(now))
+  const nowLabel = `${nowDay}, ${spokenTimeAt(tz, now)}`
 
   // Horário de funcionamento = união das janelas semanais dos profissionais
   // (salas/equipamentos não têm expediente — decisão 28/10/2026), mais
@@ -234,11 +232,7 @@ export async function buildClinicAiContext(
           if (!r.schedulingAllowed) continue
           const mins = r.slots
             .filter((s) => s.startsAt > now)
-            .map((s) => {
-              const t = formatClinicTime(tz, s.startsAt)
-              const [hh, mm] = t.split(':').map(Number) as [number, number]
-              return hh * 60 + mm
-            })
+            .map((s) => clinicMinuteOfDay(tz, s.startsAt))
           times = thin(mins).map(hhmm)
         } catch {
           // Serviço sem recurso utilizável etc.: sem horários para ele.
@@ -270,7 +264,7 @@ export async function buildClinicAiContext(
     const [, m, d] = date.split('-')
     return {
       serviceName: a.service_name ?? 'Atendimento',
-      when: `${WEEKDAYS[weekdayOf(date)]} ${d}/${m} às ${formatClinicTime(tz, a.starts_at)}`,
+      when: `${WEEKDAYS[weekdayOf(date)]} ${d}/${m} às ${spokenTimeAt(tz, a.starts_at)}`,
     }
   })
 

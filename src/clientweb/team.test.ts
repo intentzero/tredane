@@ -67,7 +67,7 @@ const ALERT = signalTeamAlertDetail(
 describe('DEC-287 — chamar a equipe pela página', () => {
   it('o texto do alerta diz o serviço, as zonas e a hora pedidos e que nada foi marcado', () => {
     expect(ALERT).toBe(
-      'Pela página, o cliente pediu Depilação (Axilas) em 09/11 às 10:00. Sem conta Pix para o sinal: combine o sinal e marque. Nada foi marcado.',
+      'Pela página, o cliente pediu Depilação (Axilas) em 09/11 às 10h. Sem conta Pix para o sinal: combine o sinal e marque. Nada foi marcado.',
     )
   })
 
@@ -82,7 +82,7 @@ describe('DEC-287 — chamar a equipe pela página', () => {
         )
         expect(text.length).toBeLessThanOrEqual(TEAM_ALERT_COMMENT_MAX)
         expect(text.startsWith('Pela página, o cliente pediu S')).toBe(true)
-        expect(text.endsWith(' em 09/11 às 10:00. Sem conta Pix para o sinal: combine o sinal e marque. Nada foi marcado.')).toBe(true)
+        expect(text.endsWith(' em 09/11 às 10h. Sem conta Pix para o sinal: combine o sinal e marque. Nada foi marcado.')).toBe(true)
       }
     }
   })

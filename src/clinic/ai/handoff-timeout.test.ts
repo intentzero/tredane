@@ -317,7 +317,7 @@ describe('DEC-224 fora do expediente', () => {
     try {
       expect(isHumanTeamOfferAllowed(s.db, s.tenantId, s.clock)).toBe(false)
       const body = afterHoursHumanRequestBody(s.db, s.tenantId, s.clock, s.cnv.id)
-      expect(body).toMatch(/A equipe atende a partir de segunda.*09:00/i)
+      expect(body).toMatch(/A equipe atende a partir de segunda.*às 9h\b/i)
       expect(body).toMatch(/Posso continuar te ajudando por aqui/i)
       expect(body).not.toContain('Deixei seu pedido para a equipe')
       expect(body).not.toContain(HUMAN_HANDOFF_TEXT)

@@ -34,7 +34,7 @@ describe('DEC-173 push gates', () => {
     expect(payload.kind).toBe('appointment_confirmed')
     expect(payload.title).toBe('Agendamento confirmado')
     expect(payload.body).toBe(
-      'Ana Silva · Depilação · sexta 30/10 às 12:00 com Dra. Paula Reis · Clínica Aurora',
+      'Ana Silva · Depilação · sexta 30/10 às 12h com Dra. Paula Reis · Clínica Aurora',
     )
     expect(payload.body).not.toMatch(/^Agendamento confirmado/)
     expect(payload.url).toContain('/conversas/cnv_1')
@@ -55,7 +55,7 @@ describe('DEC-173 push gates', () => {
       professionalName: 'Ana',
     })
     expect(rich.body).toBe(
-      'Gislaine Santos · Massagem · relaxante · sexta 30/10 às 12:00 com Ana · Clínica Teste Paulo (staging)',
+      'Gislaine Santos · Massagem · relaxante · sexta 30/10 às 12h com Ana · Clínica Teste Paulo (staging)',
     )
     assertSafePushPayload(rich)
 
@@ -70,7 +70,7 @@ describe('DEC-173 push gates', () => {
       timezone: 'America/Sao_Paulo',
       professionalName: 'Ana Costa Silva',
     })
-    expect(trimmed.body).toContain('às 12:00 com Ana Costa Silva')
+    expect(trimmed.body).toContain('às 12h com Ana Costa Silva')
     expect(trimmed.body).not.toContain(longClinic)
     expect(trimmed.body.length).toBeLessThanOrEqual(160)
     assertSafePushPayload(trimmed)

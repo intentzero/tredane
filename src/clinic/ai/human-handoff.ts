@@ -30,7 +30,8 @@ import { insertOutboxEvent, type OutboxRow } from '../outbox'
 import { syncOpenOpportunityAssignee } from '../pipeline/appointment-stage'
 import { flagConversationForTeamHandoff } from '../inbox/review-flag'
 import { openPendingCommunication } from '../proposals/pending-communication'
-import { clinicCivilDateFromUtc, zonedCivilToUtc } from '../scheduling/timezone'
+import { spokenClock, spokenHour } from '../scheduling/spoken-time'
+import { clinicCivilDateFromUtc, clinicMinuteOfDay, zonedCivilToUtc } from '../scheduling/timezone'
 import {
   clinicClosureCoversInstant,
   clinicWideClosureOnCivilDay,
@@ -110,7 +111,7 @@ export function understoodBookingFrameDetail(
     if (names.length > 0) parts.push(`zonas ${names.join(', ')}`)
   }
   if (frame.date) parts.push(`dia ${frame.date}`)
-  if (frame.time) parts.push(`hora ${frame.time}`)
+  if (frame.time) parts.push(`hora ${spokenClock(frame.time)}`)
   else if (frame.period) parts.push(`período ${PERIOD_LABEL[frame.period] ?? frame.period}`)
   return `Quadro entendido: ${parts.join('; ')}.`
 }
@@ -336,18 +337,6 @@ export const AI_TRANSPARENCY_TEXT =
 
 /** Origem do evento `conversation.ai_pause` — ganchos para alertas do painel (DEC-156). */
 export type AiPauseEventSource = 'handoff' | 'timeout_resume' | 'manual_resume' | 'staff_takeover'
-
-/** Minuto civil no fuso da clínica (0–1439). */
-function clinicMinuteOfDay(tz: string, nowMs: number): number {
-  const label = new Intl.DateTimeFormat('en-GB', {
-    timeZone: tz,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(nowMs))
-  const [hh, mm] = label.split(':').map(Number) as [number, number]
-  return hh * 60 + mm
-}
 
 /**
  * Clínica aberta agora pelo expediente efectivo (mesma base que DEC-113 / hub).
@@ -937,7 +926,7 @@ function addDays(date: string, n: number): string {
   return dt.toISOString().slice(0, 10)
 }
 
-/** Próxima abertura do expediente efectivo (DEC-113). */
+/** Próxima abertura do expediente efectivo (DEC-113); `time` é a hora lida («9h», DEC-379 (e)). */
 export function nextClinicOpening(
   db: ClinicDb,
   tenantId: string,
@@ -966,7 +955,7 @@ export function nextClinicOpening(
       if (blocked) continue
       return {
         dayLabel: dayTextPt(date, today),
-        time: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+        time: spokenHour(w.startMinute),
       }
     }
   }

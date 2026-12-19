@@ -65,11 +65,11 @@ describe('P26 — sexta no expediente e no handoff', () => {
     try {
       expect(nextClinicOpening(s.db, s.tenantId, s.clock)).toEqual({
         dayLabel: 'amanhã',
-        time: '09:00',
+        time: '9h',
       })
       const reply = buildOpeningHoursReply(s.db, s.tenantId, s.clock, 'Vocês abrem amanhã?', 'cnv_p26')
       expect(reply).toMatch(/amanh[aã] \(sexta-feira\)/i)
-      expect(reply).toMatch(/09:00/)
+      expect(reply).toMatch(/\b9h\b/)
       expect(reply).not.toMatch(/fechad/i)
       const { clinic } = await buildClinicAiContext(s.db, s.tenantId, s.clock, {
         contactId: 'c-p26',
@@ -77,7 +77,7 @@ describe('P26 — sexta no expediente e no handoff', () => {
         agendaMode: 'hours',
       })
       const hours = clinic.openingHours.join('\n')
-      expect(hours).toMatch(/sexta: 09:00–12:00 e 13:00–18:00/)
+      expect(hours).toMatch(/sexta: 9h às 12h e 13h às 18h/)
       expect(hours).not.toMatch(/Fechamento/)
     } finally {
       s.close()
@@ -90,7 +90,7 @@ describe('P26 — sexta no expediente e no handoff', () => {
       expect(isClinicOpenForHandoff(s.db, s.tenantId, s.clock)).toBe(false)
       expect(nextClinicOpening(s.db, s.tenantId, s.clock)).toEqual({
         dayLabel: 'hoje',
-        time: '09:00',
+        time: '9h',
       })
       const reply = buildOpeningHoursReply(
         s.db,
@@ -100,7 +100,7 @@ describe('P26 — sexta no expediente e no handoff', () => {
         'cnv_p26_hoje',
       )
       expect(reply).toMatch(/hoje \(sexta-feira\)/i)
-      expect(reply).toMatch(/09:00/)
+      expect(reply).toMatch(/\b9h\b/)
       expect(reply).not.toMatch(/fechad|vaga|horário livre/i)
     } finally {
       s.close()
@@ -112,7 +112,7 @@ describe('P26 — sexta no expediente e no handoff', () => {
     try {
       expect(nextClinicOpening(thu.db, thu.tenantId, thu.clock)).toEqual({
         dayLabel: 'sábado 21/11',
-        time: '09:00',
+        time: '9h',
       })
       const reply = buildOpeningHoursReply(thu.db, thu.tenantId, thu.clock, 'abrem amanhã?', 'cnv_fer')
       expect(reply).toMatch(/amanh[aã] \(sexta-feira\): fechado/i)
@@ -130,7 +130,7 @@ describe('P26 — sexta no expediente e no handoff', () => {
     try {
       expect(nextClinicOpening(fri.db, fri.tenantId, fri.clock)).toEqual({
         dayLabel: 'amanhã',
-        time: '09:00',
+        time: '9h',
       })
       const open = seed(FRI_1000)
       expect(isClinicOpenForHandoff(open.db, open.tenantId, open.clock)).toBe(true)

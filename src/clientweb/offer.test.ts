@@ -54,7 +54,7 @@ describe('oferta do link no chat', () => {
   it('troca a pergunta aberta do hub pela indicação do botão e mantém o expediente', () => {
     const hub = hubOpeningBody('Clínica Aurora', { opensAt: '09:00', closesAt: '18:00' })
     const body = clientWebOfferBody(hub)
-    expect(body).toBe(`Olá! Aqui é a Clínica Aurora. Hoje funcionamos das 09:00 às 18:00. ${CLIENT_WEB_OFFER_SENTENCE}`)
+    expect(body).toBe(`Olá! Aqui é a Clínica Aurora. Hoje funcionamos das 9h às 18h. ${CLIENT_WEB_OFFER_SENTENCE}`)
     expect(body).not.toMatch(/O que você precisa\?/)
     expect(body.length).toBeLessThanOrEqual(1024)
   })

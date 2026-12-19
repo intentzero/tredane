@@ -55,7 +55,7 @@ describe('cópia dos avisos de remarcar e cancelar (DEC-040 / DEC-174)', () => {
       const p = buildAppointmentChangePayload(kind, base)
       expect(p.kind).toBe(kind)
       expect(p.title).toBe(APPOINTMENT_PUSH_TITLES[kind])
-      expect(p.body).toBe('Ana Silva · Depilação · sexta 30/10 às 12:00 com Dra. Paula Reis · Clínica Aurora')
+      expect(p.body).toBe('Ana Silva · Depilação · sexta 30/10 às 12h com Dra. Paula Reis · Clínica Aurora')
       expect(p.url).toBe('/c/clinic-demo-a/agenda/compromisso/apt_1')
       // Mesmo tag do confirmado: o aviso novo substitui o anterior do mesmo horário.
       expect(p.tag).toBe(buildAppointmentChangePayload('appointment_confirmed', base).tag)

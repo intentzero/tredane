@@ -9,8 +9,8 @@
  * | INT-02 | Proposto  | Horário de funcionamento sem modelo |
  * | INT-02b| Proposto  | «Abrem amanhã?» com feriado da clínica → fechada, sem modelo |
  * | INT-02c| Proposto  | «Está atendendo hoje?» com feriado no próprio dia → fechada |
- * | INT-02d| Proposto  | Qui 21:42 sem bloqueio: amanhã (sexta) aberta às 09:00 (P26) |
- * | INT-02e| Proposto  | Sex 08:55 sem bloqueio: hoje aberto às 09:00 (P26) |
+ * | INT-02d| Proposto  | Qui 21:42 sem bloqueio: amanhã (sexta) aberta às 9h (P26) |
+ * | INT-02e| Proposto  | Sex 08:55 sem bloqueio: hoje aberto às 9h (P26) |
  * | INT-03 | Proposto  | FAQ de cancelamento sem modelo |
  * | INT-03b| Confirmado| Sinal + B atraso: junção A + frase + B (DEC-210 revisão) |
  * | INT-03c| Confirmado| Sinal ligado + B vazio: só texto do Recebimento |
@@ -41,8 +41,10 @@
  * | INT-22 | Proposto  | «Quanto tempo dura a depilação?» (zonas F/M) → faixa de minutos, sem R$ nem modelo |
  * | INT-22b| Proposto  | «Quanto tempo dura a massagem?» (tipos) → minutos, sem R$ nem modelo |
  * | INT-22c| Confirmado| «Quanto custa a depilação?» continua a dar R$ (o «quanto» sem pista de duração é preço) |
+ * | INT-25a–d| Confirmado| Matriz da hora lida (DEC-379 (e)): 9h às 18h, 9h30 às 14h, 14h às 20h30, 0h15 às 9h; sem «HH:MM» |
  */
-import { listServices, replaceServiceZonesOp, upsertServiceOp } from '../../../config'
+import { listServices, replaceServiceZonesOp, setWeeklyWindowsOp, upsertServiceOp } from '../../../config'
+import { listResources } from '../../../config/resources'
 import { createResourceBlock } from '../../../config/blocks'
 import { upsertKnowledgeCategory, upsertKnowledgeEntry } from '../../../config/knowledge'
 import { setClinicAiProfile } from '../../../config/settings'
@@ -152,6 +154,24 @@ function assertLocationMapOffer(s: DialogScenario, caseId: string): string[] {
   return []
 }
 
+/** Hora de relógio num texto («09:00», «14:30»): não vai ao contato desde a DEC-379 (e). */
+const CLOCK_TIME_RE = /\b\d{1,2}:\d{2}\b/
+
+/** [sufixo, início, fim, como se diz]: hora cheia, meia hora, tarde com minutos e madrugada. */
+const SPOKEN_HOUR_MATRIX: Array<[string, number, number, string]> = [
+  ['a', 9 * 60, 18 * 60, '9h às 18h'],
+  ['b', 9 * 60 + 30, 14 * 60, '9h30 às 14h'],
+  ['c', 14 * 60, 20 * 60 + 30, '14h às 20h30'],
+  ['d', 15, 9 * 60, '0h15 às 9h'],
+]
+
+/** O mesmo expediente nos sete dias, em todas as profissionais, na sala e na clínica. */
+function setSameHoursEveryDay(s: DialogScenario, startMinute: number, endMinute: number): void {
+  const windows = [1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => ({ dayOfWeek, startMinute, endMinute }))
+  const ids = [...listResources(s.db, s.caller.tenantId, s.clock).map((r) => r.id), CLINIC_SCOPE_ID]
+  for (const resourceId of ids) setWeeklyWindowsOp(s.db, s.caller, { resourceId, windows }, s.clock)
+}
+
 export const INT_DIALOG_CASES: DialogCase[] = [
   {
     id: 'INT-01',
@@ -171,7 +191,7 @@ export const INT_DIALOG_CASES: DialogCase[] = [
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'Qual o horário de funcionamento de vocês?' }],
     expect: {
-      turns: [{ turn: 0, matches: [/Funcionamos|Nosso horário|Abrimos assim/i, /09:00/] }],
+      turns: [{ turn: 0, matches: [/Funcionamos|Nosso horário|Abrimos assim/i, /\b9h às/] }],
       turnDecided: [{ modelCalled: false, route: 'catalog' }],
       outboundExcludes: [/Abrir agenda/i],
     },
@@ -203,12 +223,12 @@ export const INT_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 0,
-          matches: [/amanh[aã] \(sexta-feira\): fechado/i, /s[aá]bado: 09:00/],
-          excludes: [/sexta-feira\): 09:00/i, /est[aá] aberta/i, /Abrir agenda/i],
+          matches: [/amanh[aã] \(sexta-feira\): fechado/i, /s[aá]bado: 9h às/],
+          excludes: [/sexta-feira\): 9h/i, /est[aá] aberta/i, /Abrir agenda/i],
         },
       ],
       turnDecided: [{ modelCalled: false, route: 'catalog' }],
-      outboundExcludes: [/sexta-feira\): 09:00/i, /Abrir agenda/i],
+      outboundExcludes: [/sexta-feira\): 9h/i, /Abrir agenda/i],
     },
   },
   {
@@ -243,17 +263,17 @@ export const INT_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 0,
-          matches: [/hoje \(sexta-feira\): fechado/i, /s[aá]bado\): 09:00/],
-          excludes: [/sexta-feira\): 09:00/i, /estamos atendendo/i, /Abrir agenda/i],
+          matches: [/hoje \(sexta-feira\): fechado/i, /s[aá]bado\): 9h às/],
+          excludes: [/sexta-feira\): 9h/i, /estamos atendendo/i, /Abrir agenda/i],
         },
       ],
       turnDecided: [{ modelCalled: false, route: 'catalog' }],
-      outboundExcludes: [/sexta-feira\): 09:00/i, /Abrir agenda/i],
+      outboundExcludes: [/sexta-feira\): 9h/i, /Abrir agenda/i],
     },
   },
   {
     id: 'INT-02d',
-    title: 'Qui 21:42 sem bloqueio: «abrem amanhã?» é sexta às 09:00 (P26)',
+    title: 'Qui 21:42 sem bloqueio: «abrem amanhã?» é sexta às 9h (P26)',
     turnosIdeais: 1,
     /** Qui 19/11/2026 21:42 America/Sao_Paulo. */
     nowMs: Date.UTC(2026, 10, 20, 0, 42),
@@ -263,7 +283,7 @@ export const INT_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 0,
-          matches: [/amanh[aã].*sexta/i, /09:00/],
+          matches: [/amanh[aã].*sexta/i, /\b9h\b/],
           excludes: [/fechad/i, /s[aá]bado/i],
         },
       ],
@@ -272,7 +292,7 @@ export const INT_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'INT-02e',
-    title: 'Sex 08:55 sem bloqueio: «está atendendo hoje?» é sexta às 09:00 (P26)',
+    title: 'Sex 08:55 sem bloqueio: «está atendendo hoje?» é sexta às 9h (P26)',
     turnosIdeais: 1,
     /** Sex 20/11/2026 08:55 America/Sao_Paulo. */
     nowMs: Date.UTC(2026, 10, 20, 11, 55),
@@ -282,13 +302,41 @@ export const INT_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 0,
-          matches: [/hoje.*sexta/i, /09:00/],
+          matches: [/hoje.*sexta/i, /\b9h\b/],
           excludes: [/fechad/i],
         },
       ],
       turnDecided: [{ modelCalled: false, route: 'catalog' }],
     },
   },
+  // DEC-379 (e) (Paulo, 19/12/2026): a hora vai ao contato lida, como no painel. Matriz sobre o
+  // expediente (hora cheia, meia hora, tarde e madrugada): a semana e o dia pedido dizem «9h às 18h»,
+  // nunca «09:00». A mesma casa (`spoken-time.ts`) serve o recibo, a presença, o Pix e a próxima
+  // abertura; a cerca `spoken-time.test.ts` recusa construções de relógio novas em texto ao contato.
+  ...SPOKEN_HOUR_MATRIX.map(
+    ([suffix, start, end, spoken]): DialogCase => ({
+      id: `INT-25${suffix}`,
+      title: `Expediente ${spoken}: a semana e «abrem amanhã?» dizem a hora lida, sem «HH:MM» (DEC-379 (e))`,
+      turnosIdeais: 2,
+      prepare: (sc) => setSameHoursEveryDay(sc, start, end),
+      turns: [
+        { role: 'client', text: 'Qual o horário de funcionamento de vocês?' },
+        { role: 'client', text: 'Vocês abrem amanhã?' },
+      ],
+      expect: {
+        notPaused: true,
+        turns: [
+          { turn: 0, matches: [new RegExp(`segunda: ${spoken}`), new RegExp(`domingo: ${spoken}`)], excludes: [CLOCK_TIME_RE] },
+          { turn: 1, matches: [/amanh[aã] \(sexta-feira\)/i, new RegExp(spoken)], excludes: [CLOCK_TIME_RE] },
+        ],
+        outboundExcludes: [CLOCK_TIME_RE],
+        turnDecided: [
+          { modelCalled: false, route: 'catalog' },
+          { modelCalled: false, route: 'catalog' },
+        ],
+      },
+    }),
+  ),
   {
     id: 'INT-03',
     title: 'FAQ de cancelamento — política cadastrada, sem modelo',

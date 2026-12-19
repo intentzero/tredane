@@ -40,8 +40,8 @@ describe('Novidades da agenda (DEC-248(2))', () => {
     expect(screen.getByText('Ana marcou Limpeza de pele')).toBeTruthy()
     expect(screen.getByText('Bia remarcou Limpeza de pele')).toBeTruthy()
     expect(screen.getByText('Uma cliente cancelou Limpeza de pele')).toBeTruthy()
-    expect(screen.getByText(/→ quinta 12\/12 às 14:00/)).toBeTruthy()
-    expect(screen.getByText('era quinta 12/12 às 14:00')).toBeTruthy()
+    expect(screen.getByText(/→ quinta 12\/12 às 14h/)).toBeTruthy()
+    expect(screen.getByText('era quinta 12/12 às 14h')).toBeTruthy()
   })
 
   it('tocar abre o item; «Marcar como vistas» chama uma vez', () => {

@@ -11,6 +11,7 @@ import { readComboSnapshot } from '../config/combos'
 import { readZoneSnapshots, zoneLabel } from '../config/zones'
 import type { ComboSnapshot, ZoneSnapshot } from '../config/types'
 import { formatBookedWhenAt } from '../scheduling/format-booked-when'
+import { spokenTimeAt } from '../scheduling/spoken-time'
 import { HUMAN_HANDOFF_BUTTON_TITLE } from '../ai/human-handoff'
 import type { AppointmentProposalRow } from './types'
 import { PROPOSAL_BODY_MAX, PROPOSAL_BUTTON_TITLE_MAX } from './interactive-limits'
@@ -90,21 +91,17 @@ function formatBrl(cents: number): string {
  */
 function formatSlotRange(proposal: AppointmentProposalRow): string {
   try {
-    const start = new Intl.DateTimeFormat('pt-BR', {
+    const day = new Intl.DateTimeFormat('pt-BR', {
       timeZone: proposal.timezone,
       weekday: 'long',
       day: '2-digit',
       month: 'long',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
     }).format(new Date(proposal.startsAt))
-    const end = new Intl.DateTimeFormat('pt-BR', {
-      timeZone: proposal.timezone,
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(proposal.endsAt))
-    return `${start} – ${end}`
+    // Hora lida (DEC-379 (e)): «…, das 10h às 11h».
+    const start = spokenTimeAt(proposal.timezone, proposal.startsAt)
+    const end = spokenTimeAt(proposal.timezone, proposal.endsAt)
+    return `${day}, das ${start} às ${end}`
   } catch {
     return `${new Date(proposal.startsAt).toISOString()} – ${new Date(proposal.endsAt).toISOString()}`
   }

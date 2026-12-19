@@ -217,7 +217,7 @@ describe('confirmação de presença (DEC-234)', () => {
       expect(swept.outbox.length).toBeGreaterThan(0)
       expect(t.state('apt_a').s).toBe('asked')
       expect(t.lastOutbound()).toContain('Você confirma presença?')
-      expect(t.lastOutbound()).toContain('quinta 10/12 às 14:00')
+      expect(t.lastOutbound()).toContain('quinta 10/12 às 14h')
       // DEC-311: o modelo leva o payload de cada botão, para o clique não depender do texto.
       const quickReplies = swept.outbox
         .map((o) => JSON.parse(o.payloadJson) as { templateQuickReplies?: unknown })
@@ -271,7 +271,7 @@ describe('confirmação de presença (DEC-234)', () => {
         t.clock,
       )
       expect(click).toMatchObject({ handled: true, action: 'confirmed', appointmentId: 'apt_b' })
-      expect(t.lastOutbound()).toBe('Presença confirmada. Até sexta 11/12 às 14:00, Carla!')
+      expect(t.lastOutbound()).toBe('Presença confirmada. Até sexta 11/12 às 14h, Carla!')
       expect(
         t.db.get(`SELECT starts_at, status, version FROM appointments WHERE id = 'apt_b'`),
       ).toEqual(before)

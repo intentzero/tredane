@@ -3,6 +3,7 @@
  * cliente e pelo quadro da conversa. A oferta de horários no chat (#413,
  * `offerNearestSlots`) saiu com a DEC-202: o chat não marca.
  */
+import { spokenClock } from '../scheduling/spoken-time'
 
 const WEEKDAY_LABEL = ['', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
 
@@ -44,8 +45,9 @@ export function slotOfferSameCivilDay(slots: Array<{ date: string }>): boolean {
 
 /**
  * Linha da lista Horários (DEC-138 / #507; Paulo 13/11/2026):
- * - same-day (`timeOnly`): só `HH:MM` — o dia já vai no corpo («disponíveis para terça 17/11»).
- * - multi-dia: `terça 03/11 17:00` no relógio da clínica, sem fuso IANA e sem mês-dia.
+ * - same-day (`timeOnly`): só a hora lida («17h») — o dia já vai no corpo («disponíveis para terça 17/11»).
+ * - multi-dia: `terça 03/11 17h` no relógio da clínica, sem fuso IANA e sem mês-dia (DEC-379 (e)).
+ * `time` chega «HH:MM» (dado, a chave da opção); o rótulo diz a hora lida.
  * Título ≤24 (DEC-134 A); descrição só quando o título corta — o cliente
  * WhatsApp ecoa título e descrição no bubble da resposta; se forem iguais,
  * a cliente vê a linha duplicada.
@@ -55,13 +57,14 @@ export function slotListRowCopy(
   time: string,
   opts?: { timeOnly?: boolean },
 ): { title: string; description: string } {
+  const spoken = spokenClock(time)
   if (opts?.timeOnly) {
-    return { title: time, description: '' }
+    return { title: spoken, description: '' }
   }
   const wd = weekdayOfCivil(date)
   const [, month, day] = date.split('-')
   const long = WEEKDAY_LABEL[wd] ?? ''
-  const full = `${long} ${day}/${month} ${time}`.trim()
+  const full = `${long} ${day}/${month} ${spoken}`.trim()
   if (full.length <= SLOT_LIST_ROW_TITLE_MAX) {
     return { title: full, description: '' }
   }
@@ -71,6 +74,7 @@ export function slotListRowCopy(
   }
 }
 
+/** «HH:MM» no relógio da clínica: chave dos horários da página e comparações (dado, não frase). */
 export function localHHMM(tz: string, ms: number): string {
   const raw = new Intl.DateTimeFormat('pt-BR', {
     timeZone: tz,

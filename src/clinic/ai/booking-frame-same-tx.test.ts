@@ -87,7 +87,7 @@ describe('BookingFrame same-TX (ADR-0015)', () => {
         ],
       })
       // Same-day offer → pending labels are HH:MM only (Paulo 13/11/2026).
-      expect(patch.pending?.options.map((o) => o.label)).toEqual(['14:00', '15:00'])
+      expect(patch.pending?.options.map((o) => o.label)).toEqual(['14h', '15h'])
       deferred.save(patch)
       expect(getBookingFrame(db, tenantId, conversationId)).toBeNull()
 

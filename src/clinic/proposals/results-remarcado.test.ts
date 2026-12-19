@@ -147,9 +147,9 @@ describe('resolveReplacedStartsAt / recibo Remarcado (TRE-93)', () => {
       expect(result.status).toBe('queued')
       if (result.status !== 'queued') return
       expect(result.body).toMatch(
-        /^Remarcado: de segunda 08\/01 às 09:00 para segunda 08\/01 às 09:30/,
+        /^Remarcado: de segunda 08\/01 às 9h para segunda 08\/01 às 9h30/,
       )
-      expect(result.body).not.toMatch(/de (.+) para \1/)
+      expect(result.body).not.toMatch(/de (.+) para \1(?!\d)/)
     } finally {
       close()
     }

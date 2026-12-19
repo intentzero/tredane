@@ -14,7 +14,14 @@ import {
   loadClinicOpening,
 } from './opening-source'
 import { addCivilDays, weekdayOfCivil } from './slot-offer'
-import { formatOpeningHours, formatOpeningHoursOn, specialDayLabel, upcomingSpecialHours } from './schedule-context'
+import { spokenHour } from '../scheduling/spoken-time'
+import {
+  formatOpeningHours,
+  formatOpeningHoursOn,
+  openingHoursInSentence,
+  specialDayLabel,
+  upcomingSpecialHours,
+} from './schedule-context'
 import { hasBookingDayOrPeriodCue, parseTemporal } from './nlu/temporal'
 
 /** Mesma família que `catalog-reply` HOURS + variantes e typos comuns. */
@@ -199,12 +206,6 @@ function askedTimeOf(body: string, today: string): number | null {
   return h! * 60 + m!
 }
 
-function clockLabel(minute: number): string {
-  const h = Math.floor(minute / 60)
-  const m = minute % 60
-  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`
-}
-
 /**
  * Onde cai a hora pedida face ao expediente: só diz alguma coisa quando cai fora (antes de abrir,
  * depois de fechar, ou num intervalo). Dentro do expediente não afirma vaga: as vagas são da agenda.
@@ -217,12 +218,12 @@ function timePositionSentence(
 ): string | null {
   if (spans.length === 0) return null
   if (spans.some((w) => minute >= w.startMinute && minute < w.endMinute)) return null
-  if (allDays) return `Às ${clockLabel(minute)} não atendemos em nenhum dia.`
+  if (allDays) return `Às ${spokenHour(minute)} não atendemos em nenhum dia.`
   const open = Math.min(...spans.map((w) => w.startMinute))
   const close = Math.max(...spans.map((w) => w.endMinute))
-  if (minute >= close) return `Às ${clockLabel(minute)} já estamos fechados.`
-  if (minute < open) return `Às ${clockLabel(minute)} ainda não abrimos.`
-  return `Às ${clockLabel(minute)} não atendemos.`
+  if (minute >= close) return `Às ${spokenHour(minute)} já estamos fechados.`
+  if (minute < open) return `Às ${spokenHour(minute)} ainda não abrimos.`
+  return `Às ${spokenHour(minute)} não atendemos.`
 }
 
 function hoursReplyFor(
@@ -305,7 +306,7 @@ function hoursReplyFor(
         ? next
           ? `${cap}: fechamos. A próxima abertura é ${next.replace(': ', ', ')}.`
           : `${cap}: fechamos.`
-        : `${cap}: atendemos ${hours}.`
+        : `${cap}: atendemos ${openingHoursInSentence(hours)}.`
     }
   }
 

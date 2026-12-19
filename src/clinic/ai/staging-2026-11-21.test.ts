@@ -284,7 +284,7 @@ describe('21/11 — dia fechado oferece a próxima abertura (P27)', () => {
       })
       const reply = buildOpeningHoursReply(s.db, s.tenantId, s.clock, text, s.cnv.id)
       expect(reply).toMatch(/amanh[aã] \(domingo\): fechado/i)
-      expect(reply).toMatch(/segunda-feira: 09:00/)
+      expect(reply).toMatch(/segunda-feira: 9h às/)
     } finally {
       s.close()
     }
@@ -349,7 +349,7 @@ describe('21/11 — remarcar com várias marcações identifica o dia', () => {
       expect(readAiReplyPause(s.db, s.tenantId, s.cnv.id)).toBeNull()
       expect(web.issued()[0]).toMatchObject({ purpose: 'remarcar', appointmentId: 'apt_qui' })
       expect(sent).toMatch(/26\/11/)
-      expect(sent).toMatch(/16:00/)
+      expect(sent).toMatch(/às 16h\b/)
       expect(sent).toMatch(/Abrir agenda/)
     } finally {
       s.close()

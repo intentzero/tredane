@@ -105,10 +105,13 @@ const withTwoAppointments = (s: DialogScenario) => {
 const NEVER_BOOKS = { proposal: false, noAppointment: false } as const
 
 /**
- * Hora solta («10:00») = oferta de horário no chat, que não pode sair (DEC-202). Um intervalo do
- * expediente («09:00–12:00») é facto do cadastro e pode (ADR-0020 §5.19; TRE-77 já o enviava).
+ * Hora solta («10h», «10:00») = oferta de horário no chat, que não pode sair (DEC-202). Um intervalo
+ * do expediente («9h às 12h», «09:00–12:00») é facto do cadastro e pode (ADR-0020 §5.19; TRE-77 já
+ * o enviava). As duas formas: a hora vai lida desde a DEC-379 (e), e a de relógio não pode voltar.
+ * Duração («1h de sessão», «dura 1h30») não é hora.
  */
-const SLOT_TIME_RE = /(?<![–-]\s?)\b\d{2}:\d{2}\b(?!\s?[–-])/
+const SLOT_TIME_RE =
+  /(?<![–-]\s?)\b\d{2}:\d{2}\b(?!\s?[–-])|(?<![–-]\s?|\d{1,2}h(?:\d{2})?\s+às\s+|\bdas\s+|\b(?:de|dura|leva)\s+)\b\d{1,2}h(?:\d{2})?\b(?!\s*(?:às|[–-])\s*\d|\s+de\s)/
 
 export const GU_DIALOG_CASES: DialogCase[] = [
   {
@@ -837,7 +840,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 0,
-          matches: [/amanh[aã]/i, /s[aá]bado/i, /09:00/i, /Abrir agenda/i],
+          matches: [/amanh[aã]/i, /s[aá]bado/i, /\b9h às/i, /Abrir agenda/i],
           excludes: [
             /Qual serviço/i,
             /procedimento/i,
@@ -1539,7 +1542,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
     expect: {
       appointments: 1,
       outboundIncludes: ['Remarcado:', WEB_RECEIPT_SENTENCE],
-      outboundExcludes: [/Remarcado: de (.+) para \1/],
+      outboundExcludes: [/Remarcado: de (.+) para \1(?!\d)/],
       assert: (s) => {
         const errs: string[] = []
         const remarcados = s.outboundBodies().filter((b) => b.startsWith('Remarcado:'))
@@ -1549,14 +1552,14 @@ export const GU_DIALOG_CASES: DialogCase[] = [
         }
         const body = remarcados[0]!
         if (
-          !/Remarcado: de sábado 21\/11 às 09:00 para sábado 21\/11 às 09:30/.test(body)
+          !/Remarcado: de sábado 21\/11 às 9h para sábado 21\/11 às 9h30/.test(body)
         ) {
-          errs.push(`recibo sem de 09:00 para 09:30, veio: ${body.slice(0, 120)}`)
+          errs.push(`recibo sem de 9h para 9h30, veio: ${body.slice(0, 120)}`)
         }
         if (!body.includes(WEB_RECEIPT_SENTENCE)) {
           errs.push('recibo remarcado sem frase da página')
         }
-        if (/Remarcado: de (.+) para \1/.test(body)) {
+        if (/Remarcado: de (.+) para \1(?!\d)/.test(body)) {
           errs.push('Remarcado com horários idênticos (TRE-93)')
         }
         return errs

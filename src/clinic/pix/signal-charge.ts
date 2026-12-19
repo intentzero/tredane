@@ -24,6 +24,7 @@ import { touchConversationMessage } from '../inbox/conversations'
 import { assertClinicSchemaReady } from '../migrations'
 import { insertOutboxEvent, type OutboxRow } from '../outbox'
 import { confirmAppointmentOp } from '../scheduling/booking'
+import { spokenTimeAt } from '../scheduling/spoken-time'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 import { getPixAccount, toPixAccountPublic } from './account'
@@ -94,17 +95,17 @@ export function formatBrl(cents: number): string {
   return `R$ ${reais},${rest}`
 }
 
+/** «sex., 20/03/2026 às 14h30»: vai ao contato (texto e `data_hora` da mensagem pré-aprovada). */
 export function formatSlotLocal(startsAt: number, timezone: string): string {
   try {
-    return new Intl.DateTimeFormat('pt-BR', {
+    const day = new Intl.DateTimeFormat('pt-BR', {
       timeZone: timezone,
       weekday: 'short',
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
     }).format(new Date(startsAt))
+    return `${day} às ${spokenTimeAt(timezone, startsAt)}`
   } catch {
     return new Date(startsAt).toISOString()
   }
@@ -122,12 +123,7 @@ export function formatDeadlineLabel(
 ): string {
   if (expiresAt >= nowMs + deadlineSeconds * 1000 - 60_000) return formatDeadline(deadlineSeconds)
   try {
-    const hhmm = new Intl.DateTimeFormat('pt-BR', {
-      timeZone: timezone,
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(expiresAt))
-    return `até ${hhmm}`
+    return `até ${spokenTimeAt(timezone, expiresAt)}`
   } catch {
     return formatDeadline(deadlineSeconds)
   }

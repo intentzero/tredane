@@ -435,9 +435,9 @@ describe('caso real: Gi seg–sex 09–17, sáb 09–12, sala sem horário', () 
         recentTexts: [],
       })
       const joined = clinic.openingHours.join(' | ')
-      expect(joined).toMatch(/09:00–17:00/)
-      expect(joined).toMatch(/09:00–12:00/)
-      expect(joined).not.toMatch(/06:00|22:00/)
+      expect(joined).toMatch(/9h às 17h/)
+      expect(joined).toMatch(/9h às 12h/)
+      expect(joined).not.toMatch(/\b6h|22h/)
       expect(clinic.openingHours.filter((l) => /fechado/.test(l))).toHaveLength(1)
     } finally {
       s.close()

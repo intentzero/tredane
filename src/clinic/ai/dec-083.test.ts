@@ -218,7 +218,7 @@ describe('DEC-083', () => {
       expect(alert?.detailText).toMatch(/feminina/)
       expect(alert?.detailText).toMatch(/Axila/)
       expect(alert?.detailText).toMatch(/Pernas/)
-      expect(alert?.detailText).toMatch(/10:00/)
+      expect(alert?.detailText).toMatch(/hora 10h/)
       expect(alert?.detailText).toMatch(/2026-11-06/)
     } finally {
       s.close()
@@ -389,7 +389,7 @@ describe('DEC-083', () => {
         `SELECT body FROM messages WHERE tenant_id = ? AND direction = 'outbound' ORDER BY created_at DESC LIMIT 1`,
         s.tenantId,
       )
-      expect(sent?.body).toContain('09:00–12:00 e 13:00–18:00')
+      expect(sent?.body).toContain('9h às 12h e 13h às 18h')
       expect(sent?.body).not.toContain('09:00–18:00')
     } finally {
       s.close()

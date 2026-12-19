@@ -7,7 +7,8 @@
 import type { Clock } from '../db/clock'
 import { loadWorkingHours } from '../clinic/config/working-hours'
 import { ensureClinicSettings } from '../clinic/config/settings'
-import { clinicCivilDateFromUtc } from '../clinic/scheduling/timezone'
+import { spokenClock } from '../clinic/scheduling/spoken-time'
+import { clinicCivilDateFromUtc, clinicMinuteOfDay } from '../clinic/scheduling/timezone'
 import type { ClinicDb } from '../clinic/store'
 import { isCancelRequest, isRescheduleRequest } from './route-intent'
 
@@ -21,7 +22,7 @@ export type ClinicTodayOpenState = {
   openNow: boolean
 }
 
-/** HH:MM no relógio da clínica. Sem rótulo de fuso. */
+/** HH:MM no relógio da clínica (dado; a frase diz a hora lida). Sem rótulo de fuso. */
 function formatClinicHm(minute: number): string {
   const hh = String(Math.floor(minute / 60)).padStart(2, '0')
   const mm = String(minute % 60).padStart(2, '0')
@@ -45,16 +46,7 @@ export function clinicTodayOpenState(
   const hours = loadWorkingHours(db, tenantId)
   const windows = hours.resourceIds().flatMap((id) => hours.dayWindows(id, today))
   if (windows.length === 0) return { opensAt: null, closesAt: null, openNow: false }
-  const minute = (() => {
-    const label = new Intl.DateTimeFormat('en-GB', {
-      timeZone: tz,
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).format(new Date(now))
-    const [hh, mm] = label.split(':').map(Number) as [number, number]
-    return hh * 60 + mm
-  })()
+  const minute = clinicMinuteOfDay(tz, now)
   const openNow = windows.some((w) => w.startMinute <= minute && minute < w.endMinute)
   const starts = windows
     .map((w) => w.startMinute)
@@ -70,9 +62,9 @@ export function clinicTodayOpenState(
 }
 
 
-function knownBound(value: string | null | undefined): string | null {
+function spokenBound(value: string | null | undefined): string | null {
   const trimmed = value?.trim()
-  return trimmed ? trimmed : null
+  return trimmed ? spokenClock(trimmed) : null
 }
 
 /**
@@ -86,8 +78,9 @@ export function hubOpeningBody(
   hours: { opensAt: string | null; closesAt: string | null } | null | undefined,
 ): string {
   const name = clinicName?.trim() || 'clínica'
-  const opensAt = knownBound(hours?.opensAt)
-  const closesAt = knownBound(hours?.closesAt)
+  // O estado guarda «HH:MM» (dado); a frase diz a hora lida, «das 9h às 18h» (DEC-379 (e)).
+  const opensAt = spokenBound(hours?.opensAt)
+  const closesAt = spokenBound(hours?.closesAt)
   if (opensAt && closesAt) {
     return `Olá! Aqui é a ${name}. Hoje funcionamos das ${opensAt} às ${closesAt}. O que você precisa?`
   }
