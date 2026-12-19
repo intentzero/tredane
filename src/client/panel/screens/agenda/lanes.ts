@@ -1,12 +1,12 @@
 /**
  * DEC-235 (1): faixa de cada profissional no topo da Agenda do celular.
  * Puro, sem React: a barra do expediente do dia (ocupado, passado, agora) e
- * a frase «livre agora» / «livre às HH:MM», a partir do que a API devolve.
+ * a frase «livre agora» / «livre às 11h», a partir do que a API devolve.
  * O cliente não decide conflito; só desenha os intervalos que recebe.
  */
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
 import { minutesOfDay } from './dayGrid'
-import { formatSlotTime } from './format'
+import { spokenTime } from '../../format/dates'
 
 /** Um livre que começa até 15 min depois de agora conta como «livre agora» (grade de 15 min). */
 const NOW_SLACK = 15 * 60_000
@@ -23,7 +23,7 @@ export type Lane = {
   pastPct: number | null
   /** Posição de «agora» em % (só hoje, dentro da faixa). */
   nowPct: number | null
-  /** «livre agora», «livre às 11:00», «sem livres» ou «fechado»; null sem dados. */
+  /** «livre agora», «livre às 11h», «sem livres» ou «fechado»; null sem dados. */
   status: string | null
   /** O status é «livre agora» (mostrado em verde). */
   freeNow: boolean
@@ -102,7 +102,7 @@ export function buildLane(
     else if (isToday && free[0]!.startsAt <= now + NOW_SLACK) {
       status = 'livre agora'
       freeNow = true
-    } else status = `livre às ${formatSlotTime(free[0]!.startsAt, timezone)}`
+    } else status = `livre às ${spokenTime(free[0]!.startsAt, timezone)}`
   }
 
   return { professionalId, busy, off, pastPct, nowPct, status, freeNow }

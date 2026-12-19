@@ -1,7 +1,8 @@
 import type { AgendaWait } from '../../api'
 import { durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { shortName } from './dayList'
-import { civilDateInZone, formatShortDate, formatSlotTime } from './format'
+import { civilDateInZone, formatShortDate } from './format'
+import { clockTime, spokenTime } from '../../format/dates'
 
 type Props = {
   timezone: string
@@ -18,11 +19,15 @@ type Props = {
   onOpen: (id: string) => void
 }
 
-/** Hora, ou dia e hora quando não é hoje («qui, 19 dez · 10:00»). */
+/**
+ * A hora lida («10h»), ou dia e hora quando não é hoje («qui. 19/12 · 10:00»: a data com hora
+ * fica de relógio, como no resto do painel; ponto Em aberto da DEC-379).
+ */
 function whenLabel(ms: number, timezone: string, now: number): string {
   const day = civilDateInZone(ms, timezone)
-  const time = formatSlotTime(ms, timezone)
-  return day === civilDateInZone(now, timezone) ? time : `${formatShortDate(day, timezone)} · ${time}`
+  return day === civilDateInZone(now, timezone)
+    ? spokenTime(ms, timezone)
+    : `${formatShortDate(day, timezone)} · ${clockTime(ms, timezone)}`
 }
 
 /**
@@ -53,7 +58,7 @@ export function NeedsYouList({
               <span className="agenda-needs-meta">
                 {[
                   at ? `${at}${pro ? ` com ${pro}` : ''}` : null,
-                  w.expiresAt != null ? `vence às ${formatSlotTime(w.expiresAt, timezone)}` : null,
+                  w.expiresAt != null ? `vence às ${spokenTime(w.expiresAt, timezone)}` : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -88,7 +93,7 @@ export function NeedsYouList({
             </li>
           )
         }
-        const at = formatSlotTime(w.startsAt, timezone)
+        const at = spokenTime(w.startsAt, timezone)
         return (
           <li key={w.key} className="agenda-needs-item">
             <button type="button" className="agenda-needs-who" onClick={() => onOpen(w.appointmentId)}>

@@ -1,8 +1,9 @@
 import { X } from 'lucide-react'
 import { Button } from 'react-aria-components'
 import { DEFAULT_PAUSE, validateShape, type DayShape } from './clinicHours'
-import { formatMinutes, parseTimeToMinutes } from './format'
+import { parseTimeToMinutes } from './format'
 import { DateTimeInput } from '../../../ui/DateTimeInput'
+import { timeInputValue } from '../../format/hour'
 
 type Props = {
   shape: DayShape
@@ -32,7 +33,7 @@ function TimeInput({
       step={900}
       className="hours-time"
       size={size}
-      value={formatMinutes(value)}
+      value={timeInputValue(value)}
       aria-label={visible ? undefined : label}
       onChange={(e) => {
         const m = parseTimeToMinutes(e.target.value)

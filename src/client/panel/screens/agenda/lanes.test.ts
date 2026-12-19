@@ -44,20 +44,20 @@ describe('buildLane (DEC-235)', () => {
     expect(lane.busy).toEqual([])
   })
 
-  it('«livre agora» quando o próximo livre começa em até 15 min; senão «livre às HH:MM»', () => {
+  it('«livre agora» quando o próximo livre começa em até 15 min; senão «livre às 11h»', () => {
     expect(buildLane('p', [], avail([[10, 12]]), '2026-10-28', TZ, RANGE, at(9, 50), true)).toMatchObject({
       status: 'livre agora',
       freeNow: true,
     })
     expect(buildLane('p', [], avail([[11, 12]]), '2026-10-28', TZ, RANGE, at(9, 50), true)).toMatchObject({
-      status: 'livre às 11:00',
+      status: 'livre às 11h',
       freeNow: false,
     })
   })
 
   it('outro dia nunca diz «livre agora» e não tem passado nem linha de agora', () => {
     const lane = buildLane('p', [], avail([[8, 12]]), '2026-10-28', TZ, RANGE, at(7, 55), false)
-    expect(lane).toMatchObject({ status: 'livre às 08:00', freeNow: false, nowPct: null, pastPct: null })
+    expect(lane).toMatchObject({ status: 'livre às 8h', freeNow: false, nowPct: null, pastPct: null })
   })
 
   it('fechado, sem livres e sem dados', () => {

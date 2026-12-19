@@ -7,7 +7,7 @@ import { PanelMultiSelect } from '../../ui/PanelMultiSelect'
 import { PanelSelect } from '../../ui/PanelSelect'
 import { blockRange, CLINIC_SCOPE_ID, formatPeriod, normalizeScopes } from './clinicHours'
 import { BLOCK_REASON_LABELS, parseTimeToMinutes } from './format'
-import { formatSlotTime } from '../agenda/format'
+import { clockTime } from '../../format/dates'
 import { DateTimeInput } from '../../../ui/DateTimeInput'
 
 type Reason = 'folga' | 'ferias' | 'feriado' | 'manutencao' | 'outro'
@@ -197,7 +197,7 @@ export function BlockForm({
               <ul>
                 {affected.slice(0, 5).map((a) => (
                   <li key={a.id}>
-                    {formatPeriod(a.startsAt, a.endsAt, timezone)} · {formatSlotTime(a.startsAt, timezone)}
+                    {formatPeriod(a.startsAt, a.endsAt, timezone)} · {clockTime(a.startsAt, timezone)}
                     {a.contactLabel ? ` · ${a.contactLabel}` : ''}
                   </li>
                 ))}

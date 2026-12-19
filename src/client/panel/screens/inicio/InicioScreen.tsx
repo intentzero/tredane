@@ -6,6 +6,7 @@
  * de hoje, as etapas do Acompanhamento e a configuração da clínica. Qualquer
  * evento em tempo real refaz o carregamento sem piscar (§6.2).
  */
+import { clockTime, spokenTime, zonedParts } from '../../format/dates'
 import { HomeIndicators, Sparkline } from './HomeIndicators'
 import { deltaLine, seriesOf, sparkGeometry } from './indicatorsModel'
 import { useUser } from '@clerk/react'
@@ -59,7 +60,6 @@ import {
   appointmentTag,
   civilToday,
   formatBrl,
-  formatClock,
   formatToday,
   formatTodayShort,
   greeting,
@@ -745,9 +745,7 @@ function DayCard({
   const marcar: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: today }
   const free =
     state.phase === 'ready'
-      ? freeLine(freeSlotsOfDay(state.data.availability, today), now, (ms) =>
-          Number(formatClock(ms, timezone).split(':')[0]),
-        )
+      ? freeLine(freeSlotsOfDay(state.data.availability, today), now, (ms) => zonedParts(ms, timezone).hour)
       : null
   let body: ReactNode
   if (state.phase === 'error') body = <BlockError what="a agenda de hoje" onRetry={onRetry} />
@@ -869,22 +867,22 @@ function AgendaCard({
           tenantId,
           section: 'agendar',
           date: today,
-          time: formatClock(free.startsAt, timezone).padStart(5, '0'),
+          time: clockTime(free.startsAt, timezone),
           professionalId: free.professionalId,
         }
       : null
     const freeRow =
       free && freeRoute ? (
         <li className="inicio-free-row">
-          <span className="inicio-agenda-time">{formatClock(free.startsAt, timezone)}</span>
+          <span className="inicio-agenda-time">{clockTime(free.startsAt, timezone)}</span>
           <span className="inicio-free-text">
-            Livre até {formatClock(free.endsAt, timezone)} · {shortName(free.professionalName)}
+            Livre até {spokenTime(free.endsAt, timezone)} · {shortName(free.professionalName)}
           </span>
           <a
             className="panel-btn-secondary inicio-marcar"
             href={panelHref(freeRoute)}
             onClick={go(freeRoute)}
-            aria-label={`Marcar às ${formatClock(free.startsAt, timezone)} com ${shortName(free.professionalName)}`}
+            aria-label={`Marcar às ${spokenTime(free.startsAt, timezone)} com ${shortName(free.professionalName)}`}
           >
             + Marcar
           </a>
@@ -998,7 +996,7 @@ function AgendaRow({
   return (
     <li data-next={next ? 'true' : undefined}>
       <a className="inicio-agenda-row" href={panelHref(route)} onClick={go(route)}>
-        <span className="inicio-agenda-time">{formatClock(a.startsAt, timezone)}</span>
+        <span className="inicio-agenda-time">{clockTime(a.startsAt, timezone)}</span>
         <span className="inicio-agenda-text">
           <strong>{a.contactLabel ?? 'Cliente'}</strong>
           <span>{detail}</span>

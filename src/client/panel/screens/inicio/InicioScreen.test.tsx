@@ -205,8 +205,8 @@ describe('Início (TEL-14 / DEC-240)', () => {
       ['João Pedro Almeida está sem ninguém a atender', 'Há 42 min'],
       ['Sinal Pix de Camila Rocha por pagar', 'sáb. 12/12 · 10:00 · vence em 18 min'],
       ['Maria Conceição Souza está sem ninguém a atender', 'Há 12 min'],
-      ['Renata Dias não confirmou presença', 'Amanhã · 09:00 · prazo 18:00'],
-      ['3 conversas esperam a sua resposta', 'Desde 13:47'],
+      ['Renata Dias não confirmou presença', 'Amanhã · 09:00 · prazo 18h'],
+      ['3 conversas esperam a sua resposta', 'Desde 13h47'],
     ])
     // Âmbar só no que já passou do prazo ou no Pix que vence em menos de 1 h.
     expect(rows.map((r) => r.getAttribute('data-late'))).toEqual(['true', 'true', null, null, null])
@@ -235,14 +235,14 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(screen.getByText('Qui., 10 dez')).toBeTruthy()
 
     expect(
-      await screen.findByText('3 marcações · 1 já atendida · a próxima às 15:00'),
+      await screen.findByText('3 marcações · 1 já atendida · a próxima às 15h'),
     ).toBeTruthy()
     expect(screen.getByText('Luíza Fernandes')).toBeTruthy()
     expect(screen.getByText('em 40 min')).toBeTruthy()
     expect(screen.getByText('Confirmou')).toBeTruthy()
-    expect(screen.getByText('Livre até 18:00 · Gi')).toBeTruthy()
+    expect(screen.getByText('Livre até 18h · Gi')).toBeTruthy()
     expect(
-      screen.getByRole('link', { name: 'Marcar às 16:30 com Gi' }).getAttribute('href'),
+      screen.getByRole('link', { name: 'Marcar às 16h30 com Gi' }).getAttribute('href'),
     ).toBe('/c/t/agenda/agendar?date=2026-12-10&time=16%3A30&professionalId=pro_gi')
 
     // DEC-271(a): abaixo de 1280 px, Assistente e Esta semana numa linha cada,
@@ -381,7 +381,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
       // A próxima não se repete: vai em destaque na lista, por baixo da faixa.
       expect(card.querySelector('.inicio-day-next')).toBeNull()
       expect(card.querySelector('.inicio-agenda-list > li[data-next]')).toBeTruthy()
-      expect(within(card).getByRole('link', { name: 'Marcar às 16:30 com Gi' })).toBeTruthy()
+      expect(within(card).getByRole('link', { name: 'Marcar às 16h30 com Gi' })).toBeTruthy()
       expect(within(card).getByRole('link', { name: 'Ver agenda' }).getAttribute('href')).toBe('/c/t/agenda')
     } finally {
       window.matchMedia = original
