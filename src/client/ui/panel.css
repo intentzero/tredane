@@ -29050,3 +29050,42 @@ button.quem-e-photo {
   color: var(--color-text-primary);
 }
 /* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE: FIM ====== */
+
+/* ====== PREPARAÇÃO SEM MENUS (DEC-381) ======
+ * Enquanto um passo da preparação da clínica está por fazer, a tela dele fica sem o menu
+ * lateral e sem o menu da Clínica, numa coluna ao centro. Quem liga é o `SetupTop`
+ * (`data-setup-focus` na raiz); sai-se por «Depois» ou acabando o passo. Só no desktop: abaixo
+ * de 1280 px a tela já é uma coluna. */
+@media (min-width: 1280px) {
+  /* A coluna do menu fica com 0 px: o resto da moldura está posto na segunda coluna. */
+  :root[data-setup-focus] .panel-app {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  :root[data-setup-focus] .panel-nav,
+  :root[data-setup-focus] .clinic-context {
+    display: none;
+  }
+
+  :root[data-setup-focus] .clinic-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root[data-setup-focus] .clinic-work > * {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  /* O passo que abre numa ficha ao lado (quem atende, o primeiro serviço) ocupa a tela, por
+   * cima da lista vazia, em vez de uma coluna de 380 px encostada à direita. */
+  :root[data-setup-focus] .clinic-panel:has(.setup-top) {
+    left: 0;
+    width: auto;
+    padding-inline: max(var(--space-4), calc((100vw - 640px) / 2));
+    border-left: 0;
+    box-shadow: none;
+    background: var(--color-surface-sheet);
+    animation: none;
+  }
+}
+/* ====== PREPARAÇÃO SEM MENUS: FIM ====== */
