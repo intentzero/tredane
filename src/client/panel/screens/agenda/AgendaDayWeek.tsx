@@ -697,7 +697,7 @@ export function AgendaDayWeek({
       narrow && !readOnly ? dayExtras(day) : {},
     )
   const entries = entriesFor(date)
-  // DEC-383: o próximo horário depois de um dia vazio, só entre os dias já carregados.
+  // DEC-387: o próximo horário depois de um dia vazio, só entre os dias já carregados.
   const nextAfter = (day: string) =>
     allAppointments
       .filter((a) => a.startsAt > now && !isAgendarGhost(a) && passesFilters(a) && civilDayOf(a.startsAt, timezone) > day)

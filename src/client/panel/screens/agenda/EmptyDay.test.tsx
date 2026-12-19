@@ -47,7 +47,7 @@ const next = {
 
 afterEach(cleanup)
 
-describe('AgendaEmptyDay (DEC-383)', () => {
+describe('AgendaEmptyDay (DEC-387)', () => {
   it('«Próximo horário» diz quando, com quem e leva ao dia dele', () => {
     const onOpenDay = vi.fn()
     render(

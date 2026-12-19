@@ -81,7 +81,7 @@ describe('Agenda — livres e ocupação do expediente', () => {
     expect(screen.queryByText('Livre')).toBeNull()
   })
 
-  it('DEC-383: o dia vazio diz o tempo livre e quem atende, sem boneco', async () => {
+  it('DEC-387: o dia vazio diz o tempo livre e quem atende, sem boneco', async () => {
     const { container } = render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     await screen.findAllByText('Nenhum horário neste dia.')
     // 10:00 em São Paulo: os livres de 10–11, 13–14, 15–16 e 16–17 somam 4 h; fecha às 18h.

@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { ListFilter, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { isUpcoming } from '../../upcoming'
 import type { ClientesListFilter } from '../../routes'
@@ -22,6 +22,7 @@ import {
 import { ContactAvatarMark } from '../../ui/ContactPhoto'
 import { useChannelName } from '../../tenant/TenantContext'
 import { prefetchFicha } from '../inbox/fichaPrefetch'
+import { ClientesFilterSheet } from './ClientesFilterSheet'
 
 type Filter = 'all' | 'with_appointment' | 'blocked' | 'birthday_month' | ClientesListFilter | ClientesLabelFilter
 
@@ -69,17 +70,32 @@ export function labelRowLine(c: InboxDirectoryContact, timeZone: string, nowMs: 
   return attended
 }
 
-// DEC-357: sem o chip «Todas»: nenhum filtro escolhido é a lista inteira, e tocar de novo no
+// DEC-357: sem a escolha «Todas»: nenhum filtro escolhido é a lista inteira, e escolher de novo o
 // filtro escolhido volta a ela. O «Todas» é só a vista, no seletor de cima.
-const FILTERS: { id: Exclude<Filter, 'all'>; label: string }[] = [
-  ...LABEL_FILTERS.map(({ id, label }) => ({ id, label })),
-  { id: 'with_appointment', label: 'Com horário' },
-  { id: 'blocked', label: 'Bloqueadas' },
-  // DEC-251: quem tem algum ciclo concluído, também os que já saíram do quadro.
-  { id: 'concluded', label: 'Concluídos' },
-  // DEC-349 (iv), Confirmado 16/12/2026: aniversário neste mês, no fuso da clínica; mostra todas e diz quem aceitou ofertas.
-  { id: 'birthday_month', label: 'Aniversariantes do mês' },
+// DEC-386: os filtros vivem numa folha, em grupos; a ordem dos grupos é a ordem da folha.
+export type ClientesFilterId = Exclude<Filter, 'all'>
+
+export const FILTER_GROUPS: { title: string; filters: { id: ClientesFilterId; label: string }[] }[] = [
+  { title: 'Etiquetas', filters: LABEL_FILTERS.map(({ id, label }) => ({ id, label })) },
+  {
+    title: 'Agenda e datas',
+    filters: [
+      { id: 'with_appointment', label: 'Com horário' },
+      // DEC-349 (iv), Confirmado 16/12/2026: aniversário neste mês, no fuso da clínica; mostra todas e diz quem aceitou ofertas.
+      { id: 'birthday_month', label: 'Aniversariantes do mês' },
+    ],
+  },
+  {
+    title: 'Situação',
+    filters: [
+      { id: 'blocked', label: 'Bloqueadas' },
+      // DEC-251: quem tem algum ciclo concluído, também os que já saíram do quadro.
+      { id: 'concluded', label: 'Concluídos' },
+    ],
+  },
 ]
+
+const FILTERS = FILTER_GROUPS.flatMap((g) => g.filters)
 
 /** DEC-349: «Aniversário hoje» ou «Aniversário 14/12», e se aceitou ofertas. Sem o ano. */
 export function birthdayLine(
@@ -148,6 +164,7 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
   const [itemsFilter, setItemsFilter] = useState<Filter>(filter)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [sheetOpen, setSheetOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -215,6 +232,20 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
   }
 
   const list = items ?? []
+  const activeFilter = FILTERS.find((f) => f.id === filter) ?? null
+  const applyFilter = (next: Filter) => {
+    setFilter(next)
+    // O endereço acompanha «Concluídos», para o mesmo link voltar a aplicá-lo.
+    const inUrl = initialFilter === 'concluded'
+    if (!activeContactId && (next === 'concluded') !== inUrl) {
+      navigatePanel(
+        next === 'concluded'
+          ? { kind: 'area', area: 'clientes', tenantId, section: 'lista', filter: 'concluded' }
+          : { kind: 'area', area: 'clientes', tenantId, section: 'lista' },
+        true,
+      )
+    }
+  }
   const shown = itemsFilter
   const emptyAll = list.length === 0 && shown === 'all' && !q.trim()
   // DEC-349: o dia de hoje no fuso da clínica, para «Aniversário hoje».
@@ -222,51 +253,55 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
 
   return (
     <div className="inbox-root clientes-list">
-      <SearchField
-        className="inbox-search"
-        aria-label="Buscar nome ou telefone"
-        value={q}
-        onChange={setQ}
-      >
-        <Search aria-hidden size={18} strokeWidth={2} className="inbox-search-icon" />
-        <Input
-          className="inbox-search-input"
-          placeholder="Buscar nome ou telefone"
-          autoComplete="off"
-          data-form-type="other"
-          data-lpignore="true"
-          data-1p-ignore
-        />
-      </SearchField>
-
-      <div className="inbox-filters" role="toolbar" aria-label="Filtros de clientes">
-        {FILTERS.map((f) => {
-          const selected = filter === f.id
-          return (
-            <Button
-              key={f.id}
-              className="panel-chip"
-              aria-pressed={selected}
-              onPress={() => {
-                const next: Filter = selected ? 'all' : f.id
-                setFilter(next)
-                // O endereço acompanha «Concluídos», para o mesmo link voltar a aplicá-lo.
-                const inUrl = initialFilter === 'concluded'
-                if (!activeContactId && (next === 'concluded') !== inUrl) {
-                  navigatePanel(
-                    next === 'concluded'
-                      ? { kind: 'area', area: 'clientes', tenantId, section: 'lista', filter: 'concluded' }
-                      : { kind: 'area', area: 'clientes', tenantId, section: 'lista' },
-                    true,
-                  )
-                }
-              }}
-            >
-              {f.label}
-            </Button>
-          )
-        })}
+      <div className="clientes-search-row">
+        <SearchField
+          className="inbox-search"
+          aria-label="Buscar nome ou telefone"
+          value={q}
+          onChange={setQ}
+        >
+          <Search aria-hidden size={18} strokeWidth={2} className="inbox-search-icon" />
+          <Input
+            className="inbox-search-input"
+            placeholder="Buscar nome ou telefone"
+            autoComplete="off"
+            data-form-type="other"
+            data-lpignore="true"
+            data-1p-ignore
+          />
+        </SearchField>
+        <Button
+          className="clientes-filter-btn"
+          aria-label={activeFilter ? `Filtrar clientes, filtro escolhido: ${activeFilter.label}` : 'Filtrar clientes'}
+          aria-haspopup="dialog"
+          data-active={activeFilter ? true : undefined}
+          onPress={() => setSheetOpen(true)}
+        >
+          <ListFilter aria-hidden size={20} strokeWidth={2} />
+        </Button>
       </div>
+
+      {activeFilter ? (
+        <div className="clientes-filter-active">
+          <Button
+            className="panel-chip"
+            aria-pressed
+            aria-label={`Tirar o filtro ${activeFilter.label}`}
+            onPress={() => applyFilter('all')}
+          >
+            {activeFilter.label}
+            <X aria-hidden size={16} strokeWidth={2.4} />
+          </Button>
+        </div>
+      ) : null}
+
+      <ClientesFilterSheet
+        open={sheetOpen}
+        groups={FILTER_GROUPS}
+        value={filter === 'all' ? null : filter}
+        onChange={(next) => applyFilter(next ?? 'all')}
+        onClose={() => setSheetOpen(false)}
+      />
 
       {isLabelFilter(shown) && list.length > 0 ? (
         <p className="clientes-filter-summary" role="status">

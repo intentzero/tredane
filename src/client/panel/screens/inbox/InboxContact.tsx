@@ -31,6 +31,7 @@ import { formatDateTimeInSentence, formatDateTimeRange, formatDayMonth, formatMo
 import { formatMoney } from '../../format/money'
 import { CONTACT_SIGNAL_WAIVE_REASONS, displaySignalWaiveReason } from '../../../../clinic/pix/signal-waive-reasons'
 import { Switch } from '../../../ui/Switch'
+import { Banner } from '../../states/Banner'
 
 type Props = {
   tenantId: string
@@ -238,9 +239,11 @@ export function InboxContactScreen({
   if (deleteSuccess) {
     return (
       <div className="inbox-contact">
-        <p className="inbox-notice inbox-notice-ok" role="status">
-          {deleteSuccess}
-        </p>
+        <div className="ic-notice">
+          <Banner tone="ok" inline role="status">
+            {deleteSuccess}
+          </Banner>
+        </div>
         <LoadingState label="Voltando à lista…" />
       </div>
     )
@@ -484,12 +487,14 @@ export function InboxContactScreen({
       ) : null}
 
       {data.details?.dataDeletionRequestedAt ? (
-        <p className="inbox-notice ic-id-notice" role="status">
+        <div className="ic-notice">
+        <Banner tone="warn" inline role="status">
           {deletionRequestText(data.details.dataDeletionRequestedAt, Date.now(), (ms) =>
             formatShortDate(ms, timeZone),
           )}{' '}
           Confirme com {first} antes de excluir o cliente.
-        </p>
+        </Banner>
+        </div>
       ) : null}
 
       {/* DEC-162 / Clientes: atalhos para agendar e abrir a conversa, sem passar pelo ⋮. */}
@@ -557,9 +562,9 @@ export function InboxContactScreen({
             aparecem e ninguém consegue responder.
           </p>
           {blockError ? (
-            <p className="inbox-notice" role="alert">
+            <Banner tone="error" inline role="alert">
               {blockError}
-            </p>
+            </Banner>
           ) : null}
           <Button
             className="panel-btn-secondary"
@@ -693,14 +698,18 @@ export function InboxContactScreen({
       {canBlock || isOwner ? (
         <section className="ic-danger-rows" aria-label="Ações sobre o cliente">
           {blockError && data.contact.blockedAt == null ? (
-            <p className="inbox-notice" role="alert">
-              {blockError}
-            </p>
+            <div className="ic-notice">
+              <Banner tone="error" inline role="alert">
+                {blockError}
+              </Banner>
+            </div>
           ) : null}
           {deleteError ? (
-            <p className="inbox-notice" role="alert">
-              {deleteError}
-            </p>
+            <div className="ic-notice">
+              <Banner tone="error" inline role="alert">
+                {deleteError}
+              </Banner>
+            </div>
           ) : null}
           <Button
             className="ic-danger-row"
@@ -816,14 +825,14 @@ export function InboxContactScreen({
           {isOwner ? ', que a responsável altera em Recebimento.' : ', que só a responsável altera.'}
         </p>
         {waiveError ? (
-          <p className="inbox-notice" role="alert">
+          <Banner tone="error" inline role="alert">
             {waiveError}
-          </p>
+          </Banner>
         ) : null}
         {waiveNotice ? (
-          <p className="inbox-notice inbox-notice-ok" role="status">
+          <Banner tone="ok" inline role="status">
             {waiveNotice}
-          </p>
+          </Banner>
         ) : null}
         <Button
           className="panel-btn-primary"

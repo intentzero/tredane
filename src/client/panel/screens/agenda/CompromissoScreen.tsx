@@ -18,6 +18,7 @@ import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { civilDateInZone, compromissoStatusLabel, formatLongDate } from './format'
 import { friendlyError } from '../../copy/errors'
+import { Banner, type Notice } from '../../states/Banner'
 import { PresenceSection } from './PresenceSection'
 import { AttendanceBar, attendanceMarked, attendancePending, type AttendanceValue } from './AttendanceBar'
 import { ChargedSection } from './ChargedSection'
@@ -94,7 +95,7 @@ export function CompromissoScreen({
   const [mode, setMode] = useState<'view' | 'cancel' | 'reschedule' | 'allow-both'>('view')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
+  const [message, setMessage] = useState<Notice | null>(null)
   const [roomSameSex, setRoomSameSex] = useState(false)
 
   const load = useCallback(async () => {
@@ -216,6 +217,7 @@ export function CompromissoScreen({
         setPaidSignal(result.charge)
         setMode('view')
         onChanged?.()
+        const avisoTone = result.cancelNotice === 'window_closed' || result.cancelNotice === 'failed' ? 'warn' : 'ok'
         const aviso =
           result.cancelNotice === 'sent'
             ? ` O aviso foi enviado no ${channel}.`
@@ -225,17 +227,19 @@ export function CompromissoScreen({
                 ? ` O aviso no ${channel} não saiu.`
                 : ''
         if (disposition === 'retain') {
-          setMessage(`Marcação cancelada. Sinal retido (decisão registrada).${aviso}`)
+          setMessage({ text: `Marcação cancelada. Sinal retido (decisão registrada).${aviso}`, tone: avisoTone })
         } else if (result.refundConfirmed) {
-          setMessage(`Marcação cancelada. Sinal devolvido.${aviso}`)
+          setMessage({ text: `Marcação cancelada. Sinal devolvido.${aviso}`, tone: avisoTone })
         } else if (result.uncertain) {
-          setMessage(
-            `Marcação cancelada. Pedido de devolução do sinal enviado; o dinheiro ainda não voltou para a cliente.${aviso}`,
-          )
+          setMessage({
+            text: `Marcação cancelada. Pedido de devolução do sinal enviado; o dinheiro ainda não voltou para a cliente.${aviso}`,
+            tone: 'warn',
+          })
         } else {
-          setMessage(
-            `Marcação cancelada. Devolução do sinal em andamento. O horário já ficou livre.${aviso}`,
-          )
+          setMessage({
+            text: `Marcação cancelada. Devolução do sinal em andamento. O horário já ficou livre.${aviso}`,
+            tone: 'warn',
+          })
         }
       } else {
         const updated = await api.cancelAppointment(
@@ -251,18 +255,19 @@ export function CompromissoScreen({
         setDetail(updated)
         setMode('view')
         onChanged?.()
-        setMessage(
-          updated.cancelNotice === 'sent'
+        setMessage({
+          tone: updated.cancelNotice === 'window_closed' || updated.cancelNotice === 'failed' ? 'warn' : 'ok',
+          text: updated.cancelNotice === 'sent'
             ? `Marcação cancelada. O aviso foi enviado no ${channel}.`
             : updated.cancelNotice === 'window_closed'
               ? 'Marcação cancelada. A janela de 24 h está fechada: o aviso não foi enviado.'
               : updated.cancelNotice === 'failed'
                 ? `Marcação cancelada. O aviso no ${channel} não saiu.`
                 : 'Marcação cancelada. Recursos liberados.',
-        )
+        })
       }
     } catch (err) {
-      setMessage(friendlyError(err, 'Não foi possível cancelar a marcação.'))
+      setMessage({ text: friendlyError(err, 'Não foi possível cancelar a marcação.'), tone: 'error' })
       await load()
     } finally {
       setBusy(false)
@@ -282,20 +287,21 @@ export function CompromissoScreen({
       )
       setPaidSignal(result.charge)
       if (result.refundConfirmed) {
-        setMessage('Sinal devolvido.')
+        setMessage({ text: 'Sinal devolvido.', tone: 'ok' })
       } else if (result.uncertain) {
-        setMessage(
-          'Estado incerto no provedor — consulte antes de repetir. Ainda não está devolvido.',
-        )
+        setMessage({
+          text: 'Estado incerto no provedor — consulte antes de repetir. Ainda não está devolvido.',
+          tone: 'warn',
+        })
       } else {
         setMessage(
           result.charge.status === 'refund_failed'
-            ? 'A devolução não deu certo de novo.'
-            : 'Pedido de devolução enviado.',
+            ? { text: 'A devolução não deu certo de novo.', tone: 'error' }
+            : { text: 'Pedido de devolução enviado.', tone: 'ok' },
         )
       }
     } catch (err) {
-      setMessage(friendlyError(err, 'Não foi possível devolver o sinal.'))
+      setMessage({ text: friendlyError(err, 'Não foi possível devolver o sinal.'), tone: 'error' })
     } finally {
       setBusy(false)
     }
@@ -314,9 +320,9 @@ export function CompromissoScreen({
       )
       setMode('view')
       onChanged?.()
-      setMessage('Neste horário a sala aceita os dois públicos.')
+      setMessage({ text: 'Neste horário a sala aceita os dois públicos.', tone: 'ok' })
     } catch (err) {
-      setMessage(friendlyError(err, 'Não foi possível permitir os dois neste horário.'))
+      setMessage({ text: friendlyError(err, 'Não foi possível permitir os dois neste horário.'), tone: 'error' })
     } finally {
       setBusy(false)
     }
@@ -355,9 +361,9 @@ export function CompromissoScreen({
 
       <div className="panel-scroll">
         {message ? (
-          <p className="panel-alert" role="status">
-            {message}
-          </p>
+          <Banner tone={message.tone} inline role={message.tone === 'error' ? 'alert' : 'status'}>
+            {message.text}
+          </Banner>
         ) : null}
 
         {/* DEC-165 (tela 13): dia, intervalo e duração no topo; cliente e conversa à mão. */}
@@ -499,8 +505,29 @@ export function CompromissoScreen({
         ) : null}
 
         {paidSignal ? (
-          <div className="inbox-notice" role="status" style={{ margin: '0 16px' }}>
-            <strong>Sinal Pix</strong>
+          <Banner
+            tone={
+              paidSignal.status === 'refund_failed'
+                ? 'error'
+                : paidSignal.status === 'refund_requested'
+                  ? 'warn'
+                  : 'info'
+            }
+            inline
+            role="status"
+            title="Sinal Pix"
+            action={
+              paidSignal.status === 'refund_failed' ? (
+                <Button
+                  className="panel-btn-secondary"
+                  onPress={() => void retryRefund()}
+                  isDisabled={busy}
+                >
+                  Tentar devolver de novo
+                </Button>
+              ) : undefined
+            }
+          >
             <p>
               {formatMoney(paidSignal.amountCents)}
               {' · '}
@@ -519,16 +546,7 @@ export function CompromissoScreen({
                 Política: {paidSignal.cancellationPolicySnapshot}
               </p>
             ) : null}
-            {paidSignal.status === 'refund_failed' ? (
-              <Button
-                className="panel-btn-secondary"
-                onPress={() => void retryRefund()}
-                isDisabled={busy}
-              >
-                Tentar devolver de novo
-              </Button>
-            ) : null}
-          </div>
+          </Banner>
         ) : null}
 
         {canChange && mode === 'view' ? (

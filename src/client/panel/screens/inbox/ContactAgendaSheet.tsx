@@ -33,7 +33,7 @@ import { navigatePanel } from "../../routes";
 import { PanelSelect } from "../../ui/PanelSelect";
 import { civilDateInZone, formatShortDate } from "../agenda/format";
 import { useChannelName } from "../../tenant/TenantContext";
-import { Banner } from "../../states/Banner";
+import { Banner, type Notice } from "../../states/Banner";
 import { EmptyState } from "../../states/StatusScreens"
 import { Segmented, type SegmentedOption } from "../../ui/Segmented";
 import { clockTime, spokenTime } from "../../format/dates";
@@ -87,7 +87,8 @@ type Props = {
   onReschedule: (appointmentId: string) => void;
   onOpenPix: (chargeId: string) => void;
   /** Depois de cancelar: a conversa recarrega a agenda e mostra o resultado. */
-  onChanged: (message: string) => void;
+  /** O que mudou, com o tom (DEC-377 (c)): `warn` quando o horário mudou mas o aviso não saiu. */
+  onChanged: (notice: Notice) => void;
 };
 
 type Purpose = "agendar" | "remarcar" | "cancelar";
@@ -222,9 +223,13 @@ function AgendaList(
               <p className="contact-agenda-what">{a.serviceName}</p>
               <p className="contact-agenda-who">{whoLine(a)}</p>
               {a.lastNotice ? (
-                <p className="contact-agenda-notice" role="note">
+                <Banner
+                  tone={a.lastNotice.answeredAt == null && a.lastNotice.deliveryState === "failed" ? "warn" : "info"}
+                  plain
+                  role="note"
+                >
                   {noticeStatusLine(a.lastNotice, tz)}
-                </p>
+                </Banner>
               ) : null}
               <div className="contact-agenda-actions">
                 <Button
@@ -319,7 +324,7 @@ function ClientWebRequestRow(
         generation: props.generation,
         expectGeneration: () => props.generation,
       });
-      props.onChanged("Pedido fechado.");
+      props.onChanged({ text: "Pedido fechado.", tone: "ok" });
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -401,7 +406,7 @@ function SendLink(props: Props & { titleId: string; onBack: () => void }) {
         { generation: props.generation, expectGeneration: () => props.generation },
       );
       if (res.status === "sent") {
-        props.onChanged(`«${CLIENT_WEB_CTA_TEXT}» enviado para ${name}.`);
+        props.onChanged({ text: `«${CLIENT_WEB_CTA_TEXT}» enviado para ${name}.`, tone: "ok" });
         props.onClose();
       } else if (res.status === "window_closed") {
         setError(`Passaram 24 horas: espere ${name} escrever de novo.`);
@@ -550,15 +555,16 @@ function CancelAppointment(
         },
         { generation: props.generation, expectGeneration: () => props.generation },
       );
-      props.onChanged(
-        res.cancelNotice === "sent"
+      props.onChanged({
+        tone: res.cancelNotice === "window_closed" || res.cancelNotice === "failed" ? "warn" : "ok",
+        text: res.cancelNotice === "sent"
           ? `Horário cancelado. Aviso enviado a ${name} pelo ${channel}.`
           : res.cancelNotice === "window_closed"
             ? "Horário cancelado. A mensagem pronta ainda não está aprovada: o aviso não foi enviado."
             : res.cancelNotice === "failed"
               ? `Horário cancelado. O aviso no ${channel} não saiu.`
               : "Horário cancelado. Nenhuma mensagem saiu.",
-      );
+      });
       props.onClose();
     } catch (err) {
       setError(friendlyError(err, "Não foi possível cancelar o horário."));
@@ -732,7 +738,10 @@ function NoticeAppointment(
         { generation: props.generation, expectGeneration: () => props.generation },
       );
       if (res.status === "sent") {
-        props.onChanged(`Aviso enviado para ${name}. Quando responder, a conversa fica com você.`);
+        props.onChanged({
+          text: `Aviso enviado para ${name}. Quando responder, a conversa fica com você.`,
+          tone: "ok",
+        });
         props.onClose();
       } else if (res.status === "no_template") {
         setError(NOTICE_WAITING_META);

@@ -1,5 +1,5 @@
 /**
- * DEC-383: o dia sem nenhum horário no Dia do celular diz o que a agenda sabe dele — se a
+ * DEC-387: o dia sem nenhum horário no Dia do celular diz o que a agenda sabe dele — se a
  * clínica abre, quanto tempo há livre e quem atende — em vez de uma ilustração.
  * Puro, sem React; lê só o que a API da Agenda já devolve (`availability`).
  */

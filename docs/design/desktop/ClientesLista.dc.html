@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Clientes — lista (Confirmado; filtro por etiqueta Proposto, DEC-281)</title>
+<title>Clientes — lista (Confirmado; filtros na folha pela DEC-386)</title>
 <style>
 body{margin:0}
 button,input{font:inherit}
@@ -30,7 +30,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offse
 <body>
 <!-- Confirmado — wire desktop lista Clientes. Chrome = .panel-shell-header (como Agenda; Paulo 19/11/2026). Exemplos fictícios. -->
 <div class="d" style="width:1440px;height:900px;box-sizing:border-box;display:grid;grid-template-columns:232px minmax(0,1fr);background:var(--app);color:var(--tx);font-family:Roboto,&quot;Helvetica Neue&quot;,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.35;overflow:hidden;position:relative">
-  <span class="badge">Confirmado · Opção C · navbar = Agenda · filtro por etiqueta: Proposto (DEC-281)</span>
+  <span class="badge">Confirmado · Opção C · navbar = Agenda · filtros na folha «Filtrar clientes» (DEC-386)</span>
 
   <nav aria-label="Áreas" data-menu="claro" style="flex:0 0 232px;width:232px;box-sizing:border-box;background:#F3EEFA;display:flex;flex-direction:column;gap:4px;padding:16px 12px"><div style="display:flex;align-items:center;gap:12px;padding:4px 8px 16px"><div aria-hidden="true" style="width:40px;height:40px;border-radius:12px;background:#F9E1E8;color:#8C2F52;display:flex;align-items:center;justify-content:center;font-weight:600;font-size: 14px; line-height: 20px">CB</div><div style="min-width:0"><div style="font-size: 15px; line-height: 21px;font-weight:500">Clínica Bella Pele</div><div style="font-size: 13px; line-height: 18px;color:#5E5168;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:#17604A"></span>Ao vivo</div></div></div><a href="#" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-radius:16px;text-decoration:none;font-size: 15px; line-height: 21px;color:#211339"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg><span>Conversas</span></a><a href="#" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-radius:16px;text-decoration:none;font-size: 15px; line-height: 21px;color:#211339"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v10M18 4v6"></path></svg><span>Acompanhar</span></a><a href="#" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-radius:16px;text-decoration:none;font-size: 15px; line-height: 21px;color:#211339"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><span>Agenda</span></a><a href="#" aria-current="page" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-radius:16px;text-decoration:none;font-size: 15px; line-height: 21px;background:#FFFFFF;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);color:#4C259E;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"></path></svg><span>Clientes</span></a><a href="#" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-radius:16px;text-decoration:none;font-size: 15px; line-height: 21px;color:#211339"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg><span>Clínica</span></a><a href="#precisam" style="margin-top:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:16px;background:#FFF1D6;color:#7A4B00;text-decoration:none;font-size: 13px; line-height: 18px;font-weight:500">1 precisa de você</a></nav>
 
@@ -51,22 +51,16 @@ button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offse
     <div style="flex:1;min-height:0;display:grid;grid-template-columns:400px minmax(0,1fr)">
       <section aria-label="Lista de clientes" style="background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0">
         <div style="padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px">
-          <label style="display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:8px; background: #FFFFFF; border: 1px solid #8E7FA8">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A5A7A" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input type="search" placeholder="Buscar nome ou telefone" style="flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:14px; line-height: 20px;color:var(--tx)">
-          </label>
-          <div role="group" aria-label="Filtros" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">
-            <button type="button" class="chip" aria-pressed="false">Todas</button>
-            <button type="button" class="chip" aria-pressed="false">Com horário</button>
-            <button type="button" class="chip" aria-pressed="false">Bloqueadas</button>
-            <!-- DEC-251: destino de «Ver em Clientes» da coluna Concluído (?filtro=concluidos). -->
-            <button type="button" class="chip" aria-pressed="false">Concluídos</button>
+          <!-- DEC-386 (Paulo, 19/12/2026): busca e o botão «Filtrar clientes», que abre a folha com os filtros em três grupos (Etiquetas · Agenda e datas · Situação; nomes Propostos). O escolhido aparece por baixo como uma etiqueta com ×. Sem «Todas» (DEC-357) e sem contagem nos filtros (DEC-281 (vi)). -->
+          <div style="display:flex;align-items:center;gap:8px">
+            <label style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:8px; background: #FFFFFF; border: 1px solid #8E7FA8">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A5A7A" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input type="search" placeholder="Buscar nome ou telefone" style="flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:14px; line-height: 20px;color:var(--tx)">
+            </label>
+            <button type="button" aria-label="Filtrar clientes, filtro escolhido: Cliente frequente" aria-haspopup="dialog" style="position:relative;flex:none;width:36px;height:36px;box-sizing:border-box;border-radius:8px;border:1px solid var(--pr);background:var(--sunk);color:var(--prInk);display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4"></path></svg><span aria-hidden="true" style="position:absolute;top:-4px;right:-4px;width:8px;height:8px;border-radius:999px;background:var(--pr);border:2px solid var(--card)"></span></button>
           </div>
-          <!-- DEC-281 (Proposto): filtros por etiqueta do perfil, numa segunda linha que rola para o lado; cada filtro é um botão com aria-pressed. «Sem voltar há 60 dias» é etiqueta nova, Em aberto. Sem envio em massa (Fora do MVP). -->
-          <div role="group" aria-label="Filtrar por etiqueta" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">
-            <button type="button" class="chip on" aria-pressed="true">Cliente frequente · 12</button>
-            <button type="button" class="chip" aria-pressed="false">Falta · 4</button>
-            <button type="button" class="chip" aria-pressed="false">Sem voltar há 60 dias · 9</button>
+          <div style="display:flex">
+            <button type="button" class="chip on" aria-label="Tirar o filtro Cliente frequente">Cliente frequente<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
           </div>
           <p aria-live="polite" style="margin:0;font-size:13px; line-height: 18px;color:var(--tx2)">12 clientes compareceram 5 vezes ou mais. Ordem: atendimento mais antigo primeiro.</p>
         </div>

@@ -85,7 +85,7 @@ import { friendlyError } from "../../copy/errors";
 import { HANDOVER_NOTICE_ACTOR } from "../../../../clinic/inbox/handover-notice";
 import { useAgendaChangedTick } from "../../agendaNovelties";
 import { Badge } from "../../states/Badge";
-import { Banner } from "../../states/Banner";
+import { Banner, type Notice } from "../../states/Banner";
 import {
   staffFirstNameFromDisplay,
   synthStaffFirstName,
@@ -138,11 +138,11 @@ type Props = {
 function handoverNoticeMessage(
   status: HandoverNoticeStatus | undefined,
   channel: string,
-): string | null {
+): Notice | null {
   if (status === "window_closed") {
-    return "Passaram 24 horas: o aviso da troca não foi enviado ao cliente.";
+    return { text: "Passaram 24 horas: o aviso da troca não foi enviado ao cliente.", tone: "warn" };
   }
-  if (status === "failed") return `O aviso da troca não saiu no ${channel}.`;
+  if (status === "failed") return { text: `O aviso da troca não saiu no ${channel}.`, tone: "warn" };
   return null;
 }
 
@@ -435,13 +435,13 @@ export function InboxThread({
    * Aviso por cima do compositor. Só o aviso de quem assumiu antes oferece «Assumir mesmo
    * assim»: os outros (cancelamento, link, aviso de troca de mãos…) não são sobre assumir.
    */
-  const [noticeState, setNoticeState] = useState<{ text: string; offerAssume: boolean } | null>(
+  const [noticeState, setNoticeState] = useState<(Notice & { offerAssume: boolean }) | null>(
     null,
   );
-  const notice = noticeState?.text ?? null;
+  /** O tom vai sempre com o texto (DEC-377 (c)): falha em erro, o que ficou por sair em âmbar. */
   const setNotice = useCallback(
-    (text: string | null, opts: { offerAssume?: boolean } = {}) =>
-      setNoticeState(text == null ? null : { text, offerAssume: opts.offerAssume === true }),
+    (next: Notice | null, opts: { offerAssume?: boolean } = {}) =>
+      setNoticeState(next == null ? null : { ...next, offerAssume: opts.offerAssume === true }),
     [],
   );
   const [confirmClose, setConfirmClose] = useState(false);
@@ -723,12 +723,10 @@ export function InboxThread({
       );
       await load({ quiet: true });
     } catch (err) {
-      setNotice(
-        friendlyError(
+      setNotice({ text: friendlyError(
           err,
           "Não foi possível corrigir a etapa. Nada foi alterado.",
-        ),
-      );
+        ), tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -745,17 +743,18 @@ export function InboxThread({
         { generation, expectGeneration: () => generation },
       );
       if (result.refundConfirmed) {
-        setNotice("Sinal devolvido.");
+        setNotice({ text: "Sinal devolvido.", tone: "ok" });
         setPixAlerts((prev) => prev.filter((x) => x.id !== a.id));
       } else if (result.uncertain) {
-        setNotice(
-          "Pedido de devolução enviado. O dinheiro ainda não voltou para o cliente; o status muda aqui quando voltar.",
-        );
+        setNotice({
+          text: "Pedido de devolução enviado. O dinheiro ainda não voltou para o cliente; o status muda aqui quando voltar.",
+          tone: "warn",
+        });
       } else {
         setNotice(
           result.charge.status === "refund_failed"
-            ? "A devolução não deu certo. Tente de novo."
-            : "Pedido de devolução enviado.",
+            ? { text: "A devolução não deu certo. Tente de novo.", tone: "error" }
+            : { text: "Pedido de devolução enviado.", tone: "ok" },
         );
       }
       void api
@@ -773,7 +772,7 @@ export function InboxThread({
         .then(setPixAlerts)
         .catch(() => {});
     } catch (err) {
-      setNotice(friendlyError(err, "Não foi possível devolver o sinal."));
+      setNotice({ text: friendlyError(err, "Não foi possível devolver o sinal."), tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -789,12 +788,12 @@ export function InboxThread({
         { clientRequestId: crypto.randomUUID() },
         { generation, expectGeneration: () => generation },
       );
-      setNotice("Cobrança cancelada.");
+      setNotice({ text: "Cobrança cancelada.", tone: "ok" });
       setPixCharges((prev) =>
         prev.map((x) => (x.id === c.id ? { ...x, status: "cancelled" } : x)),
       );
     } catch (err) {
-      setNotice(friendlyError(err, "Não foi possível cancelar a cobrança."));
+      setNotice({ text: friendlyError(err, "Não foi possível cancelar a cobrança."), tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -821,9 +820,7 @@ export function InboxThread({
           : prev,
       );
     } catch (err) {
-      setNotice(
-        friendlyError(err, "Não foi possível devolver a conversa à IA."),
-      );
+      setNotice({ text: friendlyError(err, "Não foi possível devolver a conversa à IA."), tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -842,7 +839,10 @@ export function InboxThread({
       );
       if (res.versionMatched === false) {
         setNotice(
-          `${staffName(res.conversation.assigneeClerkUserId, res.conversation.assigneeDisplayName, "Outra pessoa")} assumiu esta conversa antes de você.`,
+          {
+            text: `${staffName(res.conversation.assigneeClerkUserId, res.conversation.assigneeDisplayName, "Outra pessoa")} assumiu esta conversa antes de você.`,
+            tone: "warn",
+          },
           { offerAssume: true },
         );
       } else {
@@ -874,12 +874,10 @@ export function InboxThread({
       }
       return res.versionMatched !== false;
     } catch (err) {
-      setNotice(
-        friendlyError(
+      setNotice({ text: friendlyError(
           err,
           "Não foi possível assumir a conversa. Tente de novo.",
-        ),
-      );
+        ), tone: "error" });
       return false;
     } finally {
       setBusy(false);
@@ -906,12 +904,10 @@ export function InboxThread({
           : prev,
       );
     } catch (err) {
-      setNotice(
-        friendlyError(
+      setNotice({ text: friendlyError(
           err,
           "Não foi possível encerrar a conversa. Tente de novo.",
-        ),
-      );
+        ), tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -954,12 +950,10 @@ export function InboxThread({
       setTransferOpen(false);
       setNotice(handoverNoticeMessage(res.handoverNotice, channel));
     } catch (err) {
-      setNotice(
-        friendlyError(
+      setNotice({ text: friendlyError(
           err,
           "Não foi possível transferir a conversa. Tente de novo.",
-        ),
-      );
+        ), tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -975,12 +969,10 @@ export function InboxThread({
       });
       await load({ quiet: true });
     } catch (err) {
-      setNotice(
-        friendlyError(
+      setNotice({ text: friendlyError(
           err,
           "Não foi possível desbloquear agora. Tente de novo.",
-        ),
-      );
+        ), tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -1029,7 +1021,7 @@ export function InboxThread({
       });
     } catch (err) {
       setDeleteOpen(false);
-      setNotice(deleteContactErrorMessage(err));
+      setNotice({ text: deleteContactErrorMessage(err), tone: "error" });
     } finally {
       setDeleteBusy(false);
     }
@@ -1121,9 +1113,7 @@ export function InboxThread({
           ),
         );
       }
-      setNotice(
-        friendlyError(err, "A mensagem não foi enviada. Tente de novo."),
-      );
+      setNotice({ text: friendlyError(err, "A mensagem não foi enviada. Tente de novo."), tone: "error" });
     } finally {
       sendInFlightRef.current = false;
       setBusy(false);
@@ -1132,9 +1122,10 @@ export function InboxThread({
 
   async function retryLocal(o: LocalOutbound) {
     if (!detail?.messagingWindow?.open) {
-      setNotice(
-        "Passaram 24 horas desde a última mensagem do cliente. Espere uma nova mensagem para reabrir a conversa.",
-      );
+      setNotice({
+        text: "Passaram 24 horas desde a última mensagem do cliente. Espere uma nova mensagem para reabrir a conversa.",
+        tone: "warn",
+      });
       return;
     }
     await sendPayload(
@@ -1147,9 +1138,10 @@ export function InboxThread({
     const body = draft.trim();
     if (!body || !detail) return;
     if (!detail.messagingWindow?.open) {
-      setNotice(
-        "Passaram 24 horas desde a última mensagem do cliente. Espere uma nova mensagem para reabrir a conversa.",
-      );
+      setNotice({
+        text: "Passaram 24 horas desde a última mensagem do cliente. Espere uma nova mensagem para reabrir a conversa.",
+        tone: "warn",
+      });
       return;
     }
     await sendPayload({ body });
@@ -1160,9 +1152,10 @@ export function InboxThread({
     if (detail?.messagingWindow?.open) {
       await sendPayload({ body: m.body });
     } else {
-      setNotice(
-        "Passaram 24 horas desde a última mensagem do cliente. Espere uma nova mensagem para reabrir a conversa.",
-      );
+      setNotice({
+        text: "Passaram 24 horas desde a última mensagem do cliente. Espere uma nova mensagem para reabrir a conversa.",
+        tone: "warn",
+      });
     }
   }
 
@@ -1833,23 +1826,32 @@ export function InboxThread({
           void deleteContact();
         }}
       />
-      {notice ? (
-        <div className="inbox-notice" role="status">
-          {notice}
-          {noticeState?.offerAssume && !isMine && detail.status !== "closed" ? (
-            <Button
-              className="panel-btn-secondary"
-              onPress={() => void assume()}
-              isDisabled={busy}
-            >
-              Assumir mesmo assim
-            </Button>
-          ) : null}
+      {noticeState ? (
+        <div className="inbox-thread-notice">
+          <Banner
+            tone={noticeState.tone}
+            inline
+            role={noticeState.tone === "error" ? "alert" : "status"}
+            action={
+              noticeState.offerAssume && !isMine && detail.status !== "closed" ? (
+                <Button
+                  className="panel-btn-secondary"
+                  onPress={() => void assume()}
+                  isDisabled={busy}
+                >
+                  Assumir mesmo assim
+                </Button>
+              ) : undefined
+            }
+          >
+            {noticeState.text}
+          </Banner>
         </div>
       ) : null}
 
       {pixAlerts.length > 0 ? (
-        <div className="inbox-notice inbox-pix-alert" role="alert">
+        <div className="inbox-thread-notice">
+          <Banner tone="error" inline role="alert">
           {pixAlerts.map((a) => {
             const charge = pixCharges.find((c) => c.id === a.chargeId);
             const refundPending = charge?.status === "refund_requested";
@@ -1904,6 +1906,7 @@ export function InboxThread({
               </div>
             );
           })}
+        </Banner>
         </div>
       ) : null}
 
@@ -1925,22 +1928,21 @@ export function InboxThread({
         onCopy={(c) => {
           void navigator.clipboard?.writeText(c.pixCopyPaste!);
           setPixSheetId(null);
-          setNotice("Pix copiado");
+          setNotice({ text: "Pix copiado", tone: "ok" });
         }}
         onCancel={(c) => void cancelCharge(c)}
       />
 
       {/* S4 / #175 — proposta versionada + H7 comunicação pendente (sinal mínimo; mocks Em aberto). */}
       {detail.activeProposal ? (
-        <div
-          className="inbox-notice"
-          role="status"
-          data-testid="proposal-panel"
-        >
-          <strong>
-            Proposta v{detail.activeProposal.version} ·{" "}
-            {detail.activeProposal.state}
-          </strong>
+        <div className="inbox-thread-notice">
+          <Banner
+            tone="info"
+            inline
+            role="status"
+            testId="proposal-panel"
+            title={`Proposta v${detail.activeProposal.version} · ${detail.activeProposal.state}`}
+          >
           <p>
             {detail.activeProposal.serviceName}
             {detail.activeProposal.resultKind
@@ -1950,6 +1952,7 @@ export function InboxThread({
               ? ` · vale até ${formatDateTimeInSentence(detail.activeProposal.expiresAt, timezone)}`
               : ""}
           </p>
+          </Banner>
         </div>
       ) : null}
 

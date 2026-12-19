@@ -17,15 +17,15 @@ import { reselectTab } from './tabReselect'
 
 /**
  * Início · Agenda · Conversas · Acompanhar · Clientes (+ Clínica owner). Opção C Confirmada;
- * DEC-240 põe o Início em primeiro e a DEC-383 a Agenda em segundo, em todas as larguras. No celular (< 768 px) a Clínica sai da barra e vira o
+ * DEC-240 põe o Início em primeiro e a DEC-387 a Agenda em segundo, em todas as larguras. No celular (< 768 px) a Clínica sai da barra e vira o
  * ícone no cabeçalho do Início; o menu lateral mantém a Clínica.
  * DEC-334: no celular o Acompanhar é a vista «Em andamento» de Clientes e o lugar dele é do
- * «Agendar», no centro: Início · Agenda · Agendar · Conversas · Clientes (ordem da DEC-383).
+ * «Agendar», no centro: Início · Agenda · Agendar · Conversas · Clientes (ordem da DEC-387).
  * DEC-341: é o único «Agendar» do celular; a Agenda não tem outro no Dia nem na Semana.
  */
 const BASE_AREAS: PanelArea[] = ['inicio', 'agenda', 'conversas', 'acompanhamento', 'clientes']
 const PHONE_AREAS: PanelArea[] = ['inicio', 'agenda', 'conversas', 'clientes']
-/** DEC-383: o «Agendar» fica no centro da barra do celular, logo depois da Agenda. */
+/** DEC-387: o «Agendar» fica no centro da barra do celular, logo depois da Agenda. */
 const AGENDAR_BEFORE: PanelArea = PHONE_AREAS[2]!
 
 type Props = {

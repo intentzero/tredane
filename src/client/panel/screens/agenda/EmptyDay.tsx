@@ -20,7 +20,7 @@ type Props = {
 }
 
 /**
- * DEC-383: dia sem nenhum horário no Dia do celular. Sem boneco (revê a DEC-333 nesta parte):
+ * DEC-387: dia sem nenhum horário no Dia do celular. Sem boneco (revê a DEC-333 nesta parte):
  * a frase de sempre no topo, o que há de expediente e de tempo livre, quem atende e o próximo
  * horário, com a hora lida (DEC-379). Não tem «Agendar»: no celular o único é o do centro da barra (DEC-341).
  */

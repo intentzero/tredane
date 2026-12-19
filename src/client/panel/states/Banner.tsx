@@ -3,6 +3,14 @@ import { useId, type ReactNode } from 'react'
 
 export type BannerTone = 'error' | 'warn' | 'ok' | 'info'
 
+/**
+ * Aviso que uma tela guarda depois de uma ação, com o tom ao lado do texto: `error` quando a
+ * ação pedida falhou, `warn` quando foi feita mas algo ficou por sair ou por confirmar, `ok`
+ * quando ficou tudo feito (DEC-377 (c)). Um só estado de texto sem tom pintava a falha e o
+ * sucesso com a mesma cor.
+ */
+export type Notice = { text: string; tone: BannerTone }
+
 const ICONS = {
   error: CircleAlert,
   warn: Clock,

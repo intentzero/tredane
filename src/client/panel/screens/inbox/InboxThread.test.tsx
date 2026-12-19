@@ -361,6 +361,19 @@ describe('InboxThread — etapa só de leitura e um único Agendar (DEC-062, DEC
     expect(await screen.findByRole('menuitem', { name: 'Marcar como perdida' })).toBeTruthy()
     expect(screen.queryByRole('menuitem', { name: /Horário proposto/ })).toBeNull()
   })
+
+  it('DEC-377 (c): a falha sai como alerta em vermelho de erro, não no âmbar de atenção', async () => {
+    const movePipelineStage = vi.fn(async () => {
+      throw new Error('falha fictícia')
+    })
+    renderThread(mockApi(detail({ opportunity }), { movePipelineStage } as unknown as Partial<PanelApi>))
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Mais opções da conversa' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Marcar como perdida' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('Não foi possível corrigir a etapa')
+    expect(alert.className).toContain('panel-banner-error')
+  })
 })
 
 describe('InboxThread — Pix pendente em faixa compacta (DEC-065)', () => {
@@ -390,6 +403,22 @@ describe('InboxThread — Pix pendente em faixa compacta (DEC-065)', () => {
     await user.click(screen.getByRole('button', { name: 'Cancelar cobrança' }))
     await waitFor(() => expect(cancelPixCharge).toHaveBeenCalledTimes(1))
     expect((cancelPixCharge.mock.calls[0] as unknown[])[1]).toBe('pix_ficticio')
+  })
+
+  it('DEC-377 (c): o sucesso sai como estado no tom ok, não no tom da falha', async () => {
+    renderThread(
+      mockApi(detail(), {
+        listConversationPixCharges: vi.fn(async () => [charge]),
+        cancelPixCharge: vi.fn(async () => ({})),
+      } as unknown as Partial<PanelApi>),
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Detalhes' }))
+    await user.click(await screen.findByRole('button', { name: 'Cancelar cobrança' }))
+    const done = await screen.findByText('Cobrança cancelada.')
+    const banner = done.closest('.panel-banner')
+    expect(banner?.className).toContain('panel-banner-ok')
+    expect(banner?.getAttribute('role')).toBe('status')
   })
 
   it('sem cobrança pendente não mostra a faixa', async () => {
