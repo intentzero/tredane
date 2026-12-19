@@ -29041,3 +29041,134 @@ button.quem-e-photo {
   color: var(--color-text-primary);
 }
 /* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE: FIM ====== */
+
+/* ====== PREPARAÇÃO SEM MENUS (DEC-381) ======
+ * Enquanto um passo da preparação da clínica está por fazer, a tela dele fica sem o menu
+ * lateral e sem o menu da Clínica, numa coluna ao centro. Quem liga é o `SetupTop`
+ * (`data-setup-focus` na raiz); sai-se por «Depois» ou acabando o passo. Só no desktop: abaixo
+ * de 1280 px a tela já é uma coluna. */
+@media (min-width: 1280px) {
+  /* A coluna do menu fica com 0 px: o resto da moldura está posto na segunda coluna. */
+  :root[data-setup-focus] .panel-app {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  /* DEC-381 (6): a busca e o «Agendar» também saem; antes de a clínica estar pronta o
+   * «Agendar» não marca. Fica só o título. */
+  :root[data-setup-focus] .panel-nav,
+  :root[data-setup-focus] .clinic-context,
+  :root[data-setup-focus] .panel-shell-desk {
+    display: none;
+  }
+
+  :root[data-setup-focus] .clinic-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root[data-setup-focus] .clinic-work > * {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  /* O passo que abre numa ficha ao lado (quem atende, o primeiro serviço) ocupa a tela, por
+   * cima da lista vazia, em vez de uma coluna de 380 px encostada à direita. */
+  :root[data-setup-focus] .clinic-panel:has(.setup-top) {
+    left: 0;
+    width: auto;
+    padding-inline: max(var(--space-4), calc((100vw - 640px) / 2));
+    border-left: 0;
+    box-shadow: none;
+    background: var(--color-surface-sheet);
+    animation: none;
+  }
+}
+/* DEC-381 (7): a semana desenhada ao lado do passo «Horário». Só no desktop; abaixo disso o
+ * resumo em texto do passo já diz o mesmo. */
+.week-preview {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  :root[data-setup-focus] .clinic-work > *:has(.week-preview) {
+    max-width: 960px;
+  }
+
+  /* O passo passa a duas colunas: o cartão das escolhas e a semana; o título fica por cima. */
+  .hours-setup:has(> .week-preview) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: var(--space-4) var(--space-5);
+    align-items: start;
+    max-width: none;
+  }
+
+  .hours-setup:has(> .week-preview) > .hours-setup-head {
+    grid-column: 1 / -1;
+  }
+
+  .week-preview {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+  }
+
+  .week-preview-title,
+  .week-preview-range {
+    margin: 0;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    color: var(--color-text-secondary);
+  }
+
+  .week-preview-title {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-primary);
+  }
+
+  .week-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+
+  .week-preview-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .week-preview-name {
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+    color: var(--color-text-muted);
+  }
+
+  .week-preview-day[data-open] .week-preview-name {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .week-preview-track {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+  }
+
+  .week-preview-bar {
+    position: absolute;
+    inset-inline: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-base);
+  }
+}
+
+/* ====== PREPARAÇÃO SEM MENUS: FIM ====== */
