@@ -22,7 +22,7 @@ const w = (dayOfWeek: number, startMinute: number, endMinute: number) => ({
 describe('horário da clínica', () => {
   it('descreve a semana agrupando dias iguais', () => {
     const draft = toWeekDraft([1, 2, 3, 4, 5].map((d) => w(d, 480, 1080)).concat([w(6, 480, 780)]))
-    expect(describeWeek(draft)).toBe('Seg–sex 08:00–18:00 · sáb 08:00–13:00')
+    expect(describeWeek(draft)).toBe('Seg–sex 8h às 18h · sáb 8h às 13h')
     expect(describeWeek(toWeekDraft([]))).toBe('Sem horário')
   })
 

@@ -19,6 +19,7 @@ import {
   parseDecimal,
   platformValueError,
 } from './costFormat'
+import { DateTimeInput } from '../../ui/DateTimeInput'
 import { midSentence } from '../../ui/midSentence'
 
 const MAX_SOURCE = 200
@@ -137,9 +138,9 @@ function DateField({
   return (
     <div className="admin-field">
       <label htmlFor={`${id}-date`}>Vale a partir de</label>
-      <input
+      <DateTimeInput
         id={`${id}-date`}
-        type="date"
+        type="date" skin="host"
         value={value}
         min={min}
         onChange={(e) => onChange(e.target.value)}

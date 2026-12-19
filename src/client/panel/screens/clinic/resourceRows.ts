@@ -6,8 +6,9 @@
 import { variantOptionsLabel } from '../../../../clinic/catalog/variant-kind'
 import type { ClinicConfigSnapshot, ClinicResource, ClinicService } from '../../api'
 import { CLINIC_SCOPE_ID, windowsOf } from './clinicHours'
-import { formatMinutes, formatPriceCents } from './format'
+import { formatPriceCents } from './format'
 import { zonedParts } from '../../format/dates'
+import { spokenRange } from '../../format/hour'
 
 /** 1 = segunda … 7 = domingo, no fuso da clínica. */
 export function dayOfWeekIn(now: number, timeZone: string): number {
@@ -46,7 +47,7 @@ export function professionalRow(
   const today = windows
     .filter((w) => w.dayOfWeek === dow)
     .sort((a, b) => a.startMinute - b.startMinute)
-    .map((w) => `${formatMinutes(w.startMinute)}–${formatMinutes(w.endMinute)}`)
+    .map((w) => spokenRange(w.startMinute, w.endMinute))
   return {
     services,
     today: today.length > 0 ? `Hoje ${today.join(' e ')}` : 'Hoje sem atendimento',

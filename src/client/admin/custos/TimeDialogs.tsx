@@ -3,6 +3,7 @@ import { adminErrorMessage, type TenantTime, type TimeEntry, type TimeKind } fro
 import { useAdminApi } from '../useAdminApi'
 import { CostDialog } from './RateDialogs'
 import { formatBrl, formatDay, formatMinutes, monthName, stepOn } from './costFormat'
+import { DateTimeInput } from '../../ui/DateTimeInput'
 
 const NOTE_MAX = 120
 
@@ -87,9 +88,9 @@ export function LancarTempoDialog({
       <div className="admin-cost-fields">
         <div className="admin-field">
           <label htmlFor={`${id}-day`}>Dia</label>
-          <input
+          <DateTimeInput
             id={`${id}-day`}
-            type="date"
+            type="date" skin="host"
             value={day}
             min={time.createdDay}
             max={time.today}

@@ -132,7 +132,7 @@ describe('remarcar pela página (C-07; DEC-232 num passo)', () => {
     expect(screen.getByText('Mesmo serviço, sem custo para mudar. Continua com Gi.')).toBeTruthy()
     // Antes de escolher, só há «Manter …»: nada se remarca sem uma hora tocada.
     expect(screen.queryByRole('button', { name: /^Remarcar para/ })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Manter qua 25/11, 14:15' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Manter qua 25/11 às 14h15' })).toBeTruthy()
     const hour = await screen.findByRole('button', { name: '14:15' })
     expect(hour.getAttribute('aria-pressed')).toBe('false')
     await user.click(hour)
@@ -140,10 +140,10 @@ describe('remarcar pela página (C-07; DEC-232 num passo)', () => {
     expect(screen.getByRole('heading', { name: 'Mudar para quando?' })).toBeTruthy()
     expect(hour.getAttribute('aria-pressed')).toBe('true')
     expect(calls.some((c) => c.url.endsWith('/api/c/reschedule'))).toBe(false)
-    await user.click(screen.getByRole('button', { name: /^Remarcar para \S+ 17\/11, 14:15$/ }))
+    await user.click(screen.getByRole('button', { name: /^Remarcar para \S+ 17\/11 às 14h15$/ }))
     expect(await screen.findByRole('heading', { name: 'Horário mudado' })).toBeTruthy()
     // C-44: a hora de antes fica à vista.
-    expect(screen.getByText('antes: qua 25/11, 14:15')).toBeTruthy()
+    expect(screen.getByText('antes: qua 25/11 às 14h15')).toBeTruthy()
 
     const avail = calls.find((c) => c.url.endsWith('/api/c/availability') && c.body && 'when' in c.body)!
     expect(avail.body).toEqual({
@@ -177,7 +177,7 @@ describe('remarcar pela página (C-07; DEC-232 num passo)', () => {
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Remarcar Limpeza de pele' }))
     await user.click(await screen.findByRole('button', { name: '14:15' }))
-    await user.click(screen.getByRole('button', { name: 'Manter qua 25/11, 14:15' }))
+    await user.click(screen.getByRole('button', { name: 'Manter qua 25/11 às 14h15' }))
     expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
     expect(calls.some((c) => c.url.endsWith('/api/c/reschedule'))).toBe(false)
   })

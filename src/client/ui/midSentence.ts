@@ -8,7 +8,7 @@
  * com maiúscula a meio («WhatsApp»), sigla («IA», «CPU») ou nome próprio do produto fica como
  * está, e o resto do rótulo nunca muda.
  *
- * Três regras, uma por tipo de texto (a cerca `midSentence.fence.test.ts` recusa o uso solto de
+ * Três regras, uma por tipo de texto (a cerca `src/lowercase-in-text.fence.test.ts` recusa o uso solto de
  * `toLowerCase` em texto de tela):
  * - rótulo fixo do painel (passo, dia, papel, mês): `midSentence`;
  * - tipo de variante escrito pela clínica («Zona»): `variantKindInSentence`

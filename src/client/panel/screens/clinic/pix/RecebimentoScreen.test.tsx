@@ -235,7 +235,7 @@ describe('RecebimentoScreen — desconectar com Pix por pagar (DEC-236 (3))', ()
     await user.click(await screen.findByRole('button', { name: 'Desconectar conta' }))
     const warn = await screen.findByRole('alert')
     expect(within(warn).getByText('2 Pix por pagar')).toBeTruthy()
-    expect(within(warn).getByText(/Continuam válidos até vencer \(o último às \d\d:\d\d\)\. Se o cliente pagar/)).toBeTruthy()
+    expect(within(warn).getByText(/Continuam válidos até vencer \(o último às \d{1,2}h(\d\d)?\)\. Se o cliente pagar/)).toBeTruthy()
     expect(a.disconnectPix).not.toHaveBeenCalled()
 
     await user.click(within(warn).getByRole('button', { name: 'Voltar' }))

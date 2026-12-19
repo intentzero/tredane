@@ -387,9 +387,9 @@ describe('agendar pela página (C-02 a C-06)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Que hora procura?' })
     await user.click(within(dialog).getByRole('button', { name: '15h' }))
     await user.click(within(dialog).getByRole('button', { name: ':15' }))
-    expect(await within(dialog).findByText('Às 15:15 não temos. O mais próximo é 13:00.')).toBeTruthy()
+    expect(await within(dialog).findByText('Às 15h15 não temos. O mais próximo é 13h.')).toBeTruthy()
     expect(picks(calls).pop()!.body).toMatchObject({ when: { date: '2026-11-17' }, askTime: '15:15' })
-    await user.click(within(dialog).getByRole('button', { name: 'Escolher 13:00' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Escolher 13h' }))
     expect(await screen.findByRole('heading', { name: 'Confira e confirme' })).toBeTruthy()
   })
 
@@ -440,7 +440,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(document.querySelectorAll('.cw-time')).toHaveLength(0)
     expect(screen.getByText('Nada fica marcado antes de Confirmar.')).toBeTruthy()
     expect(screen.getByText('Nenhum serve? Fale com a equipe no WhatsApp.')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Próximo livre: sexta 20, 09:30' }))
+    await user.click(screen.getByRole('button', { name: 'Próximo livre: sexta 20, 9h30' }))
     expect(await screen.findByRole('heading', { name: 'Confira e confirme' })).toBeTruthy()
   })
 
@@ -560,7 +560,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
         // C-53: andamento num cartão; nada foi marcado ainda.
         const steps = within(screen.getByRole('list', { name: 'Andamento' })).getAllByRole('listitem').map((li) => li.textContent)
         expect(steps).toEqual(['Pedido enviado', 'A equipe confirma', 'Horário marcado'])
-        expect(screen.getByText(/para confirmar .* às 14:15, e combinar o sinal\./)).toBeTruthy()
+        expect(screen.getByText(/para confirmar .* às 14h15, e combinar o sinal\./)).toBeTruthy()
         expect(calls.some((c) => c.url.endsWith('/api/c/book'))).toBe(true)
       }
     } finally {
@@ -576,11 +576,11 @@ describe('agendar pela página (C-02 a C-06)', () => {
     await user.click(await screen.findByRole('button', { name: '14:15' }))
     await user.click(await screen.findByRole('button', { name: 'Confirmar' }))
     expect(await screen.findByRole('heading', { name: 'Falta só o sinal' })).toBeTruthy()
-    expect(screen.getByText(/14:15/)).toBeTruthy()
+    expect(screen.getByText(/14h15/)).toBeTruthy()
     const steps = within(screen.getByRole('list', { name: 'Andamento' })).getAllByRole('listitem').map((li) => li.textContent)
     // C-42: andamento curto e a frase do Pix com o dia e a hora; a saída é «Ver minha agenda».
     expect(steps).toEqual(['Pedido feito', 'Sinal por pagar', 'Horário garantido'])
-    expect(screen.getByText(/Com ele pago, o horário de .* às 14:15, fica seu\./)).toBeTruthy()
+    expect(screen.getByText(/Com ele pago, o horário de .* às 14h15, fica seu\./)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ver minha agenda' })).toBeTruthy()
   })
 

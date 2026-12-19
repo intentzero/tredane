@@ -15,7 +15,8 @@ import { useTenant } from '../../../tenant/TenantContext'
 import {
   connectedByLabel,
   formatPhone,
-  formatWhen,
+  whenCell,
+  whenInSentence,
   historyLabel,
 } from './format'
 import {
@@ -502,7 +503,7 @@ export function WhatsappScreen({
         <Banner tone="error" title="O WhatsApp parou de funcionar">
           <p>
             {conn.interruptedAt
-              ? `Desde ${formatWhen(conn.interruptedAt)}, as mensagens não estão chegando nem saindo.`
+              ? `Desde ${whenInSentence(conn.interruptedAt)}, as mensagens não estão chegando nem saindo.`
               : 'As mensagens não estão chegando nem saindo.'}
             {friendlyReason(conn.interruptReason)
               ? ` ${friendlyReason(conn.interruptReason)}`
@@ -571,10 +572,10 @@ export function WhatsappScreen({
           ) : null}
           <dt>Conectado em</dt>
           <dd>
-            {formatWhen(conn.connectedAt)}, {connectedByLabel(conn.connectedByClerkUserId, viewerId)}
+            {whenInSentence(conn.connectedAt)}, {connectedByLabel(conn.connectedByClerkUserId, viewerId)}
           </dd>
           <dt>Última mensagem</dt>
-          <dd>{conn.lastInboundAt ? `recebida ${formatWhen(conn.lastInboundAt)}` : 'nenhuma ainda'}</dd>
+          <dd>{conn.lastInboundAt ? `recebida ${whenInSentence(conn.lastInboundAt)}` : 'nenhuma ainda'}</dd>
         </dl>
       </section>
 
@@ -659,7 +660,7 @@ function HistoryList({
       {items.slice(0, limit).map((h) => (
         <li key={h.id}>
           <strong>{historyLabel(h.action)}</strong>
-          <span>{formatWhen(h.occurredAt)}</span>
+          <span>{whenCell(h.occurredAt)}</span>
         </li>
       ))}
     </ul>
@@ -686,7 +687,7 @@ export function WhatsappInterruptBanner({
         <strong>WhatsApp desconectado</strong>
         <span>
           {friendlyReason(conn.interruptReason) ?? 'As mensagens não estão chegando nem saindo.'}
-          {conn.interruptedAt ? ` · desde ${formatWhen(conn.interruptedAt)}` : ''}
+          {conn.interruptedAt ? ` · desde ${whenInSentence(conn.interruptedAt)}` : ''}
         </span>
       </div>
       {isOwner ? (

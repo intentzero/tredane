@@ -27,7 +27,7 @@ import { firstNameOf } from './contactIdentity'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useContentEntry } from '../../../ui/stepMotion'
 import { useClinicTimezone } from '../../clinicTimezone'
-import { formatDateTime, formatDateTimeRange, formatDayMonth, formatMonthYear, formatShortDate } from '../../format/dates'
+import { formatDateTimeInSentence, formatDateTimeRange, formatDayMonth, formatMonthYear, formatShortDate } from '../../format/dates'
 import { formatMoney } from '../../format/money'
 import { CONTACT_SIGNAL_WAIVE_REASONS, displaySignalWaiveReason } from '../../../../clinic/pix/signal-waive-reasons'
 import { Switch } from '../../../ui/Switch'
@@ -810,7 +810,7 @@ export function InboxContactScreen({
         ) : null}
         <p className="ic-profile-note">
           {data.contact.signalWaived && data.contact.signalWaivedAt
-            ? `${data.contact.signalWaivedByDisplayName ?? 'Equipe'} · ${formatDateTime(data.contact.signalWaivedAt, timeZone)}. `
+            ? `${data.contact.signalWaivedByDisplayName ?? 'Equipe'} · ${formatDateTimeInSentence(data.contact.signalWaivedAt, timeZone)}. `
             : ''}
           Não cancela cobranças já enviadas nem muda as regras do Recebimento
           {isOwner ? ', que a responsável altera em Recebimento.' : ', que só a responsável altera.'}

@@ -26,6 +26,7 @@ import { navigatePanel } from '../routes'
 import { isSoundEnabled, playMessageSound, setSoundEnabled } from '../sound'
 import { useChannelName } from '../tenant/TenantContext'
 import { Banner } from '../states/Banner'
+import { Switch } from '../../ui/Switch'
 
 type Props = {
   tenantId: string
@@ -297,7 +298,13 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
           <h2 id="av-t" className="panel-title-md">
             2. Quais avisos receber
           </h2>
-          <label className="panel-switch-row">
+          <Switch
+            className="panel-switch-row"
+            trackAt="end"
+            isSelected={notifyNew}
+            onChange={(on) => setNotifyNew(on)}
+            aria-label="Avisos da clínica"
+          >
             <span>
               <span className="panel-switch-label">Avisos da clínica</span>
               <span className="panel-muted-sm">
@@ -305,65 +312,55 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
                 chamada de atendente e mensagens em conversas assumidas ou passadas à equipe
               </span>
             </span>
-            <input
-              type="checkbox"
-              className="panel-checkbox"
-              checked={notifyNew}
-              onChange={(e) => setNotifyNew(e.target.checked)}
-              aria-label="Avisos da clínica"
-            />
-          </label>
-          <label className="panel-switch-row panel-switch-row--proposed">
+          </Switch>
+          <Switch
+            className="panel-switch-row panel-switch-row--proposed"
+            trackAt="end"
+            isSelected
+            isDisabled
+            aria-label="Só as minhas conversas (proposta)"
+          >
             <span>
               <span className="panel-switch-label">Só as minhas conversas</span>
               <span className="panel-muted-sm">Em breve</span>
             </span>
-            <input
-              type="checkbox"
-              className="panel-checkbox"
-              checked
-              disabled
-              aria-label="Só as minhas conversas (proposta)"
-            />
-          </label>
-          <label className="panel-switch-row panel-switch-row--proposed">
+          </Switch>
+          <Switch
+            className="panel-switch-row panel-switch-row--proposed"
+            trackAt="end"
+            isSelected
+            isDisabled
+            aria-label="Mensagem não enviada (proposta)"
+          >
             <span>
               <span className="panel-switch-label">Mensagem não enviada</span>
               <span className="panel-muted-sm">Em breve</span>
             </span>
-            <input
-              type="checkbox"
-              className="panel-checkbox"
-              checked
-              disabled
-              aria-label="Mensagem não enviada (proposta)"
-            />
-          </label>
+          </Switch>
         </section>
 
         <section className="panel-card" aria-labelledby="som-t">
           <h2 id="som-t" className="panel-title-md">
             Som com o app aberto
           </h2>
-          <label className="panel-switch-row">
+          <Switch
+            className="panel-switch-row"
+            trackAt="end"
+            isSelected={soundOn}
+            onChange={(on) => {
+              setSoundOn(on)
+              setSoundEnabled(on)
+              if (on) playMessageSound()
+            }}
+            aria-label="Tocar som em mensagem recebida"
+          >
             <span>
               <span className="panel-switch-label">Tocar som em mensagem recebida</span>
               <span className="panel-muted-sm">
                 Vale só neste aparelho. Com o app fechado, o som é o do aviso do celular.
               </span>
             </span>
-            <input
-              type="checkbox"
-              className="panel-checkbox"
-              checked={soundOn}
-              onChange={(e) => {
-                setSoundOn(e.target.checked)
-                setSoundEnabled(e.target.checked)
-                if (e.target.checked) playMessageSound()
-              }}
-              aria-label="Tocar som em mensagem recebida"
-            />
-          </label>
+          </Switch>
         </section>
 
         <p className="panel-card panel-muted-sm">

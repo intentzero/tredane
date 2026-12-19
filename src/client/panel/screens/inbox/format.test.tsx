@@ -39,10 +39,10 @@ describe('dayLabel / sameDay', () => {
 describe('windowHint', () => {
   it('diz até quando pode responder livremente', () => {
     expect(windowHint(Date.UTC(2026, 9, 27, 21, 33), NOW)).toBe(
-      'Você pode responder livremente até hoje às 18:33.',
+      'Você pode responder livremente até hoje às 18h33.',
     )
     expect(windowHint(Date.UTC(2026, 9, 28, 15, 33), NOW)).toBe(
-      'Você pode responder livremente até amanhã às 12:33.',
+      'Você pode responder livremente até amanhã às 12h33.',
     )
   })
 

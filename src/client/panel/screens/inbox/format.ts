@@ -15,8 +15,9 @@ import {
   civilDayDiff,
   formatDayMonth,
   formatDayMonthLong,
-  formatTime,
   formatWeekdayShort,
+  clockTime,
+  spokenTime,
 } from '../../format/dates'
 
 export { maskPhone }
@@ -38,7 +39,7 @@ export function relativeTime(ms: number | null, now = Date.now()): string {
   if (min < 60) return `${min} min`
   const timeZone = getClinicTimezone()
   const days = civilDayDiff(now, ms, timeZone)
-  if (days === 0) return formatTime(ms, timeZone)
+  if (days === 0) return clockTime(ms, timeZone)
   if (days === 1) return 'ontem'
   if (diff < 6 * 86_400_000) return formatWeekdayShort(ms, timeZone)
   return formatDayMonth(ms, timeZone, now)
@@ -220,21 +221,21 @@ export function sameDay(a: number, b: number): boolean {
   return civilDay(a) === civilDay(b)
 }
 
-/** «Você pode responder livremente até hoje às 12:33.» */
+/** «Você pode responder livremente até hoje às 12h33.» */
 export function windowHint(closesAt: number | null, now: number = Date.now()): string | null {
   if (closesAt == null || closesAt <= now) return null
-  const time = formatTime(closesAt, getClinicTimezone())
+  const time = spokenTime(closesAt, getClinicTimezone())
   const when = civilDay(closesAt) === civilDay(now) ? 'hoje' : 'amanhã'
   return `Você pode responder livremente até ${when} às ${time}.`
 }
 
 /**
- * Forma curta do prazo Meta («Janela 24 h · até amanhã 10:12»).
+ * Forma curta do prazo Meta («Janela 24 h · até amanhã 10h12»).
  * DEC-208: já não se mostra no compositor; mantida para testes / uso futuro.
  */
 export function windowHintShort(closesAt: number | null, now: number = Date.now()): string | null {
   if (closesAt == null || closesAt <= now) return null
-  const time = formatTime(closesAt, getClinicTimezone())
+  const time = spokenTime(closesAt, getClinicTimezone())
   const when = civilDay(closesAt) === civilDay(now) ? 'hoje' : 'amanhã'
   return `Janela 24 h · até ${when} ${time}`
 }

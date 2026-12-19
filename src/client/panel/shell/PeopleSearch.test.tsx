@@ -121,7 +121,7 @@ describe('busca única (DEC-271(c))', () => {
     early.conversation!.waitAlertAt = NOW + 60_000
     const line = conversationLine(early, NOW, tz)
     expect(line.late).toBe(false)
-    expect(line.text).toMatch(/^Espera resposta desde hoje · \d\d:\d\d · com Ana$/)
+    expect(line.text).toMatch(/^Espera resposta desde hoje às \d\d?h(\d\d)? · com Ana$/)
     const needs = person()
     needs.conversation!.needsPerson = true
     expect(conversationLine(needs, NOW, tz)).toEqual({ text: 'Precisa de alguém · com Ana', late: true })
