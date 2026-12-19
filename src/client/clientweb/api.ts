@@ -1,3 +1,4 @@
+import type { ClockText } from '../panel/format/hour'
 /**
  * Cliente HTTP da página web do cliente. Só chama `/api/c/*` (mesma origem, cookie de sessão).
  * Nunca envia nem recebe `tenant_id` ou `contact_id`; o token só vai no corpo da troca.
@@ -142,7 +143,7 @@ export type Catalog = {
 export type Slot = {
   id: string
   date: string
-  time: string
+  time: ClockText
   /** DEC-336 (B): hora colada a uma visita da própria cliente («logo depois da sua …»). */
   nextTo?: { side: 'before' | 'after'; gapMinutes: number; serviceName: string }
 }
@@ -352,9 +353,9 @@ export type PickWhen =
 export type PickQuery = {
   when: PickWhen
   /** `HH:MM` em múltiplos de 15 min. */
-  requestedTime?: string | null
+  requestedTime?: ClockText | null
   /** «Outra hora?»: `HH:MM` perguntada; a resposta traz só essa hora ou a mais próxima. */
-  askTime?: string | null
+  askTime?: ClockText | null
   professionalId?: string | null
 }
 
@@ -366,7 +367,7 @@ export type PickPage = {
   /** Só com `askTime`. */
   ask: { slot: Slot; exact: boolean } | null
   /** Antecedência mínima cortou a primeira hora: «O mais cedo possível é às HH:MM.» */
-  earliestPossible: string | null
+  earliestPossible: ClockText | null
   emptyReason: 'closed' | 'ended' | 'full' | 'past' | null
   nextAvailable: Slot | null
 }

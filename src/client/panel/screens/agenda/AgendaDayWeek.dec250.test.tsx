@@ -259,7 +259,7 @@ describe('DEC-250 — semana em grade (tablet e desktop)', () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Ver só a semana de Gi' }))
     const sat = await screen.findByRole('list', { name: 'Horários de Sábado, 31 de outubro' })
-    expect(within(sat).getByText('Fecha às 13:00')).toBeTruthy()
+    expect(within(sat).getByText('Fecha às 13h')).toBeTruthy()
   })
 })
 

@@ -1,3 +1,4 @@
+import type { ClockText } from '../../format/hour'
 /**
  * TEL-05 / M-04 — regras puras do redesenho do Agendar (Proposto, Paulo 27/10/2026).
  * DEC-051–058 Confirmados (card t1868s7504) (docs/product/agendar-em-aberto.md).
@@ -16,7 +17,7 @@ export type ScheduleContext = {
   /** Dia civil pré-escolhido (vem da Agenda). */
   date?: string
   /** Hora e profissional de um horário livre escolhido na Agenda (pré-seleção). */
-  time?: string
+  time?: ClockText
   professionalId?: string
   /** DEC-096: reagendar este compromisso em vez de criar outro. */
   rescheduleAppointmentId?: string

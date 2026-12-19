@@ -18,6 +18,7 @@ import { WEEK_GRID_RULER, hoursUnderNowPill } from './nowPill'
 import { WeekEmptyMotif } from './EmptyDay'
 import { weekMotifTop } from './emptyDayMotif'
 import { clockTime } from '../../format/dates'
+import { clockKey, spokenHour, type ClockText } from '../../format/hour'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
@@ -134,7 +135,7 @@ type Props = {
   onOpen: (id: string) => void
   onOpenDay: (day: string) => void
   /** Ausente na vista só de leitura: a grade não oferece «+ Marcar». */
-  onScheduleAt?: (day: string, time: string) => void
+  onScheduleAt?: (day: string, time: ClockText) => void
   /** DEC-249: tom de cada bloco (sala ou profissional); sem isto, o da profissional. */
   toneOfItem?: (item: AgendaAppointmentItem) => number | null
   /** DEC-261: primeiro dia à vista; mudar por fora (Hoje, setas, mês pequeno) leva a grade até ele. */
@@ -169,10 +170,6 @@ type Props = {
 const monthOf = (day: string) => day.slice(0, 7)
 function monthName(day: string, style: 'long' | 'short'): string {
   return new Intl.DateTimeFormat('pt-BR', { month: style, timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)).replace('.', '')
-}
-
-function hhmm(min: number): string {
-  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 }
 
 type Band = { top: number; height: number; label: string }
@@ -580,7 +577,7 @@ export function AgendaWeekGrid({
       out.push({
         top: px(cursor),
         height: px(endHour * 60) - px(cursor),
-        label: open.length === 0 ? 'Fechado' : `Fecha às ${hhmm(cursor)}`,
+        label: open.length === 0 ? 'Fechado' : `Fecha às ${spokenHour(cursor)}`,
       })
     }
     const seen = new Set<string>()
@@ -812,7 +809,7 @@ export function AgendaWeekGrid({
                 onClick={(e) => {
                   if (e.target !== e.currentTarget) return
                   const min = minAt(e)
-                  if (canSchedule(day, min)) onScheduleAt?.(day, hhmm(min))
+                  if (canSchedule(day, min)) onScheduleAt?.(day, clockKey(min))
                 }}
               >
                 {day === today && nowMin > startHour * 60 ? (
@@ -839,7 +836,7 @@ export function AgendaWeekGrid({
                 ) : null}
                 {g ? (
                   <span className="agenda-wgrid-ghost" style={{ top: px(g.min), height: hourH - 2 }} aria-hidden>
-                    <strong>+ Marcar {hhmm(g.min)}</strong>
+                    <strong>+ Marcar {spokenHour(g.min)}</strong>
                     <span>{freeNames(day, g.min)}</span>
                   </span>
                 ) : null}

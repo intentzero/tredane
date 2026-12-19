@@ -36,6 +36,7 @@ import {
   clockTime,
   spokenTime,
 } from '../../format/dates'
+import { parseClock } from '../../format/hour'
 import {
   AnswerChips,
   ClientChip,
@@ -162,7 +163,7 @@ function readScheduleContext(): ScheduleContext {
     /** Alerta pago sem horário — confirma com sinal já pago (#40). */
     alertId: q.get('alertId') || undefined,
     date: /^\d{4}-\d{2}-\d{2}$/.test(q.get('date') ?? '') ? q.get('date')! : undefined,
-    time: /^([01]\d|2[0-3]):[0-5]\d$/.test(q.get('time') ?? '') ? q.get('time')! : undefined,
+    time: parseClock(q.get('time')),
     professionalId: q.get('professionalId') || undefined,
     rescheduleAppointmentId: q.get('rescheduleAppointmentId') || undefined,
     fromWeek: q.get('from') === 'semana' || undefined,

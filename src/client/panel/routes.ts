@@ -1,3 +1,4 @@
+import { parseClock, type ClockText } from './format/hour'
 /** Rotas produtivas do painel (#22/#28/#29/#30). Sem React Router — pathname + history. */
 import { commitPanelHref } from './leaveGuard'
 
@@ -118,7 +119,7 @@ export type PanelRoute =
       /** Dia civil (AAAA-MM-DD) já escolhido na Agenda — abre o Agendar nesse dia. */
       date?: string
       /** Hora (HH:MM, fuso da clínica) e profissional escolhidos num horário livre da Agenda. */
-      time?: string
+      time?: ClockText
       professionalId?: string
       /** DEC-096: move o mesmo compromisso, com o formulário já preenchido. */
       rescheduleAppointmentId?: string
@@ -349,7 +350,7 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
         opportunityId: pick('opportunityId'),
         alertId: pick('alertId'),
         rescheduleAppointmentId: pick('rescheduleAppointmentId'),
-        time: /^([01]\d|2[0-3]):[0-5]\d$/.test(q.get('time') ?? '') ? q.get('time')! : undefined,
+        time: parseClock(q.get('time')),
         professionalId: pick('professionalId'),
         fromWeek: agendaFromWeek(search),
       }

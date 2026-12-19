@@ -1,3 +1,4 @@
+import type { ClockText } from '../../format/hour'
 /**
  * DEC-320 (5) (Paulo, 14/12/2026): com o Agendar aberto ao lado da agenda (desktop, a partir
  * de 1024 px), o horário escolhido aparece na agenda como bloco tracejado na linha de quem
@@ -22,7 +23,7 @@ export type AgendarSelection = {
 export type AgendarPick = {
   date: string
   /** HH:MM no fuso da clínica. */
-  time: string
+  time: ClockText
   professionalId?: string
   /** Muda a cada toque, para o mesmo livre tocado duas vezes voltar a contar. */
   nonce: number
