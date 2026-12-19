@@ -18728,6 +18728,19 @@ button.panel-auth-inline-link {
   }
 }
 
+.inicio-next-step a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-primary-border);
+  text-underline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.inicio-next-step a:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
 .inicio-grid,
 .inicio-col {
   display: flex;
