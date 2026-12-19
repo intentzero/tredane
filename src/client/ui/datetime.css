@@ -1,0 +1,67 @@
+/* Campo de hora e de data partilhado: `ui/DateTimeInput.tsx`. É a única receita para os campos
+ * nativos `time`, `date` e `month`; a cerca `dateTimeInput.fence.test.ts` recusa outra.
+ *
+ * WebKit no iPhone: sem aparência nativa o campo ocupa a coluna; o valor centra-se por flex, e
+ * não pela altura da linha, que o valor interno pode ignorar; um campo vazio não colapsa porque
+ * o valor interno tem altura mínima; e ao toque a letra nunca fica abaixo de 16 px, para a
+ * página não ampliar ao focar. */
+.panel-datetime {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--panel-datetime-h);
+  height: var(--panel-datetime-h);
+  --panel-datetime-h: var(--size-control-md);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+@media (pointer: coarse) {
+  .panel-datetime {
+    font-size: max(16px, var(--font-size-body));
+  }
+}
+
+/* O campo pequeno só existe com rato: ao toque todos têm a altura do alvo de toque. */
+@media (pointer: fine) {
+  .panel-datetime[data-size='sm'] {
+    --panel-datetime-h: var(--size-control-sm);
+  }
+}
+
+.panel-datetime::-webkit-datetime-edit,
+.panel-datetime::-webkit-date-and-time-value {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.25em;
+  line-height: normal;
+  padding: 0;
+}
+
+.panel-datetime::-webkit-date-and-time-value {
+  width: 100%;
+  text-align: left;
+}
+
+/* A pele do painel (DEC-319: campo branco com contorno `color.field`). `data-skin="host"` deixa
+ * a pele a quem o hospeda (o Platform Admin tem a sua em `.admin-field`). */
+.panel-datetime:not([data-skin='host']) {
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--color-field-bg);
+  color: var(--color-text-primary);
+}
+
+.panel-datetime:not([data-skin='host']):focus-visible {
+  outline: none;
+  border-color: var(--color-field-focus-border);
+  box-shadow: 0 0 0 3px var(--color-field-focus-halo);
+}
