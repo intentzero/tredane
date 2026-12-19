@@ -29,12 +29,6 @@ const SANCTIONED: ReadonlyMap<string, string> = new Map([
   ['variantKindInSentence', 'regra 2 da DEC-378'],
   // Devolve só um estado fechado (`accepted`, `delivered`, `read`, `failed`), nunca texto livre.
   ['parseChannelDeliveryState', 'estado fechado'],
-  // DEC-378, Em aberto: nome do serviço em minúsculas nas frases do atendimento (staging
-  // 09/12/2026, com testes que afirmam a forma). É da classe; muda mensagem ao contato; decide o Paulo.
-  ['serviceNameInProse', 'DEC-378 Em aberto: decide o Paulo'],
-  // DEC-378, Em aberto: nomes de variante em minúsculas na pergunta «Temos …» (Paulo, 08/11/2026).
-  // É da classe; muda mensagem ao contato; decide o Paulo.
-  ['variantListInProse', 'DEC-378 Em aberto: decide o Paulo'],
 ])
 
 /**

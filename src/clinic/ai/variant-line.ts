@@ -47,7 +47,7 @@ export function zonesForAudienceLine<T extends { audience?: string | null }>(
 
 export function audienceLineQuestion(serviceName: string, conversationId = ''): string {
   // `{serviço}` no catálogo passa por serviceNameInProse; o fallback também.
-  const fallback = `${serviceNameInProse(serviceName, true)} feminina ou masculina?`
+  const fallback = `${serviceNameInProse(serviceName)} feminina ou masculina?`
   return sayAct('perguntar_linha', conversationId, { serviço: serviceName }, fallback)
 }
 
@@ -92,15 +92,13 @@ export function variantTipoWord(variantKind: string | null | undefined): string 
 }
 
 /**
- * Nomes de variante na pergunta ask-tipo (frase corrida): minúsculas pt-BR.
- * Confirmado (Paulo, 08/11/2026): «Para massagem… Temos liberação miofascial, …».
- * Rótulos da lista Meta Opções e outros labels de catálogo ficam como no cadastro.
- * DEC-378 (Em aberto): pela regra 3 o nome iria como a clínica o escreveu; esta forma estraga
- * siglas e nomes próprios («led», «lavieen»). Muda mensagem ao contato: decide o Paulo.
+ * Nomes de variante na pergunta ask-tipo (frase corrida): como a clínica os escreveu (DEC-378,
+ * regra 3; Paulo, 18/12/2026). Revê a forma em minúsculas de 08/11/2026, que estragava siglas
+ * e nomes próprios.
  */
 export function variantListInProse(labels: readonly string[]): string {
   return labels
-    .map((label) => label.trim().toLocaleLowerCase('pt-BR'))
+    .map((label) => label.trim())
     .filter((label) => label.length > 0)
     .join(', ')
 }
