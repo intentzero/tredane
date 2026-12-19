@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { Button } from 'react-aria-components'
 import { DEFAULT_PAUSE, validateShape, type DayShape } from './clinicHours'
 import { formatMinutes, parseTimeToMinutes } from './format'
+import { DateTimeInput } from '../../../ui/DateTimeInput'
 
 type Props = {
   shape: DayShape
@@ -16,18 +17,21 @@ function TimeInput({
   value,
   label,
   visible,
+  size,
   onChange,
 }: {
   value: number
   label: string
   visible?: string
+  size: 'md' | 'sm'
   onChange: (minute: number) => void
 }) {
   const input = (
-    <input
+    <DateTimeInput
       type="time"
       step={900}
       className="hours-time"
+      size={size}
       value={formatMinutes(value)}
       aria-label={visible ? undefined : label}
       onChange={(e) => {
@@ -59,6 +63,7 @@ export function DayHoursFields({ shape, onChange, who, layout = 'stack' }: Props
         <TimeInput
           value={shape.start}
           label={`${pre}abre às`}
+          size={row ? 'sm' : 'md'}
           visible={row ? undefined : 'Abre às'}
           onChange={(start) => onChange({ ...shape, start })}
         />
@@ -66,6 +71,7 @@ export function DayHoursFields({ shape, onChange, who, layout = 'stack' }: Props
         <TimeInput
           value={shape.end}
           label={`${pre}fecha às`}
+          size={row ? 'sm' : 'md'}
           visible={row ? undefined : 'Fecha às'}
           onChange={(end) => onChange({ ...shape, end })}
         />
@@ -76,12 +82,14 @@ export function DayHoursFields({ shape, onChange, who, layout = 'stack' }: Props
           <TimeInput
             value={shape.pause.start}
             label={`${pre}pausa de`}
+            size="sm"
             onChange={(start) => onChange({ ...shape, pause: { ...shape.pause!, start } })}
           />
           <span className="hours-fields-sep">às</span>
           <TimeInput
             value={shape.pause.end}
             label={`${pre}pausa até`}
+            size="sm"
             onChange={(end) => onChange({ ...shape, pause: { ...shape.pause!, end } })}
           />
           <Button

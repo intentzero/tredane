@@ -15,6 +15,7 @@ import {
   type DayShape,
   type DayWindows,
 } from './clinicHours'
+import { DateTimeInput } from '../../../ui/DateTimeInput'
 import { midSentence } from '../../../ui/midSentence'
 
 type Scope = { id: string; label: string }
@@ -120,7 +121,7 @@ export function DateHoursForm({
       ) : null}
       <label className="block-form-date">
         <span>Dia</span>
-        <input
+        <DateTimeInput
           type="date"
           value={date}
           min={today}

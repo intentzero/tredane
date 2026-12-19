@@ -2,6 +2,7 @@ import { Button } from 'react-aria-components'
 import { dayLabel, formatMinutes, parseTimeToMinutes } from './format'
 import type { WeekDraft } from './clinicHours'
 import { Switch } from '../../../ui/Switch'
+import { DateTimeInput } from '../../../ui/DateTimeInput'
 
 type Props = {
   value: WeekDraft
@@ -58,7 +59,7 @@ export function WeekEditor({ value, onChange, label }: Props) {
                     <div key={i} className="week-editor-window">
                       <label>
                         <span className="week-editor-lbl">De</span>
-                        <input
+                        <DateTimeInput
                           type="time"
                           step={900}
                           value={formatMinutes(w.startMinute)}
@@ -68,7 +69,7 @@ export function WeekEditor({ value, onChange, label }: Props) {
                       </label>
                       <label>
                         <span className="week-editor-lbl">Até</span>
-                        <input
+                        <DateTimeInput
                           type="time"
                           step={900}
                           value={formatMinutes(w.endMinute)}

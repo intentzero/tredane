@@ -8,6 +8,7 @@ import { PanelSelect } from '../../ui/PanelSelect'
 import { blockRange, CLINIC_SCOPE_ID, formatPeriod, normalizeScopes } from './clinicHours'
 import { BLOCK_REASON_LABELS, parseTimeToMinutes } from './format'
 import { formatSlotTime } from '../agenda/format'
+import { DateTimeInput } from '../../../ui/DateTimeInput'
 
 type Reason = 'folga' | 'ferias' | 'feriado' | 'manutencao' | 'outro'
 
@@ -141,7 +142,7 @@ export function BlockForm({
       <div className="clinic-field-row">
         <label className="block-form-date">
           <span>De</span>
-          <input
+          <DateTimeInput
             type="date"
             value={from}
             onChange={(e) => {
@@ -152,7 +153,7 @@ export function BlockForm({
         </label>
         <label className="block-form-date">
           <span>Até</span>
-          <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+          <DateTimeInput type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
         </label>
       </div>
       <ClinicCheck className="clinic-check" isSelected={allDay} onChange={setAllDay}>
@@ -162,11 +163,11 @@ export function BlockForm({
         <div className="clinic-field-row">
           <label className="block-form-date">
             <span>Das</span>
-            <input type="time" step={900} value={start} onChange={(e) => setStart(e.target.value)} />
+            <DateTimeInput type="time" step={900} value={start} onChange={(e) => setStart(e.target.value)} />
           </label>
           <label className="block-form-date">
             <span>Às</span>
-            <input type="time" step={900} value={end} onChange={(e) => setEnd(e.target.value)} />
+            <DateTimeInput type="time" step={900} value={end} onChange={(e) => setEnd(e.target.value)} />
           </label>
         </div>
       ) : null}

@@ -8271,18 +8271,6 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-.week-editor-window input[type='time'] {
-  height: var(--size-control-md);
-  padding: 0 var(--space-3);
-  border: var(--size-border-width) solid var(--color-line-control);
-  border-radius: var(--radius-md);
-  font: inherit;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  background: var(--color-surface-card);
-  color: var(--color-text-primary);
-}
-
 .week-editor-x {
   flex: none;
   width: var(--size-touch);
@@ -8412,43 +8400,6 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
-}
-
-.block-form-date input {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  /* iOS Safari: input[type=date|time] vazio colapsa o ::-webkit-datetime-edit
-     e a caixa fica uma fenda (Folga De/Até). min-height + appearance + edit
-     interno mantêm a altura do controlo do painel. */
-  height: var(--size-control-md);
-  min-height: var(--size-control-default);
-  padding: 0 var(--space-3);
-  border: var(--size-border-width) solid var(--color-line-control);
-  border-radius: var(--radius-md);
-  font: inherit;
-  font-size: max(16px, var(--font-size-body));
-  line-height: normal;
-  background: var(--color-surface-card);
-  color: var(--color-text-primary);
-  display: flex;
-  align-items: center;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.block-form-date input::-webkit-datetime-edit,
-.block-form-date input::-webkit-date-and-time-value {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.25em;
-  line-height: normal;
-  padding: 0;
-}
-
-.block-form-date input::-webkit-date-and-time-value {
-  text-align: left;
-  width: 100%;
 }
 
 .block-form-chips {
@@ -27712,42 +27663,6 @@ button.quem-e-photo {
 /* ====== HORÁRIO DA CLÍNICA (DEC-360): INÍCIO ======
  * «Toda semana» sem datas, primeira vez num passo, um dia com abre, fecha e pausa.
  * Desktop (1280+): semana editável na linha à esquerda, feriados e quem segue à direita. */
-.hours-time {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  --hours-time-h: var(--size-control-md);
-  height: var(--hours-time-h);
-  padding: 0 var(--space-3);
-  border: var(--size-border-width) solid var(--color-field-border);
-  border-radius: var(--radius-md);
-  background: var(--color-field-bg);
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-body);
-  /* Sem aparência nativa (Safari), o texto centra-se pela altura da linha. */
-  line-height: calc(var(--hours-time-h) - 2 * var(--size-border-width));
-  font-variant-numeric: tabular-nums;
-}
-
-/* Safari no iPhone desenha o campo de hora do tamanho do texto: sem aparência nativa ocupa a coluna. */
-.hours-time {
-  display: block;
-  -webkit-appearance: none;
-  appearance: none;
-  text-align: left;
-}
-
-.hours-time::-webkit-date-and-time-value {
-  text-align: left;
-}
-
-.hours-time:focus-visible {
-  outline: none;
-  border-color: var(--color-field-focus-border);
-  box-shadow: 0 0 0 3px var(--color-field-focus-halo);
-}
-
 .hours-time-field {
   display: flex;
   flex-direction: column;
@@ -27792,7 +27707,6 @@ button.quem-e-photo {
 
 .hours-fields-pause .hours-time {
   flex: 1 1 0;
-  --hours-time-h: var(--size-control-sm);
 }
 
 .hours-fields-sep {
@@ -27822,7 +27736,6 @@ button.quem-e-photo {
 
 .hours-fields[data-layout='row'] .hours-time {
   width: 112px;
-  --hours-time-h: var(--size-control-sm);
 }
 
 .hours-fields[data-layout='row'] .hours-fields-pause {
