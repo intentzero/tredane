@@ -67,7 +67,7 @@ describe('menu lateral igual em todas as áreas (DEC-370)', () => {
       .filter((x): x is Foot => x !== null)
   }
 
-  const areas: PanelArea[] = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes', 'clinica']
+  const areas: PanelArea[] = ['inicio', 'agenda', 'conversas', 'acompanhamento', 'clientes', 'clinica']
   for (const area of areas) {
     it(`em ${area}: aviso, Clínica e conta, por esta ordem, no fim do menu`, () => {
       expect(footOrder(area, 3, true)).toEqual(['aviso', 'clinica', 'conta'])

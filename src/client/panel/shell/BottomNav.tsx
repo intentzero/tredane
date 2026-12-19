@@ -16,15 +16,17 @@ import type { ShellAreaRoute } from './KeptAreas'
 import { reselectTab } from './tabReselect'
 
 /**
- * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
- * DEC-240 põe o Início em primeiro. No celular (< 768 px) a Clínica sai da barra e vira o
+ * Início · Agenda · Conversas · Acompanhar · Clientes (+ Clínica owner). Opção C Confirmada;
+ * DEC-240 põe o Início em primeiro e a DEC-387 a Agenda em segundo, em todas as larguras. No celular (< 768 px) a Clínica sai da barra e vira o
  * ícone no cabeçalho do Início; o menu lateral mantém a Clínica.
  * DEC-334: no celular o Acompanhar é a vista «Em andamento» de Clientes e o lugar dele é do
- * «Agendar», no centro: Início · Conversas · Agendar · Agenda · Clientes.
+ * «Agendar», no centro: Início · Agenda · Agendar · Conversas · Clientes (ordem da DEC-387).
  * DEC-341: é o único «Agendar» do celular; a Agenda não tem outro no Dia nem na Semana.
  */
-const BASE_AREAS: PanelArea[] = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes']
-const PHONE_AREAS: PanelArea[] = ['inicio', 'conversas', 'agenda', 'clientes']
+const BASE_AREAS: PanelArea[] = ['inicio', 'agenda', 'conversas', 'acompanhamento', 'clientes']
+const PHONE_AREAS: PanelArea[] = ['inicio', 'agenda', 'conversas', 'clientes']
+/** DEC-387: o «Agendar» fica no centro da barra do celular, logo depois da Agenda. */
+const AGENDAR_BEFORE: PanelArea = PHONE_AREAS[2]!
 
 type Props = {
   tenantId: string
@@ -149,7 +151,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
           <Fragment key={area}>
             {area === 'clinica' ? footRule : null}
             {area === 'clinica' ? attention : null}
-            {showAgendar && area === 'agenda' ? (
+            {showAgendar && area === AGENDAR_BEFORE ? (
               <a
                 className="panel-nav-agendar"
                 href={panelHref(agendarRoute)}

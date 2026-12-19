@@ -697,6 +697,11 @@ export function AgendaDayWeek({
       narrow && !readOnly ? dayExtras(day) : {},
     )
   const entries = entriesFor(date)
+  // DEC-387: o próximo horário depois de um dia vazio, só entre os dias já carregados.
+  const nextAfter = (day: string) =>
+    allAppointments
+      .filter((a) => a.startsAt > now && !isAgendarGhost(a) && passesFilters(a) && civilDayOf(a.startsAt, timezone) > day)
+      .sort((a, b) => a.startsAt - b.startsAt)[0] ?? null
   const holdsFor = (day: string): ScheduleHold[] =>
     (data?.holds ?? []).filter((h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === day)
   const holds = holdsFor(date)
@@ -1201,7 +1206,18 @@ export function AgendaDayWeek({
               const dayEntries = entriesFor(day)
               const dayHolds = holdsFor(day)
               if (dayEntries.length === 0 && dayHolds.length === 0) {
-                return <AgendaEmptyDay day={day} />
+                return (
+                  <AgendaEmptyDay
+                    day={day}
+                    today={today}
+                    now={now}
+                    timezone={timezone}
+                    availability={data?.availability}
+                    professionalIds={selected}
+                    next={nextAfter(day)}
+                    onOpenDay={setDate}
+                  />
+                )
               }
               return dayList(dayEntries, dayHolds)
             }}

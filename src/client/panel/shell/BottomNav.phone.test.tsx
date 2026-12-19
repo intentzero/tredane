@@ -45,13 +45,13 @@ function labels(nav: HTMLElement) {
     .map((a) => a.querySelector('.panel-nav-label')?.textContent)
 }
 
-describe('barra do celular (DEC-334)', () => {
-  it('Início · Conversas · Agendar · Agenda · Clientes, sem Acompanhar', () => {
+describe('barra do celular (DEC-334, ordem da DEC-387)', () => {
+  it('Início · Agenda · Agendar · Conversas · Clientes, sem Acompanhar', () => {
     setWidth(390)
     render(<BottomNav tenantId="t" active="inicio" showClinica />)
     const nav = screen.getByRole('navigation', { name: 'Áreas' })
     // A Clínica fica na lista mas escondida por CSS no celular (DEC-240).
-    expect(labels(nav)).toEqual(['Início', 'Conversas', 'Agendar', 'Agenda', 'Clientes', 'Clínica'])
+    expect(labels(nav)).toEqual(['Início', 'Agenda', 'Agendar', 'Conversas', 'Clientes', 'Clínica'])
     expect(nav.className).toContain('panel-nav-5')
     const agendar = within(nav).getByRole('link', { name: 'Agendar' })
     expect(agendar.getAttribute('href')).toBe('/c/t/agenda/agendar')
@@ -109,7 +109,7 @@ describe('barra do celular (DEC-334)', () => {
       setWidth(px)
       render(<BottomNav tenantId="t" active="acompanhamento" showClinica />)
       const nav = screen.getByRole('navigation', { name: 'Áreas' })
-      expect(labels(nav)).toEqual(['Início', 'Conversas', 'Acompanhar', 'Agenda', 'Clientes', 'Clínica'])
+      expect(labels(nav)).toEqual(['Início', 'Agenda', 'Conversas', 'Acompanhar', 'Clientes', 'Clínica'])
       expect(within(nav).getByRole('link', { name: 'Acompanhar' }).getAttribute('aria-current')).toBe('page')
     },
   )
