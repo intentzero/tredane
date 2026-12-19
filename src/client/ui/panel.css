@@ -29080,3 +29080,72 @@ button.quem-e-photo {
   color: var(--color-text-primary);
 }
 /* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE: FIM ====== */
+/* ====== GANHOS NO INÍCIO DA CLÍNICA POR PREPARAR (DEC-386) ======
+ * No desktop, a coluna da direita diz o que a clínica ganha quando terminar. Só leitura: sem
+ * botão, sem estado premido; o que já está pronto leva o visto verde. */
+.inicio-gains {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.inicio-gains-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.inicio-gains-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.inicio-gain {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.inicio-gain-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+}
+
+.inicio-gain[data-ready] .inicio-gain-icon {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.inicio-gain-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.inicio-gain-copy > strong {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.inicio-gain-copy > span:not(.panel-sr-only) {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+/* ====== GANHOS NO INÍCIO DA CLÍNICA POR PREPARAR: FIM ====== */
