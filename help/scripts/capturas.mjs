@@ -49,7 +49,7 @@ const CAPTURAS = [
   { nome: 'agenda-agendar', rota: c('agenda/agendar'), espera: 'Para quem é?' },
   { nome: 'agenda-compromisso', rota: c('agenda'), espera: 'Hoje', css: CARTAO_DO_DIA, tocarCss: CARTAO_DO_DIA },
   { nome: 'acompanhar', rota: c('acompanhamento'), espera: 'Em atendimento' },
-  { nome: 'clientes', rota: c('clientes'), espera: 'Com horário' },
+  { nome: 'clientes', rota: c('clientes'), espera: 'Todas', tocar: ['Todas'], css: '.clientes-filter-btn' },
   { nome: 'clinica', rota: c('clinica'), espera: 'Quando atende' },
   { nome: 'clinica-horario', rota: c('clinica/horarios'), espera: 'Quando a clínica atende' },
   { nome: 'clinica-profissionais', rota: c('clinica/recursos'), espera: 'profissionais ativas' },

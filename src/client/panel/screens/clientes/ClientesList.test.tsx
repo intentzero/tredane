@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
-import { birthdayLine, ClientesList, LABEL_FILTERS, labelRowLine, visitLine } from './ClientesList'
+import { birthdayLine, ClientesList, FILTER_GROUPS, LABEL_FILTERS, labelRowLine, visitLine } from './ClientesList'
 
 const TZ_SP = 'America/Sao_Paulo'
 const TZ_MANAUS = 'America/Manaus'
@@ -23,6 +23,13 @@ function mockApi(
       nextBefore: null,
     })),
   } as unknown as PanelApi
+}
+
+/** DEC-386: abre a folha «Filtrar clientes» e escolhe (ou tira) um filtro. */
+async function pickFilter(user: ReturnType<typeof userEvent.setup>, label: string) {
+  await user.click(screen.getByRole('button', { name: /^Filtrar clientes/ }))
+  await user.click(await screen.findByRole('option', { name: label }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 }
 
 describe('ClientesList (fase 1)', () => {
@@ -52,7 +59,7 @@ describe('ClientesList (fase 1)', () => {
     expect(screen.getByText('Carla Santos')).toBeTruthy()
     expect(screen.getByRole('searchbox', { name: 'Buscar nome ou telefone' })).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: 'Bloqueadas' }))
+    await pickFilter(user, 'Bloqueadas')
     expect(api.listInboxContacts).toHaveBeenCalledWith(
       'clinic-demo-a',
       expect.objectContaining({ filter: 'blocked' }),
@@ -60,7 +67,7 @@ describe('ClientesList (fase 1)', () => {
     )
   })
 
-  it('abre em «Concluídos» quando o endereço o pede e mostra o chip (DEC-251)', async () => {
+  it('abre em «Concluídos» quando o endereço o pede e mostra a etiqueta do filtro (DEC-251, DEC-386)', async () => {
     const api = mockApi([{ id: 'ctc_ana', waId: '5511999990001', displayName: 'Ana Concluída' }])
 
     render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} initialFilter="concluded" />)
@@ -71,29 +78,47 @@ describe('ClientesList (fase 1)', () => {
       expect.objectContaining({ filter: 'concluded' }),
       expect.any(Object),
     )
-    expect(screen.getByRole('button', { name: 'Concluídos' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Tirar o filtro Concluídos' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Filtrar clientes, filtro escolhido: Concluídos' })).toBeTruthy()
   })
 
-  it('DEC-357: sem chip «Todas»; tocar de novo no filtro escolhido volta à lista inteira', async () => {
+  it('DEC-357 e DEC-386: sem escolha «Todas»; a folha tem os filtros em grupos e escolher de novo o escolhido volta à lista inteira', async () => {
     const user = userEvent.setup()
     const api = mockApi([{ id: 'ctc_marina', waId: '5511999999102', displayName: 'Marina Alves' }])
 
     render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} />)
     await screen.findByText('Marina Alves')
 
-    const filters = within(screen.getByRole('toolbar', { name: 'Filtros de clientes' }))
-    expect(filters.queryByRole('button', { name: 'Todas' })).toBeNull()
-    expect(filters.getAllByRole('button').every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true)
+    // Sem filtro: nenhuma etiqueta na lista, só o botão.
+    expect(screen.queryByRole('button', { name: /^Tirar o filtro/ })).toBeNull()
+    expect(screen.queryByRole('toolbar')).toBeNull()
     expect(api.listInboxContacts).toHaveBeenLastCalledWith(
       'clinic-demo-a',
       expect.objectContaining({ filter: 'all' }),
       expect.any(Object),
     )
 
-    await user.click(filters.getByRole('button', { name: 'Com horário' }))
-    expect(filters.getByRole('button', { name: 'Com horário' }).getAttribute('aria-pressed')).toBe('true')
-    await user.click(filters.getByRole('button', { name: 'Com horário' }))
-    expect(filters.getByRole('button', { name: 'Com horário' }).getAttribute('aria-pressed')).toBe('false')
+    await user.click(screen.getByRole('button', { name: 'Filtrar clientes' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Filtrar clientes' }))
+    // Todos os filtros, na ordem dos grupos.
+    expect((await sheet.findAllByRole('option')).map((o) => o.textContent)).toEqual(
+      FILTER_GROUPS.flatMap((g) => g.filters.map((f) => f.label)),
+    )
+    expect(sheet.queryByRole('option', { name: 'Todas' })).toBeNull()
+    expect(sheet.queryByRole('button', { name: 'Limpar' })).toBeNull()
+    for (const g of FILTER_GROUPS) expect(sheet.getByRole('group', { name: g.title })).toBeTruthy()
+    await user.click(await sheet.findByRole('option', { name: 'Com horário' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Tirar o filtro Com horário' })).toBeTruthy()
+    expect(api.listInboxContacts).toHaveBeenLastCalledWith(
+      'clinic-demo-a',
+      expect.objectContaining({ filter: 'with_appointment' }),
+      expect.any(Object),
+    )
+
+    // Escolher de novo o escolhido tira o filtro.
+    await pickFilter(user, 'Com horário')
+    expect(screen.queryByRole('button', { name: /^Tirar o filtro/ })).toBeNull()
     await waitFor(() =>
       expect(api.listInboxContacts).toHaveBeenLastCalledWith(
         'clinic-demo-a',
@@ -101,6 +126,40 @@ describe('ClientesList (fase 1)', () => {
         expect.any(Object),
       ),
     )
+  })
+
+  it('DEC-386: a etiqueta do filtro e o «Limpar» da folha voltam à lista inteira', async () => {
+    const user = userEvent.setup()
+    const api = mockApi([{ id: 'ctc_marina', waId: '5511999999102', displayName: 'Marina Alves' }])
+    render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} />)
+    await screen.findByText('Marina Alves')
+
+    for (const group of FILTER_GROUPS) {
+      for (const f of group.filters) {
+        await pickFilter(user, f.label)
+        await waitFor(() =>
+          expect(api.listInboxContacts).toHaveBeenLastCalledWith(
+            'clinic-demo-a',
+            expect.objectContaining({ filter: f.id }),
+            expect.any(Object),
+          ),
+        )
+        await user.click(screen.getByRole('button', { name: `Tirar o filtro ${f.label}` }))
+        await waitFor(() =>
+          expect(api.listInboxContacts).toHaveBeenLastCalledWith(
+            'clinic-demo-a',
+            expect.objectContaining({ filter: 'all' }),
+            expect.any(Object),
+          ),
+        )
+      }
+    }
+
+    await pickFilter(user, 'Bloqueadas')
+    await user.click(screen.getByRole('button', { name: /^Filtrar clientes/ }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Limpar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('button', { name: /^Tirar o filtro/ })).toBeNull()
   })
 
   it('carrega o fuso da clínica activa ao abrir Clientes', async () => {
@@ -189,7 +248,7 @@ describe('visitLine (DEC-165)', () => {
     } as unknown as PanelApi
     render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} />)
     await screen.findByText('Bia Fictícia')
-    await user.click(screen.getByRole('button', { name: 'Aniversariantes do mês' }))
+    await pickFilter(user, 'Aniversariantes do mês')
     expect(api.listInboxContacts).toHaveBeenLastCalledWith(
       'clinic-demo-a',
       expect.objectContaining({ filter: 'birthday_month' }),
@@ -223,14 +282,10 @@ describe('visitLine (DEC-165)', () => {
     } as unknown as PanelApi
     render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} />)
     await screen.findByText('Bia Fictícia')
-    const toolbar = screen.getByRole('toolbar', { name: 'Filtros de clientes' })
-    const names = within(toolbar)
-      .getAllByRole('button')
-      .map((b) => b.textContent)
-    // As etiquetas vêm antes dos filtros de estado.
-    expect(names.slice(0, LABEL_FILTERS.length)).toEqual(LABEL_FILTERS.map((l) => l.label))
+    // As etiquetas são o primeiro grupo da folha.
+    expect(FILTER_GROUPS[0]!.filters.map((f) => f.label)).toEqual(LABEL_FILTERS.map((l) => l.label))
     for (const f of LABEL_FILTERS) {
-      await user.click(within(toolbar).getByRole('button', { name: f.label }))
+      await pickFilter(user, f.label)
       expect(api.listInboxContacts).toHaveBeenLastCalledWith(
         'clinic-demo-a',
         expect.objectContaining({ filter: f.id }),
@@ -242,7 +297,7 @@ describe('visitLine (DEC-165)', () => {
       expect(screen.getByText('Compareceu 6 · última vez há 75 dias')).toBeTruthy()
       // O gasto chega só à responsável (a rota tira-o à equipe); aqui chega e aparece.
       expect(screen.getByText('R$ 1.234,50')).toBeTruthy()
-      await user.click(within(toolbar).getByRole('button', { name: f.label }))
+      await user.click(screen.getByRole('button', { name: `Tirar o filtro ${f.label}` }))
     }
     expect(LABEL_FILTERS[0]!.summary(12)).toBe('12 clientes compareceram 5 vezes ou mais.')
     // Sem filtro por etiqueta, a lista nunca mostra o gasto.
@@ -278,10 +333,9 @@ describe('visitLine (DEC-165)', () => {
     } as unknown as PanelApi
     render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} />)
     await screen.findByText('Bia Fictícia')
-    const toolbar = screen.getByRole('toolbar', { name: 'Filtros de clientes' })
-    await user.click(within(toolbar).getByRole('button', { name: 'Falta' }))
+    await pickFilter(user, 'Falta')
     // Escolhido, mas ainda sem resposta: a lista anterior, com a linha dela e sem resumo.
-    expect(within(toolbar).getByRole('button', { name: 'Falta' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Tirar o filtro Falta' })).toBeTruthy()
     expect(screen.queryByText(/Compareceu/)).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.getByText(/Última visita .* · Massagem/)).toBeTruthy()
