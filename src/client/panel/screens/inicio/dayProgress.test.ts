@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
-import { dayProgress, daySentence, freeLine, hourLabel, isDone } from './dayProgress'
+import { dayProgress, daySentence, freeLine, isDone } from './dayProgress'
 
 const H = 3_600_000
 // Segunda, 14/12/2026, 00:00 em São Paulo (UTC−3).
@@ -93,16 +93,14 @@ describe('o dia à vista (DEC-326 (2))', () => {
 
   it('a frase diz o que falta e quando fecha', () => {
     const p = dayProgress(appts, availability, '2026-12-14', at(15))!
-    expect(daySentence(p, '20:00', at(15))).toBe('Faltam 3 atendimentos. Fecha às 20h.')
+    expect(daySentence(p, '20h', at(15))).toBe('Faltam 3 atendimentos. Fecha às 20h.')
     const one = dayProgress([appt('e', 16)], availability, '2026-12-14', at(15))!
-    expect(daySentence(one, '20:00', at(15))).toBe('Falta 1 atendimento. Fecha às 20h.')
+    expect(daySentence(one, '20h', at(15))).toBe('Falta 1 atendimento. Fecha às 20h.')
     const empty = dayProgress([], availability, '2026-12-14', at(9))!
-    expect(daySentence(empty, '20:00', at(9))).toBe('Nenhuma marcação hoje. Fecha às 20h.')
+    expect(daySentence(empty, '20h', at(9))).toBe('Nenhuma marcação hoje. Fecha às 20h.')
   })
 
-  it('a hora redonda e os livres que ainda vêm (DEC-331)', () => {
-    expect(hourLabel('20:00')).toBe('20h')
-    expect(hourLabel('19:30')).toBe('19h30')
+  it('os livres que ainda vêm (DEC-331)', () => {
     const h = (ms: number) => new Date(ms).getUTCHours()
     const slot = (a: number, b: number) => ({ startsAt: Date.UTC(2026, 11, 14, a), endsAt: Date.UTC(2026, 11, 14, b) })
     const now = Date.UTC(2026, 11, 14, 13)

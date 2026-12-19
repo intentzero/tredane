@@ -2,7 +2,7 @@
  * Reserva por bloco — formatação pura (sem React): períodos, conversão de
  * data civil + minuto no fuso da clínica para epoch, e os textos de WhatsApp.
  */
-import { formatShortDate, formatTime, formatWeekdayLong, minuteOfDay, zonedParts } from '../../format/dates'
+import { formatShortDate, formatWeekdayLong, minuteOfDay, zonedParts, clockTime } from '../../format/dates'
 import { midSentence } from '../../../ui/midSentence'
 import { spokenHour } from '../../format/hour'
 
@@ -113,7 +113,7 @@ export function holdConfirmedMessage(i: {
   roomName?: string | null
 }): string {
   const day = sentenceDay(i.startsAt, i.timeZone)
-  const t = (ms: number) => formatTime(ms, i.timeZone)
+  const t = (ms: number) => clockTime(ms, i.timeZone)
   return [
     `${hello(i.contactName)} Seu horário está confirmado ✅`,
     `${i.serviceName} — ${day}, às ${t(i.startsAt)} (até ${t(i.endsAt)})`,

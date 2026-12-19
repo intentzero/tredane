@@ -28,7 +28,14 @@ import {
 import { navigatePanel } from '../../routes'
 import { useContentEntry, useStepEntry, type StepRank } from '../../../ui/stepMotion'
 import { contactLabel, maskPhone } from '../inbox/format'
-import { civilParts, formatCivilShortDate, formatDateTime, formatShortDate } from '../../format/dates'
+import {
+  civilParts,
+  formatCivilShortDate,
+  formatDateTime,
+  formatShortDate,
+  clockTime,
+  spokenTime,
+} from '../../format/dates'
 import {
   AnswerChips,
   ClientChip,
@@ -55,7 +62,6 @@ import {
   changeReasonLabel,
   civilDateInZone,
   formatDayLabel,
-  formatSlotTime,
   reasonLabel,
   upcomingCivilDates,
 } from './format'
@@ -553,7 +559,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         // Pré-seleciona se este serviço o oferece.
         const hit = res.slots.find(
           (s) =>
-            formatSlotTime(s.startsAt, timezone) === want.time
+            clockTime(s.startsAt, timezone) === want.time
             && (!want.professionalId || s.professionalId === want.professionalId),
         )
         prefill.current = null
@@ -762,7 +768,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       // O dia já está à vista: escolhe já o horário tocado, se este serviço o oferece.
       const hit = availability.slots.find(
         (s) =>
-          formatSlotTime(s.startsAt, timezone) === pick.time
+          clockTime(s.startsAt, timezone) === pick.time
           && (!pick.professionalId || s.professionalId === pick.professionalId),
       )
       prefill.current = null
@@ -787,7 +793,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         ? {
             service: service.name,
             when: selected
-              ? `${whenDay(date, draftTz, draftToday)}, ${formatSlotTime(selected.startsAt, draftTz)}`
+              ? `${whenDay(date, draftTz, draftToday)}, ${clockTime(selected.startsAt, draftTz)}`
               : null,
             who: selected ? `com ${shortProName(selected.professionalName)}` : null,
           }
@@ -1051,7 +1057,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     conflict?.lostStartsAt != null
       ? new Set(nearestAlternatives(options.map((o) => o.slot), conflict.lostStartsAt))
       : new Set<number>()
-  const lostLabel = conflict?.lostStartsAt != null ? formatSlotTime(conflict.lostStartsAt, timezone) : null
+  const lostLabel = conflict?.lostStartsAt != null ? spokenTime(conflict.lostStartsAt, timezone) : null
   const stripDays = visibleDays(allDays, date, 7)
   /** Enquanto se procura o primeiro dia com vagas, o dia aberto ainda pode mudar: sem «vazio». */
   const waitingAutoDay = !dayTouched.current && (earliest === 'searching' || earliest === null)
@@ -1068,7 +1074,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   )
   const earliestLabel =
     earliest && typeof earliest === 'object'
-      ? `${midSentence(whenDay(earliest.date, timezone, allDays[0]))} ${formatSlotTime(earliest.slot.startsAt, timezone)}`
+      ? `${midSentence(whenDay(earliest.date, timezone, allDays[0]))} ${spokenTime(earliest.slot.startsAt, timezone)}`
       : null
 
   const conflictBanner = conflict ? (
@@ -1095,7 +1101,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
             const pressed = selected?.startsAt === slot.startsAt
             const alt = alternatives.has(slot.startsAt)
             const seats = seatsLabel(slot)
-            const time = formatSlotTime(slot.startsAt, timezone)
+            const time = clockTime(slot.startsAt, timezone)
             return (
               <button
                 key={slot.startsAt}
@@ -1126,9 +1132,9 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         <TriangleAlert aria-hidden size={20} strokeWidth={2} />
         <div>
           <span>
-            {pixClash.contactLabel} tem um Pix pendente às {formatSlotTime(pixClash.startsAt, timezone)} com{' '}
+            {pixClash.contactLabel} tem um Pix pendente às {spokenTime(pixClash.startsAt, timezone)} com{' '}
             {selected.professionalName}
-            {pixClash.expiresAt != null ? ` (vence às ${formatSlotTime(pixClash.expiresAt, timezone)})` : ''}. Se
+            {pixClash.expiresAt != null ? ` (vence às ${spokenTime(pixClash.expiresAt, timezone)})` : ''}. Se
             pagar depois, fica paga sem horário.
           </span>
           {pixBlocking ? (
@@ -1771,7 +1777,7 @@ type ReviewProps = {
 function ReviewStep(p: ReviewProps) {
   const channel = useChannelName()
   const { api, tenantId, fo, ctx, service, slot, timezone } = p
-  const start = formatSlotTime(slot.startsAt, timezone)
+  const start = clockTime(slot.startsAt, timezone)
   const whenLong = whenLabel(p.date, p.today, timezone, slot.startsAt, slot.endsAt)
   /** O fim do Agendar escreve a data como o resto do painel: «qua. 16/12 · 14:00». */
   const whenShort = formatDateTime(slot.startsAt, timezone)

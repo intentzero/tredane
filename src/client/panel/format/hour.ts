@@ -7,7 +7,12 @@
  * - Hora lida, para frases, resumos e sugestões: `spokenHour` («9h», «9h30») e `spokenRange`
  *   («9h às 18h»).
  * - Valor de um campo de hora: `timeInputValue` («09:00»). Só serve o `value` de um campo; a
- *   cerca `hour.fence.test.ts` recusa-o noutro lugar.
+ *   cerca em `hour.test.ts` recusa-o noutro lugar.
+ * - Hora que chega escrita «HH:MM» (o horário da página da cliente): `spokenClock` para a frase.
+ *
+ * A hora lida a partir de um instante vive em `dates.ts`, que conhece o fuso: `spokenTime` e
+ * `spokenTimeRange` para frases, `clockTime` e `clockTimeRange` para colunas («frases sim,
+ * colunas não», Paulo, 18/12/2026). `dates.ts` importa daqui, nunca ao contrário.
  */
 
 function parts(minuteOfDay: number): { h: number; m: string } {
@@ -23,6 +28,12 @@ export function spokenHour(minuteOfDay: number): string {
 /** «9h às 18h». */
 export function spokenRange(startMinute: number, endMinute: number): string {
   return `${spokenHour(startMinute)} às ${spokenHour(endMinute)}`
+}
+
+/** «09:00» → «9h», «14:30» → «14h30»: a hora que chega escrita de relógio, dita numa frase. */
+export function spokenClock(clock: string): string {
+  const [h, m] = clock.split(':').map(Number)
+  return spokenHour((h ?? 0) * 60 + (m ?? 0))
 }
 
 /** 540 → «09:00»: o valor que um campo de hora nativo recebe. */

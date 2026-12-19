@@ -1,9 +1,9 @@
+import { clockTime } from '../../format/dates'
 import { useEffect, useState } from 'react'
 import { Button } from 'react-aria-components'
 import { PanelApiError, type PanelApi, type SetDateHoursResponse } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { PanelSelect } from '../../ui/PanelSelect'
-import { formatSlotTime } from '../agenda/format'
 import { DayHoursFields } from './DayHoursFields'
 import {
   civilOf,
@@ -155,7 +155,7 @@ export function DateHoursForm({
               <ul>
                 {outside.slice(0, 5).map((a) => (
                   <li key={a.id}>
-                    {formatSlotTime(a.startsAt, timezone)}
+                    {clockTime(a.startsAt, timezone)}
                     {a.contactLabel ? ` · ${a.contactLabel}` : ''}
                   </li>
                 ))}

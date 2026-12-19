@@ -2,7 +2,7 @@
  * DEC-349 (REQ-133) — quem é quem sem foto: final do número, primeiro nome repetido na lista.
  * Regras puras, sem gravar nada.
  */
-import { civilDayDiff, formatDayMonth, formatHourCompact, formatWeekdayShort } from '../../format/dates'
+import { civilDayDiff, formatDayMonth, formatWeekdayShort, spokenTime } from '../../format/dates'
 
 /** «••4321» a partir do endereço; `null` com menos de quatro dígitos. */
 export function phoneTail(address: string | null | undefined): string | null {
@@ -62,7 +62,7 @@ export type VisitHintInput = {
 
 /** «14h» ou «14h30». */
 export function hourLabel(ms: number, timeZone: string): string {
-  return formatHourCompact(ms, timeZone)
+  return spokenTime(ms, timeZone)
 }
 
 export function dayMonth(ms: number, timeZone: string, now: number = Date.now()): string {

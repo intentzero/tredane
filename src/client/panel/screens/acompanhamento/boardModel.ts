@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { isAiActorId } from '../../../../clinic/ai-actor'
 import type { OpportunityStage, PanelApi, PipelineOpportunity, PipelineStageCount } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
-import { civilDateKey, formatDayMonth, formatShortDate, formatTime } from '../../format/dates'
+import { civilDateKey, formatDayMonth, formatShortDate, spokenTime } from '../../format/dates'
 
 /** DEC-251: quem precisa de agir primeiro em cada etapa em andamento. */
 export type OpenGroup = 'needs_you' | 'assistant' | 'team'
@@ -49,7 +49,7 @@ export function shortDate(ms: number): string {
 }
 
 export function shortTime(ms: number): string {
-  return formatTime(ms, getClinicTimezone())
+  return spokenTime(ms, getClinicTimezone())
 }
 
 /** Etapas finais agrupadas pelo dia em que o ciclo entrou na etapa (mais recente primeiro). */

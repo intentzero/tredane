@@ -12,13 +12,13 @@ import {
   formatDayMonth,
   formatDayMonthLong,
   formatDayMonthShort,
-  formatHourCompact,
+  spokenTime,
   formatLongDate,
   formatMonthHeading,
   formatMonthYear,
   formatShortDate,
-  formatTime,
-  formatTimeRange,
+  clockTime,
+  clockTimeRange,
   formatWhen,
   formatWhenInSentence,
   minuteOfDay,
@@ -62,7 +62,7 @@ describe('o aparelho noutro fuso não muda o dia da clínica', () => {
   })
 
   it('formata cada papel no dia da clínica, de um lado e do outro da meia-noite', () => {
-    expect(formatTime(LATE_WED, SP)).toBe('23:30')
+    expect(clockTime(LATE_WED, SP)).toBe('23:30')
     expect(formatShortDate(LATE_WED, SP, LATE_WED)).toBe('qua. 16/12')
     expect(formatShortDate(EARLY_THU, SP, LATE_WED)).toBe('qui. 17/12')
     expect(formatDateTime(LATE_WED, SP, LATE_WED)).toBe('qua. 16/12 · 23:30')
@@ -85,8 +85,8 @@ describe('o aparelho noutro fuso não muda o dia da clínica', () => {
 
   it('o mesmo instante dá o dia de cada clínica', () => {
     expect(formatShortDate(LATE_WED, 'Asia/Tokyo', LATE_WED)).toBe('qui. 17/12')
-    expect(formatTime(LATE_WED, 'America/Manaus')).toBe('22:30')
-    expect(formatTime(LATE_WED, 'America/Noronha')).toBe('00:30')
+    expect(clockTime(LATE_WED, 'America/Manaus')).toBe('22:30')
+    expect(clockTime(LATE_WED, 'America/Noronha')).toBe('00:30')
   })
 })
 
@@ -95,10 +95,10 @@ describe('formas por papel', () => {
   const end = Date.UTC(2026, 11, 16, 18, 30)
 
   it('hora, intervalo e hora compacta', () => {
-    expect(formatTime(Date.UTC(2026, 11, 16, 12, 5), SP)).toBe('09:05')
-    expect(formatTimeRange(at, end, SP)).toBe('14:00–15:30')
-    expect(formatHourCompact(at, SP)).toBe('14h')
-    expect(formatHourCompact(end, SP)).toBe('15h30')
+    expect(clockTime(Date.UTC(2026, 11, 16, 12, 5), SP)).toBe('09:05')
+    expect(clockTimeRange(at, end, SP)).toBe('14:00–15:30')
+    expect(spokenTime(at, SP)).toBe('14h')
+    expect(spokenTime(end, SP)).toBe('15h30')
   })
 
   it('datas curtas, com hora e por extenso', () => {

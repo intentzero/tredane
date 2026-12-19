@@ -5,7 +5,6 @@ import { arrivedLabel, attendancePending } from './AttendanceBar'
 import { durationLabel } from './AgendaDayList'
 import { layoutDay, minutesOfDay, visibleHours } from './dayGrid'
 import { shortName } from './dayList'
-import { formatSlotTime } from './format'
 import { freeSlotsOfDay } from './freeSlots'
 import { buildLane, buildRoomLane } from './lanes'
 import { fitHourWidth, hourWidthFor, itemsOfRow, openingScrollLeft, type LineRow } from './lineRows'
@@ -13,6 +12,7 @@ import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
 import { DAY_TEAM_RULER, hoursUnderNowPill } from './nowPill'
 import { PresenceDot, presenceMark } from './presence'
+import { clockTime } from '../../format/dates'
 
 const QUARTER = 15 * 60_000
 /** Largura aproximada de um carácter na legenda (12 px) e o recheio do bloco. */
@@ -178,7 +178,7 @@ export function AgendaDayTeam({
             ))}
             {nowPct != null ? (
               <span className="agenda-dteam-now-pill" style={{ left: `${nowPct}%` }}>
-                {formatSlotTime(now, timezone)}
+                {clockTime(now, timezone)}
               </span>
             ) : null}
           </span>
@@ -247,8 +247,8 @@ export function AgendaDayTeam({
                 )}
                 {mine.map((f) => {
                   const at = place(f.startsAt, f.endsAt)
-                  const time = formatSlotTime(f.startsAt, timezone)
-                  const pix = f.pendingPixAt != null ? `, Pix pendente às ${formatSlotTime(f.pendingPixAt, timezone)}` : ''
+                  const time = clockTime(f.startsAt, timezone)
+                  const pix = f.pendingPixAt != null ? `, Pix pendente às ${clockTime(f.pendingPixAt, timezone)}` : ''
                   return (
                     <button
                       key={f.key}
@@ -256,7 +256,7 @@ export function AgendaDayTeam({
                       role="listitem"
                       className={`agenda-dteam-free${pix ? ' agenda-dteam-free--pix' : ''}`}
                       style={{ left: `${at.left}%`, width: `${at.width}%` }}
-                      aria-label={`Livre ${time}–${formatSlotTime(f.endsAt, timezone)}, ${durationLabel(f.endsAt - f.startsAt)}, ${row.name}${pix}. Marcar nesse horário`}
+                      aria-label={`Livre ${time}–${clockTime(f.endsAt, timezone)}, ${durationLabel(f.endsAt - f.startsAt)}, ${row.name}${pix}. Marcar nesse horário`}
                       onClick={() => onScheduleAt?.(f.startsAt, f.professionalId)}
                     >
                       {/* DEC-270: nada cortado — sem lugar para a hora, fica o «+» (a hora vai no rótulo). */}
@@ -278,9 +278,9 @@ export function AgendaDayTeam({
                           top: `calc(var(--space-1) + (100% - 2 * var(--space-1)) * ${row / lanes})`,
                           height: `calc((100% - 2 * var(--space-1)) / ${lanes})`,
                         }}
-                        aria-label={`Horário escolhido, ainda não marcado: ${formatSlotTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
+                        aria-label={`Horário escolhido, ainda não marcado: ${clockTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
                       >
-                        <strong>{formatSlotTime(item.startsAt, timezone)}</strong>
+                        <strong>{clockTime(item.startsAt, timezone)}</strong>
                       </span>
                     )
                   }
@@ -289,7 +289,7 @@ export function AgendaDayTeam({
                     item.status === 'confirmed' && item.attendance == null
                       ? presenceMark(item.presence, { startsAt: item.startsAt, timezone, now })
                       : null
-                  const start = formatSlotTime(item.startsAt, timezone)
+                  const start = clockTime(item.startsAt, timezone)
                   const name = item.contactLabel ?? 'Sem nome'
                   const px = pxOf(at.width)
                   // DEC-270: hora e primeiro nome; por sala, também quem atende. Nada cortado:
