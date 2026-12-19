@@ -296,7 +296,8 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
   return (
     <div className="clinic-stack clinic-form hours-screen">
       {/* DEC-175: título e voltar vêm da moldura (cabeçalho de página / cabeçalho único). */}
-      {wide ? (
+      {/* DEC-385: durante o passo, o estado «Sem horário da clínica» não se repete por cima da pergunta. */}
+      {setup ? null : wide ? (
         // DEC-183: no desktop, o estado e o horário em vigor ocupam o cabeçalho.
         <ShellSlot>
           <div className="clinic-bar-ctx">
@@ -308,7 +309,7 @@ export function ClinicHoursScreen({ tenantId, snap, api, generation, onSaved }: 
           </div>
         </ShellSlot>
       ) : null}
-      {wide && !nextClosure ? null : (
+      {setup || (wide && !nextClosure) ? null : (
         <section className="hours-summary" aria-label="Resumo do horário">
           {wide ? null : (
             <>

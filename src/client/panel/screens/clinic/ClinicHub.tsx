@@ -183,58 +183,41 @@ export function ClinicHub({
     <div className={`clinic-stack${stepsLeft === 0 ? ' clinic-stack--hub' : ''}`}>
       {!inUse && next ? (
         <>
-          <section className="hub-next" aria-labelledby="hub-next-t">
-            <div
-              className="panel-progress"
-              role="progressbar"
-              aria-label="Etapas prontas"
-              aria-valuemin={0}
-              aria-valuemax={steps.length}
-              aria-valuenow={done}
-              aria-valuetext={`${done} de ${steps.length} etapas prontas`}
-            >
-              <i style={{ width: `${(done / steps.length) * 100}%` }} />
-            </div>
-            <p className="panel-progress-label">
-              {stepsLeft === 1
-                ? 'Falta 1 passo para atender'
-                : `Faltam ${stepsLeft} passos para atender`}
-              {' · '}
-              {done} de {steps.length} etapas prontas · Próxima: {next.label}
-            </p>
-            <span className="hub-next-eyebrow">Agora · passo {nextIndex + 1}</span>
-            <h2 id="hub-next-t" className="hub-next-title">
-              {next.label}
+          {/* DEC-385: um só caminho diz onde a clínica está; o passo de agora traz o porquê e o botão. */}
+          <section className="hub-path" aria-labelledby="hub-path-t">
+            <h2 id="hub-path-t" className="setup-quick-title">
+              {stepsLeft === 1 ? 'Falta 1 passo para atender' : `Faltam ${stepsLeft} passos para atender`}
             </h2>
-            <p className="hub-next-why">{next.why}</p>
-            <Button className="panel-btn-primary hub-next-cta" onPress={next.go}>
-              {next.cta}
-            </Button>
+            <ul className="clinic-nav-list">
+              {/* DEC-367: «Salas» só entra no caminho quando algum serviço pede sala; os números seguem. */}
+              {[
+                { key: 'horario', icon: Clock, title: 'Horário da clínica', detail: 'Dias e horas de atendimento, feriados e fechamentos', ok: hoursOk, onPress: go('horarios') },
+                ...(roomsMissing
+                  ? [{ key: 'salas', icon: DoorOpen, title: 'Salas e equipamentos', detail: roomsDetail, ok: false, onPress: goEntity('recursos', 'salas') }]
+                  : []),
+                { key: 'profissionais', icon: Users, title: 'Profissionais', detail: prosDetail, ok: prosOk, onPress: goEntity('recursos', 'profissionais') },
+                { key: 'servicos', icon: ListChecks, title: 'Serviços', detail: servicesDetail, ok: servicesOk, onPress: go('servicos') },
+                { key: 'whatsapp', icon: MessageCircle, title: 'WhatsApp', detail: 'Número de WhatsApp da clínica', ok: whatsappOk, onPress: go('whatsapp') },
+              ].map((row, i) => (
+                <li key={row.key} data-now={row.key === next.key ? 'true' : undefined}>
+                  <NavRow
+                    icon={row.icon}
+                    title={`${i + 1} · ${row.title}`}
+                    detail={row.key === next.key ? next.why : row.detail}
+                    state={row.ok ? 'ok' : 'todo'}
+                    onPress={row.onPress}
+                  />
+                  {row.key === next.key ? (
+                    <div className="hub-path-now">
+                      <Button className="panel-btn-primary hub-path-cta" onPress={next.go}>
+                        {next.cta}
+                      </Button>
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
           </section>
-
-          <h2 className="panel-legend">O caminho</h2>
-          <ul className="clinic-nav-list">
-            {/* DEC-367: «Salas» só entra no caminho quando algum serviço pede sala; os números seguem. */}
-            {[
-              { key: 'horario', icon: Clock, title: 'Horário da clínica', detail: 'Dias e horas de atendimento, feriados e fechamentos', ok: hoursOk, onPress: go('horarios') },
-              ...(roomsMissing
-                ? [{ key: 'salas', icon: DoorOpen, title: 'Salas e equipamentos', detail: roomsDetail, ok: false, onPress: goEntity('recursos', 'salas') }]
-                : []),
-              { key: 'profissionais', icon: Users, title: 'Profissionais', detail: prosDetail, ok: prosOk, onPress: goEntity('recursos', 'profissionais') },
-              { key: 'servicos', icon: ListChecks, title: 'Serviços', detail: servicesDetail, ok: servicesOk, onPress: go('servicos') },
-              { key: 'whatsapp', icon: MessageCircle, title: 'WhatsApp', detail: 'Número de WhatsApp da clínica', ok: whatsappOk, onPress: go('whatsapp') },
-            ].map((row, i) => (
-              <li key={row.key}>
-                <NavRow
-                  icon={row.icon}
-                  title={`${i + 1} · ${row.title}`}
-                  detail={row.detail}
-                  state={row.ok ? 'ok' : 'todo'}
-                  onPress={row.onPress}
-                />
-              </li>
-            ))}
-          </ul>
 
           <h2 className="panel-legend">Depois, se quiser</h2>
           <ul className="clinic-nav-list">{optionalRows}</ul>

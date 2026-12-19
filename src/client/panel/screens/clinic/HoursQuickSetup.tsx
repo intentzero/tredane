@@ -64,7 +64,8 @@ export function HoursQuickSetup({ note, common, followers, saving, nextLabel, on
   return (
     <section className="hours-setup" aria-labelledby="hours-setup-t">
       <header className="hours-setup-head">
-        {note ? (
+        {/* DEC-385: o aviso geral «ninguém consegue agendar» fica no Início; aqui só o que diz nomes. */}
+        {note && note.kind !== 'nobody' ? (
           <p className="hours-setup-flag" data-tone={note.tone}>
             {note.tone === 'warn' ? (
               <TriangleAlert aria-hidden size={16} strokeWidth={2} />
@@ -74,10 +75,10 @@ export function HoursQuickSetup({ note, common, followers, saving, nextLabel, on
             <span>{note.detail}</span>
           </p>
         ) : null}
-        <h2 id="hours-setup-t" className="hours-setup-title">
+        <h2 id="hours-setup-t" className="setup-quick-title">
           Quando a clínica atende?
         </h2>
-        <p className="hours-setup-lead">Defina a semana normal. Feriados e folgas vêm depois.</p>
+        <p className="setup-quick-lede">Defina a semana normal. Feriados e folgas vêm depois.</p>
       </header>
 
       <div className="hours-setup-card">

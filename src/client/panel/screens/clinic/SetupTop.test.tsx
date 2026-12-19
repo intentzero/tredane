@@ -42,26 +42,25 @@ function snap(missing: Readiness['missing'], over: Partial<ClinicConfigSnapshot>
 }
 
 describe('topo dos passos da configuração (DEC-368)', () => {
-  it('no primeiro serviço: «Passo 3 de 4», a barra e o que já ficou feito', () => {
+  const steps = () => within(screen.getByRole('navigation', { name: 'Preparar a clínica' })).getAllByRole('listitem')
+
+  it('DEC-385: no primeiro serviço, os passos com o nome: feitos com visto e toque, este marcado', () => {
     render(<SetupTop tenantId="t" snap={snap(['service', 'whatsapp'])} current="servicos" />)
-    expect(screen.getByText('Passo 3 de 4')).toBeTruthy()
-    const bar = screen.getByRole('progressbar', { name: 'Passos prontos' })
-    expect(bar.getAttribute('aria-valuetext')).toBe('Passo 3 de 4, 2 prontos')
-    expect([...bar.children].map((c) => c.getAttribute('data-state'))).toEqual([
-      'done',
-      'done',
-      'current',
-      'todo',
+    expect(steps().map((s) => s.getAttribute('data-state'))).toEqual(['done', 'done', 'current', 'todo'])
+    expect(steps().map((s) => s.textContent)).toEqual(['Horário da clínica', 'Profissionais', '3Serviços', '4WhatsApp'])
+    const done = steps().slice(0, 2).map((s) => within(s).getByRole('link'))
+    expect(done.map((c) => c.getAttribute('aria-label'))).toEqual([
+      expect.stringMatching(/^1\. Horário da clínica, pronto: /),
+      '2. Profissionais, pronto: Marina',
     ])
-    const chips = within(screen.getByRole('list')).getAllByRole('link')
-    expect(chips.map((c) => c.getAttribute('aria-label'))).toEqual([
-      expect.stringMatching(/^Horário da clínica, pronto: /),
-      'Profissionais, pronto: Marina',
-    ])
-    fireEvent.click(chips[1]!)
+    expect(within(steps()[2]!).getByText('Serviços').closest('[aria-current]')?.getAttribute('aria-current')).toBe('step')
+    fireEvent.click(done[1]!)
     expect(navigatePanel).toHaveBeenCalledWith(
       expect.objectContaining({ section: 'recursos', entityId: 'profissionais' }),
     )
+    // Um só lugar diz onde a pessoa está: nada de «Passo N de M» nem barra.
+    expect(screen.queryByText(/Passo \d de \d/)).toBeNull()
+    expect(screen.queryByRole('progressbar')).toBeNull()
   })
 
   it('«Depois» leva ao Início', () => {
@@ -70,15 +69,15 @@ describe('topo dos passos da configuração (DEC-368)', () => {
     expect(navigatePanel).toHaveBeenCalledWith({ kind: 'area', area: 'inicio', tenantId: 't' })
   })
 
-  it('no primeiro passo não há etiquetas; com o passo da tela feito, o topo some', () => {
+  it('no primeiro passo nenhum passo leva a lado nenhum; com o passo da tela feito, o topo some', () => {
     const fresh = snap(['weekly_availability', 'professional', 'service', 'whatsapp'], {
       weeklyWindows: [],
       resources: [],
     })
     fresh.readiness.counts.professionalsActive = 0
     const { unmount } = render(<SetupTop tenantId="t" snap={fresh} current="horario" />)
-    expect(screen.getByText('Passo 1 de 4')).toBeTruthy()
-    expect(screen.queryByRole('list')).toBeNull()
+    expect(steps().map((s) => s.getAttribute('data-state'))).toEqual(['current', 'todo', 'todo', 'todo'])
+    expect(screen.queryAllByRole('link').map((l) => l.textContent)).toEqual(['Depois'])
     unmount()
     const { container } = render(
       <SetupTop tenantId="t" snap={snap(['service', 'whatsapp'])} current="horario" />,
@@ -86,11 +85,12 @@ describe('topo dos passos da configuração (DEC-368)', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('com um serviço que pede sala e nenhuma sala, «Salas» entra e a contagem passa a 5', () => {
+  it('com um serviço que pede sala e nenhuma sala, «Salas» entra e os passos passam a 5', () => {
     render(
       <SetupTop tenantId="t" snap={snap(['room_or_equipment', 'service', 'whatsapp'])} current="servicos" />,
     )
-    expect(screen.getByText('Passo 4 de 5')).toBeTruthy()
+    expect(steps()).toHaveLength(5)
+    expect(steps()[3]!.getAttribute('data-state')).toBe('current')
   })
 })
 
