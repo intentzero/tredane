@@ -1310,6 +1310,10 @@
   -webkit-overflow-scrolling: touch;
   padding: var(--space-4);
   padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  /* O foco do teclado rola o elemento até à borda do que rola; sem folga o anel, desenhado por
+   * fora, fica cortado em cima ou em baixo. A folga vale para tudo o que o foco traz à vista
+   * (DEC-380: com a letra do desktop o Início passa a rolar a 1440 × 900). */
+  scroll-padding-block: var(--space-3);
 }
 
 /*
