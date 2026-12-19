@@ -29054,3 +29054,155 @@ button.quem-e-photo {
   color: var(--color-text-primary);
 }
 /* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE: FIM ====== */
+
+/* ====== CLÍNICA: SEPARADORES NO TOPO (DEC-383) ======
+ * No desktop (≥ 1280 px) as áreas da Clínica deixam de ser uma segunda coluna de 360 px ao
+ * lado do menu do painel e passam a uma faixa de separadores por cima do trabalho: o olho
+ * escolhe uma vez (o menu do painel) e o formulário ganha a largura. Os grupos ficam como
+ * divisões da faixa; o título do grupo fica para o leitor de tela. A faixa rola para os lados
+ * quando não cabe; por isso o anel de foco é por dentro (ANEL DE FOCO POR DENTRO). */
+@media (min-width: 1280px) {
+  .clinic-wide {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .clinic-wide > .clinic-context,
+  .clinic-context {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-1);
+    margin: var(--space-4) var(--space-8) 0;
+    padding: var(--space-1);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+  }
+
+  .clinic-context::-webkit-scrollbar {
+    display: none;
+  }
+
+  .clinic-context-group {
+    flex: none;
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .clinic-context-group + .clinic-context-group {
+    padding-left: var(--space-1);
+    border-left: var(--size-border-width) solid var(--color-line-border);
+  }
+
+  .clinic-context-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .clinic-context-list {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .clinic-context-item {
+    width: auto;
+    min-height: var(--size-control-default);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+  }
+
+  .clinic-context-item[aria-current='page'] {
+    background: var(--color-primary-fill);
+    color: var(--color-primary-on-fill);
+  }
+
+  .clinic-context-item[aria-current='page']::before {
+    content: none;
+  }
+
+  .clinic-context-item[aria-current='page'] .clinic-context-value {
+    color: inherit;
+  }
+
+  .clinic-context-value {
+    margin-left: 0;
+  }
+
+  /* Só o que pede ação tem valor na faixa; os números e «Ligado» ficam na Visão geral. */
+  .clinic-context-value[data-tone='plain'],
+  .clinic-context-value[data-tone='ok'] {
+    display: none;
+  }
+
+  .clinic-work {
+    padding-top: var(--space-5);
+  }
+
+  /* O cabeçalho já não se alinha com uma coluna de 360 px. */
+  .panel-app:has(:where(.panel-area[data-active]) .clinic-wide) .panel-shell-lead {
+    width: auto;
+  }
+}
+@media (min-width: 1280px) {
+  .clinic-context-group--more {
+    margin-left: auto;
+  }
+
+  .clinic-context-more {
+    gap: var(--space-1);
+  }
+
+  .clinic-context-more-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-warning-ink);
+  }
+}
+
+.clinic-context-popover {
+  min-width: 240px;
+  padding: var(--space-1);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e2);
+}
+
+.clinic-context-menu {
+  outline: none;
+}
+
+.clinic-context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-control-default);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  outline: none;
+}
+
+.clinic-context-menu-item[data-focused] {
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+}
+
+.clinic-context-menu-item .clinic-context-value {
+  margin-left: auto;
+}
+/* ====== CLÍNICA: SEPARADORES NO TOPO: FIM ====== */
