@@ -27,6 +27,11 @@
 - «Todas» sem chip «Todas»; filtros com 44 px no celular.
 - Sem token novo. Mocks M-112 e M-121 redesenhados no mesmo dia (seletor de dois segmentos com 48 px; M-112 com a lista agrupada e as duas linhas «Encerrados»; M-121 sem chip «Todas»). `check_mocks.py` passa.
 
+## 18/12/2026 — Letra do desktop, tokens v0.21.0 (DEC-380)
+
+- `tokens.json` ganha o bloco `desktop` (a partir de 1024 px com ponteiro fino): legenda 14, pequeno 15, corpo 16, mensagem 17, botão 16, título 18; controles 32/40/48, padrão 44. `build_tokens.py` gera-o em `:root:not([data-density='compact'])`; o Platform Admin fica compacto.
+- Os mocks `.dc.html` não mudam: são do celular. `check_contrast.py` (290 pares) e `check_mocks.py` passam.
+
 ## 17/12/2026 — Movimento de folha, tokens v0.20.0 (DEC-356)
 
 - `tokens.json` ganha `motion.durationSheetMs` (380) e `motion.easingSheet` (`cubic-bezier(0.32, 0.72, 0, 1)`); `build_tokens.py` gera `--motion-duration-sheet` e `--motion-easing-sheet`. O uso de `slow` passa a ser a saída de uma folha e o passo de um fluxo.

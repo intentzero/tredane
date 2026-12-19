@@ -7,7 +7,7 @@ import { layoutDay, minutesOfDay, visibleHours } from './dayGrid'
 import { shortName } from './dayList'
 import { freeSlotsOfDay } from './freeSlots'
 import { buildLane, buildRoomLane } from './lanes'
-import { fitHourWidth, hourWidthFor, itemsOfRow, openingScrollLeft, type LineRow } from './lineRows'
+import { fitHourWidth, hourWidthFor, itemsOfRow, openingScrollLeft, timeBlockPx, type LineRow } from './lineRows'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
 import { DAY_TEAM_RULER, hoursUnderNowPill } from './nowPill'
@@ -56,19 +56,27 @@ type Props = {
 }
 
 /** Largura útil da caixa (para a linha do tempo caber); 0 até haver layout. */
-function useBoxWidth(ref: RefObject<HTMLElement | null>, on: boolean): number {
-  const [width, setWidth] = useState(0)
+/**
+ * A largura da caixa e o tamanho da legenda nela (DEC-380: no desktop a legenda tem 14 px e a
+ * hora do bloco fica mais larga). Lidos juntos: o tamanho muda com a largura da janela.
+ */
+function useBoxWidth(ref: RefObject<HTMLElement | null>, on: boolean): { width: number; captionPx: number } {
+  const [box, setBox] = useState({ width: 0, captionPx: 12 })
   useLayoutEffect(() => {
     const el = ref.current
     if (!on || !el) return
-    const read = () => setWidth(el.clientWidth)
+    const read = () => {
+      const caption = parseFloat(getComputedStyle(el).getPropertyValue('--font-size-caption'))
+      const next = { width: el.clientWidth, captionPx: Number.isFinite(caption) ? caption : 12 }
+      setBox((prev) => (prev.width === next.width && prev.captionPx === next.captionPx ? prev : next))
+    }
     read()
     if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(read)
     ro.observe(el)
     return () => ro.disconnect()
   }, [ref, on])
-  return width
+  return box
 }
 
 type Mark = { cls: 'todo' | 'yes' | 'no'; text: string }
@@ -105,7 +113,7 @@ export function AgendaDayTeam({
 }: Props) {
   const newIds = useAgendaNewIds()
   const boxRef = useRef<HTMLDivElement | null>(null)
-  const boxWidth = useBoxWidth(boxRef, fit)
+  const { width: boxWidth, captionPx } = useBoxWidth(boxRef, fit)
   const byRoom = rows.some((r) => r.kind === 'room')
   // Por sala, a faixa de horas cobre o expediente de quem atende no dia.
   const ids = byRoom
@@ -143,7 +151,7 @@ export function AgendaDayTeam({
   // DEC-372 (1): no desktop a hora é a largura que há a dividir pelas horas, e só alarga
   // quando a hora de início de uma marcação não caberia.
   const available = boxWidth - NAME_PX - BOX_BORDER_PX
-  const fitted = fit && available > 0 ? fitHourWidth(available, hours.length, items) : null
+  const fitted = fit && available > 0 ? fitHourWidth(available, hours.length, items, timeBlockPx(captionPx)) : null
   const hourWidth = fitted ? fitted.hourWidth : hourWidthFor(items)
   const trackPx = fitted ? fitted.trackPx : hours.length * hourWidth
   const pxOf = (widthPct: number) => (widthPct / 100) * trackPx

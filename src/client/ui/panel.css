@@ -1310,6 +1310,10 @@
   -webkit-overflow-scrolling: touch;
   padding: var(--space-4);
   padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  /* O foco do teclado rola o elemento até à borda do que rola; sem folga o anel, desenhado por
+   * fora, fica cortado em cima ou em baixo. A folga vale para tudo o que o foco traz à vista
+   * (DEC-380: com a letra do desktop o Início passa a rolar a 1440 × 900). */
+  scroll-padding-block: var(--space-3);
 }
 
 /*
@@ -3005,7 +3009,7 @@ button.panel-auth-inline-link {
   border-radius: var(--radius-pill);
   background: var(--color-primary-tint);
   color: var(--color-primary-ink);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -11564,7 +11568,7 @@ button.panel-auth-inline-link {
 
 .inbox-msg-sender {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--font-size-small);
   line-height: 20px;
   font-weight: var(--font-weight-medium);
   color: var(--color-primary-ink);
@@ -11581,7 +11585,7 @@ button.panel-auth-inline-link {
   top: 5px;
   margin: 0 0 0 12px;
   gap: 3px;
-  font-size: 0.6875rem;
+  font-size: var(--font-size-caption);
   line-height: 15px;
   color: var(--color-text-muted);
 }
@@ -11632,7 +11636,7 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
   box-shadow: var(--elevation-e1);
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--font-size-small);
   font-weight: var(--font-weight-regular, 400);
 }
 
@@ -11717,7 +11721,7 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
   box-shadow: var(--elevation-e1);
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--font-size-small);
 }
 
 /* DEC-274(2): faixa «Próximo» — abre a agenda do contato (substitui «Remarcar por ela»). */
@@ -12041,7 +12045,7 @@ button.panel-auth-inline-link {
   }
 
   .inbox-msg-bubble {
-    font-size: 0.89rem;
+    font-size: var(--font-size-message);
   }
 
   /* Cabeçalho como no WhatsApp Web: 59 px, avatar de 40 px, 16 px nas laterais. */
@@ -16191,10 +16195,10 @@ button.panel-auth-inline-link {
 .kn-answer { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .kn-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: 2px; }
 .kn-chev { flex: none; color: var(--color-line-control); }
-.kn-pill { font-size: 12px; font-weight: var(--font-weight-medium); border-radius: var(--radius-pill); padding: 2px 8px; }
+.kn-pill { font-size: var(--font-size-caption); font-weight: var(--font-weight-medium); border-radius: var(--radius-pill); padding: 2px 8px; }
 .kn-pill--ok { background: var(--color-success-tint); color: var(--color-success-ink); }
 .kn-pill--draft { background: var(--color-warning-tint); color: var(--color-warning-ink); border: var(--size-border-width) solid var(--color-warning-border); }
-.kn-lock { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 12px; color: var(--color-text-muted); }
+.kn-lock { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-caption); color: var(--color-text-muted); }
 
 /* Dock: scroll + rodapé fora do sticky (mesmo padrão clinic-form--dock). */
 .kn-dock {
@@ -21995,7 +21999,9 @@ button.hub-tile:focus-visible {
 
   .conversas-3col,
   .conversas-3col:not(.conversas-3col--drawer) {
-    --conversas-list-width: clamp(324px, 26vw, 400px);
+    /* DEC-380: com a letra de 16 px a lista de 374 px cortava o nome e a prévia ao lado do
+     * «Assumir»; a 1440 px passa a 432 px e a conversa continua com mais de 400 px. */
+    --conversas-list-width: clamp(380px, 30vw, 460px);
     gap: var(--space-5);
     padding: 0 var(--space-8) var(--space-6);
   }
@@ -22023,6 +22029,9 @@ button.hub-tile:focus-visible {
 
   .conversas-3col[data-contact='open']:not([data-agendar='open']),
   .conversas-3col:not(.conversas-3col--drawer)[data-contact='open']:not([data-agendar='open']) {
+    /* Com a ficha aberta são três colunas: a lista volta à largura estreita, para a conversa
+     * não ficar abaixo do seu mínimo. */
+    --conversas-list-width: clamp(324px, 26vw, 400px);
     grid-template-columns:
       var(--conversas-list-width)
       minmax(var(--conversas-thread-min), 1fr)
