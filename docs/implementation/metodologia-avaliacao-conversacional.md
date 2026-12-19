@@ -21,7 +21,7 @@ O que falta é sobretudo **medir ao longo do tempo** e **cobrir o caminho que mu
 | --- | --- | --- | --- |
 | G-01 | **Nenhum registo de KPIs por corrida, nem comparação automática com uma linha de base.** O §7 do plano é escrito à mão. | O último registo do §7 é a It. 4.5c, de 03/11. Desde então entraram **82 commits na `main`, 34 com «fix» no título**, sem iteração registada. | Uma regressão de eficiência (mais turnos, mais perguntas por mensagem, proposta diferente do pedido) passa despercebida enquanto as invariantes continuarem verdes. |
 | G-02 | **O caminho principal atual não tinha diálogo L1.** **Coberto a 05/11/2026** pela família FL- (16 casos; ver a [matriz](matriz-dialogos-conversacional.md)). A DEC-138 tornou o WhatsApp Flow e o hub o caminho principal. | `p0-cases.ts` não tem nenhum caso Flow/hub/nfm. **43 dos 82 commits** desde 03/11 mexem em Flow, hub ou C16. O Flow tem 8 ficheiros de teste unitário, mas nenhum diálogo ponta a ponta. | Os defeitos do caminho principal são encontrados por sonda manual (L4) em vez do CI. |
-| G-03 | **O L2/L3 com o modelo real nunca correu.** | Live bloqueado sem `AI_GATEWAY_*` desde 02/11 (It. 4.4). O dry-run usa o `SimulatedAiAdapter`. | Não há medida da variância do LLM, de latência ou de custo reais. O juiz continua sem calibração (κ **Em aberto**, #402). |
+| G-03 | **O L2/L3 com o modelo real nunca correu.** | Live bloqueado sem `AI_GATEWAY_*` desde 02/11 (It. 4.4). O dry-run usa o `SimulatedAiAdapter`. **Atualização 11/12/2026:** a L2 correu live pela primeira vez ([linha de base](evals/linha-de-base-2026-12-11/README.md)); a L3 live continua por correr. | O juiz continua sem calibração (κ **Em aberto**, #402). |
 | G-04 | **Nenhuma medida de consistência.** O L2 reporta `passRate` por repetição, mas não se *todas* as repetições passam. | `runner.ts` antes desta proposta. | Um caso que passa 2 em 3 vezes parece «67 % bom», quando para a cliente é imprevisível. |
 | G-05 | **Fugas não contadas.** Não há registo de qual defeito foi apanhado em L4/L5 sem ter sido apanhado em L0–L3. | As sondas de 30/10, 31/10 e 03/11 originaram CF-23..34, mas a origem de cada correção desde 03/11 não está registada. | Não se sabe se a metodologia está a ficar mais eficaz. |
 | G-06 | **Sem amostras de conversa real em revisão.** | GATE-04/06 (dados reais) ainda abertos; correto que assim seja. | O corpus reflete o que a equipa imagina, não o que as clientes escrevem. Depende de decisão jurídica, não de engenharia. |
@@ -97,6 +97,20 @@ npx vitest run src/clinic/ai/evals/intent/turn.eval.test.ts
 Quem corrige um defeito de encaminhamento acrescenta a frase **e paráfrases** ao corpus e mostra o antes e o depois deste relatório (DEC-244). É gate desde o passo 3 do ADR-0019 (`npm test`, logo no `verify`): falha o PR uma regra que decide e erra uma amostra, um ponto declarado pista que decide sozinho, ou um ponto «decide» provado por corpus sem amostra. Uma pista só é medida.
 
 Desde o passo 2 o relatório lista também a precisão de cada **ponto de decisão** (`AutoDraftOutcome.decisionPoint`) e as pistas que cederam o turno ao classificador. O tipo de cada ponto vive em `src/clinic/ai/decision-points.ts`; um ponto abaixo de 100 % aparece com ✗ e tem de passar a pista ([ADR-0019 §5.2](../adr/0019-roteamento-por-precisao.md)).
+
+### 4.3 Comparar um modelo candidato (ADR-0021, DEC-271)
+
+Para saber se outro modelo pode servir um papel, corre-se a mesma avaliação duas vezes, com o modelo de hoje e com o candidato, e compara-se pelo critério de troca da DEC-271 8(3). O juiz e a cliente simulada ficam iguais nas duas corridas e nunca são o candidato; o comando recusa a corrida se forem. Só corridas `live` completas, com o mesmo N e os mesmos casos, são comparáveis.
+
+```bash
+EVAL_L2_MODE=live EVAL_REPORT_OUT=.eval/l2-base.json npm run eval:l2
+EVAL_L2_MODE=live EVAL_AGENT_MODEL=<candidato> EVAL_REPORT_OUT=.eval/l2-cand.json npm run eval:l2
+EVAL_REPORT_OUT=.eval/intent-base.json npm run eval:intent
+EVAL_AGENT_MODEL=<candidato> EVAL_REPORT_OUT=.eval/intent-cand.json npm run eval:intent
+npm run eval:compare -- --l2 .eval/l2-base.json .eval/l2-cand.json --intent .eval/intent-base.json .eval/intent-cand.json
+```
+
+O relatório põe lado a lado passRate com IC, pass^N, falhas de invariante, recusa do validador, frase DEC-107, latência p50 e p95, custo por mil turnos (só o agente) e acerto do classificador, e dá o veredicto: passa, sem ganho, abaixo do piso ou não comparável. A recusa do validador é derivada: turnos com a frase DEC-107 menos as chamadas que falharam no provedor. Cada corrida `live` gasta dentro do teto da DEC-117. A primeira linha de base real (11/12/2026) está em [`evals/linha-de-base-2026-12-11/`](evals/linha-de-base-2026-12-11/README.md); o juiz continua sem calibração contra notas humanas (resto do G-03). Sem chaves locais, as duas corridas fazem-se no workflow manual `eval-intent.yml` com `l2: true` (e `agent_model` para o candidato), que guarda os JSON como artefacto.
 
 ## 5. KPIs
 
@@ -205,7 +219,7 @@ A metodologia é um artefacto versionado. A versão está no fim deste documento
 | 2b | G-02 | Extrair do `queue-consumer.ts` uma função partilhada para o processamento do `nfm_reply` (token, consumo, ack, proposal) e usá-la no `flow-driver.ts`. Hoje o harness tem uma cópia que já difere (sem `bindingId`, `capability` fixa). Achado da revisão do #567. | **Por fazer** |
 | 3 | G-05 | Linha «Apanhado em» no modelo de PR e contagem P-ESC por iteração | Aprovar a convenção |
 | 4 | G-01, G-10 | `eval:scorecard` no CI para PRs que tocam nas pastas conversacionais, a comentar o veredicto (`.github/workflows/scorecard-l1.yml`, `scripts/scorecard-comment.mjs`) | **Feito** a 07/11/2026 (DEC-146) |
-| 5 | G-03 | Corrida L2/L3 live no staging (chaves `AI_GATEWAY_*`); primeira linha de base real de K-CONS, K-LAT, K-COST | Acesso ao gateway |
+| 5 | G-03 | Corrida L2/L3 live no staging (chaves `AI_GATEWAY_*`); primeira linha de base real de K-CONS, K-LAT, K-COST. **L2 feita a 11/12/2026**; L3 por correr | Acesso ao gateway |
 | 6 | G-03 | Calibração do juiz: amostra humana, κ, TPR/TNR por eixo (#402) | Tempo do Paulo para rotular |
 | 7 | G-06 | L5: painel por versão sobre `ai.turn_decided`; amostra humana de conversas reais | GATE-04/06 |
 | 8 | G-09 | Famílias seguintes. **Feito** a 06/11: Flow a meio do diálogo com o catálogo a mudar (FL-18, gancho `mutateBefore`), Flow com o quadro preenchido (FL-17), zonas antes da linha (A-27; id antigo A-24 cedido ao #597) e a telemetria da DEC-143 (A-25, A-26, expectativa `turnDecided`). **Falta:** hora a deixar de estar livre, `fallback_reason` `no_slots`/`too_many_variants`, token de outra clínica; `confirm_suspended` com Corrigir e Sim | Nada que dependa de decisão |
@@ -233,6 +247,7 @@ A metodologia é um artefacto versionado. A versão está no fim deste documento
 
 | Versão | Data | Mudança |
 | --- | --- | --- |
+| 1.1 | 11/12/2026 | §4.3: comparar um modelo candidato (ADR-0021 passo 5). A L2 e a L3 passam a responder com o `agentModel` pedido; antes ele só mudava a estimativa e o rótulo do relatório. |
 | 1.0 | 17/11/2026 | **DEC-202:** o chat deixa de marcar, remarcar e cancelar. O L1 passa de 232 para 71 casos: saem as famílias do funil (FL-, CC-, zonas, A-, B-, C-, F-, G-07 e afins, e o `flow-driver`/`graph-generator`), ficam informação, equipe, saúde, injeção, mídia, fila Para revisão e falhas do modelo, e entra a família **GU-** (20 casos: cada pedido de marcar, remarcar ou cancelar produz o link com o propósito e o serviço certos, a pausa da owner passa à equipe, e nenhum texto marca). **O scorecard vai mostrar uma descida grande de casos (K-COV) e a linha de base foi regravada de propósito**; a justificação está no PR. G-02, G-08 e G-09 deixam de se aplicar ao chat. A hipótese H1 (sombra do interpretador) foi encerrada. |
 | 0.9 | 07/11/2026 | O comentário do CI compara o PR com **uma corrida da branch base**, não com a linha de base gravada. Motivo: a linha de base fica atrás da `main` sempre que outros PRs acrescentam casos sem a regravar, e o primeiro comentário real (no #599) acusava uma regressão (`bookingMatchRate`) causada por casos de terceiros (A-28, FL-19, FL-20). Novo `EVAL_BASELINE_PATH` (só compara; recusa gravar). O comentário diz com que base comparou. A linha de base gravada continua a ser a referência da §6 e do `eval:baseline`. |
 | 0.8 | 07/11/2026 | Scorecard no CI a comentar o PR (DEC-146): workflow `scorecard-l1.yml`, script `scorecard-comment.mjs` com testes, comparação em `.eval/l1-comparison.json`. Fecha o G-10 (a metodologia deixa de depender de alguém se lembrar). O comentário avisa quando um PR muda comportamento sem caso L1. |
