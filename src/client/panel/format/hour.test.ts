@@ -125,8 +125,8 @@ describe('cerca: a forma de relógio só no valor do campo', () => {
  *
  * Limites, ditos com franqueza: a parte 1 não segue a hora que sai por uma função que a devolve
  * (por isso não há funções de passagem: quem precisa da hora chama `clockTime` no lugar), nem a
- * que atravessa props; não vê uma hora «HH:MM» que já chega escrita (o horário da página da
- * cliente: aí a frase usa `spokenClock` por disciplina); e não olha para as formas de data com
+ * que atravessa props; não vê uma hora «HH:MM» que já chega escrita (essa é a parte 3, em
+ * `clockText.test.ts`, que segue o tipo `ClockText`); e não olha para as formas de data com
  * hora de `dates.ts` (`formatDateTime`, `formatWhen`…), que continuam de relógio (Em aberto).
  * A parte 2 prova que cada uso foi olhado, não que a classificação está certa.
  */

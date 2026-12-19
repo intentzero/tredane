@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import type { PickQuery, PickResult, PickWhen, Slot } from './api'
-import { spokenClock } from '../panel/format/hour'
+import { clockKey, spokenClock } from '../panel/format/hour'
 
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 7)
 const MINUTES = ['00', '15', '30', '45']
@@ -37,7 +37,7 @@ export function AskTimeSheet({
   useEffect(() => {
     let cancelled = false
     setAnswer('loading')
-    void pickRef.current({ when, askTime: `${pad2(hour)}:${minute}` }).then((res) => {
+    void pickRef.current({ when, askTime: clockKey(hour * 60 + Number(minute)) }).then((res) => {
       if (cancelled) return
       if (res.kind === 'unauthorized') return onSessionLost()
       if (res.kind === 'error') return setAnswer('error')
@@ -48,7 +48,7 @@ export function AskTimeSheet({
     }
   }, [hour, minute, JSON.stringify(when), onSessionLost])
 
-  const asked = `${pad2(hour)}:${minute}`
+  const asked = clockKey(hour * 60 + Number(minute))
   return (
     <div className="cw-sheet-backdrop" role="presentation">
       <div className="cw-sheet" role="dialog" aria-modal="true" aria-labelledby="cw-ask-title">

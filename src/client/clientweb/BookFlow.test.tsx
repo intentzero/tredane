@@ -412,7 +412,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     const user = await openBooking()
     await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
-    expect(await screen.findByText('O mais cedo possível é às 14:30.')).toBeTruthy()
+    expect(await screen.findByText('O mais cedo possível é às 14h30.')).toBeTruthy()
     cleanup()
     resetExchangesForTest()
     window.history.replaceState(null, '', '/c/cw1_exemplo')

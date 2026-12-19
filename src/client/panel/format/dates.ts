@@ -1,5 +1,5 @@
 import { midSentence } from '../../ui/midSentence'
-import { spokenHour } from './hour'
+import { spokenHour, type ClockText } from './hour'
 /**
  * Datas e horas do painel, por papel, sempre no fuso da clínica (DEC-008).
  *
@@ -118,9 +118,9 @@ export function civilDayDiff(toMs: number, fromMs: number, timeZone: string): nu
  * (DEC-379). Numa frase use `spokenTime`; a cerca em `hour.test.ts` recusa esta forma em frase,
  * em rótulo de leitor de tela e fora dos arquivos da lista.
  */
-export function clockTime(ms: number, timeZone: string): string {
+export function clockTime(ms: number, timeZone: string): ClockText {
   const p = zonedParts(ms, timeZone)
-  return `${pad(p.hour)}:${pad(p.minute)}`
+  return `${pad(p.hour)}:${pad(p.minute)}` as ClockText
 }
 
 /** «12:30–13:30»: o intervalo de relógio, para os mesmos lugares de `clockTime`. */

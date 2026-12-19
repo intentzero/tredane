@@ -1,3 +1,4 @@
+import { clockKey, spokenClock, type ClockText } from '../panel/format/hour'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import type { Catalog, Slot, SlotsResult } from './api'
@@ -10,7 +11,7 @@ type Props = {
   /** Primeira hora de cada dia do horizonte (`daysOnly`). */
   loadDays: (from: string, to: string) => Promise<SlotsResult>
   /** «Que horas lhe dá jeito?»: Qualquer, Manhã, Tarde ou Hora certa (HH:MM), uma só escolha (DEC-227). Só «Ver horários» confirma. */
-  onPick: (date: string, wish: { requestedTime: string | null; dayPart: 'manha' | 'tarde' | null }) => void
+  onPick: (date: string, wish: { requestedTime: ClockText | null; dayPart: 'manha' | 'tarde' | null }) => void
   onClose: () => void
   onSessionLost: () => void
 }
@@ -78,7 +79,7 @@ export function CalendarSheet({ catalog, selected, loadDays, onPick, onClose, on
   const [hour, setHour] = useState<number | null>(null)
   const [minute, setMinute] = useState(0)
   const [day, setDay] = useState<string | null>(selected)
-  const requestedTime = mode === 'exact' && hour != null ? `${pad2(hour)}:${pad2(minute)}` : null
+  const requestedTime = mode === 'exact' && hour != null ? clockKey(hour * 60 + minute) : null
   const dayPart = mode === 'manha' || mode === 'tarde' ? mode : null
   const hint =
     mode === 'any'
@@ -88,10 +89,10 @@ export function CalendarSheet({ catalog, selected, loadDays, onPick, onClose, on
         : mode === 'tarde'
           ? 'Mostramos só horas da tarde.'
           : requestedTime
-            ? `Se ${requestedTime} estiver livre, aparece primeiro; senão, as mais próximas.`
+            ? `Se ${spokenClock(requestedTime)} estiver livre, aparece primeiro; senão, as mais próximas.`
             : 'Escolha a hora e os minutos.'
   const dayLabel = day ? civilDayLabel(day) : null
-  const wishLabel = mode === 'any' ? 'qualquer hora' : mode === 'manha' ? 'de manhã' : mode === 'tarde' ? 'à tarde' : requestedTime ? `às ${requestedTime}` : 'escolha a hora'
+  const wishLabel = mode === 'any' ? 'qualquer hora' : mode === 'manha' ? 'de manhã' : mode === 'tarde' ? 'à tarde' : requestedTime ? `às ${spokenClock(requestedTime)}` : 'escolha a hora'
   const canConfirm = !!day && (mode !== 'exact' || hour != null)
 
   useEffect(() => {

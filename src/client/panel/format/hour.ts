@@ -30,6 +30,13 @@ export function spokenRange(startMinute: number, endMinute: number): string {
   return `${spokenHour(startMinute)} às ${spokenHour(endMinute)}`
 }
 
+/**
+ * Hora do dia escrita de relógio («09:00») que chega como dado: a hora de um horário livre, a hora
+ * pedida, «o mais cedo possível». O tipo diz o que o valor é, para a cerca em `hour.test.ts` o
+ * recusar dentro de uma frase: numa frase passa por `spokenClock`.
+ */
+export type ClockText = `${number}:${number}`
+
 /** «09:00» → «9h», «14:30» → «14h30»: a hora que chega escrita de relógio, dita numa frase. */
 export function spokenClock(clock: string): string {
   const [h, m] = clock.split(':').map(Number)
@@ -38,6 +45,19 @@ export function spokenClock(clock: string): string {
 
 /** 540 → «09:00»: o valor que um campo de hora nativo recebe. */
 export function timeInputValue(minuteOfDay: number): string {
+  return clockKey(minuteOfDay)
+}
+
+/**
+ * 540 → «09:00» como dado: a chave de um pedido, de uma rota ou de uma comparação. Numa frase,
+ * `spokenClock` ou `spokenHour`; a cerca em `hour.test.ts` segue o tipo `ClockText`.
+ */
+export function clockKey(minuteOfDay: number): ClockText {
   const { h, m } = parts(minuteOfDay)
-  return `${String(h).padStart(2, '0')}:${m}`
+  return `${String(h).padStart(2, '0')}:${m}` as ClockText
+}
+
+/** O texto é uma hora «HH:MM» válida? Para o que chega de fora (rota, campo), sem outra regex. */
+export function parseClock(text: string | null | undefined): ClockText | undefined {
+  return text != null && /^([01]\d|2[0-3]):[0-5]\d$/.test(text) ? (text as ClockText) : undefined
 }

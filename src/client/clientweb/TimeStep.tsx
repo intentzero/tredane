@@ -5,7 +5,7 @@ import { CalendarSheet } from './CalendarSheet'
 import { addDays, civilDayLabel, nextFreeWhen, nextToLabel, pickHeading } from './booking-model'
 import { avatarInitials } from '../ui/avatarInitials'
 import { CalendarDays } from 'lucide-react'
-import { spokenClock } from '../panel/format/hour'
+import { spokenClock, type ClockText } from '../panel/format/hour'
 
 function emptyCopy(reason: PickPage['emptyReason']): string {
   if (reason === 'closed') return 'A clínica está fechada neste dia.'
@@ -73,7 +73,7 @@ export function TimeStep({
   confirmHint?: string
 }) {
   const [when, setWhen] = useState<PickWhen | null>(initialWhen)
-  const [requestedTime, setRequestedTime] = useState<string | null>(null)
+  const [requestedTime, setRequestedTime] = useState<ClockText | null>(null)
   const [page, setPage] = useState<PickPage | 'loading' | 'error'>('loading')
   const [days, setDays] = useState<{ slotDates: Set<string>; empty: EmptyDay[] } | null>(null)
   const [retry, setRetry] = useState(0)
@@ -302,7 +302,7 @@ export function TimeStep({
         )}
         {done && done.earliestPossible && shown.length > 0 && (
           <p role="status" className="cw-lead-note">
-            O mais cedo possível é às {done.earliestPossible}.
+            O mais cedo possível é às {spokenClock(done.earliestPossible)}.
           </p>
         )}
         {done && shown.length > 0 && (
