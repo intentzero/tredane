@@ -3503,10 +3503,11 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
 }
 
-.inbox-notice-ok {
-  background: var(--color-primary-tint);
-  color: var(--color-text-primary);
-  border: var(--size-border-width) solid var(--color-primary-border);
+/* Avisos das Conversas e da ficha do cliente: o `Banner inline` não traz margem; estes invólucros
+ * dão-lhe o recuo das linhas vizinhas (antes vinha da caixa feita à mão `inbox-notice`). */
+.inbox-thread-notice,
+.ic-notice {
+  margin: var(--space-2) var(--space-4) 0;
 }
 
 .inbox-contact-danger {
@@ -5452,19 +5453,6 @@ button.panel-auth-inline-link {
 
 .panel-menu-item--danger {
   color: var(--color-danger-ink);
-}
-
-.inbox-notice {
-  margin: var(--space-2) var(--space-4) 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
 }
 
 .inbox-timeline {
@@ -12708,10 +12696,6 @@ button.panel-auth-inline-link {
   margin: 0 var(--space-4);
 }
 
-.ic-danger .inbox-notice {
-  margin: 0 var(--space-4);
-}
-
 /* Reservar bloco: aviso de serviços com variantes fora do bloco (DEC-150). */
 .hold-hint {
   margin: 0;
@@ -13339,10 +13323,6 @@ button.panel-auth-inline-link {
   flex-direction: column;
   margin-block: var(--space-4) var(--space-6);
   overflow: hidden;
-}
-
-.ic-danger-rows > .inbox-notice {
-  margin: var(--space-2) var(--space-4) 0;
 }
 
 .ic-danger-row {
@@ -20880,13 +20860,6 @@ button.panel-auth-inline-link {
   margin-top: var(--space-2);
 }
 
-/* DEC-304(8): estado do último aviso sobre o horário. */
-.contact-agenda-notice {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
 
 .contact-agenda-actions > .panel-btn-secondary {
   flex: 1;
@@ -27310,10 +27283,6 @@ button.quem-e-photo {
   margin: 0 var(--space-4);
   padding: 0;
   list-style: none;
-}
-
-.ic-id-notice {
-  margin: 0 var(--space-4);
 }
 
 .inbox-contact .ic-now dt {
