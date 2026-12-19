@@ -1310,6 +1310,10 @@
   -webkit-overflow-scrolling: touch;
   padding: var(--space-4);
   padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  /* O foco do teclado rola o elemento até à borda do que rola; sem folga o anel, desenhado por
+   * fora, fica cortado em cima ou em baixo. A folga vale para tudo o que o foco traz à vista
+   * (DEC-380: com a letra do desktop o Início passa a rolar a 1440 × 900). */
+  scroll-padding-block: var(--space-3);
 }
 
 /*
@@ -3005,7 +3009,7 @@ button.panel-auth-inline-link {
   border-radius: var(--radius-pill);
   background: var(--color-primary-tint);
   color: var(--color-primary-ink);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -4324,6 +4328,18 @@ button.panel-auth-inline-link {
   border-top: 1px solid var(--color-line-divider);
   padding: var(--space-2, 8px) 0;
   cursor: pointer;
+}
+
+/* Com a pista no fim (`trackAt="end"`), ela encosta à direita mesmo quando o texto é curto
+ * («Só as minhas conversas»); sem isto ficava colada ao texto, a meio da linha. */
+.panel-switch-row > .panel-switch-track:last-child {
+  margin-inline-start: auto;
+}
+
+/* A borda separa a linha do que está por cima no mesmo cartão. Como primeiro filho, repetia a
+ * borda do próprio cartão e desenhava duas linhas seguidas (Agenda online, Perguntar presença). */
+.panel-switch-row:first-child {
+  border-top: 0;
 }
 
 .panel-switch-row--proposed {
@@ -8259,18 +8275,6 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-.week-editor-window input[type='time'] {
-  height: var(--size-control-md);
-  padding: 0 var(--space-3);
-  border: var(--size-border-width) solid var(--color-line-control);
-  border-radius: var(--radius-md);
-  font: inherit;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  background: var(--color-surface-card);
-  color: var(--color-text-primary);
-}
-
 .week-editor-x {
   flex: none;
   width: var(--size-touch);
@@ -8400,43 +8404,6 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
-}
-
-.block-form-date input {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  /* iOS Safari: input[type=date|time] vazio colapsa o ::-webkit-datetime-edit
-     e a caixa fica uma fenda (Folga De/Até). min-height + appearance + edit
-     interno mantêm a altura do controlo do painel. */
-  height: var(--size-control-md);
-  min-height: var(--size-control-default);
-  padding: 0 var(--space-3);
-  border: var(--size-border-width) solid var(--color-line-control);
-  border-radius: var(--radius-md);
-  font: inherit;
-  font-size: max(16px, var(--font-size-body));
-  line-height: normal;
-  background: var(--color-surface-card);
-  color: var(--color-text-primary);
-  display: flex;
-  align-items: center;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.block-form-date input::-webkit-datetime-edit,
-.block-form-date input::-webkit-date-and-time-value {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.25em;
-  line-height: normal;
-  padding: 0;
-}
-
-.block-form-date input::-webkit-date-and-time-value {
-  text-align: left;
-  width: 100%;
 }
 
 .block-form-chips {
@@ -9756,6 +9723,25 @@ button.panel-auth-inline-link {
   color: var(--color-warning-ink);
 }
 
+/* Descartar e Salvar numa linha só em qualquer largura: o primário tem `width: 100%` de base e
+ * descia para uma linha própria, e a barra chegava a 160 px no celular por cima do campo que se
+ * escrevia. O Descartar fica do seu tamanho e o Salvar ocupa o resto (o rótulo longo quebra). */
+.hours-savebar .clinic-footer-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  padding-top: 0;
+}
+
+.hours-savebar .panel-btn-ghost {
+  flex: none;
+}
+
+.hours-savebar .panel-btn-primary {
+  width: auto;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* Desktop: aviso e botões numa linha só, para não cobrir a semana (#251). */
 @media (min-width: 1280px) {
   .hours-savebar {
@@ -9775,6 +9761,10 @@ button.panel-auth-inline-link {
   .hours-savebar .panel-btn {
     width: auto;
     min-width: 120px;
+  }
+
+  .hours-savebar .panel-btn-primary {
+    flex: none;
   }
 }
 
@@ -11578,7 +11568,7 @@ button.panel-auth-inline-link {
 
 .inbox-msg-sender {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--font-size-small);
   line-height: 20px;
   font-weight: var(--font-weight-medium);
   color: var(--color-primary-ink);
@@ -11595,7 +11585,7 @@ button.panel-auth-inline-link {
   top: 5px;
   margin: 0 0 0 12px;
   gap: 3px;
-  font-size: 0.6875rem;
+  font-size: var(--font-size-caption);
   line-height: 15px;
   color: var(--color-text-muted);
 }
@@ -11646,7 +11636,7 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
   box-shadow: var(--elevation-e1);
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--font-size-small);
   font-weight: var(--font-weight-regular, 400);
 }
 
@@ -11731,7 +11721,7 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
   box-shadow: var(--elevation-e1);
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--font-size-small);
 }
 
 /* DEC-274(2): faixa «Próximo» — abre a agenda do contato (substitui «Remarcar por ela»). */
@@ -12055,7 +12045,7 @@ button.panel-auth-inline-link {
   }
 
   .inbox-msg-bubble {
-    font-size: 0.89rem;
+    font-size: var(--font-size-message);
   }
 
   /* Cabeçalho como no WhatsApp Web: 59 px, avatar de 40 px, 16 px nas laterais. */
@@ -16205,10 +16195,10 @@ button.panel-auth-inline-link {
 .kn-answer { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .kn-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: 2px; }
 .kn-chev { flex: none; color: var(--color-line-control); }
-.kn-pill { font-size: 12px; font-weight: var(--font-weight-medium); border-radius: var(--radius-pill); padding: 2px 8px; }
+.kn-pill { font-size: var(--font-size-caption); font-weight: var(--font-weight-medium); border-radius: var(--radius-pill); padding: 2px 8px; }
 .kn-pill--ok { background: var(--color-success-tint); color: var(--color-success-ink); }
 .kn-pill--draft { background: var(--color-warning-tint); color: var(--color-warning-ink); border: var(--size-border-width) solid var(--color-warning-border); }
-.kn-lock { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 12px; color: var(--color-text-muted); }
+.kn-lock { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-caption); color: var(--color-text-muted); }
 
 /* Dock: scroll + rodapé fora do sticky (mesmo padrão clinic-form--dock). */
 .kn-dock {
@@ -16243,6 +16233,10 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
 }
 .kn-footer .panel-btn-primary { min-height: var(--size-touch); }
+/* Uma faixa de ações de cada vez: com mudanças por salvar (a barra fixa da DEC-377 (3) dentro
+ * da rolagem), o rodapé da lista sai até se salvar ou descartar. Sem isto, no celular, a barra
+ * ficava empilhada por cima de «Escrever outra pergunta» e «Categorias». */
+.kn-dock:has(.hours-savebar) > .kn-footer { display: none; }
 
 /* Mobile Clínica + kn-dock: scroll interno + rodapé; shell já é flush (clinic-sub). */
 @media (max-width: 1279.98px) {
@@ -22035,7 +22029,9 @@ button.hub-tile:focus-visible {
 
   .conversas-3col,
   .conversas-3col:not(.conversas-3col--drawer) {
-    --conversas-list-width: clamp(324px, 26vw, 400px);
+    /* DEC-380: com a letra de 16 px a lista de 374 px cortava o nome e a prévia ao lado do
+     * «Assumir»; a 1440 px passa a 432 px e a conversa continua com mais de 400 px. */
+    --conversas-list-width: clamp(380px, 30vw, 460px);
     gap: var(--space-5);
     padding: 0 var(--space-8) var(--space-6);
   }
@@ -22063,6 +22059,9 @@ button.hub-tile:focus-visible {
 
   .conversas-3col[data-contact='open']:not([data-agendar='open']),
   .conversas-3col:not(.conversas-3col--drawer)[data-contact='open']:not([data-agendar='open']) {
+    /* Com a ficha aberta são três colunas: a lista volta à largura estreita, para a conversa
+     * não ficar abaixo do seu mínimo. */
+    --conversas-list-width: clamp(324px, 26vw, 400px);
     grid-template-columns:
       var(--conversas-list-width)
       minmax(var(--conversas-thread-min), 1fr)
@@ -22800,8 +22799,7 @@ button.hub-tile:focus-visible {
       .agenda-lanes,
       .agenda-summary,
       .agenda-wk-filter
-    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *),
-  .panel-shell-main .clinic-page li.panel-empty-compact {
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     padding-inline: 0;
   }
 
@@ -22835,6 +22833,7 @@ button.hub-tile:focus-visible {
       .words-list,
       .equipe-list,
       .clinic-nav-list,
+      .clinic-rows,
       .vc-list,
       .svc-quick-defaults,
       .wa-connect-have,
@@ -27703,42 +27702,6 @@ button.quem-e-photo {
 /* ====== HORÁRIO DA CLÍNICA (DEC-360): INÍCIO ======
  * «Toda semana» sem datas, primeira vez num passo, um dia com abre, fecha e pausa.
  * Desktop (1280+): semana editável na linha à esquerda, feriados e quem segue à direita. */
-.hours-time {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  --hours-time-h: var(--size-control-md);
-  height: var(--hours-time-h);
-  padding: 0 var(--space-3);
-  border: var(--size-border-width) solid var(--color-field-border);
-  border-radius: var(--radius-md);
-  background: var(--color-field-bg);
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-body);
-  /* Sem aparência nativa (Safari), o texto centra-se pela altura da linha. */
-  line-height: calc(var(--hours-time-h) - 2 * var(--size-border-width));
-  font-variant-numeric: tabular-nums;
-}
-
-/* Safari no iPhone desenha o campo de hora do tamanho do texto: sem aparência nativa ocupa a coluna. */
-.hours-time {
-  display: block;
-  -webkit-appearance: none;
-  appearance: none;
-  text-align: left;
-}
-
-.hours-time::-webkit-date-and-time-value {
-  text-align: left;
-}
-
-.hours-time:focus-visible {
-  outline: none;
-  border-color: var(--color-field-focus-border);
-  box-shadow: 0 0 0 3px var(--color-field-focus-halo);
-}
-
 .hours-time-field {
   display: flex;
   flex-direction: column;
@@ -27783,7 +27746,6 @@ button.quem-e-photo {
 
 .hours-fields-pause .hours-time {
   flex: 1 1 0;
-  --hours-time-h: var(--size-control-sm);
 }
 
 .hours-fields-sep {
@@ -27813,7 +27775,6 @@ button.quem-e-photo {
 
 .hours-fields[data-layout='row'] .hours-time {
   width: 112px;
-  --hours-time-h: var(--size-control-sm);
 }
 
 .hours-fields[data-layout='row'] .hours-fields-pause {
@@ -29080,6 +29041,138 @@ button.quem-e-photo {
   color: var(--color-text-primary);
 }
 /* ====== PRIMEIRO SERVIÇO: ONDE ACONTECE: FIM ====== */
+
+/* ====== PREPARAÇÃO SEM MENUS (DEC-381) ======
+ * Enquanto um passo da preparação da clínica está por fazer, a tela dele fica sem o menu
+ * lateral e sem o menu da Clínica, numa coluna ao centro. Quem liga é o `SetupTop`
+ * (`data-setup-focus` na raiz); sai-se por «Depois» ou acabando o passo. Só no desktop: abaixo
+ * de 1280 px a tela já é uma coluna. */
+@media (min-width: 1280px) {
+  /* A coluna do menu fica com 0 px: o resto da moldura está posto na segunda coluna. */
+  :root[data-setup-focus] .panel-app {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  /* DEC-381 (6): a busca e o «Agendar» também saem; antes de a clínica estar pronta o
+   * «Agendar» não marca. Fica só o título. */
+  :root[data-setup-focus] .panel-nav,
+  :root[data-setup-focus] .clinic-context,
+  :root[data-setup-focus] .panel-shell-desk {
+    display: none;
+  }
+
+  :root[data-setup-focus] .clinic-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root[data-setup-focus] .clinic-work > * {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  /* O passo que abre numa ficha ao lado (quem atende, o primeiro serviço) ocupa a tela, por
+   * cima da lista vazia, em vez de uma coluna de 380 px encostada à direita. */
+  :root[data-setup-focus] .clinic-panel:has(.setup-top) {
+    left: 0;
+    width: auto;
+    padding-inline: max(var(--space-4), calc((100vw - 640px) / 2));
+    border-left: 0;
+    box-shadow: none;
+    background: var(--color-surface-sheet);
+    animation: none;
+  }
+}
+/* DEC-381 (7): a semana desenhada ao lado do passo «Horário». Só no desktop; abaixo disso o
+ * resumo em texto do passo já diz o mesmo. */
+.week-preview {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  :root[data-setup-focus] .clinic-work > *:has(.week-preview) {
+    max-width: 960px;
+  }
+
+  /* O passo passa a duas colunas: o cartão das escolhas e a semana; o título fica por cima. */
+  .hours-setup:has(> .week-preview) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: var(--space-4) var(--space-5);
+    align-items: start;
+    max-width: none;
+  }
+
+  .hours-setup:has(> .week-preview) > .hours-setup-head {
+    grid-column: 1 / -1;
+  }
+
+  .week-preview {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+  }
+
+  .week-preview-title,
+  .week-preview-range {
+    margin: 0;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    color: var(--color-text-secondary);
+  }
+
+  .week-preview-title {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-primary);
+  }
+
+  .week-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+
+  .week-preview-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .week-preview-name {
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+    color: var(--color-text-muted);
+  }
+
+  .week-preview-day[data-open] .week-preview-name {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .week-preview-track {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+  }
+
+  .week-preview-bar {
+    position: absolute;
+    inset-inline: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-base);
+  }
+}
+
+/* ====== PREPARAÇÃO SEM MENUS: FIM ====== */
+
 /* ====== GANHOS NO INÍCIO DA CLÍNICA POR PREPARAR (DEC-386) ======
  * No desktop, a coluna da direita diz o que a clínica ganha quando terminar. Só leitura: sem
  * botão, sem estado premido; o que já está pronto leva o visto verde. */

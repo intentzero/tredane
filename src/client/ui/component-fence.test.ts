@@ -252,8 +252,10 @@ function shrink(baseline: Counts, actual: Counts): Counts {
 }
 
 /**
- * Interruptor feito à mão sem as classes da família: um `role="switch"` em JSX ou o `Switch` do
- * React Aria importado fora de `ui/Switch.tsx`. Vale para todo o `src/client` (painel, página do
+ * Interruptor feito à mão sem as classes da família: um `role="switch"` em JSX, o `Switch` do
+ * React Aria importado fora de `ui/Switch.tsx`, ou uma linha de interruptor (`panel-switch-row`)
+ * montada num `<label>` (com uma caixa de seleção que liga e desliga; DEC-377 (1),
+ * alargada pelo Paulo a 19/12/2026 às caixas de seleção de ligar e desligar). Vale para todo o `src/client` (painel, página do
  * cliente, admin), porque o nome da classe nova seria outro.
  */
 export function handmadeSwitchesIn(file: string, src: string): string[] {
@@ -273,6 +275,16 @@ export function handmadeSwitchesIn(file: string, src: string): string[] {
           if ((el.propertyName ?? el.name).text === 'Switch') out.push(`${file}:${at(el)}  Switch do React Aria`)
         }
       }
+    }
+    if (
+      ts.isJsxAttribute(node) &&
+      node.name.getText(sf) === 'className' &&
+      node.parent.parent.tagName.getText(sf) === 'label' &&
+      node.initializer &&
+      ts.isStringLiteral(node.initializer) &&
+      node.initializer.text.split(/\s+/).includes('panel-switch-row')
+    ) {
+      out.push(`${file}:${at(node)}  linha de interruptor num <label>`)
     }
     if (
       ts.isJsxAttribute(node) &&
@@ -310,9 +322,14 @@ describe('um só interruptor (DEC-377 (1))', () => {
     expect(
       handmadeSwitchesIn(
         'x.tsx',
-        "import { Button, Switch as S } from 'react-aria-components'\nconst a = <button role=\"switch\" />\nconst b = <i role={'switch'} />\nconst c = '[role=\"switch\"]'",
+        "import { Button, Switch as S } from 'react-aria-components'\nconst a = <button role=\"switch\" />\nconst b = <i role={'switch'} />\nconst c = '[role=\"switch\"]'\nconst d = <label className=\"panel-switch-row x\"><input type=\"checkbox\" /></label>\nconst e = <Switch className=\"panel-switch-row\" />\nconst f = <div className=\"panel-switch-row\"><h2 /></div>",
       ),
-    ).toEqual(['x.tsx:1  Switch do React Aria', 'x.tsx:2  role="switch"', 'x.tsx:3  role="switch"'])
+    ).toEqual([
+      'x.tsx:1  Switch do React Aria',
+      'x.tsx:2  role="switch"',
+      'x.tsx:3  role="switch"',
+      'x.tsx:5  linha de interruptor num <label>',
+    ])
   })
 })
 

@@ -1,7 +1,9 @@
 import { X } from 'lucide-react'
 import { Button } from 'react-aria-components'
 import { DEFAULT_PAUSE, validateShape, type DayShape } from './clinicHours'
-import { formatMinutes, parseTimeToMinutes } from './format'
+import { parseTimeToMinutes } from './format'
+import { DateTimeInput } from '../../../ui/DateTimeInput'
+import { timeInputValue } from '../../format/hour'
 
 type Props = {
   shape: DayShape
@@ -16,19 +18,22 @@ function TimeInput({
   value,
   label,
   visible,
+  size,
   onChange,
 }: {
   value: number
   label: string
   visible?: string
+  size: 'md' | 'sm'
   onChange: (minute: number) => void
 }) {
   const input = (
-    <input
+    <DateTimeInput
       type="time"
       step={900}
       className="hours-time"
-      value={formatMinutes(value)}
+      size={size}
+      value={timeInputValue(value)}
       aria-label={visible ? undefined : label}
       onChange={(e) => {
         const m = parseTimeToMinutes(e.target.value)
@@ -59,6 +64,7 @@ export function DayHoursFields({ shape, onChange, who, layout = 'stack' }: Props
         <TimeInput
           value={shape.start}
           label={`${pre}abre às`}
+          size={row ? 'sm' : 'md'}
           visible={row ? undefined : 'Abre às'}
           onChange={(start) => onChange({ ...shape, start })}
         />
@@ -66,6 +72,7 @@ export function DayHoursFields({ shape, onChange, who, layout = 'stack' }: Props
         <TimeInput
           value={shape.end}
           label={`${pre}fecha às`}
+          size={row ? 'sm' : 'md'}
           visible={row ? undefined : 'Fecha às'}
           onChange={(end) => onChange({ ...shape, end })}
         />
@@ -76,17 +83,19 @@ export function DayHoursFields({ shape, onChange, who, layout = 'stack' }: Props
           <TimeInput
             value={shape.pause.start}
             label={`${pre}pausa de`}
+            size="sm"
             onChange={(start) => onChange({ ...shape, pause: { ...shape.pause!, start } })}
           />
           <span className="hours-fields-sep">às</span>
           <TimeInput
             value={shape.pause.end}
             label={`${pre}pausa até`}
+            size="sm"
             onChange={(end) => onChange({ ...shape, pause: { ...shape.pause!, end } })}
           />
           <Button
             className="hours-icon-btn"
-            aria-label={`Tirar a pausa${who ? ` de ${who.toLowerCase()}` : ''}`}
+            aria-label={`Tirar a pausa${who ? ` de ${who}` : ''}`}
             onPress={() => onChange({ ...shape, pause: null })}
           >
             <X aria-hidden size={18} strokeWidth={2} />
@@ -95,7 +104,7 @@ export function DayHoursFields({ shape, onChange, who, layout = 'stack' }: Props
       ) : (
         <Button
           className="hours-link-btn hours-fields-add-pause"
-          aria-label={`Pôr pausa${who ? ` em ${who.toLowerCase()}` : ''}`}
+          aria-label={`Pôr pausa${who ? ` em ${who}` : ''}`}
           onPress={() => {
             const fits = DEFAULT_PAUSE.start > shape.start && DEFAULT_PAUSE.end < shape.end
             const mid = Math.round((shape.start + shape.end) / 2 / 15) * 15

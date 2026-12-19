@@ -64,7 +64,7 @@ describe('presenceMark (DEC-234)', () => {
 
   it('pergunta agendada diz quando sai', () => {
     const mark = presenceMark(presence({ askAt: NOW + 3 * H }), opts)
-    expect(mark).toEqual({ tone: 'muted', label: 'Pergunta sai hoje às 12:00', detail: null })
+    expect(mark).toEqual({ tone: 'muted', label: 'Pergunta sai hoje às 12h', detail: null })
   })
 
   it('aguardando resposta mostra o recibo e o prazo', () => {
@@ -73,7 +73,7 @@ describe('presenceMark (DEC-234)', () => {
       opts,
     )
     expect(mark?.label).toBe('Aguardando resposta')
-    expect(mark?.detail).toBe('lida · até hoje às 14:00')
+    expect(mark?.detail).toBe('lida · até hoje às 14h')
   })
 
   it('confirmada, sem resposta e não entregue têm cada uma o seu tom', () => {
@@ -100,7 +100,7 @@ describe('presenceMark (DEC-234)', () => {
       presence({ state: 'skipped', skipReason: 'recent', bookedAt: NOW - 2 * H }),
       opts,
     )
-    expect(mark?.label).toBe('Marcou hoje às 07:00 · não perguntamos')
+    expect(mark?.label).toBe('Marcou hoje às 7h · não perguntamos')
   })
 
   it('horário que já passou só guarda a resposta', () => {

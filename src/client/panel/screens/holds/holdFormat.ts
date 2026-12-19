@@ -2,7 +2,9 @@
  * Reserva por bloco — formatação pura (sem React): períodos, conversão de
  * data civil + minuto no fuso da clínica para epoch, e os textos de WhatsApp.
  */
-import { formatShortDate, formatTime, formatWeekdayLong, minuteOfDay, zonedParts } from '../../format/dates'
+import { formatShortDate, formatWeekdayLong, minuteOfDay, zonedParts, clockTime } from '../../format/dates'
+import { midSentence } from '../../../ui/midSentence'
+import { spokenHour } from '../../format/hour'
 
 export type PeriodPreset = 'manha' | 'tarde' | 'outro'
 
@@ -32,9 +34,7 @@ export function civilMinuteToEpoch(isoDate: string, minuteOfDay: number, timeZon
 
 /** 480 → «8h», 750 → «12h30». */
 export function hourLabel(minuteOfDay: number): string {
-  const h = Math.floor(minuteOfDay / 60)
-  const m = minuteOfDay % 60
-  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`
+  return spokenHour(minuteOfDay)
 }
 
 /** 60 → «1 h», 90 → «1h30», 45 → «45 min». */
@@ -89,7 +89,7 @@ export function shortDay(ms: number, timeZone: string): string {
 /** «terça, 3/11» (minúsculo, para o meio da frase da mensagem ao contato). */
 export function sentenceDay(ms: number, timeZone: string): string {
   const p = zonedParts(ms, timeZone)
-  return `${formatWeekdayLong(ms, timeZone).toLowerCase()}, ${p.day}/${p.month}`
+  return `${midSentence(formatWeekdayLong(ms, timeZone))}, ${p.day}/${p.month}`
 }
 
 export function firstName(name: string | null | undefined): string {
@@ -113,7 +113,7 @@ export function holdConfirmedMessage(i: {
   roomName?: string | null
 }): string {
   const day = sentenceDay(i.startsAt, i.timeZone)
-  const t = (ms: number) => formatTime(ms, i.timeZone)
+  const t = (ms: number) => clockTime(ms, i.timeZone)
   return [
     `${hello(i.contactName)} Seu horário está confirmado ✅`,
     `${i.serviceName} — ${day}, às ${t(i.startsAt)} (até ${t(i.endsAt)})`,

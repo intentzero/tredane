@@ -1,4 +1,4 @@
-import { formatTime } from '../../format/dates'
+import { spokenTime } from '../../format/dates'
 
 /**
  * A frase do Início que diz o que fazer agora (DEC-382, Proposto nos textos).
@@ -31,11 +31,11 @@ export function nextStepLine(input: NextStepInput): NextStep | null {
   if (queueTotal > 1) return { text: `${queueTotal} pessoas precisam de você agora.`, target: 'fila' }
   const ahead = appointments.filter((a) => a.endsAt > now).sort((a, b) => a.startsAt - b.startsAt)
   const current = ahead.find((a) => a.startsAt <= now)
-  if (current) return { text: `Atendimento em curso até ${formatTime(current.endsAt, timeZone)}.`, target: 'agenda' }
+  if (current) return { text: `Atendimento em curso até ${spokenTime(current.endsAt, timeZone)}.`, target: 'agenda' }
   const next = ahead[0]
   if (next) {
     return {
-      text: `Ninguém espera por você. Próximo horário às ${formatTime(next.startsAt, timeZone)}.`,
+      text: `Ninguém espera por você. Próximo horário às ${spokenTime(next.startsAt, timeZone)}.`,
       target: 'agenda',
     }
   }

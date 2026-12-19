@@ -15,6 +15,8 @@ if (!root) throw new Error('Root element not found')
 
 const pathname = window.location.pathname
 const provaRoute = resolveProvaRoute(pathname)
+// DEC-380: o Platform Admin fica na densidade compacta (DEC-081); o resto cresce no desktop.
+if (isAdminPath(pathname)) document.documentElement.dataset.density = 'compact'
 const rootRedirect = resolveRootRedirect(pathname)
 if (rootRedirect) window.location.replace(rootRedirect)
 

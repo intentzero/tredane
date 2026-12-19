@@ -2,6 +2,7 @@ import { Info, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'react-aria-components'
 import { DayHoursFields } from './DayHoursFields'
+import type { CoverageNote } from './hoursCoverage'
 import {
   DEFAULT_PAUSE,
   describeWeek,
@@ -12,6 +13,8 @@ import {
   type WeekDraft,
 } from './clinicHours'
 import { dayLabel } from './format'
+import { midSentence } from '../../../ui/midSentence'
+import { WeekPreview } from './WeekPreview'
 
 const SHORT = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -19,7 +22,7 @@ type Preset = { id: string; label: string; days: number[]; shape: DayShape }
 
 type Props = {
   /** O que vale sem semana da clínica: quem fica sem marcações (`coverageNote`, DEC-163). */
-  note: { text: string; tone: 'warn' | 'info' } | null
+  note: CoverageNote | null
   /** Horário mais comum das profissionais com horário próprio (DEC-163), se houver. */
   common: { week: WeekDraft; label: string } | null
   /** Quem segue o horário da clínica e muda junto, para a linha de resumo. */
@@ -68,7 +71,7 @@ export function HoursQuickSetup({ note, common, followers, saving, nextLabel, on
             ) : (
               <Info aria-hidden size={16} strokeWidth={2} />
             )}
-            <span>{note.text}</span>
+            <span>{note.detail}</span>
           </p>
         ) : null}
         <h2 id="hours-setup-t" className="hours-setup-title">
@@ -147,9 +150,10 @@ export function HoursQuickSetup({ note, common, followers, saving, nextLabel, on
           >
             {saving ? 'Salvando…' : nextLabel ? 'Salvar e continuar' : 'Salvar horário'}
           </Button>
-          {nextLabel ? <p className="setup-next">A seguir: {nextLabel.toLowerCase()}</p> : null}
+          {nextLabel ? <p className="setup-next">A seguir: {midSentence(nextLabel)}</p> : null}
         </div>
       </div>
+      <WeekPreview week={week} />
     </section>
   )
 }

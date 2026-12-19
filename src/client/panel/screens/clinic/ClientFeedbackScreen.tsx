@@ -3,8 +3,10 @@ import { PanelApiError, type ClinicClientFeedback, type PanelApi } from '../../a
 import { friendlyError } from '../../copy/errors'
 import { getClinicTimezone } from '../../clinicTimezone'
 import { formatShortDate, relativeDayWord } from '../../format/dates'
+import { midSentence } from '../../../ui/midSentence'
 import { EmptyState } from '../../states/StatusScreens'
 import { Banner } from '../../states/Banner'
+import { Switch } from '../../../ui/Switch'
 
 const CHOICE_LABEL = { easy: 'Fácil', medium: 'Mais ou menos', hard: 'Difícil' } as const
 const PURPOSE_LABEL = { book: 'Marcar', reschedule: 'Remarcar', cancel: 'Cancelar' } as const
@@ -13,7 +15,7 @@ const PURPOSE_LABEL = { book: 'Marcar', reschedule: 'Remarcar', cancel: 'Cancela
 function whenLabel(ms: number, nowMs: number): string {
   const timeZone = getClinicTimezone()
   const word = relativeDayWord(ms, timeZone, nowMs)
-  return word ? word.toLowerCase() : formatShortDate(ms, timeZone, nowMs)
+  return word ? midSentence(word) : formatShortDate(ms, timeZone, nowMs)
 }
 
 /** Resumo de uma linha para o índice do Assistente (DEC-252(9)). */
@@ -93,7 +95,14 @@ export function ClientFeedbackScreen({
   return (
     <div className="clinic-stack">
       <section className="panel-card" aria-labelledby="client-feedback-switch-t">
-        <label className="panel-switch-row">
+        <Switch
+          className="panel-switch-row"
+          trackAt="end"
+          isSelected={value.enabled}
+          isDisabled={busy}
+          onChange={(on) => void toggle(on)}
+          aria-label="Perguntar depois de marcar"
+        >
           <span>
             <span id="client-feedback-switch-t" className="panel-switch-label">
               Perguntar depois de marcar
@@ -103,15 +112,7 @@ export function ClientFeedbackScreen({
               cliente.
             </span>
           </span>
-          <input
-            type="checkbox"
-            className="panel-checkbox"
-            checked={value.enabled}
-            disabled={busy}
-            onChange={(e) => void toggle(e.target.checked)}
-            aria-label="Perguntar depois de marcar"
-          />
-        </label>
+        </Switch>
         {error ? (
           <Banner tone="error" plain>
             {error}

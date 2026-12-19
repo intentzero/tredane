@@ -16,17 +16,20 @@ import {
 import { useClinicTimezone } from '../../clinicTimezone'
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
-import { civilDateInZone, compromissoStatusLabel, formatLongDate, formatSlotTime } from './format'
+import { civilDateInZone, compromissoStatusLabel, formatLongDate } from './format'
 import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
 import { AttendanceBar, attendanceMarked, attendancePending, type AttendanceValue } from './AttendanceBar'
 import { ChargedSection } from './ChargedSection'
 import { AppointmentHistory } from './AppointmentHistory'
+import { appointmentEventLine } from './appointmentEvents'
+import { useStaffLabel } from '../../team/TeamDirectory'
 import { onChargedSaved } from './ChargedPrompt'
 import type { AttendanceBefore } from './useChargePrompt'
 import { useChannelName } from '../../tenant/TenantContext'
 import { prefetchFicha } from '../inbox/fichaPrefetch'
 import { formatMoney } from '../../format/money'
+import { clockTime } from '../../format/dates'
 
 type Props = {
   tenantId: string
@@ -76,6 +79,7 @@ export function CompromissoScreen({
 }: Props) {
   const channel = useChannelName()
   const timezone = useClinicTimezone(api, tenantId, generation)
+  const staffLabel = useStaffLabel()
   // DEC-248(2): abrir o detalhe de um horário Novo conta como «vi» (só para este membro).
   useEffect(() => {
     if (getAgendaNovelties(tenantId).some((n) => n.appointmentId === appointmentId)) {
@@ -362,7 +366,7 @@ export function CompromissoScreen({
             {formatLongDate(civilDateInZone(detail.startsAt, timezone), timezone)}
           </span>
           <span className="appt-when-time">
-            {formatSlotTime(detail.startsAt, timezone)} – {formatSlotTime(detail.endsAt, timezone)}
+            {clockTime(detail.startsAt, timezone)} – {clockTime(detail.endsAt, timezone)}
           </span>
           <span className="appt-when-service">{detail.serviceName}</span>
           <span className="appt-when-meta">
@@ -676,16 +680,15 @@ export function CompromissoScreen({
           </h2>
         ) : null}
         <ul className="acomp-history">
-          {detail.events.map((e) => (
-            <li key={e.id}>
-              <span className="acomp-history-stage">{e.operation}</span>
-              <span className="acomp-history-meta">
-                {e.reason ? `${e.reason} · ` : ''}
-                {new Date(e.occurredAt).toLocaleString('pt-BR')}
-                {e.actorId ? ` · ${e.actorId}` : ''}
-              </span>
-            </li>
-          ))}
+          {detail.events.map((e) => {
+            const line = appointmentEventLine(e, staffLabel, timezone)
+            return (
+              <li key={e.id}>
+                <span className="acomp-history-stage">{line.title}</span>
+                <span className="acomp-history-meta">{line.meta}</span>
+              </li>
+            )
+          })}
         </ul>
       </div>
     </div>

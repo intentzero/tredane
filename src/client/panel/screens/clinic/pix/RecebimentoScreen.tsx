@@ -15,7 +15,6 @@ import { Segmented, type SegmentedOption } from '../../../ui/Segmented'
 import type { PanelApi, PixSnapshot, PixSignalSettings } from '../../../api'
 import { PanelApiError } from '../../../api'
 import { getClinicTimezone } from '../../../clinicTimezone'
-import { formatTime } from '../../../format/dates'
 import { navigatePanel } from '../../../routes'
 import { ErrorState } from '../../../states/StatusScreens'
 import { friendlyError } from '../../../copy/errors'
@@ -46,6 +45,7 @@ import {
 } from './deadlinePresets'
 import { buildSignalPolicyPreview } from '../../../../../clinic/pix/signal-policy-text'
 import { Switch } from '../../../../ui/Switch'
+import { spokenTime } from '../../../format/dates'
 
 type Props = {
   tenantId: string
@@ -182,7 +182,7 @@ function pendingPixBody(p: { count: number; lastExpiresAt: number | null }): str
   const at =
     p.lastExpiresAt == null
       ? null
-      : formatTime(p.lastExpiresAt, getClinicTimezone())
+      : spokenTime(p.lastExpiresAt, getClinicTimezone())
   const valid =
     p.count === 1
       ? `Continua válido até vencer${at ? ` (às ${at})` : ''}.`

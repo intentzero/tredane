@@ -14,7 +14,7 @@ import {
   zoneFitsComboGender,
   type ComboGenderFilter,
 } from '../../../../clinic/catalog/combo'
-import { variantKindLabels } from '../../../../clinic/catalog/variant-kind'
+import { variantKindLabels, variantKindInSentence } from '../../../../clinic/catalog/variant-kind'
 import { ClinicCheck } from './ClinicCheck'
 import { formatPriceCents, parsePriceToCents } from './format'
 import { MoneyField } from './MoneyField'
@@ -109,8 +109,8 @@ export function ComboCatalog({ singular, plural, zones, combos, onCombos }: Prop
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [genderToastKey, setGenderToastKey] = useState<string | null>(null)
   const labels = variantKindLabels({ variantKind: singular, variantKindPlural: plural })
-  const lower = labels.singular.toLocaleLowerCase('pt-BR')
-  const pluralLower = labels.plural.toLocaleLowerCase('pt-BR')
+  const lower = variantKindInSentence(labels.singular)
+  const pluralLower = variantKindInSentence(labels.plural)
   // Só variantes em uso entram como escolha nova; uma inativa já no combo continua à vista
   // (marcada «fora de uso») para se poder tirar.
   const usable = zones.filter((z) => z.name.trim() && z.active)

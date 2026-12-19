@@ -50,6 +50,7 @@ import {
 import { MudarPlanoDialog } from './PlanDialog'
 import { SixMonths } from './SixMonths'
 import { ApagarTempoDialog, LancarTempoDialog, TIME_KIND_LABEL } from './TimeDialogs'
+import { midSentence } from '../../ui/midSentence'
 
 /**
  * PA-23 e PA-30 — aba Custos da clínica (DEC-269, passos 3 a 6): o plano e a mensalidade, os números
@@ -620,7 +621,7 @@ function TimeLine({
   onDelete: (entry: TimeEntry) => void
 }) {
   const { entry, session } = row
-  const what = entry ? `${TIME_KIND_LABEL[entry.kind].toLowerCase()} de ${formatShortDay(entry.day)}` : ''
+  const what = entry ? `${midSentence(TIME_KIND_LABEL[entry.kind])} de ${formatShortDay(entry.day)}` : ''
   return (
     <tr>
       <td className="admin-nowrap">{formatShortDay(row.day)}</td>

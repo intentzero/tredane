@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Button, Input, Label, NumberField, TextField } from 'react-aria-components'
 import { MoneyField } from './MoneyField'
+import { midSentence } from '../../../ui/midSentence'
 import { Banner } from '../../states/Banner'
 
 type Props = {
@@ -141,7 +142,7 @@ export function ServiceQuickStart({
         >
           {saving ? 'Salvando…' : nextLabel ? 'Salvar e continuar' : 'Salvar serviço'}
         </Button>
-        {nextLabel ? <p className="setup-next">A seguir: {nextLabel.toLowerCase()}</p> : null}
+        {nextLabel ? <p className="setup-next">A seguir: {midSentence(nextLabel)}</p> : null}
       </div>
     </section>
   )

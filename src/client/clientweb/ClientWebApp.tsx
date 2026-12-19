@@ -22,9 +22,9 @@ import { clientWebTokenFromPath } from './routes'
 import { formatPrice } from './booking-model'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 import { civilDateOf, ClinicMark, DateTile, Waiting } from './parts'
-import { formatClockTime } from './PixDeadline'
 import { Boneco } from '../ui/Boneco'
 import { useStepEntry, type StepRank } from '../ui/stepMotion'
+import { clockTime } from '../panel/format/dates'
 
 /** Linha 3 do card: zonas ou combo · preço (omitida se não há nenhum). */
 export function appointmentCardDetail(a: Pick<ClientWebAppointment, 'zoneNames' | 'comboName' | 'priceCents'>): string | null {
@@ -368,7 +368,7 @@ function Home({
                   <DateTile date={civilDateOf(a.startsAt, state.timezone)} />
                   <div className="cw-card-info">
                     <span className="cw-card-timerow">
-                      <span className="cw-card-time">{formatClockTime(a.startsAt, state.timezone)}</span>
+                      <span className="cw-card-time">{clockTime(a.startsAt, state.timezone)}</span>
                       {i === 0 && <span className="cw-pill-care">{relativeDay(a.startsAt, state.timezone)}</span>}
                     </span>
                     <span className="cw-card-title">{a.serviceName}</span>
@@ -442,7 +442,7 @@ function Home({
                     <DateTile date={civilDateOf(a.startsAt, state.timezone)} outline />
                     <span className="cw-later-row-info">
                       <span className="cw-card-title">
-                        {formatClockTime(a.startsAt, state.timezone)} · {a.serviceName}
+                        {clockTime(a.startsAt, state.timezone)} · {a.serviceName}
                       </span>
                       <span className="cw-muted">
                         {[appointmentCardDetail(a), formatDurationMinutes(a.startsAt, a.endsAt)].filter(Boolean).join(' · ')}

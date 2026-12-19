@@ -1,4 +1,5 @@
 import { formatMoney, formatMoneyAmount } from '../../format/money'
+import { midSentence } from '../../../ui/midSentence'
 
 const DAY_LABELS = [
   '',
@@ -17,13 +18,7 @@ export function dayLabel(dayOfWeek: number): string {
 
 /** «na segunda», «no sábado»: o dia com a preposição certa (sábado e domingo são masculinos). */
 export function onDay(dayOfWeek: number): string {
-  return `${dayOfWeek >= 6 ? 'no' : 'na'} ${dayLabel(dayOfWeek).toLowerCase()}`
-}
-
-export function formatMinutes(total: number): string {
-  const h = Math.floor(total / 60)
-  const m = total % 60
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+  return `${dayOfWeek >= 6 ? 'no' : 'na'} ${midSentence(dayLabel(dayOfWeek))}`
 }
 
 export function parseTimeToMinutes(value: string): number | null {

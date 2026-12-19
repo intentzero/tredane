@@ -7,6 +7,7 @@ import { Check, ChevronRight, MessageSquareText, Minus, Search, TriangleAlert } 
 import {
   suggestVariantKindPlural,
   variantKindLabels,
+  variantKindInSentence,
 } from '../../../../clinic/catalog/variant-kind'
 import { deriveComboGender, suggestComboName } from '../../../../clinic/catalog/combo'
 import { ComboCatalog, type ComboDraft } from './ComboCatalog'
@@ -609,8 +610,8 @@ function ServiceFormBody({
     if (!withVariants) {
       return `Ocupa ${duration + buffer} min: ${duration} de atendimento${buffer > 0 ? ` + ${buffer} de intervalo` : ''}`
     }
-    const lowerS = kindLabels.singular.toLocaleLowerCase('pt-BR')
-    const lowerP = kindLabels.plural.toLocaleLowerCase('pt-BR')
+    const lowerS = variantKindInSentence(kindLabels.singular)
+    const lowerP = variantKindInSentence(kindLabels.plural)
     const minutesOf = (i: number) => activeGroups[i]?.members.find((m) => m.active)?.durationMinutes ?? 0
     if (variantSelection === 'uma') {
       const ex = activeGroups[0]

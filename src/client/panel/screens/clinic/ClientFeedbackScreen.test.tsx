@@ -51,7 +51,7 @@ describe('ClientFeedbackScreen', () => {
   it('o interruptor grava', async () => {
     const { api: a, patch } = api(base())
     render(<ClientFeedbackScreen tenantId="t" api={a} generation={1} nowMs={NOW} />)
-    const sw = await screen.findByRole('checkbox', { name: 'Perguntar depois de marcar' })
+    const sw = await screen.findByRole('switch', { name: 'Perguntar depois de marcar' })
     await userEvent.click(sw)
     expect(patch).toHaveBeenCalledWith('t', { enabled: false }, expect.anything())
   })

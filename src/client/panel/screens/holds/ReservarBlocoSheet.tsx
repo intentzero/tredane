@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import type { AvailabilitySlot, ClinicConfigSnapshot, PanelApi } from '../../api'
 import { setClinicTimezone } from '../../clinicTimezone'
-import { formatTime, zonedParts } from '../../format/dates'
+import { zonedParts, clockTime, spokenTimeRange } from '../../format/dates'
 import { friendlyError } from '../../copy/errors'
 import '../agenda/agendar.css'
 import { formatDayLabel, formatLongDate, upcomingCivilDates } from '../agenda/format'
@@ -49,10 +49,6 @@ const HALF_HOURS = Array.from({ length: 33 }, (_, i) => 6 * 60 + i * 30) // 6h鈥
  */
 function hasActiveVariants(s: { zones?: Array<{ active: boolean }> }): boolean {
   return (s.zones ?? []).some((z) => z.active)
-}
-
-function slotTime(ms: number, timeZone: string): string {
-  return formatTime(ms, timeZone)
 }
 
 export function ReservarBlocoSheet(props: Props) {
@@ -477,10 +473,10 @@ export function ReservarBlocoSheet(props: Props) {
                         type="button"
                         className="hold-option"
                         aria-pressed={slotStartsAt === x.startsAt}
-                        aria-label={`${slotTime(x.startsAt, tz)} at茅 ${slotTime(x.endsAt, tz)}`}
+                        aria-label={`${clockTime(x.startsAt, tz)} at茅 ${clockTime(x.endsAt, tz)}`}
                         onClick={() => setSlotStartsAt(x.startsAt)}
                       >
-                        {slotTime(x.startsAt, tz)}
+                        {clockTime(x.startsAt, tz)}
                       </button>
                     ))}
                   </div>
@@ -545,7 +541,7 @@ export function ReservarBlocoSheet(props: Props) {
           </Button>
           {slot && professional ? (
             <p className="hold-foot" role="status">
-              {slotTime(slot.startsAt, tz)}鈥搟slotTime(slot.endsAt, tz)} 路 {professional.name} 路 {durationLabel(duration)}
+              {spokenTimeRange(slot.startsAt, slot.endsAt, tz)} 路 {professional.name} 路 {durationLabel(duration)}
             </p>
           ) : !slot && professional ? (
             <p className="hold-foot" role="status">Escolha um hor谩rio para reservar.</p>

@@ -2,9 +2,9 @@ import { CalendarDays, ChevronLeft } from 'lucide-react'
 import type { ClientWebAppointment } from './api'
 import { formatPrice } from './booking-model'
 import { addAppointmentToCalendar, isIosOutsideSafari } from './calendar'
-import { formatClockTime } from './PixDeadline'
 import { DirectionsLink } from './DirectionsLink'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
+import { spokenTimeRange } from '../panel/format/dates'
 
 /** «Pôr no calendário» (DEC-232, DEC-257): `.ics` ou Google Agenda, conforme o navegador. */
 export function CalendarButton({
@@ -89,7 +89,7 @@ export function AppointmentDetails({
             <span className="cw-detail-main">
               <span className="cw-detail-title">{a.serviceName}</span>
               <span className="cw-appt-sub">
-                {formatClockTime(a.startsAt, timezone)} até {formatClockTime(a.endsAt, timezone)}
+                {spokenTimeRange(a.startsAt, a.endsAt, timezone)}
                 {a.professionalName ? ` · com ${a.professionalName}` : ''}
               </span>
             </span>

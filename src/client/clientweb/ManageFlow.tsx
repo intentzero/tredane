@@ -14,7 +14,8 @@ import {
 import { civilDayLabel } from './booking-model'
 import { FeedbackCard } from './FeedbackCard'
 import { ResultLayout } from './ResultLayout'
-import { formatAppointmentWhen, formatDurationMinutes } from './format'
+import { formatAppointmentWhen, formatAppointmentWhenInSentence, formatDurationMinutes } from './format'
+import { spokenClock } from '../panel/format/hour'
 import { TimeStep } from './TimeStep'
 import { CalendarButton } from './Details'
 import { DirectionsLink } from './DirectionsLink'
@@ -93,10 +94,12 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
       : professionals.find((p) => p.id === preferredProfessionalId)?.name ?? appointment.professionalName
 
   const currentWhen = formatAppointmentWhen(appointment.startsAt, timezone)
-  /** «qua 25/11 · 14:15» → «qua 25/11, 14:15» para «Manter …». */
-  const currentWhenShort = currentWhen.replace(' · ', ', ')
+  /** Na frase («Manter …», «antes: …»): «qua 25/11 às 14h15». */
+  const currentWhenShort = formatAppointmentWhenInSentence(appointment.startsAt, timezone)
   const newLabel = slot ? civilDayLabel(slot.date) : null
   const newWhen = slot && newLabel ? `${newLabel.weekday} ${newLabel.dayMonth}, ${slot.time}` : null
+  /** O mesmo no botão, que é uma frase: «Remarcar para qua 25/11 às 14h15». */
+  const newWhenSpoken = slot && newLabel ? `${newLabel.weekday} ${newLabel.dayMonth} às ${spokenClock(slot.time)}` : null
 
   async function confirm() {
     if (!slot || sending) return
@@ -222,7 +225,7 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
       <footer className="cw-bar cw-bar-col">
         {slot && newWhen && (
           <button type="button" className="cw-btn cw-btn-primary" disabled={sending} onClick={() => void confirm()}>
-            {sending ? 'Remarcando…' : `Remarcar para ${newWhen}`}
+            {sending ? 'Remarcando…' : `Remarcar para ${newWhenSpoken}`}
           </button>
         )}
         <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onExit}>
