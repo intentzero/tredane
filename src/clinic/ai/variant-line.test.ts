@@ -56,22 +56,19 @@ describe('DEC-145: pergunta singular no modo uma', () => {
     expect(text).not.toMatch(/Toque em Opções|Escreva uma ou várias/i)
     expect(text).not.toMatch(/axila e pernas/i)
     expect(text).toBe(
-      'Para massagem, qual tipo você quer? Temos liberação miofascial, massagem relaxante.',
+      'Para Massagem, qual tipo você quer? Temos Liberação miofascial, Massagem relaxante.',
     )
   })
 
-  it('modo uma: serviço e variantes em minúsculas na frase (Paulo 08/11/2026)', () => {
+  it('modo uma: serviço e variantes como a clínica escreveu (DEC-378, regra 3; revê 08/11/2026)', () => {
     const zones = [
       ...MASSAGEM_TYPES,
       { id: 'z3', name: 'Ventosaterapia', audience: 'ambos' as const, durationMinutes: 40, priceCents: 12_000 },
       { id: 'z4', name: 'Drenagem linfática', audience: 'ambos' as const, durationMinutes: 50, priceCents: 14_000 },
     ]
     const text = variantListQuestion('Massagem', 'tipo', zones, 'cnv_case', { selectionMode: 'uma' })
-    expect(text).toMatch(/^Para massagem,/)
-    expect(text).not.toMatch(/Para Massagem/)
-    expect(text).toMatch(/Temos liberação miofascial, massagem relaxante, ventosaterapia, drenagem linfática\./)
-    expect(text).not.toMatch(/Temos Liberação/)
-    expect(text).not.toMatch(/Ventosaterapia/)
+    expect(text).toMatch(/^Para Massagem,/)
+    expect(text).toMatch(/Temos Liberação miofascial, Massagem relaxante, Ventosaterapia, Drenagem linfática\./)
   })
 
   it('rótulos estáveis do cadastro continuam com capitalização guardada (Opções Meta)', () => {
@@ -81,7 +78,7 @@ describe('DEC-145: pergunta singular no modo uma', () => {
     ])
   })
 
-  it('modo varias: «quais» + convite texto livre; lista em minúsculas', () => {
+  it('modo varias: «quais» + convite texto livre; lista como no cadastro', () => {
     const text = variantListQuestion('Depilação', 'zonas', MASSAGEM_TYPES, 'cnv_varias', {
       selectionMode: 'varias',
     })
@@ -92,9 +89,8 @@ describe('DEC-145: pergunta singular no modo uma', () => {
     expect(text).toMatch(/axila e pernas/i)
     expect(text).toMatch(/também pode dizer todas/i)
     expect(text).not.toMatch(/Pode ser mais de uma/i)
-    expect(text).toMatch(/liberação miofascial/)
-    expect(text).not.toMatch(/Liberação miofascial/)
-    expect(text).not.toMatch(/Para Depilação/)
+    expect(text).toMatch(/Liberação miofascial/)
+    expect(text).toMatch(/Para Depilação/)
     expect(text).not.toMatch(/Pode ser mais de uma/i)
   })
 })
