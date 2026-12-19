@@ -85,7 +85,7 @@ describe('PresenceAskCard: o tempo para responder grava pela barra (DEC-377 (3),
     const user = userEvent.setup()
     const { api: a, patch } = liveApi()
     render(<PresenceAskCard tenantId="clinic-demo-a" api={a} generation={1} />)
-    await user.click(await screen.findByRole('checkbox'))
+    await user.click(await screen.findByRole('switch'))
     expect(patch).toHaveBeenCalledWith('clinic-demo-a', { enabled: false }, expect.anything())
   })
 })
