@@ -1033,7 +1033,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     snap.context.clinic = {
       ...snap.context.clinic,
       name: 'Clínica Exemplo',
-      openingHours: ['segunda: 09:00–12:00 e 13:00–18:00', 'sábado: fechado'],
+      openingHours: ['segunda: 9h às 12h e 13h às 18h', 'sábado: fechado'],
       reschedulePolicy: 'Até 24 h antes, sem custo.',
       cancellationPolicy: null,
     }
@@ -1050,13 +1050,13 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   // cadastro e saem sempre (antes só quando a frase casava com a lista de perguntas de expediente).
   // Clínica: segunda a sexta 9h–12h e 13h–18h; sábado e domingo fechados.
   for (const [question, mustHave, mustNot] of [
-    ['Se eu sair do trabalho às 18h30 numa sexta, ainda consigo ser atendida aí?', ['sexta', '18:00', 'Às 18h30 já estamos fechados.'], []],
+    ['Se eu sair do trabalho às 18h30 numa sexta, ainda consigo ser atendida aí?', ['sexta', '18h', 'Às 18h30 já estamos fechados.'], []],
     ['Consigo chegar 19h30 numa quarta?', ['quarta', 'Às 19h30 já estamos fechados.'], []],
     ['Dá pra passar aí terça lá pelas 12h30?', ['terça', 'Às 12h30 não atendemos.'], []],
     ['Dá pra ir sábado às 15h?', ['sábado', 'fechad'], ['Às 15h']],
-    ['Quinta às 10h ainda dá pra eu passar aí?', ['quinta', '09:00–12:00'], ['fechados', 'não atendemos']],
+    ['Quinta às 10h ainda dá pra eu passar aí?', ['quinta', '9h às 12h'], ['fechados', 'não atendemos']],
     ['Posso ir às 7h da manhã?', ['Às 7h não atendemos em nenhum dia.'], []],
-    ['Queria fazer uma limpeza de pele', [], ['09:00', 'Às ']],
+    ['Queria fazer uma limpeza de pele', [], ['9h às', 'Às ']],
   ] as const) {
     it(`§5.19: agendar «${question}» → expediente do dia e posição da hora`, async () => {
       const s = await setup({ classify: true, body: question })
@@ -1090,9 +1090,9 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   for (const [label, question, tipo, facts, expected] of [
     ['faq_catalog', 'Qual é o nome da clínica?', 'resposta', ['nome'], 'A clínica se chama Clínica Exemplo.'],
     ['faq_clinic', 'como chama o lugar de vocês?', 'resposta', ['nome'], 'A clínica se chama Clínica Exemplo.'],
-    ['faq_catalog', 'Vocês estão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 09:00–12:00 e 13:00–18:00.'],
+    ['faq_catalog', 'Vocês estão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 9h às 12h e 13h às 18h.'],
     ['faq_clinic', 'tá aberto agora?', 'resposta', ['agora', 'expediente'], 'Estamos abertos agora.'],
-    ['faq_clinic', 'que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 09:00–12:00 e 13:00–18:00'],
+    ['faq_clinic', 'que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 9h às 12h e 13h às 18h'],
     ['faq_clinic', 'dá pra remarcar se eu precisar?', 'resposta', ['regras'], 'Regras gerais da clínica: Até 24 h antes, sem custo.'],
     // DEC-273: parte respondida pelo cadastro, e a frase fixa do resto com alerta.
     ['faq_clinic', 'tá aberto agora? e tem estacionamento?', 'parcial', ['agora'], 'Estamos abertos agora.'],
@@ -1199,8 +1199,8 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   // aberto. Matriz: pergunta × tipo × factos × redação; a prosa só sai em `resposta` sem facto.
   for (const [question, tipo, facts, expected] of [
     ['Qual é o nome da clínica?', 'resposta', ['nome'], 'A clínica se chama Clínica Exemplo.'],
-    ['vocês tão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 09:00–12:00 e 13:00–18:00.'],
-    ['que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 09:00–12:00 e 13:00–18:00'],
+    ['vocês tão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 9h às 12h e 13h às 18h.'],
+    ['que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 9h às 12h e 13h às 18h'],
     ['e com imprevisto, como fica?', 'resposta', ['regras'], 'Regras gerais da clínica: Até 24 h antes, sem custo.'],
     ['qual o nome e quem é a dona?', 'parcial', ['nome'], 'A clínica se chama Clínica Exemplo.'],
     // A falta, com alerta: `nao_sei` (com ou sem facto citado), `parcial` sem facto, facto vazio.

@@ -35,17 +35,26 @@ const HUB_OPENING_BODY = /^Olá! Aqui é a .+\. (Hoje funcionamos|O que você pr
 
 /**
  * Remove o expediente dito no meio de uma frase (abertura do hub, «Informações»):
- * «funcionamos das 09:00 às 18:00», «a partir das 09:00», «até às 18:00»,
- * linhas «segunda: 09:00–18:00». Não é oferta de horário (INV-03).
+ * «funcionamos das 9h às 18h», «a partir das 9h», «até às 18h»,
+ * linhas «segunda: 9h às 18h». Não é oferta de horário (INV-03).
+ * A hora vai lida desde a DEC-379 (e); a forma de relógio antiga continua aceite.
  */
-const OPENING_HOURS_LINE =
-  /^\s*[-•·]?\s*(?:(?:hoje|amanh[aã])\s+\()?(?:segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)(?:-feira)?\)?\s*:\s*(?:fechado|\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2}(?:\s+e\s+\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2})*)\s*$/gim
+const HOUR = String.raw`\d{1,2}(?::\d{2}|h(?:\d{2})?)`
+const SPAN = String.raw`${HOUR}\s*(?:[–-]|às)\s*${HOUR}`
+const OPENING_HOURS_LINE = new RegExp(
+  String.raw`^\s*[-•·]?\s*(?:(?:hoje|amanh[aã])\s+\()?(?:segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)(?:-feira)?\)?\s*:\s*(?:fechado|${SPAN}(?:\s+e\s+${SPAN})*)\s*$`,
+  'gim',
+)
+const OPENING_HOURS_PHRASE = new RegExp(
+  String.raw`funcionamos (das ${HOUR} às ${HOUR}|a partir das ${HOUR}|até às ${HOUR})`,
+  'gi',
+)
 
 export function scrubOpeningHours(body: string): string {
   return body
-    .replace(/funcionamos (das \d{1,2}:\d{2} às \d{1,2}:\d{2}|a partir das \d{1,2}:\d{2}|até às \d{1,2}:\d{2})/gi, 'funcionamos')
-    // Só o formato exacto de `formatOpeningHours`: «segunda: 09:00–18:00 e 14:00–18:00».
-    // Uma linha de oferta que comece pelo dia («sexta 06/11 às 23:00») NÃO é apagada.
+    .replace(OPENING_HOURS_PHRASE, 'funcionamos')
+    // Só o formato exacto de `formatOpeningHours`: «segunda: 9h às 18h e 14h às 18h».
+    // Uma linha de oferta que comece pelo dia («sexta 06/11 às 23h») NÃO é apagada.
     .replace(OPENING_HOURS_LINE, '')
 }
 

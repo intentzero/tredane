@@ -120,13 +120,13 @@ describe('catalogReply', () => {
       { dayOfWeek: 1, startMinute: 9 * 60, endMinute: 12 * 60 },
       { dayOfWeek: 1, startMinute: 13 * 60, endMinute: 18 * 60 },
     ])
-    expect(hours[0]).toBe('segunda: 09:00–12:00 e 13:00–18:00')
+    expect(hours[0]).toBe('segunda: 9h às 12h e 13h às 18h')
     const open = catalogReply(boot.db, tenantId, 'Qual o horário de funcionamento da clínica?', clock)
-    expect(open).toContain('09:00–12:00 e 13:00–18:00')
-    expect(open).not.toContain('09:00–18:00')
+    expect(open).toContain('9h às 12h e 13h às 18h')
+    expect(open).not.toContain('9h às 18h')
     // Lab Bloco B: FAQ de expediente, não DEC-151 «Não entendi «depois»» + lista.
     const evening = catalogReply(boot.db, tenantId, 'tem horário depois das 20h?', clock)
-    expect(evening).toContain('09:00–12:00 e 13:00–18:00')
+    expect(evening).toContain('9h às 12h e 13h às 18h')
     expect(evening).not.toMatch(/n[aã]o entendi/i)
     expect(evening).not.toMatch(/Quer ver as op[cç][oõ]es/i)
 
@@ -854,7 +854,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
         catalogReply(boot.db, boot.tenantId, 'Quero axila masculina e axila feminina juntas.', boot.clock, opts),
       ).toMatch(/juntar masculino e feminino|não entram na mesma visita/i)
       expect(catalogReply(boot.db, boot.tenantId, 'Pode ser às 3.', boot.clock, opts)).toMatch(
-        /Você quis dizer 15:00, à tarde\?/,
+        /Você quis dizer 15h, à tarde\?/,
       )
       expect(catalogReply(boot.db, boot.tenantId, 'Pode ser às 15.', boot.clock, opts)).toBeNull()
       expect(catalogReply(boot.db, boot.tenantId, 'Pode ser às 3 da tarde.', boot.clock, opts)).toBeNull()

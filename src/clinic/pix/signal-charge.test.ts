@@ -641,7 +641,7 @@ describe('Lembrar a cobrança da fila do Início (DEC-271(a))', () => {
       const bodies = outboundBodies(db, ctx.conversation.id)
       expect(bodies).toHaveLength(2)
       expect(bodies[1]!.body).toContain(charge.pixCopyPaste!)
-      expect(bodies[1]!.body).toMatch(/Prazo para pagar: até \d\d:\d\d\./)
+      expect(bodies[1]!.body).toMatch(/Prazo para pagar: até \d{1,2}h(\d{2})?\./)
       expect(
         db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM pix_charges WHERE tenant_id = ?`, ctx.tenantId)?.n,
       ).toBe(1)

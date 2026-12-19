@@ -4,6 +4,7 @@
  * Termos proibidos no texto WhatsApp; frases fixas partilhadas.
  */
 import { sayAct, serviceNameInProse } from './dialogue-acts'
+import { spokenClock } from '../scheduling/spoken-time'
 
 /** Termos internos que nunca saem à cliente (INV-05 / DEC-090). */
 export const FORBIDDEN_CLIENT_TERM_PATTERNS: ReadonlyArray<{ id: string; re: RegExp }> = [
@@ -139,11 +140,12 @@ export function teamConfirmsSoonReply(
   time: string,
   conversationId = '',
 ): string {
-  const fallback = `Não consegui fechar ${serviceNameInProse(serviceName)} às ${time} agora. A equipe confirma em seguida.`
+  const hora = spokenClock(time)
+  const fallback = `Não consegui fechar ${serviceNameInProse(serviceName)} às ${hora} agora. A equipe confirma em seguida.`
   return sayAct(
     'nao_consegui_fechar',
     conversationId,
-    { serviço: serviceName, hora: time },
+    { serviço: serviceName, hora },
     fallback,
   )
 }

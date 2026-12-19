@@ -207,7 +207,7 @@ describe('S4: render determinístico', () => {
       expect(rendered.body).not.toMatch(/Beneficiár/)
       expect(rendered.body).not.toMatch(/LLM|sugestão livre/i)
       // Relógio local da clínica; IANA fica só no snapshot interno.
-      expect(rendered.body).toMatch(/Fica assim:.*\d{2}:\d{2}/)
+      expect(rendered.body).toMatch(/Fica assim:.*às \d{1,2}h/)
       expect(rendered.body).toMatch(/Posso confirmar\?/)
       expect(rendered.body).not.toMatch(/Válida até/i)
       expect(rendered.body).not.toContain('America/Sao_Paulo')
@@ -272,7 +272,7 @@ describe('S4: render determinístico', () => {
       // DEC-174: curto — weekday DD/MM + só início; sem ano/fim/«feira»/dúvida (follow-up segue).
       // DEC-211 opção B: sem «Local: <url>» no corpo (CTA «Abrir mapa» no envio).
       expect(booked).toBe(
-        'Agendado: Depilação · sexta 30/10 às 12:00 com Dra. Paula Reis. Total: R$ 50,00.',
+        'Agendado: Depilação · sexta 30/10 às 12h com Dra. Paula Reis. Total: R$ 50,00.',
       )
       expect(booked).not.toMatch(/Local:|maps\.|https:\/\//i)
       expect(proposalBookedMapUrl(proposal)).toBe('https://maps.app.goo.gl/clinica-teste')
@@ -356,7 +356,7 @@ describe('S4: render determinístico', () => {
       ]
       const booked = renderProposalResultBody(proposal, 'booked', { zones: snaps })
       expect(booked).toBe(
-        'Agendado: Massagem · relaxante · sexta 30/10 às 12:00 com Dra. Paula Reis. Valores: relaxante R$ 200,00. Total: R$ 200,00.',
+        'Agendado: Massagem · relaxante · sexta 30/10 às 12h com Dra. Paula Reis. Valores: relaxante R$ 200,00. Total: R$ 200,00.',
       )
       expect(booked).not.toMatch(/Local:|https:\/\//i)
       expect(proposalBookedMapUrl(proposal)).toBe('https://maps.app.goo.gl/clinica-teste')
@@ -607,7 +607,7 @@ describe('S4: botões e resultado', () => {
       )
       expect(result.status).toBe('queued')
       if (result.status !== 'queued') return
-      expect(result.body).toMatch(/^Agendado: Limpeza de pele · sexta 30\/10 às 12:00/)
+      expect(result.body).toMatch(/^Agendado: Limpeza de pele · sexta 30\/10 às 12h/)
       expect(result.body).not.toMatch(/Qualquer dúvida/)
       expect(result.body).not.toMatch(/Local:|https:\/\//i)
       // DEC-211 opção B: cta_url «Abrir mapa» com o link da proposta.

@@ -145,7 +145,7 @@ describe('remarcar pela página (REQ-113, DEC-198)', () => {
       // TRE-93: «de <hora antiga> para <hora nova>» — não «de X para X» após move in-place.
       const remarca = bodies.find((b) => b.startsWith('Remarcado:') && b.includes(WEB_RECEIPT_SENTENCE))
       expect(remarca).toBeTruthy()
-      expect(remarca).toMatch(/Remarcado: de segunda 08\/01 às 10:00 para segunda 08\/01 às 14:00/)
+      expect(remarca).toMatch(/Remarcado: de segunda 08\/01 às 10h para segunda 08\/01 às 14h/)
       expect(remarca).not.toMatch(/de (.+) para \1/)
     } finally {
       close()

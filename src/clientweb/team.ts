@@ -15,6 +15,7 @@ import {
 } from '../clinic/ai/human-handoff'
 import type { OutboxRow } from '../clinic/outbox'
 import type { ClinicDb } from '../clinic/store'
+import { spokenClock } from '../clinic/scheduling/spoken-time'
 
 export type WebTeamCall = { status: 'asked' | 'after_hours'; outbox: OutboxRow[] }
 
@@ -71,7 +72,7 @@ export function signalTeamAlertDetail(
   const zones = service.zones.filter((z) => variantIds.includes(z.id)).map((z) => z.name)
   const what = zones.length > 0 ? `${service.name} (${zones.join(', ')})` : service.name
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(slotId)
-  const when = m ? `${m[3]}/${m[2]} às ${m[4]}` : slotId
+  const when = m ? `${m[3]}/${m[2]} às ${spokenClock(m[4]!)}` : slotId
   const head = 'Pela página, o cliente pediu '
   const tail = ` em ${when}. Sem conta Pix para o sinal: combine o sinal e marque. Nada foi marcado.`
   const room = TEAM_ALERT_COMMENT_MAX - head.length - tail.length

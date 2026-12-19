@@ -42,7 +42,7 @@ describe('renderProposalResultBody booked — Remarcado (TRE-93)', () => {
       webReceipt: true,
     })
     expect(body).toMatch(
-      /^Remarcado: de sábado 21\/11 às 09:00 para sábado 21\/11 às 09:30\./,
+      /^Remarcado: de sábado 21\/11 às 9h para sábado 21\/11 às 9h30\./,
     )
     expect(body).toContain(WEB_RECEIPT_SENTENCE)
     expect(body).not.toMatch(/^Agendado:/)
@@ -53,7 +53,7 @@ describe('renderProposalResultBody booked — Remarcado (TRE-93)', () => {
       replacedStartsAt: startsNew,
       webReceipt: true,
     })
-    expect(body).toMatch(/^Agendado: Massagem · sábado 21\/11 às 09:30/)
+    expect(body).toMatch(/^Agendado: Massagem · sábado 21\/11 às 9h30/)
     expect(body).not.toMatch(/Remarcado:/)
   })
 

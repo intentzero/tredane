@@ -807,7 +807,7 @@ describe('agendamento atómico (#36)', () => {
         cnv.id,
       )?.body
       expect(body).toBe(
-        'O horário passou de segunda-feira, 8 de janeiro às 14:00 para segunda-feira, 8 de janeiro às 16:00.',
+        'O horário passou de segunda-feira, 8 de janeiro às 14h para segunda-feira, 8 de janeiro às 16h.',
       )
 
       const replay = rescheduleAppointmentOp(

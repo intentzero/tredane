@@ -78,7 +78,7 @@ describe('opening-hours-reply (deterministic FAQ)', () => {
     )
     expect(reply).toMatch(/amanh[aã]/i)
     expect(reply).toMatch(/s[aá]bado/i)
-    expect(reply).toMatch(/09:00/)
+    expect(reply).toMatch(/\b9h às/)
     expect(reply).not.toMatch(/serviço|procedimento|equipe confirma/i)
     boot.close()
   })
@@ -97,7 +97,7 @@ describe('opening-hours-reply (deterministic FAQ)', () => {
     )
     expect(dom).toMatch(/domingo:\s*fechado|fechamos/i)
     const sab = buildOpeningHoursReply(boot.db, tenantId, clock, 'abrem sabado?', 'cnv_h')
-    expect(sab).toMatch(/s[aá]bado:\s*09:00/i)
+    expect(sab).toMatch(/s[aá]bado:\s*9h às/i)
     const full = buildOpeningHoursReply(
       boot.db,
       tenantId,
@@ -158,15 +158,15 @@ describe('opening-hours-reply (deterministic FAQ)', () => {
       'cnv_amanha_fer',
     )
     expect(reply).toMatch(/amanh[aã] \(sexta-feira\): fechado/i)
-    expect(reply).not.toMatch(/sexta-feira\): 09:00/i)
-    expect(reply).toMatch(/s[aá]bado: 09:00/)
+    expect(reply).not.toMatch(/sexta-feira\): 9h/i)
+    expect(reply).toMatch(/s[aá]bado: 9h às/)
     expect(reply).not.toMatch(/est[aá] aberta/i)
     const viaCatalog = catalogReply(boot.db, tenantId, 'Vocês abrem amanhã?', clock, {
       conversationId: 'cnv_amanha_fer',
     })
     expect(viaCatalog).toMatch(/sexta-feira\): fechado/i)
-    expect(viaCatalog).not.toMatch(/sexta-feira\): 09:00/i)
-    expect(viaCatalog).toMatch(/s[aá]bado: 09:00/)
+    expect(viaCatalog).not.toMatch(/sexta-feira\): 9h/i)
+    expect(viaCatalog).toMatch(/s[aá]bado: 9h às/)
     boot.close()
   })
 
@@ -177,7 +177,7 @@ describe('opening-hours-reply (deterministic FAQ)', () => {
     seedWindows(boot.db, tenantId, clock)
     const reply = buildOpeningHoursReply(boot.db, tenantId, clock, 'abrem amanhã?', 'cnv_ok')
     expect(reply).toMatch(/amanh[aã]/i)
-    expect(reply).toMatch(/09:00/)
+    expect(reply).toMatch(/\b9h às/)
     expect(reply).not.toMatch(/fechad/i)
     boot.close()
   })
@@ -205,15 +205,15 @@ describe('opening-hours-reply (deterministic FAQ)', () => {
     expect(isOpeningHoursFaqAsk(text)).toBe(true)
     const reply = buildOpeningHoursReply(boot.db, tenantId, clock, text, 'cnv_hoje_fer')
     expect(reply).toMatch(/hoje \(sexta-feira\): fechado/i)
-    expect(reply).not.toMatch(/sexta-feira\): 09:00/i)
-    expect(reply).toMatch(/amanh[aã] \(s[aá]bado\): 09:00/)
+    expect(reply).not.toMatch(/sexta-feira\): 9h/i)
+    expect(reply).toMatch(/amanh[aã] \(s[aá]bado\): 9h às/)
     expect(reply).not.toMatch(/estamos atendendo/i)
     const viaCatalog = catalogReply(boot.db, tenantId, text, clock, {
       conversationId: 'cnv_hoje_fer',
     })
     expect(viaCatalog).toMatch(/hoje \(sexta-feira\): fechado/i)
-    expect(viaCatalog).not.toMatch(/sexta-feira\): 09:00/i)
-    expect(viaCatalog).toMatch(/s[aá]bado\): 09:00/)
+    expect(viaCatalog).not.toMatch(/sexta-feira\): 9h/i)
+    expect(viaCatalog).toMatch(/s[aá]bado\): 9h às/)
     boot.close()
   })
 

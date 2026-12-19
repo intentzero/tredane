@@ -771,7 +771,7 @@ describe('prazo do sinal antes do horário (DEC-256)', () => {
     const t = await charge([9, 30], 'dec256-0930')
     const created = await t.run()
     expect(created.charge.expiresAt).toBe(t.startsAt - 10 * 60_000)
-    expect(t.chargeMessage()).toContain('Prazo para pagar: até 09:20')
+    expect(t.chargeMessage()).toContain('Prazo para pagar: até 9h20')
   })
 
   it('horário longe: prazo inteiro de 30 minutos, mesmo que o provedor dê mais', async () => {

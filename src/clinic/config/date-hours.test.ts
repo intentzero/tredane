@@ -96,12 +96,12 @@ describe('horário diferente numa data (DEC-369)', () => {
         s.clock,
       )
       const general = buildOpeningHoursReply(s.db, TENANT, s.clock, 'qual o horário de funcionamento?', 'cnv_dh')
-      expect(general).toMatch(/segunda: 09:00–18:00/)
-      expect(general).toMatch(/Horário especial:\s*domingo, 22\/11: 09:00–13:00/)
+      expect(general).toMatch(/segunda: 9h às 18h/)
+      expect(general).toMatch(/Horário especial:\s*domingo, 22\/11: 9h às 13h/)
       expect(general).not.toMatch(/06\/12/)
 
       const asked = buildOpeningHoursReply(s.db, TENANT, s.clock, 'vocês atendem no domingo?', 'cnv_dh')
-      expect(asked).toMatch(/09:00–13:00/)
+      expect(asked).toMatch(/das 9h às 13h|9h às 13h/)
     } finally {
       s.close()
     }

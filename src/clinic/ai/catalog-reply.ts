@@ -13,6 +13,7 @@ import type { ServiceRow } from '../config/types'
 import { recordUnmatchedTerm } from '../config/unmatched-terms'
 import { resolveZoneMention, textNamesMixAudiences, variantAudiencesConflict, zonesNamedInText } from '../config/zones'
 import { listMessages } from '../inbox/messages'
+import { spokenHour } from '../scheduling/spoken-time'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
 import {
@@ -176,11 +177,11 @@ function mixedAudienceRefusal(
   return null
 }
 
-/** «às 3» sem manhã/tarde/noite não é 03:00. 8–23 e HH:MM ficam como estão. */
+/** «às 3» sem manhã/tarde/noite não é 3h. 8–23 e HH:MM ficam como estão; a resposta diz «15h». */
 function ambiguousAfternoonHour(text: string, conversationId: string): string | null {
   const hour = parseTemporal(text, { civilDate: '1970-01-01' }).ambiguousAfternoonHour
   if (hour == null) return null
-  const hora24 = `${String(hour + 12).padStart(2, '0')}:00`
+  const hora24 = spokenHour((hour + 12) * 60)
   const fallback = `Às ${hour} da tarde seria ${hora24}. É esse horário?`
   return sayAct('confirmar_hora_ambigua', conversationId, { hora24 }, fallback)
 }

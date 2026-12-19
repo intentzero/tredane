@@ -105,6 +105,8 @@ Sem o convite a ver horários (DEC-202, **Confirmado**: «sem a pergunta «Quer 
 2. `Nosso horário:\n{lista}`
 3. `Abrimos assim:\n{lista}`
 
+`{lista}`: uma linha por dia com a hora lida, `segunda: 9h às 12h e 13h às 18h` (DEC-379 (e), Paulo 19/12/2026; antes `09:00–12:00`). A mesma linha é o facto do expediente dado ao redator.
+
 ### informar_local_link
 
 DEC-211: a localização é só o link da localização Google / Maps; o ato `informar_local` (com endereço) foi removido.
@@ -388,7 +390,7 @@ O Paulo aprovou a leva 1 (DEC-122) e a leva 2 (DEC-123) a 02/11/2026. Para a lev
 | Horário já ocupado no Confirmar, com alternativas | `Horário já não está livre para {serviço} em {quando}. Tenho {lista}. Qual fica melhor?` |
 | Horário já ocupado no Confirmar, sem alternativas | `Horário já não está livre para {serviço} em {quando}. Quer que eu veja outro horário?` |
 
-`{lista}` no formato da oferta (`sexta 06/11 às 14:00, 16:00`). `{hora}` = `HH:MM` no relógio da clínica.
+`{lista}` no formato da oferta (`sexta 06/11 às 14h, 16h`). `{hora}` = hora lida no relógio da clínica (`14h`, `14h30`; DEC-379 (e), Paulo 19/12/2026).
 
 ## Mensagem Agendado (após Confirmar) — Confirmado (DEC-174)
 
@@ -396,8 +398,8 @@ O Paulo aprovou a leva 1 (DEC-122) e a leva 2 (DEC-123) a 02/11/2026. Para a lev
 
 | Onde | Texto confirmado |
 | --- | --- |
-| Confirmação após Confirmar (follow-up DEC-086 a seguir) | `Agendado: {serviço}[ · {variante(s)}] · {weekday} {DD/MM} às {HH:MM} com {profissional}.` (+ CTA «Abrir mapa» se há link de localização, DEC-211 opção B; sem URL no corpo) |
-| Exemplo | `Agendado: Massagem · relaxante · terça 17/11 às 10:00 com Samua.` |
+| Confirmação após Confirmar (follow-up DEC-086 a seguir) | `Agendado: {serviço}[ · {variante(s)}] · {weekday} {DD/MM} às {hora} com {profissional}.` (`{hora}` lida: `10h`, `10h30`; DEC-379 (e)) (+ CTA «Abrir mapa» se há link de localização, DEC-211 opção B; sem URL no corpo) |
+| Exemplo | `Agendado: Massagem · relaxante · terça 17/11 às 10h com Samua.` |
 | Sem follow-up «Posso ajudar…» | acrescenta ` Qualquer dúvida, responda.` |
 | Fora | ano; hora de fim; «em …-feira, … de … de …»; «Qualquer dúvida, responda esta mensagem.» quando o follow-up sai |
 
@@ -416,7 +418,7 @@ O Paulo aprovou a leva 1 (DEC-122) e a leva 2 (DEC-123) a 02/11/2026. Para a lev
 | Botão do eco | `Sim` | título ≤ 20 | confirma o conjunto e só então abre Horários; não marca (DEC-061) |
 | Botão do eco | `Corrigir` | título ≤ 20 | volta à pergunta das zonas (só texto em `varias`, DEC-191; Opções em `uma`) |
 | Zona citada sem match (#509 / prática 1) — **Confirmado** (Paulo 07/11/2026; **parcial** 10/11/2026) | `Não encontrei {palavra} nas opções. Quer {lista}?` | — | `{palavra}` = token que sobrou; `{lista}` = nomes do âmbito (linha travada). Sem «ou outra?» — a lista já tem todas as variantes. Sem acto no catálogo; frase fixa em `zoneNotFoundAskReply` (DEC-104). **Parcial (Paulo 10/11):** se outras zonas casaram no mesmo turno, prefixo factual `Entendi: {casadas}.` **sem** Sim/Corrigir; o eco DEC-137 completo espera o conjunto resolvido. |
-| Lista de horários: título de cada linha | dinâmico, `terça 03/11 17:00` | linha ≤ 24 | dia da semana + `DD/MM` + hora (DEC-138 / #507), relógio da clínica, sem fuso IANA e sem mês-dia. Se o título cortar, a descrição leva o texto completo (DEC-134 opção A). O toque usa o id `YYYY-MM-DDTHH:MM`, não o título |
+| Lista de horários: título de cada linha | dinâmico, `terça 03/11 17h` | linha ≤ 24 | dia da semana + `DD/MM` + hora (DEC-138 / #507), relógio da clínica, sem fuso IANA e sem mês-dia. Se o título cortar, a descrição leva o texto completo (DEC-134 opção A). O toque usa o id `YYYY-MM-DDTHH:MM`, não o título |
 | Lista de variantes: título de cada linha | dinâmico, o nome da variante | linha ≤ 24 | cortado em 24 caracteres; um nome longo pode perder o fim |
 
 **Confirmado (corte, Paulo 03/11/2026, opção A / DEC-134):** aceitar o truncamento Meta em 24 caracteres no título da linha; nome completo na descrição quando disponível.

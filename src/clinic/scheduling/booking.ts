@@ -29,6 +29,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { newId } from '../ids'
 import { deliverAppointmentNotice } from './appointment-notice'
 import { formatBookedWhenAt } from './format-booked-when'
+import { spokenTimeAt } from './spoken-time'
 import { assertClinicSchemaReady } from '../migrations'
 import { endBookingSession } from '../ai/booking-session'
 import { setSessionConfirmedAppointment } from '../../conversation-metrics/session-counters'
@@ -834,12 +835,7 @@ function slotWhen(
       day: 'numeric',
       month: 'long',
     }).format(date),
-    hour: new Intl.DateTimeFormat('pt-BR', {
-      timeZone: tz,
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).format(date),
+    hour: spokenTimeAt(tz, startsAt),
   }
 }
 

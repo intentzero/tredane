@@ -95,23 +95,23 @@ describe('slot-offer (#413 CF-15 / CF-19 / #448)', () => {
     // Título ≤24: descrição vazia — Meta ecoa título+descrição no bubble;
     // iguais → «sexta 13/11 11:15» duplicado (bug slot-reply-duplicate).
     expect(slotListRowCopy('2026-11-03', '17:00')).toEqual({
-      title: 'terça 03/11 17:00',
+      title: 'terça 03/11 17h',
       description: '',
     })
     const sat = slotListRowCopy('2026-11-07', '09:30')
-    expect(sat.title).toBe('sábado 07/11 09:30')
+    expect(sat.title).toBe('sábado 07/11 9h30')
     expect(sat.title.length).toBeLessThanOrEqual(24)
     expect(sat.description).toBe('')
     expect(sat.title).not.toMatch(/America\//)
     expect(sat.title).not.toMatch(/\b\d{2}-\d{2}\b/)
     // Segunda (mais longa) ainda cabe em 24 — sem description.
     const mon = slotListRowCopy('2026-11-02', '17:00')
-    expect(mon.title).toBe('segunda 02/11 17:00')
+    expect(mon.title).toBe('segunda 02/11 17h')
     expect(mon.title.length).toBeLessThanOrEqual(24)
     expect(mon.description).toBe('')
     // Sexta 13/11 11:15 (caso do smoke): uma linha só no reply Meta.
     const fri = slotListRowCopy('2026-11-13', '11:15')
-    expect(fri).toEqual({ title: 'sexta 13/11 11:15', description: '' })
+    expect(fri).toEqual({ title: 'sexta 13/11 11h15', description: '' })
     // Forma actual (weekday+DD/MM+HH:MM) ≤24 para todos os dias — description
     // só existiria se o formato crescer; o ramo >24 fica coberto em choice-offer.
     for (const date of [
@@ -129,7 +129,7 @@ describe('slot-offer (#413 CF-15 / CF-19 / #448)', () => {
     }
   })
 
-  it('same-day: títulos só HH:MM; multi-dia mantém dia+hora (Paulo 13/11/2026)', () => {
+  it('same-day: títulos só a hora lida; multi-dia mantém dia+hora (Paulo 13/11/2026)', () => {
     expect(slotOfferSameCivilDay([])).toBe(false)
     expect(
       slotOfferSameCivilDay([
@@ -150,9 +150,9 @@ describe('slot-offer (#413 CF-15 / CF-19 / #448)', () => {
     const timeOnly = slotOfferSameCivilDay(sameDay)
     expect(timeOnly).toBe(true)
     expect(sameDay.map((s) => slotListRowCopy(s.date, s.time, { timeOnly }))).toEqual([
-      { title: '09:00', description: '' },
-      { title: '09:30', description: '' },
-      { title: '10:00', description: '' },
+      { title: '9h', description: '' },
+      { title: '9h30', description: '' },
+      { title: '10h', description: '' },
     ])
 
     const multiDay = [
@@ -163,8 +163,8 @@ describe('slot-offer (#413 CF-15 / CF-19 / #448)', () => {
     expect(multiOnly).toBe(false)
     expect(multiDay.map((s) => slotListRowCopy(s.date, s.time, { timeOnly: multiOnly }))).toEqual(
       [
-        { title: 'terça 03/11 17:00', description: '' },
-        { title: 'quarta 04/11 17:00', description: '' },
+        { title: 'terça 03/11 17h', description: '' },
+        { title: 'quarta 04/11 17h', description: '' },
       ],
     )
   })
