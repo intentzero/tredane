@@ -87,8 +87,11 @@ describe('quem pode ser marcado, dito igual em todas as telas (DEC-163)', () => 
         // Sem semana da clínica nunca se diz «Fechada agora».
         if (!clinicWeek) {
           expect(text).not.toContain('Fechada agora')
-          expect(text).toContain('Sem horário da clínica')
-          expect(screen.getByText(note!.text)).toBeTruthy()
+          // DEC-385: durante o passo, o estado não se repete por cima da pergunta, e o aviso geral
+          // «ninguém consegue agendar» fica no Início; o que diz nomes continua no passo.
+          expect(document.querySelector('.hours-status')).toBeNull()
+          if (note!.kind === 'nobody') expect(text).not.toContain(note!.text)
+          else expect(screen.getByText(note!.text)).toBeTruthy()
         } else {
           expect(text).not.toContain('Sem horário da clínica')
           expect(text).not.toContain('ninguém consegue agendar')

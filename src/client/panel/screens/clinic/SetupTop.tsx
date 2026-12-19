@@ -66,9 +66,9 @@ function useSetupFocus(active: boolean) {
 
 /**
  * DEC-368: o topo dos passos da configuração (telas do horário, de quem atende, do primeiro
- * serviço e do WhatsApp). Diz «Passo N de M», mostra a barra (feitos, este, por fazer) e o que
- * já ficou feito, com um toque para voltar a cada um; «Depois» leva ao Início. Some quando o
- * passo desta tela já está feito ou quando não falta nada.
+ * serviço e do WhatsApp). DEC-385: é o único lugar que diz onde a pessoa está: os passos com o
+ * nome, o feito com visto e um toque para voltar, o desta tela marcado; «Depois» leva ao Início.
+ * Some quando o passo desta tela já está feito ou quando não falta nada.
  */
 export function SetupTop({
   tenantId,
@@ -84,7 +84,6 @@ export function SetupTop({
   const active = index >= 0 && !steps[index]!.ok
   useSetupFocus(active)
   if (!active) return null
-  const done = steps.filter((s) => s.ok)
   const home: PanelRoute = { kind: 'area', area: 'inicio', tenantId }
   // Um passo feito leva à sua lista, não a uma ficha nova.
   const routeOf = (s: SetupStep): PanelRoute => {
@@ -95,46 +94,45 @@ export function SetupTop({
     return { ...base, section: s.section, entityId: s.entityId }
   }
   return (
-    <nav className="setup-top" aria-label="Configuração da clínica">
-      <div className="setup-top-row">
-        <p className="setup-top-count">
-          Passo {index + 1} de {steps.length}
-        </p>
-        <a className="setup-top-later" href={panelHref(home)} onClick={go(home)}>
-          Depois
-        </a>
-      </div>
-      <div
-        className="setup-top-bar"
-        role="progressbar"
-        aria-label="Passos prontos"
-        aria-valuemin={0}
-        aria-valuemax={steps.length}
-        aria-valuenow={done.length}
-        aria-valuetext={`Passo ${index + 1} de ${steps.length}, ${done.length} ${done.length === 1 ? 'pronto' : 'prontos'}`}
-        style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
-      >
-        {steps.map((s, i) => (
-          <span key={s.key} data-state={s.ok ? 'done' : i === index ? 'current' : 'todo'} />
-        ))}
-      </div>
-      {done.length > 0 ? (
-        <ul className="setup-top-done">
-          {done.map((s) => (
-            <li key={s.key}>
-              <a
-                className="setup-top-chip"
-                href={panelHref(routeOf(s))}
-                onClick={go(routeOf(s))}
-                aria-label={`${s.label}, pronto: ${doneValue(snap, s)}`}
-              >
-                <Check size={14} strokeWidth={3} aria-hidden />
-                <span>{doneValue(snap, s)}</span>
-              </a>
+    <nav className="setup-top" aria-label="Preparar a clínica">
+      <ol className="setup-top-steps">
+        {steps.map((s, i) => {
+          const state = s.ok ? 'done' : i === index ? 'current' : 'todo'
+          const body = (
+            <>
+              <span className="setup-top-mark" aria-hidden>
+                {s.ok ? <Check size={14} strokeWidth={3} /> : i + 1}
+              </span>
+              <span className="setup-top-name">{s.label}</span>
+            </>
+          )
+          return (
+            <li key={s.key} data-state={state}>
+              {s.ok ? (
+                <a
+                  className="setup-top-step"
+                  href={panelHref(routeOf(s))}
+                  onClick={go(routeOf(s))}
+                  aria-label={`${i + 1}. ${s.label}, pronto: ${doneValue(snap, s)}`}
+                >
+                  {body}
+                </a>
+              ) : (
+                <span
+                  className="setup-top-step"
+                  aria-current={state === 'current' ? 'step' : undefined}
+                  aria-label={`${i + 1}. ${s.label}${state === 'current' ? ', agora' : ', depois'}`}
+                >
+                  {body}
+                </span>
+              )}
             </li>
-          ))}
-        </ul>
-      ) : null}
+          )
+        })}
+      </ol>
+      <a className="setup-top-later" href={panelHref(home)} onClick={go(home)}>
+        Depois
+      </a>
     </nav>
   )
 }

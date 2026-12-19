@@ -42,11 +42,17 @@ function joinNames(names: string[]): string {
  * A frase do estado quando a clínica não tem semana própria. `null` quando tem: aí vale
  * «Aberta agora» ou «Fechada agora». O tom diz se há algo a resolver.
  */
-export function coverageNote(c: HoursCoverage): { text: string; tone: 'warn' | 'info' } | null {
+/**
+ * `nobody`: ninguém pode ser marcado (o aviso geral, que no passo da preparação fica só no
+ * Início, DEC-385); `blocked`: há nomes sem marcações; `own`: cada uma no seu horário.
+ */
+export type CoverageNote = { text: string; tone: 'warn' | 'info'; kind: 'nobody' | 'blocked' | 'own' }
+
+export function coverageNote(c: HoursCoverage): CoverageNote | null {
   if (c.clinicHasWeek) return null
-  if (!c.bookable) return { text: 'Ainda sem horário: ninguém consegue agendar', tone: 'warn' }
+  if (!c.bookable) return { text: 'Ainda sem horário: ninguém consegue agendar', tone: 'warn', kind: 'nobody' }
   if (c.blocked.length > 0) {
-    return { text: `Sem horário da clínica: ninguém marca com ${joinNames(c.blocked)}`, tone: 'warn' }
+    return { text: `Sem horário da clínica: ninguém marca com ${joinNames(c.blocked)}`, tone: 'warn', kind: 'blocked' }
   }
-  return { text: 'Sem horário da clínica: cada profissional atende no seu horário', tone: 'info' }
+  return { text: 'Sem horário da clínica: cada profissional atende no seu horário', tone: 'info', kind: 'own' }
 }

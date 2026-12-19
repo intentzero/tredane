@@ -28742,28 +28742,74 @@ button.quem-e-photo {
 /* ====== INÍCIO: O CAMINHO DA CONFIGURAÇÃO: FIM ====== */
 
 /* ====== TOPO DOS PASSOS DA CONFIGURAÇÃO (DEC-368) ====== */
+/* DEC-385: os passos com o nome, numa linha, e «Depois» à direita: o único lugar que diz onde
+ * a pessoa está. No celular só o passo desta tela mostra o nome; os outros ficam no círculo. */
 .setup-top {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.setup-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
-.setup-top-count {
+.setup-top-steps {
+  list-style: none;
   margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+
+.setup-top-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.setup-top-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  border: var(--size-border-width) solid var(--color-line-border);
+  font-size: var(--font-size-caption);
+  line-height: 1;
+  font-weight: var(--font-weight-semibold);
+}
+
+[data-state='done'] > .setup-top-step {
+  color: var(--color-success-ink);
+}
+
+[data-state='done'] .setup-top-mark {
+  border-color: transparent;
+  background: var(--color-success-tint);
+}
+
+[data-state='current'] > .setup-top-step {
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+[data-state='current'] .setup-top-mark {
+  border-color: transparent;
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
 }
 
 .setup-top-later {
+  flex: none;
   display: flex;
   align-items: center;
   min-height: var(--size-touch);
@@ -28777,71 +28823,49 @@ button.quem-e-photo {
 }
 
 .setup-top-later:focus-visible,
-.setup-top-chip:focus-visible {
+.setup-top-step:focus-visible {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: 2px;
 }
 
-.setup-top-bar {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.setup-top-bar span {
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-}
-
-.setup-top-bar span[data-state="done"] {
-  background: var(--color-success-ink);
-}
-
-.setup-top-bar span[data-state="current"] {
-  background: var(--color-primary-base);
-}
-
-.setup-top-done {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.setup-top-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 100%;
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--color-success-tint);
-  color: var(--color-success-ink);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-}
-
-.setup-top-chip > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.setup-top-chip > svg {
-  flex: none;
-}
-
-.setup-top-chip[data-pressed],
-.setup-top-chip:active,
+a.setup-top-step:active,
 .setup-top-later:active {
   filter: brightness(0.94);
 }
+
+@media (max-width: 767.98px) {
+  .setup-top-steps > li:not([data-state='current']) .setup-top-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+/* DEC-385: durante um passo a pergunta diz o que a tela faz; a frase do cabeçalho não se repete. */
+.clinic-page:has(.setup-top) .clinic-page-desc {
+  display: none;
+}
 /* ====== TOPO DOS PASSOS DA CONFIGURAÇÃO: FIM ====== */
+
+/* ====== UM SÓ CAMINHO NA VISÃO GERAL (DEC-385) ====== */
+.hub-path {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hub-path li[data-now] {
+  background: var(--color-primary-tint);
+}
+
+.hub-path-now {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 var(--space-4) var(--space-4);
+}
+/* ====== UM SÓ CAMINHO NA VISÃO GERAL: FIM ====== */
 
 /* ====== CONVITE PELA FICHA (DEC-371) ====== */
 .pro-quick-list {

@@ -5,14 +5,14 @@ papel: [responsavel]
 telas: [TEL-09]
 jornadas: [JRN-08, JRN-12]
 estado: confirmado
-revisado: 2026-12-18
+revisado: 2026-12-19
 ---
 
 import Checklist from '../../../components/Checklist.astro'
 
 Só o **responsável** configura a clínica: no celular, pelo seu avatar → <span class="ui">Configurar a clínica</span>; no tablet e no computador, em <span class="ui">Clínica</span> no menu lateral. Sua marcação fica guardada neste navegador.
 
-No computador, enquanto a clínica não está pronta, cada passo por fazer abre sozinho na tela: o menu lateral, a busca e o <span class="ui">Agendar</span> saem, e fica o título, o passo e o botão de salvar. <span class="ui">Depois</span>, no alto, leva ao Início e devolve os menus sem perder o que já foi salvo. Um passo já feito abre como sempre, com os menus.
+No computador, enquanto a clínica não está pronta, cada passo por fazer abre sozinho na tela: o menu lateral, a busca e o <span class="ui">Agendar</span> saem, e fica o título, o passo e o botão de salvar. No alto, os passos aparecem pelo nome (<span class="ui">1 Horário da clínica · 2 Profissionais · 3 Serviços · 4 WhatsApp</span>), com um visto nos que já estão feitos; toque num feito para voltar a ele. <span class="ui">Depois</span>, à direita, leva ao Início e devolve os menus sem perder o que já foi salvo. Um passo já feito abre como sempre, com os menus.
 
 <Checklist
   id="responsavel"

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ClinicConfigSnapshot } from '../../api'
 import { ClinicHub } from './ClinicHub'
@@ -41,12 +41,14 @@ describe('ClinicHub — progresso', () => {
     )
     // Ninguém tem expediente: falta o horário e a profissional ainda não atende.
     expect(screen.getByText(/Faltam 3 passos para atender/)).toBeTruthy()
-    expect(screen.getByText(/1 de 4 etapas prontas · Próxima: Horário da clínica/)).toBeTruthy()
-    expect(screen.getByText('Agora · passo 1')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Definir horário' })).toBeTruthy()
-    const bar = screen.getByRole('progressbar', { name: 'Etapas prontas' })
-    expect(bar.getAttribute('aria-valuenow')).toBe('1')
-    expect(bar.getAttribute('aria-valuemax')).toBe('4')
+    // DEC-385: um só caminho; o passo de agora traz o porquê e o botão, sem cartão nem barra por cima.
+    expect(screen.queryByText(/etapas prontas/)).toBeNull()
+    expect(screen.queryByText(/Agora · passo/)).toBeNull()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(screen.queryByText('O caminho')).toBeNull()
+    const now = document.querySelector('.hub-path li[data-now]')!
+    expect(now.textContent).toContain('1 · Horário da clínica')
+    expect(within(now as HTMLElement).getByRole('button', { name: 'Definir horário' })).toBeTruthy()
   })
 
   it('a lista de passos segue a ordem horário → salas → profissionais → serviços', () => {
